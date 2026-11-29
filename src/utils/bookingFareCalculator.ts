@@ -1,5 +1,6 @@
 import tariffConfig from '../data/tariff_config.json';
 import { buildWhatsAppUrl } from './whatsapp';
+import { calculateExactRouteToll } from './routeDistanceAndToll';
 
 export interface QuoteRequest {
   service?: 'outstation' | 'local' | 'airport' | 'acting-drivers' | 'corporate' | string;
@@ -713,8 +714,18 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
   const isInterstate = Boolean(stateCode && stateCode !== 'TN');
   const statePermit = isInterstate ? ((tariffConfig as any).state_permits?.[stateCode]?.rates?.[vehicle.category] || 0) : 0;
 
-  const baseSubtotal = kmCost + totalBata + statePermit;
-  const taxableAmount = kmCost + totalBata;
+  const tollResult = calculateExactRouteToll({
+    destinationText: destInput || dest.name,
+    originText: req.pickup || 'Chennai',
+    vehicleNameOrId: vehicle.key,
+    tripType: isRound ? 'round' : 'oneway',
+    durationHours: isRound ? days * 24 : 12,
+    days,
+  });
+  const includedToll = tollResult.verified ? tollResult.exactToll : 0;
+
+  const baseSubtotal = kmCost + totalBata + statePermit + includedToll;
+  const taxableAmount = kmCost + totalBata + includedToll;
   const gstAmount = needGst ? Math.round(taxableAmount * 0.05) : 0;
   const totalFare = baseSubtotal + gstAmount;
   const netBalance = totalFare - advance;
@@ -725,10 +736,15 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
   if (totalBata > 0) {
     lineItems.push({ label: `Driver Bata (${days} Day${days > 1 ? 's' : ''})`, amount: `₹${totalBata.toLocaleString('en-IN')}` });
   }
+  if (includedToll > 0) {
+    lineItems.push({ label: `FASTag Tolls (${tollResult.plazaCount} Plazas • ${tollResult.returnRule})`, amount: `₹${includedToll.toLocaleString('en-IN')}` });
+  }
   if (statePermit > 0) {
     lineItems.push({ label: `State Entry Tax (${stateCode})`, amount: `₹${statePermit.toLocaleString('en-IN')}` });
   }
-  lineItems.push({ label: 'Toll Gate Fees (FASTag)', amount: 'Extra as per slip' });
+  if (includedToll <= 0) {
+    lineItems.push({ label: 'Toll Gate Fees (FASTag)', amount: 'Extra as per slip' });
+  }
   lineItems.push({ label: 'Parking Charges', amount: 'Extra as per slip' });
   if (needGst) {
     lineItems.push({ label: 'GST Tax (5% ITC Invoice)', amount: `₹${gstAmount.toLocaleString('en-IN')}` });
@@ -750,8 +766,9 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
     `------------------------------------------------------------`,
     `${vehicle.fullName} (${billedKm} km @ ₹${ratePerKm}/km):`.padEnd(52) + `₹${kmCost.toLocaleString('en-IN')}`,
     `Driver Bata (${days} Day${days > 1 ? 's' : ''}):`.padEnd(52) + `₹${totalBata.toLocaleString('en-IN')}`,
+    includedToll > 0 ? `FASTag Tolls (${tollResult.plazaCount} Plazas):`.padEnd(52) + `₹${includedToll.toLocaleString('en-IN')}` : null,
     statePermit > 0 ? `State Entry Tax (${stateCode}):`.padEnd(52) + `₹${statePermit.toLocaleString('en-IN')}` : null,
-    `Toll Gate Fees (FASTag):`.padEnd(52) + `Extra as per slip`,
+    includedToll <= 0 ? `Toll Gate Fees (FASTag):`.padEnd(52) + `Extra as per slip` : null,
     `Parking Charges:`.padEnd(52) + `Extra as per slip`,
     needGst ? `GST Tax (5% ITC Invoice):`.padEnd(52) + `₹${gstAmount.toLocaleString('en-IN')}` : null,
     `------------------------------------------------------------`,

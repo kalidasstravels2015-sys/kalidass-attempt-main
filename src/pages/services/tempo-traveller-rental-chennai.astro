@@ -845,7 +845,7 @@ const schema = {
       
       <!-- Top Hero Section (M3 Adaptive: 2-Column Split on Desktop, App-First on Mobile) -->
       <section class="mb-5 sm:mb-7">
-        <!-- Mobile ONLY Heading + Separate Google Rating Row -->
+        <!-- Mobile ONLY Heading + Separate Google Rating Row + 1-Tap Instant Quote -->
         <div class="block lg:hidden text-center max-w-xl mx-auto mb-3">
           <p role="heading" aria-level="1" data-speakable="true" class="text-xl sm:text-2xl font-extrabold text-m3-on-surface font-heading tracking-tight leading-tight">
             Tempo Traveller Rental in Chennai
@@ -854,6 +854,52 @@ const schema = {
             <GoogleRatingBadge />
           </div>
 
+          <!-- Mobile-First 1-Tap Quote & 2-Min Callback Card -->
+          <div class="mt-3 p-3 rounded-2xl bg-m3-surface-container-low border border-m3-outline-variant/70 text-left shadow-xs">
+            <p class="text-[11px] font-bold text-m3-on-surface-variant text-center mb-2">
+              12S <span class="text-m3-on-surface">₹24/km</span> • 17S <span class="text-m3-on-surface">₹26/km</span> • Urbania <span class="text-m3-on-surface">₹38/km</span> • Local 5Hr <span class="text-m3-on-surface">₹4,200</span>
+            </p>
+            <div class="grid grid-cols-2 gap-2 mb-2.5">
+              <a
+                href="https://wa.me/918939539211?text=Hi%20Kalidass%20Travels%2C%20please%20send%20me%20Tempo%20Traveller%20rates%20%26%20availability%20in%20Chennai."
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition active:scale-[0.98]"
+              >
+                <WhatsAppIcon class="w-4 h-4 shrink-0" />
+                <span>WhatsApp Quote</span>
+              </a>
+              <a
+                href="tel:+918939539211"
+                class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-m3-primary hover:bg-m3-primary/90 text-white text-xs font-bold shadow-xs transition active:scale-[0.98]"
+              >
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z" />
+                </svg>
+                <span>Call Dispatch</span>
+              </a>
+            </div>
+            <form id="tempo-quick-callback-form" class="flex items-center gap-1.5">
+              <input
+                id="tempo-callback-phone"
+                type="tel"
+                inputmode="numeric"
+                maxlength="10"
+                required
+                placeholder="Enter 10-digit mobile for 2-min callback"
+                aria-label="Mobile number for 2-minute callback"
+                class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-m3-surface border border-m3-outline-variant text-xs text-m3-on-surface placeholder:text-m3-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary"
+              />
+              <button
+                type="submit"
+                id="tempo-callback-submit"
+                class="shrink-0 px-3 py-2 rounded-xl bg-m3-on-surface text-m3-surface text-xs font-bold hover:opacity-90 transition active:scale-[0.98]"
+              >
+                Get Quote
+              </button>
+            </form>
+            <p id="tempo-callback-status" class="hidden mt-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400"></p>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
@@ -1983,6 +2029,65 @@ const schema = {
             cards[idx].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
           }
         });
+      });
+    }
+
+    // 6. Mobile Quick Callback Form (10-digit phone -> /api/record-calculation + Ads conversion)
+    const quickCbForm = document.getElementById('tempo-quick-callback-form');
+    const quickCbPhone = document.getElementById('tempo-callback-phone');
+    const quickCbBtn = document.getElementById('tempo-callback-submit');
+    const quickCbStatus = document.getElementById('tempo-callback-status');
+
+    if (quickCbForm && quickCbPhone && quickCbBtn && quickCbStatus) {
+      quickCbForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const digits = String(quickCbPhone.value || '').replace(/\D/g, '').slice(-10);
+        if (!/^[6-9]\d{9}$/.test(digits)) {
+          quickCbStatus.textContent = 'Please enter a valid 10-digit Indian mobile number.';
+          quickCbStatus.classList.remove('hidden', 'text-emerald-700', 'dark:text-emerald-400');
+          quickCbStatus.classList.add('text-red-600');
+          quickCbPhone.focus();
+          return;
+        }
+
+        quickCbBtn.disabled = true;
+        quickCbBtn.textContent = 'Sending...';
+
+        try {
+          await fetch('/api/record-calculation', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              sourcePage: window.location.pathname + window.location.search,
+              calculatorEngine: 'Tempo Quick Callback',
+              tripType: new URLSearchParams(window.location.search).get('tab') === 'local' ? 'Local Hourly' : 'Tempo Enquiry',
+              pickup: 'Chennai',
+              drop: 'Tempo Traveller Quote',
+              vehicle: '12-Seater Tempo Traveller',
+              phone: digits,
+              status: 'Callback Requested'
+            })
+          });
+
+          if (typeof window.reportGoogleAdsConversion === 'function') {
+            window.reportGoogleAdsConversion('quote', {
+              event_label: 'Tempo Quick Callback',
+              value: 1
+            });
+          }
+
+          quickCbStatus.textContent = 'Received! Our dispatch desk will call/WhatsApp ' + digits + ' in 2 mins.';
+          quickCbStatus.classList.remove('hidden', 'text-red-600');
+          quickCbStatus.classList.add('text-emerald-700', 'dark:text-emerald-400');
+          quickCbForm.reset();
+        } catch (_) {
+          quickCbStatus.textContent = 'Network issue — please tap WhatsApp Quote or Call Dispatch above.';
+          quickCbStatus.classList.remove('hidden', 'text-emerald-700', 'dark:text-emerald-400');
+          quickCbStatus.classList.add('text-red-600');
+        } finally {
+          quickCbBtn.disabled = false;
+          quickCbBtn.textContent = 'Get Quote';
+        }
       });
     }
   })();

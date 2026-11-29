@@ -562,6 +562,17 @@ export default function BookingEngine({
 
   const [activeTab, setActiveTab] = useState(normalizedInitialTab);
 
+  // Sync tab from URL query param (e.g. ?tab=local for Google Ads Local Rental landing links)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const rawTab = new URLSearchParams(window.location.search).get('tab')?.toLowerCase();
+    if (!rawTab) return;
+    const mapped = (rawTab === 'round' || rawTab === 'oneway') ? 'outstation' : rawTab;
+    if (normalizedAllowedTabs.includes(mapped)) {
+      setActiveTab(mapped);
+    }
+  }, [normalizedAllowedTabs]);
+
   // 2. Resolve default destination
   const detectedDestination = useMemo(() => {
     return resolveInitialDestination(initialDrop, prefill.destination, serviceSlug, serviceTitle);
@@ -928,6 +939,16 @@ export default function BookingEngine({
           if (addr) onSelect(addr, coords);
           // Dismiss mobile soft keyboard upon selection to reveal rates
           try { el.blur(); } catch (_) {}
+        });
+        el.addEventListener('blur', () => {
+          // Allow time for Google Places .pac-item click to register before dismissing dropdown
+          setTimeout(() => {
+            if (document.activeElement !== el) {
+              document.querySelectorAll('.pac-container').forEach((pac) => {
+                pac.style.display = 'none';
+              });
+            }
+          }, 220);
         });
         el.dataset.googleAttached = 'true';
       } catch (_) {}
@@ -1702,35 +1723,25 @@ export default function BookingEngine({
     const balanceAmount = `₹${balNum.toLocaleString('en-IN')}`;
     const cleanRef = formatWhatsAppRefId(overrideQuoteId || quoteRefId);
 
+    // Softened conversational WhatsApp message so users feel comfortable hitting Send
     if (isLocal) {
       const pkgHours = currentBreakdown.packageHours || 8;
       const pkgKm = currentBreakdown.billedKm || 80;
       const pickupTime = formattedPickupDate || 'As requested';
       const gstLine = needGst && currentBreakdown.gstAmount > 0
-        ? `\n• GST (5%) = ₹${currentBreakdown.gstAmount.toLocaleString('en-IN')}`
+        ? `\n• GST (5%): ₹${currentBreakdown.gstAmount.toLocaleString('en-IN')}`
         : '';
 
-      return `*KALIDASS TRAVELS*
-Chennai Local (${pkgHours} Hr / ${pkgKm} Km)
-Pickup: ${pickupTime}
-Vehicle: ${selectedVehicle.name} AC
+      return `Hi Kalidass Travels, please confirm cab availability for this trip:
 
-*BILLING*
-• ${pkgHours} Hrs & ${pkgKm} Km Package = ₹${(currentBreakdown.kmCost || totalFareNum).toLocaleString('en-IN')}
-• Fuel & Driver = Included${gstLine}
-*Estimated Fare: ${fareFormatted} + Extra*
+*Chennai Local (${pkgHours} Hr / ${pkgKm} Km)*
+• Pickup: ${pickupTime}
+• Cab: ${selectedVehicle.name} AC
+• Package Fare: ₹${(currentBreakdown.kmCost || totalFareNum).toLocaleString('en-IN')} (Fuel & Driver included)${gstLine}
+• *Estimated Total: ${fareFormatted}* + Toll & Parking as per slip
+• Extra (if exceeded): ₹${currentBreakdown.extraKmRate || 15}/km, ₹${currentBreakdown.extraHrRate || 150}/hr
 
-*Extra (Pay as per slip):*
-• Toll & Parking
-
-*Over-limit (If > ${pkgHours} Hr / ${pkgKm} Km):*
-• Extra km: ₹${currentBreakdown.extraKmRate || 15} / km
-• Extra hr: ₹${currentBreakdown.extraHrRate || 150} / hr
-
-*To Confirm:*
-• Advance now: ${advanceAmount}
-• Balance to driver: ${balanceAmount} + Extra
-Call: +91 89395 39211
+Please confirm cab availability.
 Ref: ${cleanRef}`;
     }
 
@@ -1738,26 +1749,18 @@ Ref: ${cleanRef}`;
       const pickupTime = formattedPickupDate || 'As requested';
       const routeText = currentBreakdown.routeSummary || 'Airport Transfer';
       const gstLine = needGst && currentBreakdown.gstAmount > 0
-        ? `\n• GST (5%) = ₹${currentBreakdown.gstAmount.toLocaleString('en-IN')}`
+        ? `\n• GST (5%): ₹${currentBreakdown.gstAmount.toLocaleString('en-IN')}`
         : '';
 
-      return `*KALIDASS TRAVELS*
-${routeText}
-Pickup: ${pickupTime}
-Vehicle: ${selectedVehicle.name} AC
+      return `Hi Kalidass Travels, please confirm cab availability for this trip:
 
-*BILLING*
-• Airport Transfer = ₹${(currentBreakdown.kmCost || totalFareNum).toLocaleString('en-IN')}
-• Fuel & Driver = Included${gstLine}
-*Estimated Fare: ${fareFormatted} + Extra*
+*${routeText}*
+• Pickup: ${pickupTime}
+• Cab: ${selectedVehicle.name} AC
+• Transfer Fare: ₹${(currentBreakdown.kmCost || totalFareNum).toLocaleString('en-IN')} (Fuel & Driver included)${gstLine}
+• *Estimated Total: ${fareFormatted}* + Toll & Airport Parking as per slip
 
-*Extra (Pay as per slip):*
-• Toll & Airport Parking
-
-*To Confirm:*
-• Advance now: ${advanceAmount}
-• Balance to driver: ${balanceAmount} + Extra
-Call: +91 89395 39211
+Please confirm cab availability.
 Ref: ${cleanRef}`;
     }
 
@@ -1768,51 +1771,37 @@ Ref: ${cleanRef}`;
     const kmCost = currentBreakdown.kmCost || (billedKm * ratePerKm);
     const driverBata = currentBreakdown.driverBata || 500;
     const tripModeStr = isRound
-      ? `${outstationDays} Day${outstationDays > 1 ? 's' : ''}`
+      ? `Round Trip • ${outstationDays} Day${outstationDays > 1 ? 's' : ''}`
       : 'One-Way Drop';
 
     const returnLine = isRound && formattedReturnDate
-      ? `\nReturn: ${formattedReturnDate}`
+      ? `\n• Return: ${formattedReturnDate}`
       : '';
 
     const permitLine = currentBreakdown.isInterstate && currentBreakdown.statePermit > 0
-      ? `\n• ${currentBreakdown.stateCode} Permit = ₹${currentBreakdown.statePermit.toLocaleString('en-IN')}`
+      ? `\n• ${currentBreakdown.stateCode} Permit: ₹${currentBreakdown.statePermit.toLocaleString('en-IN')}`
       : '';
     const gstLine = needGst && currentBreakdown.gstAmount > 0
-      ? `\n• GST (5%) = ₹${currentBreakdown.gstAmount.toLocaleString('en-IN')}`
+      ? `\n• GST (5%): ₹${currentBreakdown.gstAmount.toLocaleString('en-IN')}`
       : '';
-
-    const usageSubNote = isRound
-      ? `\n(Pickup to drop + local visits)`
-      : `\n(Pickup to drop one-way)`;
 
     const tollVerified = Boolean(currentBreakdown.tollResult?.verified && currentBreakdown.includedToll > 0);
     const tollBillingLine = tollVerified
-      ? `\n• FASTag Tolls (${currentBreakdown.tollResult.plazaCount} Plazas) = ₹${currentBreakdown.includedToll.toLocaleString('en-IN')}`
+      ? `\n• FASTag Tolls (${currentBreakdown.tollResult.plazaCount} Plazas): ₹${currentBreakdown.includedToll.toLocaleString('en-IN')}`
       : '';
-    const extraLabel = tollVerified ? 'Parking Extra' : 'Extra';
-    const extraSlipLine = tollVerified ? '• Parking' : '• Toll & Parking';
+    const extraLabel = tollVerified ? 'Parking' : 'Toll & Parking';
 
-    return `*KALIDASS TRAVELS*
-${currentBreakdown.routeSummary || 'Outstation Trip'} (${tripModeStr})
-Pickup: ${formattedPickupDate || 'As requested'}${returnLine}
-Vehicle: ${selectedVehicle.name} AC
+    return `Hi Kalidass Travels, please confirm cab availability for this trip:
 
-*BILLING (${billedKm} KM PACKAGE)*
+*${currentBreakdown.routeSummary || 'Outstation Trip'} (${tripModeStr})*
+• Pickup: ${formattedPickupDate || 'As requested'}${returnLine}
+• Cab: ${selectedVehicle.name} AC
 • ${billedKm} km × ₹${ratePerKm}/km = ₹${kmCost.toLocaleString('en-IN')}
-• Driver Bata (${isRound ? `${outstationDays} Day${outstationDays > 1 ? 's' : ''}` : '1 Day'}) = ₹${driverBata.toLocaleString('en-IN')}${tollBillingLine}${permitLine}${gstLine}
-*Estimated Fare: ${fareFormatted} + ${extraLabel}*${usageSubNote}
+• Driver Bata (${isRound ? `${outstationDays} Day${outstationDays > 1 ? 's' : ''}` : '1 Day'}): ₹${driverBata.toLocaleString('en-IN')}${tollBillingLine}${permitLine}${gstLine}
+• *Estimated Total: ${fareFormatted}* + ${extraLabel} as per slip
+• Extra km (if > ${billedKm} km): ₹${currentBreakdown.extraKmRate || ratePerKm}/km
 
-*Extra (Pay as per slip):*
-${extraSlipLine}
-
-*Over-limit (Only if > ${billedKm} km):*
-• Extra km: ₹${currentBreakdown.extraKmRate || ratePerKm} / km
-
-*To Confirm:*
-• Advance now: ${advanceAmount}
-• Balance to driver: ${balanceAmount} + ${extraLabel}
-Call: +91 89395 39211
+Please confirm cab availability.
 Ref: ${cleanRef}`;
   };
 
@@ -1838,18 +1827,27 @@ Ref: ${cleanRef}`;
         setValidationError(`"${outstationDrop.split(',')[0]}" is inside Chennai city limits. Outstation round trips are for inter-city travel (min 250 km/day). Please switch to Local Package or choose an outstation city.`);
         return;
       }
-      if (!returnDateTime) {
-        setValidationError('Please select return date & time to calculate round-trip fare');
+      const normPickupCity = (outstationPickup || '').split(',')[0].trim().toLowerCase();
+      const normDropCity = (outstationDrop || '').split(',')[0].trim().toLowerCase();
+      if (!hideDestination && normPickupCity && normDropCity && normPickupCity === normDropCity) {
+        setValidationError('Pickup and destination cities cannot be the same for an outstation trip. Please enter a different destination or switch to Local Package.');
+        dropInputRef.current?.focus();
         return;
       }
-      if (new Date(returnDateTime).getTime() <= new Date(pickupDateTime).getTime()) {
-        setValidationError('Return date & time must be after pickup date & time');
-        return;
-      }
-      if (minReturnDateTime && returnDateTime < minReturnDateTime) {
-        const destName = resolvedDestination.name || outstationDrop || 'This destination';
-        setValidationError(`${destName} requires a minimum ${minDaysForTrip}-day round trip. Earliest return date & time is ${formatDateTimeDisplay(minReturnDateTime)}.`);
-        return;
+      if (outstationTripType === 'round') {
+        if (!returnDateTime) {
+          setValidationError('Please select return date & time to calculate round-trip fare');
+          return;
+        }
+        if (new Date(returnDateTime).getTime() <= new Date(pickupDateTime).getTime()) {
+          setValidationError('Return date & time must be after pickup date & time');
+          return;
+        }
+        if (minReturnDateTime && returnDateTime < minReturnDateTime) {
+          const destName = resolvedDestination.name || outstationDrop || 'This destination';
+          setValidationError(`${destName} requires a minimum ${minDaysForTrip}-day round trip. Earliest return date & time is ${formatDateTimeDisplay(minReturnDateTime)}.`);
+          return;
+        }
       }
     } else if (activeTab === 'local') {
       if (!outstationPickup || !outstationPickup.trim()) {
@@ -1929,14 +1927,52 @@ Ref: ${cleanRef}`;
 
   const waHref = buildWhatsAppUrl(getWhatsAppMessage());
 
-  const paymentMethodsStrip = (
-    <p
-      aria-label="We accept: UPI, Cards, Pay Later, EMI, Cash"
-      className="flex items-center justify-center gap-1.5 pt-0.5 text-[11px] font-medium text-slate-700 dark:text-slate-300 text-center flex-wrap"
+  const trustStrip = (
+    <div
+      aria-label="Service guarantees"
+      className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 py-1.5 px-2.5 rounded-m3-md bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/50 text-[11px] font-semibold text-emerald-900 dark:text-emerald-200"
     >
-      <Wallet className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" aria-hidden="true" />
-      <span>We accept UPI • Cards • Pay Later • EMI • Cash</span>
-    </p>
+      <span className="inline-flex items-center gap-1 whitespace-nowrap">
+        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+        <span>Clean AC Cabs</span>
+      </span>
+      <span className="inline-flex items-center gap-1 whitespace-nowrap">
+        <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+        <span>Verified Drivers</span>
+      </span>
+      <span className="inline-flex items-center gap-1 whitespace-nowrap">
+        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+        <span>Free Cancellation</span>
+      </span>
+    </div>
+  );
+
+  const paymentRulesBox = (
+    <div className="p-3 rounded-m3-lg bg-slate-50/70 dark:bg-m3-surface-container-low border border-m3-outline-variant/60 text-[11px] sm:text-xs space-y-1">
+      <div className="font-bold text-slate-800 dark:text-gray-200 uppercase tracking-wider text-[10px]">
+        Booking &amp; Payment
+      </div>
+      <div className="space-y-0.5 text-slate-700 dark:text-gray-300">
+        <div className="text-emerald-700 dark:text-emerald-400 font-semibold">
+          • Zero advance to check availability.
+        </div>
+        <div>• {currentBreakdown.advance} INR advance after you confirm.</div>
+        <div>• Balance at end of trip (UPI, Card, EMI, Cash).</div>
+      </div>
+    </div>
+  );
+
+  const callFallbackLink = (
+    <div className="text-center pt-0.5">
+      <a
+        href={`tel:${WHATSAPP_CONFIG.phone}`}
+        onClick={() => logCalculationEvent(selectedVehicle.fullName, currentBreakdown.totalFare)}
+        className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400 transition-colors py-1 cursor-pointer"
+      >
+        <Phone className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+        <span>Need help? Call +91 89395 39211</span>
+      </a>
+    </div>
   );
 
   return (
@@ -2002,6 +2038,49 @@ Ref: ${cleanRef}`;
           {/* 2. Outstation Form Fields */}
           {activeTab === 'outstation' && (
             <div className="space-y-3.5">
+              {/* Round Trip / One-Way Drop Toggle (Hidden on fixed tour packages) */}
+              {!isTourService && !effectiveLockDestination && (
+                <div
+                  className="inline-flex w-full rounded-m3-full bg-slate-100 dark:bg-m3-surface-container-low p-1 border border-slate-200 dark:border-m3-outline-variant/60 select-none"
+                  role="radiogroup"
+                  aria-label="Outstation Trip Type"
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={outstationTripType === 'round'}
+                    onClick={() => {
+                      setOutstationTripType('round');
+                      setValidationError('');
+                    }}
+                    className={`flex-1 py-1.5 px-3 rounded-m3-full text-xs font-bold transition-all cursor-pointer ${
+                      outstationTripType === 'round'
+                        ? 'bg-white dark:bg-m3-surface text-blue-600 dark:text-blue-400 shadow-xs'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    Round Trip
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={outstationTripType === 'oneway'}
+                    onClick={() => {
+                      setOutstationTripType('oneway');
+                      setValidationError('');
+                      setClampedNotice('');
+                    }}
+                    className={`flex-1 py-1.5 px-3 rounded-m3-full text-xs font-bold transition-all cursor-pointer ${
+                      outstationTripType === 'oneway'
+                        ? 'bg-white dark:bg-m3-surface text-blue-600 dark:text-blue-400 shadow-xs'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    One-Way Drop
+                  </button>
+                </div>
+              )}
+
               {/* Pickup Location */}
               <div>
                 <label htmlFor="pickup-input" className="flex items-center gap-1.5 text-xs font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
@@ -2136,8 +2215,8 @@ Ref: ${cleanRef}`;
                 </div>
               )}
 
-              {/* 2-Column Date & Time Pickers (Pickup & Return) */}
-              <div className="grid grid-cols-2 gap-2.5 pt-0.5">
+              {/* Date & Time Pickers (2-Column for Round Trip, 1-Column for One-Way) */}
+              <div className={`grid gap-2.5 pt-0.5 ${outstationTripType === 'round' ? 'grid-cols-2' : 'grid-cols-1'}`}>
                 <div className="min-w-0">
                   <label htmlFor="pickup-datetime-input" className="flex items-center gap-1 text-[11px] font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
                     <Calendar className="w-3.5 h-3.5 text-blue-600" />
@@ -2176,52 +2255,54 @@ Ref: ${cleanRef}`;
                   </div>
                 </div>
 
-                <div className="min-w-0">
-                  <label htmlFor="return-datetime-input" className="flex items-center justify-between text-[11px] font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
-                    <span className="flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5 text-blue-600" />
-                      <span>Return Date &amp; Time</span>
-                    </span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 rounded">
-                      {outstationDays} {outstationDays > 1 ? 'Days' : 'Day'}
-                    </span>
-                  </label>
-                  <div className="relative flex items-center">
-                    <input
-                      id="return-datetime-input"
-                      type="datetime-local"
-                      value={isValidIsoDateTime(returnDateTime) ? returnDateTime : ''}
-                      min={minReturnDateTime || pickupDateTime || minPickupDateTime}
-                      onClick={(e) => {
-                        try { e.currentTarget.showPicker?.(); } catch (_) {}
-                      }}
-                      onChange={(e) => {
-                        handleReturnChange(e.target.value);
-                        try { e.currentTarget.blur(); } catch (_) {}
-                      }}
-                      className={`kt-datetime-input w-full px-2.5 min-h-[46px] sm:min-h-[48px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border rounded-m3-sm text-m3-on-surface dark:text-white font-medium focus:outline-none focus:border-2 focus:border-blue-600 focus:bg-white dark:focus:bg-m3-surface transition-all cursor-pointer ${
-                        validationError && (!returnDateTime || (pickupDateTime && new Date(returnDateTime).getTime() <= new Date(pickupDateTime).getTime()))
-                          ? 'border-2 border-red-500 ring-2 ring-red-400/40 bg-red-50/40 dark:bg-red-950/30'
-                          : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/60'
-                      }`}
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 px-2.5 sm:px-3 flex items-center justify-between gap-1 overflow-hidden"
-                    >
-                      <span
-                        className={`text-xs sm:text-sm truncate select-none ${
-                          formatCompactDateTime(returnDateTime)
-                            ? 'font-semibold text-m3-on-surface dark:text-white'
-                            : 'font-medium text-slate-400 dark:text-slate-400'
-                        }`}
-                      >
-                        {formatCompactDateTime(returnDateTime) || 'Select date & time'}
+                {outstationTripType === 'round' && (
+                  <div className="min-w-0">
+                    <label htmlFor="return-datetime-input" className="flex items-center justify-between text-[11px] font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
+                      <span className="flex items-center gap-1">
+                        <Calendar className="w-3.5 h-3.5 text-blue-600" />
+                        <span>Return Date &amp; Time</span>
                       </span>
-                      <ChevronDown className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 rounded">
+                        {outstationDays} {outstationDays > 1 ? 'Days' : 'Day'}
+                      </span>
+                    </label>
+                    <div className="relative flex items-center">
+                      <input
+                        id="return-datetime-input"
+                        type="datetime-local"
+                        value={isValidIsoDateTime(returnDateTime) ? returnDateTime : ''}
+                        min={minReturnDateTime || pickupDateTime || minPickupDateTime}
+                        onClick={(e) => {
+                          try { e.currentTarget.showPicker?.(); } catch (_) {}
+                        }}
+                        onChange={(e) => {
+                          handleReturnChange(e.target.value);
+                          try { e.currentTarget.blur(); } catch (_) {}
+                        }}
+                        className={`kt-datetime-input w-full px-2.5 min-h-[46px] sm:min-h-[48px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border rounded-m3-sm text-m3-on-surface dark:text-white font-medium focus:outline-none focus:border-2 focus:border-blue-600 focus:bg-white dark:focus:bg-m3-surface transition-all cursor-pointer ${
+                          validationError && (!returnDateTime || (pickupDateTime && new Date(returnDateTime).getTime() <= new Date(pickupDateTime).getTime()))
+                            ? 'border-2 border-red-500 ring-2 ring-red-400/40 bg-red-50/40 dark:bg-red-950/30'
+                            : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/60'
+                        }`}
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 px-2.5 sm:px-3 flex items-center justify-between gap-1 overflow-hidden"
+                      >
+                        <span
+                          className={`text-xs sm:text-sm truncate select-none ${
+                            formatCompactDateTime(returnDateTime)
+                              ? 'font-semibold text-m3-on-surface dark:text-white'
+                              : 'font-medium text-slate-400 dark:text-slate-400'
+                          }`}
+                        >
+                          {formatCompactDateTime(returnDateTime) || 'Select date & time'}
+                        </span>
+                        <ChevronDown className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
               </div>
 
               {/* Clamped minimum duration alert / notification */}
@@ -2704,11 +2785,6 @@ Ref: ${cleanRef}`;
                     );
                   })}
                 </div>
-
-                {/* Mobile Swipe Hint */}
-                <div className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400 sm:hidden mt-1.5">
-                  <span>👉 Swipe horizontally to compare vehicles</span>
-                </div>
               </div>
 
               {/* Local Package Rate Breakdown Card */}
@@ -2734,25 +2810,15 @@ Ref: ${cleanRef}`;
 
                   {/* GST Tax Invoice Option Toggle */}
                   <div className="pt-2 pb-1 border-t border-dashed border-m3-outline-variant/70 dark:border-m3-outline-variant/50">
-                    <label className="flex items-start justify-between gap-2.5 cursor-pointer group select-none">
-                      <div className="flex items-start gap-2.5">
-                        <input
-                          type="checkbox"
-                          checked={needGst}
-                          onChange={(e) => setNeedGst(e.target.checked)}
-                          className="w-4 h-4 mt-0.5 rounded text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600 dark:bg-m3-surface cursor-pointer"
-                        />
-                        <div>
-                          <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-gray-200 group-hover:text-blue-600 transition-colors">
-                            Need GST Tax Invoice? (+5%)
-                          </span>
-                          <span className="block text-[10px] text-slate-500 dark:text-gray-400">
-                            100% corporate Input Tax Credit (ITC) compliant
-                          </span>
-                        </div>
-                      </div>
-                      <span className="text-[10px] font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-full border border-blue-200 dark:border-blue-800 shrink-0">
-                        5% GST
+                    <label className="flex items-center gap-2.5 cursor-pointer group select-none">
+                      <input
+                        type="checkbox"
+                        checked={needGst}
+                        onChange={(e) => setNeedGst(e.target.checked)}
+                        className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600 dark:bg-m3-surface cursor-pointer"
+                      />
+                      <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-gray-200 group-hover:text-blue-600 transition-colors">
+                        Need GST Invoice (+5%)
                       </span>
                     </label>
 
@@ -2774,11 +2840,13 @@ Ref: ${cleanRef}`;
                   <div className="pt-2.5 border-t border-m3-outline-variant/80 dark:border-m3-outline-variant/60 flex justify-between items-baseline">
                     <div>
                       <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white block">
-                        Estimated Total Fare ({currentBreakdown.packageHours} Hrs / {currentBreakdown.billedKm} Km)
+                        Estimated Total
                       </span>
-                      <span className="text-[10px] text-slate-500 dark:text-gray-400">
-                        {needGst ? 'Includes 5% GST (Tax invoice provided)' : 'Base fare (Excludes GST • Available on request)'}
-                      </span>
+                      {needGst && (
+                        <span className="text-[10px] text-slate-500 dark:text-gray-400">
+                          Includes 5% GST
+                        </span>
+                      )}
                     </div>
                     <div className="text-right">
                       <span className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white font-heading block">
@@ -2806,21 +2874,12 @@ Ref: ${cleanRef}`;
               </div>
 
               {/* STEP 3B: Standalone Booking & Payment Rules */}
-              <div className="p-3 rounded-m3-lg bg-slate-50/70 dark:bg-m3-surface-container-low border border-m3-outline-variant/60 text-[11px] sm:text-xs space-y-1">
-                <div className="font-bold text-slate-800 dark:text-gray-200 uppercase tracking-wider text-[10px]">
-                  Booking &amp; Payment
-                </div>
-                <div className="space-y-0.5 text-slate-700 dark:text-gray-300">
-                  <div className="text-emerald-700 dark:text-emerald-400 font-semibold">
-                    ✓ ₹{currentBreakdown.advance} advance locks cab (deducted in final invoice)
-                  </div>
-                  <div>• Pay balance to chauffeur at trip end (UPI / Cash)</div>
-                  <div>• Free cancellation up to 6 hours before pickup</div>
-                </div>
-              </div>
+              {paymentRulesBox}
 
-              {/* Dynamic Direct Booking CTA */}
+              {/* Trust Strip + Dynamic Direct Booking CTA */}
               <div className="pt-1 space-y-2">
+                {trustStrip}
+
                 <a
                   href={waHref}
                   target="_blank"
@@ -2830,21 +2889,10 @@ Ref: ${cleanRef}`;
                   className="w-full min-h-[48px] sm:min-h-[50px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-m3-full bg-[#25D366] hover:bg-[#20bd5a] active:bg-[#1da851] text-white font-bold text-sm shadow-m3-1 hover:shadow-m3-2 hover:-translate-y-0.5 transition-all active:scale-[0.98] cursor-pointer border border-[#20bd5a]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#25D366]"
                 >
                   <WhatsAppIcon variant="white" className="w-5 h-5 shrink-0" />
-                  <span>Book Now</span>
+                  <span>Confirm on WhatsApp</span>
                 </a>
 
-                {paymentMethodsStrip}
-
-                <div className="text-center pt-0.5">
-                  <a
-                    href={`tel:${WHATSAPP_CONFIG.phone}`}
-                    onClick={() => logCalculationEvent(selectedVehicle.fullName, currentBreakdown.totalFare)}
-                    className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400 transition-colors py-1 cursor-pointer"
-                  >
-                    <Phone className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                    <span>Prefer to speak? Call +91 89395 39211 (24/7 Helpline)</span>
-                  </a>
-                </div>
+                {callFallbackLink}
               </div>
             </>
           ) : (
@@ -2929,6 +2977,11 @@ Ref: ${cleanRef}`;
                             <span>•</span>
                             <span>{item.bags ? `${item.bags} Bags` : (item.seats >= 12 ? '10+ Bags' : '2 Bags')}</span>
                           </div>
+                          {vPricing?.totalFare ? (
+                            <div className={`text-xs font-black mt-0.5 tabular-nums ${isSelected ? 'text-blue-700 dark:text-blue-300' : 'text-slate-900 dark:text-white'}`}>
+                              ₹{vPricing.totalFare.toLocaleString('en-IN')}
+                            </div>
+                          ) : null}
                         </div>
                         {isSelected && (
                           <div className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0" />
@@ -2937,18 +2990,13 @@ Ref: ${cleanRef}`;
                     );
                   })}
                 </div>
-
-                {/* Mobile Swipe Hint */}
-                <div className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400 sm:hidden mt-1.5">
-                  <span>👉 Swipe horizontally to compare vehicles</span>
-                </div>
               </div>
 
               {/* STEP 2: Bill Receipt (Outstation multi-day / per-km math) */}
               <div className="p-3.5 rounded-m3-lg border border-m3-outline-variant/80 dark:border-m3-outline-variant/60 space-y-2 bg-white dark:bg-m3-surface-container-low shadow-m3-0">
                 <div className="space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-gray-300">
                   <div className="flex justify-between items-center py-0.5">
-                    <span>{selectedVehicle.fullName} ({currentBreakdown.billedKm ? `${Math.round(currentBreakdown.billedKm)} km @ ₹${currentBreakdown.ratePerKm || 14}/km` : 'Hire'})</span>
+                    <span>Base Fare ({currentBreakdown.billedKm ? `${Math.round(currentBreakdown.billedKm)} km @ ₹${currentBreakdown.ratePerKm || 14}/km` : 'Hire'})</span>
                     <span className="font-bold text-slate-900 dark:text-white">
                       ₹{currentBreakdown.kmCost?.toLocaleString('en-IN')}
                     </span>
@@ -2956,7 +3004,7 @@ Ref: ${cleanRef}`;
 
                   {currentBreakdown.driverBata > 0 && (
                     <div className="flex justify-between items-center py-0.5">
-                      <span>Driver Bata ({outstationDays} Day{outstationDays > 1 ? 's' : ''})</span>
+                      <span>Driver Bata ({outstationTripType === 'round' ? `${outstationDays} Day${outstationDays > 1 ? 's' : ''}` : '1 Day'})</span>
                       <span className="font-bold text-slate-900 dark:text-white">
                         ₹{currentBreakdown.driverBata?.toLocaleString('en-IN')}
                       </span>
@@ -2992,25 +3040,15 @@ Ref: ${cleanRef}`;
 
                   {/* GST Tax Invoice Option Toggle */}
                   <div className="pt-2 pb-1 border-t border-dashed border-m3-outline-variant/70 dark:border-m3-outline-variant/50">
-                    <label className="flex items-start justify-between gap-2.5 cursor-pointer group select-none">
-                      <div className="flex items-start gap-2.5">
-                        <input
-                          type="checkbox"
-                          checked={needGst}
-                          onChange={(e) => setNeedGst(e.target.checked)}
-                          className="w-4 h-4 mt-0.5 rounded text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600 dark:bg-m3-surface cursor-pointer"
-                        />
-                        <div>
-                          <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-gray-200 group-hover:text-blue-600 transition-colors">
-                            Need GST Tax Invoice? (+5%)
-                          </span>
-                          <span className="block text-[10px] text-slate-500 dark:text-gray-400">
-                            100% corporate Input Tax Credit (ITC) compliant
-                          </span>
-                        </div>
-                      </div>
-                      <span className="text-[10px] font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-full border border-blue-200 dark:border-blue-800 shrink-0">
-                        5% GST
+                    <label className="flex items-center gap-2.5 cursor-pointer group select-none">
+                      <input
+                        type="checkbox"
+                        checked={needGst}
+                        onChange={(e) => setNeedGst(e.target.checked)}
+                        className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600 dark:bg-m3-surface cursor-pointer"
+                      />
+                      <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-gray-200 group-hover:text-blue-600 transition-colors">
+                        Need GST Invoice (+5%)
                       </span>
                     </label>
 
@@ -3031,11 +3069,13 @@ Ref: ${cleanRef}`;
                   <div className="pt-2.5 border-t border-m3-outline-variant/80 dark:border-m3-outline-variant/60 flex justify-between items-baseline">
                     <div>
                       <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white block">
-                        Estimated Total Fare ({currentBreakdown.billedKm ? `${Math.round(currentBreakdown.billedKm)} km` : 'Standard'})
+                        Estimated Total
                       </span>
-                      <span className="text-[10px] text-slate-500 dark:text-gray-400">
-                        {needGst ? 'Includes 5% GST (Tax invoice provided)' : 'Base fare (Excludes GST • Available on request)'}
-                      </span>
+                      {needGst && (
+                        <span className="text-[10px] text-slate-500 dark:text-gray-400">
+                          Includes 5% GST
+                        </span>
+                      )}
                     </div>
                     <div className="text-right">
                       <span className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white font-heading block">
@@ -3062,21 +3102,12 @@ Ref: ${cleanRef}`;
               </div>
 
               {/* STEP 3B: Standalone Booking & Payment Rules */}
-              <div className="p-3 rounded-m3-lg bg-slate-50/70 dark:bg-m3-surface-container-low border border-m3-outline-variant/60 text-[11px] sm:text-xs space-y-1">
-                <div className="font-bold text-slate-800 dark:text-gray-200 uppercase tracking-wider text-[10px]">
-                  Booking &amp; Payment
-                </div>
-                <div className="space-y-0.5 text-slate-700 dark:text-gray-300">
-                  <div className="text-emerald-700 dark:text-emerald-400 font-semibold">
-                    ✓ ₹{currentBreakdown.advance} advance locks cab (deducted in final invoice)
-                  </div>
-                  <div>• Pay balance to chauffeur at trip end (UPI / Cash)</div>
-                  <div>• Free cancellation up to 6 hours before pickup</div>
-                </div>
-              </div>
+              {paymentRulesBox}
 
-              {/* STEP 4: Action CTAs */}
-              <div className="pt-0.5 space-y-1.5">
+              {/* STEP 4: Trust Strip & Action CTAs */}
+              <div className="pt-0.5 space-y-2">
+                {trustStrip}
+
                 <a
                   href={waHref}
                   target="_blank"
@@ -3086,10 +3117,10 @@ Ref: ${cleanRef}`;
                   className="w-full min-h-[48px] sm:min-h-[50px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-m3-full bg-[#25D366] hover:bg-[#20bd5a] active:bg-[#1da851] text-white font-bold text-xs sm:text-sm shadow-m3-1 hover:shadow-m3-2 hover:-translate-y-0.5 transition-all active:scale-[0.98] cursor-pointer border border-[#20bd5a]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#25D366]"
                 >
                   <WhatsAppIcon variant="white" className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-                  <span>Book Now</span>
+                  <span>Confirm on WhatsApp</span>
                 </a>
 
-                {paymentMethodsStrip}
+                {callFallbackLink}
               </div>
             </>
           )}

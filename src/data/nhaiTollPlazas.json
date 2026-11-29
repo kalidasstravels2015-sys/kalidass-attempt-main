@@ -209,6 +209,227 @@
         "lcv": { "single": 130, "return24h": 200 },
         "bus": { "single": 275, "return24h": 415 }
       }
+    },
+    {
+      "id": "pattaraiperumbudur",
+      "name": "Pattaraiperumbudur (Tiruvallur)",
+      "highway": "NH-716",
+      "state": "Tamil Nadu",
+      "lat": 13.1494,
+      "lng": 79.8260,
+      "rates": {
+        "car": { "single": 65, "return24h": 100 },
+        "lcv": { "single": 105, "return24h": 160 },
+        "bus": { "single": 220, "return24h": 330 }
+      }
+    },
+    {
+      "id": "sv-puram-tirupati",
+      "name": "S.V. Puram (Puttur)",
+      "highway": "NH-716",
+      "state": "Andhra Pradesh",
+      "lat": 13.4418,
+      "lng": 79.5535,
+      "rates": {
+        "car": { "single": 55, "return24h": 85 },
+        "lcv": { "single": 90, "return24h": 135 },
+        "bus": { "single": 185, "return24h": 280 }
+      }
+    },
+    {
+      "id": "sullurpeta",
+      "name": "Sullurpeta",
+      "highway": "NH-16",
+      "state": "Andhra Pradesh",
+      "lat": 13.7115,
+      "lng": 80.0218,
+      "rates": {
+        "car": { "single": 75, "return24h": 115 },
+        "lcv": { "single": 120, "return24h": 180 },
+        "bus": { "single": 255, "return24h": 385 }
+      }
+    },
+    {
+      "id": "budanam",
+      "name": "Budanam (Gudur)",
+      "highway": "NH-16",
+      "state": "Andhra Pradesh",
+      "lat": 14.0752,
+      "lng": 79.8654,
+      "rates": {
+        "car": { "single": 90, "return24h": 135 },
+        "lcv": { "single": 145, "return24h": 220 },
+        "bus": { "single": 305, "return24h": 460 }
+      }
+    },
+    {
+      "id": "venkatachalam",
+      "name": "Venkatachalam (Nellore)",
+      "highway": "NH-16",
+      "state": "Andhra Pradesh",
+      "lat": 14.3248,
+      "lng": 79.9472,
+      "rates": {
+        "car": { "single": 85, "return24h": 130 },
+        "lcv": { "single": 135, "return24h": 205 },
+        "bus": { "single": 285, "return24h": 430 }
+      }
+    },
+    {
+      "id": "boothakudi",
+      "name": "Boothakudi",
+      "highway": "NH-38",
+      "state": "Tamil Nadu",
+      "lat": 10.4833,
+      "lng": 78.4721,
+      "rates": {
+        "car": { "single": 100, "return24h": 150 },
+        "lcv": { "single": 165, "return24h": 245 },
+        "bus": { "single": 340, "return24h": 510 }
+      }
+    },
+    {
+      "id": "chittampatti",
+      "name": "Chittampatti",
+      "highway": "NH-38",
+      "state": "Tamil Nadu",
+      "lat": 10.0258,
+      "lng": 78.2356,
+      "rates": {
+        "car": { "single": 105, "return24h": 155 },
+        "lcv": { "single": 170, "return24h": 255 },
+        "bus": { "single": 355, "return24h": 530 }
+      }
+    },
+    {
+      "id": "kappalur",
+      "name": "Kappalur",
+      "highway": "NH-44",
+      "state": "Tamil Nadu",
+      "lat": 9.8452,
+      "lng": 78.0341,
+      "rates": {
+        "car": { "single": 105, "return24h": 160 },
+        "lcv": { "single": 170, "return24h": 255 },
+        "bus": { "single": 355, "return24h": 535 }
+      }
+    },
+    {
+      "id": "etturvattam",
+      "name": "Etturvattam",
+      "highway": "NH-44",
+      "state": "Tamil Nadu",
+      "lat": 9.3176,
+      "lng": 77.9163,
+      "rates": {
+        "car": { "single": 105, "return24h": 160 },
+        "lcv": { "single": 170, "return24h": 255 },
+        "bus": { "single": 355, "return24h": 535 }
+      }
+    },
+    {
+      "id": "salaipudur",
+      "name": "Salaipudur",
+      "highway": "NH-44",
+      "state": "Tamil Nadu",
+      "lat": 8.9532,
+      "lng": 77.7819,
+      "rates": {
+        "car": { "single": 130, "return24h": 200 },
+        "lcv": { "single": 210, "return24h": 315 },
+        "bus": { "single": 440, "return24h": 660 }
+      }
+    },
+    {
+      "id": "nanguneri",
+      "name": "Nanguneri",
+      "highway": "NH-44",
+      "state": "Tamil Nadu",
+      "lat": 8.4815,
+      "lng": 77.6512,
+      "rates": {
+        "car": { "single": 120, "return24h": 175 },
+        "lcv": { "single": 195, "return24h": 290 },
+        "bus": { "single": 405, "return24h": 610 }
+      }
+    },
+    {
+      "id": "vaikuntham",
+      "name": "Vaikuntham",
+      "highway": "NH-544",
+      "state": "Tamil Nadu",
+      "lat": 11.4914,
+      "lng": 77.9255,
+      "rates": {
+        "car": { "single": 80, "return24h": 120 },
+        "lcv": { "single": 130, "return24h": 195 },
+        "bus": { "single": 270, "return24h": 405 }
+      }
+    },
+    {
+      "id": "vijayamangalam",
+      "name": "Vijayamangalam",
+      "highway": "NH-544",
+      "state": "Tamil Nadu",
+      "lat": 11.2468,
+      "lng": 77.5234,
+      "rates": {
+        "car": { "single": 75, "return24h": 110 },
+        "lcv": { "single": 120, "return24h": 180 },
+        "bus": { "single": 250, "return24h": 375 }
+      }
+    },
+    {
+      "id": "kaniyur",
+      "name": "Kaniyur",
+      "highway": "NH-544",
+      "state": "Tamil Nadu",
+      "lat": 11.0842,
+      "lng": 77.1294,
+      "rates": {
+        "car": { "single": 125, "return24h": 190 },
+        "lcv": { "single": 200, "return24h": 300 },
+        "bus": { "single": 420, "return24h": 630 }
+      }
+    },
+    {
+      "id": "pampampallam",
+      "name": "Pampampallam (Walayar)",
+      "highway": "NH-544",
+      "state": "Kerala",
+      "lat": 10.8195,
+      "lng": 76.8142,
+      "rates": {
+        "car": { "single": 80, "return24h": 120 },
+        "lcv": { "single": 130, "return24h": 195 },
+        "bus": { "single": 270, "return24h": 405 }
+      }
+    },
+    {
+      "id": "paramakudi-bogalur",
+      "name": "Bogalur (Paramakudi)",
+      "highway": "NH-87",
+      "state": "Tamil Nadu",
+      "lat": 9.5210,
+      "lng": 78.6345,
+      "rates": {
+        "car": { "single": 65, "return24h": 100 },
+        "lcv": { "single": 105, "return24h": 160 },
+        "bus": { "single": 220, "return24h": 330 }
+      }
+    },
+    {
+      "id": "pudupatti-kodai",
+      "name": "Kodai Road (Ammaiyanaickanur)",
+      "highway": "NH-44",
+      "state": "Tamil Nadu",
+      "lat": 10.1712,
+      "lng": 77.9682,
+      "rates": {
+        "car": { "single": 95, "return24h": 145 },
+        "lcv": { "single": 155, "return24h": 235 },
+        "bus": { "single": 325, "return24h": 490 }
+      }
     }
   ]
 }
