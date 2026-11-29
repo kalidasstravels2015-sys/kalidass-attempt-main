@@ -442,8 +442,29 @@ function resolveInitialDestination(drop, prefillDest, slug, sTitle) {
   if (text.includes('sabarimala')) return 'Sabarimala';
   if (text.includes('tiruchendur')) return 'Tiruchendur';
   if (text.includes('thirukadaiyur')) return 'Thirukadaiyur Temple';
+  if (text.includes('velankanni')) return 'Velankanni';
+  if (text.includes('srikalahasti')) return 'Srikalahasti';
+  if (text.includes('kanipakam')) return 'Kanipakam';
+  if (text.includes('palani')) return 'Palani';
   if (text.includes('yelagiri')) return 'Yelagiri Hills';
   if (text.includes('yercaud')) return 'Yercaud';
+  if (text.includes('hogenakkal')) return 'Hogenakkal';
+  if (text.includes('kolli')) return 'Kolli Hills';
+  if (text.includes('valparai')) return 'Valparai';
+  if (text.includes('pollachi')) return 'Pollachi';
+  if (text.includes('courtallam') || text.includes('kutralam')) return 'Courtallam';
+  if (text.includes('wayanad')) return 'Wayanad';
+  if (text.includes('thekkady')) return 'Thekkady';
+  if (text.includes('alleppey') || text.includes('alappuzha')) return 'Alleppey';
+  if (text.includes('kanyakumari')) return 'Kanyakumari';
+  if (text.includes('thanjavur') || text.includes('tanjore')) return 'Thanjavur';
+  if (text.includes('karaikudi')) return 'Karaikudi';
+  if (text.includes('tirunelveli')) return 'Tirunelveli';
+  if (text.includes('erode')) return 'Erode';
+  if (text.includes('kochi') || text.includes('cochin')) return 'Kochi';
+  if (text.includes('vijayawada')) return 'Vijayawada';
+  if (text.includes('hyderabad')) return 'Hyderabad';
+  if (text.includes('nellore')) return 'Nellore';
   if (text.includes('chennai city') || text.includes('one-day-chennai')) return 'Chennai Sightseeing';
   if (text.includes('bangalore') || text.includes('bengaluru')) return 'Bangalore';
   if (text.includes('mysore') || text.includes('mysuru')) return 'Mysore';
@@ -454,6 +475,7 @@ function resolveInitialDestination(drop, prefillDest, slug, sTitle) {
   if (text.includes('ooty') || text.includes('udhagamandalam')) return 'Ooty';
   if (text.includes('kodaikanal')) return 'Kodaikanal';
   if (text.includes('munnar')) return 'Munnar';
+  if (text.includes('coorg') || text.includes('madikeri')) return 'Coorg';
   return '';
 }
 
@@ -564,10 +586,39 @@ export default function BookingEngine({
       slug.includes('vellore') ||
       slug.includes('tiruchendur') ||
       slug.includes('thirukadaiyur') ||
+      slug.includes('velankanni') ||
+      slug.includes('srikalahasti') ||
+      slug.includes('kanipakam') ||
+      slug.includes('palani') ||
       slug.includes('madurai') ||
       slug.includes('pondicherry') ||
       slug.includes('yelagiri') ||
       slug.includes('yercaud') ||
+      slug.includes('munnar') ||
+      slug.includes('coorg') ||
+      slug.includes('ooty') ||
+      slug.includes('kodaikanal') ||
+      slug.includes('mysore') ||
+      slug.includes('trichy') ||
+      slug.includes('hogenakkal') ||
+      slug.includes('kolli-hills') ||
+      slug.includes('valparai') ||
+      slug.includes('pollachi') ||
+      slug.includes('courtallam') ||
+      slug.includes('wayanad') ||
+      slug.includes('thekkady') ||
+      slug.includes('alleppey') ||
+      slug.includes('kanyakumari') ||
+      slug.includes('thanjavur') ||
+      slug.includes('karaikudi') ||
+      slug.includes('coimbatore') ||
+      slug.includes('salem') ||
+      slug.includes('erode') ||
+      slug.includes('tirunelveli') ||
+      slug.includes('kochi') ||
+      slug.includes('vijayawada') ||
+      slug.includes('hyderabad') ||
+      slug.includes('nellore') ||
       slug.includes('mahabalipuram') ||
       slug.includes('weekend') ||
       title.includes('tour') ||
@@ -1143,7 +1194,7 @@ export default function BookingEngine({
     const outstationCities = [
       'pondicherry', 'puducherry', 'tirupati', 'bangalore', 'bengaluru', 
       'mysore', 'mysuru', 'coimbatore', 'madurai', 'trichy', 'tiruchirappalli', 
-      'salem', 'ooty', 'kodaikanal', 'munnar', 'vellore', 'kanchipuram', 
+      'salem', 'ooty', 'kodaikanal', 'munnar', 'coorg', 'madikeri', 'velankanni', 'srikalahasti', 'kanipakam', 'palani', 'hogenakkal', 'kolli', 'valparai', 'courtallam', 'nellore', 'vijayawada', 'vellore', 'kanchipuram', 
       'mahabalipuram', 'mamallapuram', 'thiruvannamalai', 'tiruvannamalai', 
       'chidambaram', 'kumbakonam', 'rameswaram', 'sabarimala', 'tiruchendur', 'thirukadaiyur',
       'kanyakumari', 'thanjavur', 'tanjore', 'yelagiri', 'yercaud', 'hyderabad',

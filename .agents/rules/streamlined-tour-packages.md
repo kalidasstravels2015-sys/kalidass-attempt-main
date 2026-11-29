@@ -38,3 +38,15 @@ When optimizing, refactoring, or adding tour package pages (`src/pages/services/
 - **Accurate Subtext:** Set `cardPriceSubtext` in `[slug].astro` to state whether tolls are included or extra (e.g., `550 Km Round Trip (Bata Inc., Tolls Extra)`).
 - **Web-Verified Temple & Route Info:** Verify current temple darshan/pooja timings, dress codes, and highway/toll details via web search before finalizing `routePlan`, `travelGuide`, and `faq`.
 - **Structured `travelGuide` & Official HR&CE Portals:** Always format `travelGuide` as a structured object (`history`, `timings`, `dressCode`, `tips`)—never a plain string—so the 4-card Darshan Guide populates cleanly. For Tamil Nadu temples, include `travelGuide.officialPortal` pointing to its dedicated **TN HR&CE (`hrce.tn.gov.in`)** page (`index_temple.php?tid=...`).
+
+## Invariant 7: End-to-End New Tour Page Wiring Checklist
+When adding a new tour package slug, wire it across all 8 touchpoints:
+1. `src/data/serviceDetails.json` (routePlan, 10-vehicle Master Tariff rows, `travelGuide`, `faq`, SEO metadata).
+2. `src/data/tourBookingConfigs.js` (`TOUR_CONFIGS[slug]` with `stateCode`, `minRealisticHours`, `recommendedHours`, and vehicle tiers).
+3. `src/utils/routeDistanceAndToll.js` (`KNOWN_DESTINATIONS` and `ROUTE_REALISTIC_HOURS`).
+4. `src/components/TourBookingEngine.jsx` (`isFixedTour`) & `src/components/BookingEngine.jsx` (`extractCityFromText`, fixed-tour check, `outstationCities`).
+5. `src/pages/services/[slug].astro` (slug boolean, `isTempleTour`/`isWeekendTrip`, `hasDedicatedEngine`, `tourImages`, `serviceShortNames`, `PILGRIM_ROUTES`, `areas`, `dynamicPriceRange`, `cardPriceSubtext`).
+6. `src/pages/og/[slug].jpg.ts` (`tourImages` entry) and `.webp` hero assets in both `src/assets/images/` and `public/images/`.
+7. Hub pages: `src/pages/services/tours/temple-tours.astro` or `src/pages/services/tours/weekend-packages.astro`, plus `src/pages/services/tours/index.astro`.
+8. Navigation: `src/layouts/Layout.astro` (desktop dropdown and mobile accordion).
+9. AI Chat & Concierge: `src/pages/api/ai-chat.ts` (rates & action links) and `src/lib/aiConciergeEngine.ts` (`tourMap` & `DEST_NAMES_TA`).

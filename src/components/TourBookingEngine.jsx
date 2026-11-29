@@ -28,10 +28,39 @@ export default function TourBookingEngine({
     slug.includes('vellore') ||
     slug.includes('tiruchendur') ||
     slug.includes('thirukadaiyur') ||
+    slug.includes('velankanni') ||
+    slug.includes('srikalahasti') ||
+    slug.includes('kanipakam') ||
+    slug.includes('palani') ||
     slug.includes('madurai') ||
     slug.includes('pondicherry') ||
     slug.includes('yelagiri') ||
     slug.includes('yercaud') ||
+    slug.includes('munnar') ||
+    slug.includes('coorg') ||
+    slug.includes('ooty') ||
+    slug.includes('kodaikanal') ||
+    slug.includes('mysore') ||
+    slug.includes('trichy') ||
+    slug.includes('hogenakkal') ||
+    slug.includes('kolli-hills') ||
+    slug.includes('valparai') ||
+    slug.includes('pollachi') ||
+    slug.includes('courtallam') ||
+    slug.includes('wayanad') ||
+    slug.includes('thekkady') ||
+    slug.includes('alleppey') ||
+    slug.includes('kanyakumari') ||
+    slug.includes('thanjavur') ||
+    slug.includes('karaikudi') ||
+    slug.includes('coimbatore') ||
+    slug.includes('salem') ||
+    slug.includes('erode') ||
+    slug.includes('tirunelveli') ||
+    slug.includes('kochi') ||
+    slug.includes('vijayawada') ||
+    slug.includes('hyderabad') ||
+    slug.includes('nellore') ||
     slug.includes('mahabalipuram') ||
     slug.includes('chennai-city')
   );

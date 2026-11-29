@@ -1643,6 +1643,7 @@ const unifiedSchemaGraph = {
 
     <!-- Google Material 3 Top App Bar -->
     <nav
+      id="main-navbar"
       class="relative sticky top-0 z-40 bg-m3-surface/95 backdrop-blur-md shadow-m3-1 transition-colors"
       aria-label="Main Navigation"
     >
@@ -1655,8 +1656,8 @@ const unifiedSchemaGraph = {
         style="background: #0B57D0; opacity: 0;"
         aria-hidden="true"
       ></div>
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between items-center h-16 gap-2 xl:gap-4">
+      <div class="max-w-screen-2xl mx-auto px-3 sm:px-5 lg:px-6 xl:px-8">
+        <div id="header-inner" class="flex justify-between items-center h-16 gap-2 xl:gap-3">
           <!-- Logo & Brand Entity -->
           <div class="flex-shrink-0 flex items-center gap-3">
             <a href="/" aria-label="Kalidass Travels home" class="flex items-center gap-2">
@@ -1664,7 +1665,7 @@ const unifiedSchemaGraph = {
                 src="/images/logo.webp?v=2"
                 srcset="/images/logo-180.webp?v=2 1x, /images/logo.webp?v=2 2x"
                 alt="Kalidass Travels logo"
-                class="h-8 sm:h-9 lg:h-10 xl:h-11 w-auto object-contain"
+                class="h-8 sm:h-9 xl:h-10 w-auto object-contain"
                 width="273"
                 height="48"
                 loading="eager"
@@ -1674,10 +1675,10 @@ const unifiedSchemaGraph = {
           </div>
 
           <!-- M3 Desktop Navigation Pills (Option A: Cabs & Rentals + Tour Packages) -->
-          <div class="hidden lg:flex items-center space-x-0.5 xl:space-x-1 min-w-0 flex-nowrap">
+          <div id="desktop-nav-links" class="hidden lg:flex items-center space-x-0.5 xl:space-x-1 min-w-0 flex-nowrap">
             <a
               href="/"
-              class={`px-2 xl:px-2.5 py-2 rounded-full text-xs xl:text-[13px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
+              class={`px-1.5 xl:px-2.5 py-2 rounded-full text-xs xl:text-[13px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
                 isHome
                   ? "bg-m3-primary/10 text-m3-primary font-bold shadow-xs"
                   : "text-m3-on-surface hover:text-m3-primary hover:bg-m3-surface-container font-semibold"
@@ -1690,7 +1691,7 @@ const unifiedSchemaGraph = {
             <!-- 1. Cabs & Rentals Dropdown -->
             <div class="relative group shrink-0">
               <button
-                class={`flex items-center gap-1 px-2 xl:px-2.5 py-2 rounded-full text-xs xl:text-[13px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
+                class={`flex items-center gap-1 px-1.5 xl:px-2.5 py-2 rounded-full text-xs xl:text-[13px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
                   isCabsAndRentals
                     ? "bg-m3-primary/10 text-m3-primary font-bold shadow-xs"
                     : "text-m3-on-surface hover:text-m3-primary hover:bg-m3-surface-container font-semibold"
@@ -1791,7 +1792,7 @@ const unifiedSchemaGraph = {
             <!-- 2. Temple Tours Dropdown -->
             <div class="relative group shrink-0">
               <button
-                class={`flex items-center gap-1 px-2 xl:px-2.5 py-2 rounded-full text-xs xl:text-[13px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
+                class={`flex items-center gap-1 px-1.5 xl:px-2.5 py-2 rounded-full text-xs xl:text-[13px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
                   isTempleTours
                     ? "bg-m3-primary/10 text-m3-primary font-bold shadow-xs"
                     : "text-m3-on-surface hover:text-m3-primary hover:bg-m3-surface-container font-semibold"
@@ -1800,7 +1801,6 @@ const unifiedSchemaGraph = {
                 aria-haspopup="true"
               >
                 <span class="whitespace-nowrap">Temple Tours</span>
-                <span class="hidden 2xl:inline-block px-1.5 py-0.2 rounded-full bg-m3-tertiary-container text-m3-on-tertiary-container text-[10px] font-bold whitespace-nowrap shrink-0">Popular</span>
                 <svg
                   class="w-3.5 h-3.5 shrink-0 text-m3-on-surface-variant transition-transform group-hover:rotate-180"
                   fill="none"
@@ -1892,6 +1892,18 @@ const unifiedSchemaGraph = {
                       <div class="text-[11px] text-m3-on-surface-variant">Flat seashore temple • Senior-friendly &amp; Nava Tirupathi</div>
                     </div>
                   </a>
+                  <a href="/services/chennai-to-velankanni/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-m3-primary-container/40 transition-colors group/item" role="menuitem">
+                    <svg class="w-4 h-4 text-m3-tertiary shrink-0 mt-0.5" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M12 2L4 7v2h16V7l-8-5zm-6 9v8h2v-8H6zm5 0v8h2v-8h-2zm5 0v8h2v-8h-2zM2 21v2h20v-2H2z"/>
+                    </svg>
+                    <div>
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Velankanni Basilica</span>
+                        <span class="px-1.5 py-0.2 rounded-full bg-m3-tertiary-container text-m3-on-tertiary-container text-[9px] font-bold">1–2 Days</span>
+                      </div>
+                      <div class="text-[11px] text-m3-on-surface-variant">Our Lady of Good Health • Coastal ECR shrine</div>
+                    </div>
+                  </a>
                 </div>
                 <div class="pt-1.5 mt-1 border-t border-m3-outline-variant/40">
                   <a href="/services/tours/temple-tours/" class="flex items-center justify-between px-3 py-1.5 rounded-m3-lg text-xs font-bold text-m3-primary hover:bg-m3-primary/10 transition-colors" role="menuitem">
@@ -1904,7 +1916,7 @@ const unifiedSchemaGraph = {
             <!-- 3. Weekend & Holiday Getaways Dropdown -->
             <div class="relative group shrink-0">
               <button
-                class={`flex items-center gap-1 px-2 xl:px-2.5 py-2 rounded-full text-xs xl:text-[13px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
+                class={`flex items-center gap-1 px-1.5 xl:px-2.5 py-2 rounded-full text-xs xl:text-[13px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
                   isWeekendTours
                     ? "bg-m3-primary/10 text-m3-primary font-bold shadow-xs"
                     : "text-m3-on-surface hover:text-m3-primary hover:bg-m3-surface-container font-semibold"
@@ -1912,8 +1924,7 @@ const unifiedSchemaGraph = {
                 aria-expanded="false"
                 aria-haspopup="true"
               >
-                <span class="whitespace-nowrap">Weekend &amp; Holidays</span>
-                <span class="hidden 2xl:inline-block px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold whitespace-nowrap shrink-0">Getaways</span>
+                <span class="whitespace-nowrap">Weekend &amp; Outstation</span>
                 <svg
                   class="w-3.5 h-3.5 shrink-0 text-m3-on-surface-variant transition-transform group-hover:rotate-180"
                   fill="none"
@@ -1983,6 +1994,30 @@ const unifiedSchemaGraph = {
                       <div class="text-[11px] text-m3-on-surface-variant">Emerald lake, Lady's Seat &amp; coffee estates</div>
                     </div>
                   </a>
+                  <a href="/services/chennai-to-munnar/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-emerald-500/10 transition-colors group/item" role="menuitem">
+                    <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
+                    </svg>
+                    <div>
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Munnar Tea Hills</span>
+                        <span class="px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold">3 Days</span>
+                      </div>
+                      <div class="text-[11px] text-m3-on-surface-variant">Bodimettu Ghat, Eravikulam &amp; tea estates</div>
+                    </div>
+                  </a>
+                  <a href="/services/chennai-to-coorg/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-emerald-500/10 transition-colors group/item" role="menuitem">
+                    <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
+                    </svg>
+                    <div>
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Coorg (Madikeri)</span>
+                        <span class="px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold">3 Days</span>
+                      </div>
+                      <div class="text-[11px] text-m3-on-surface-variant">Abbey Falls, Raja's Seat &amp; Golden Temple</div>
+                    </div>
+                  </a>
                   <a href="/services/one-day-chennai-city-tour/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-emerald-500/10 transition-colors group/item" role="menuitem">
                     <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <rect width="16" height="20" x="4" y="2" rx="2"/>
@@ -2023,7 +2058,7 @@ const unifiedSchemaGraph = {
 
             <a
               href="/fleet/"
-              class={`px-2 xl:px-2.5 py-2 rounded-full text-xs xl:text-[13px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
+              class={`px-1.5 xl:px-2.5 py-2 rounded-full text-xs xl:text-[13px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
                 isFleet
                   ? "bg-m3-primary/10 text-m3-primary font-bold shadow-xs"
                   : "text-m3-on-surface hover:text-m3-primary hover:bg-m3-surface-container font-semibold"
@@ -2034,7 +2069,7 @@ const unifiedSchemaGraph = {
             </a>
             <a
               href="/drivers/"
-              class={`px-2 xl:px-2.5 py-2 rounded-full text-xs xl:text-[13px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
+              class={`px-1.5 xl:px-2.5 py-2 rounded-full text-xs xl:text-[13px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
                 isDrivers
                   ? "bg-m3-primary/10 text-m3-primary font-bold shadow-xs"
                   : "text-m3-on-surface hover:text-m3-primary hover:bg-m3-surface-container font-semibold"
@@ -2045,7 +2080,7 @@ const unifiedSchemaGraph = {
             </a>
             <a
               href="/tariff/"
-              class={`px-2 xl:px-2.5 py-2 rounded-full text-xs xl:text-[13px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
+              class={`px-1.5 xl:px-2.5 py-2 rounded-full text-xs xl:text-[13px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
                 isTariff
                   ? "bg-m3-primary/10 text-m3-primary font-bold shadow-xs"
                   : "text-m3-on-surface hover:text-m3-primary hover:bg-m3-surface-container font-semibold"
@@ -2056,7 +2091,7 @@ const unifiedSchemaGraph = {
             </a>
             <a
               href="/calculator/"
-              class={`px-2 xl:px-2.5 py-2 rounded-full text-xs xl:text-[13px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
+              class={`px-1.5 xl:px-2.5 py-2 rounded-full text-xs xl:text-[13px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
                 isCalculator
                   ? "bg-m3-primary/10 text-m3-primary font-bold shadow-xs"
                   : "text-m3-on-surface hover:text-m3-primary hover:bg-m3-surface-container font-semibold"
@@ -2072,6 +2107,7 @@ const unifiedSchemaGraph = {
           <div class="flex items-center gap-1.5 sm:gap-2 xl:gap-2.5 shrink-0">
             <!-- M3 Desktop AI Fare Assistant Pill (Chat & Voice) -->
             <button
+              id="desktop-ai-btn"
               type="button"
               onclick="window.openAiFareModal?.()"
               class="hidden lg:inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high text-m3-on-surface-variant hover:text-m3-on-surface border border-m3-outline-variant/60 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary cursor-pointer whitespace-nowrap shrink-0"
@@ -2085,6 +2121,7 @@ const unifiedSchemaGraph = {
 
             <!-- M3 Mobile AI Fare Assistant Icon Button -->
             <button
+              id="mobile-ai-btn"
               type="button"
               onclick="window.openAiFareModal?.()"
               class="lg:hidden text-m3-on-surface hover:bg-m3-surface-container p-2.5 rounded-m3-full min-h-[48px] min-w-[48px] flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary cursor-pointer"
@@ -2173,6 +2210,43 @@ const unifiedSchemaGraph = {
         ></div>
       </div>
     </nav>
+
+    <style is:global>
+      #main-navbar.nav-compact #desktop-nav-links,
+      #main-navbar.nav-compact #desktop-ai-btn {
+        display: none !important;
+      }
+      #main-navbar.nav-compact #mobile-ai-btn,
+      #main-navbar.nav-compact #mobile-menu-btn {
+        display: flex !important;
+      }
+    </style>
+
+    <script is:inline>
+      (() => {
+        const nav = document.getElementById("main-navbar");
+        const inner = document.getElementById("header-inner");
+        if (!nav || !inner) return;
+
+        const syncNavFit = () => {
+          if (window.innerWidth < 1024) {
+            nav.classList.remove("nav-compact");
+            return;
+          }
+          nav.classList.remove("nav-compact");
+          const overflows = inner.scrollWidth > inner.clientWidth + 1;
+          nav.classList.toggle("nav-compact", overflows);
+        };
+
+        syncNavFit();
+        if (typeof ResizeObserver !== "undefined") {
+          new ResizeObserver(syncNavFit).observe(nav);
+        } else {
+          window.addEventListener("resize", syncNavFit, { passive: true });
+        }
+        document.fonts?.ready?.then(syncNavFit);
+      })();
+    </script>
 
   <!-- Google Material 3 Modal Navigation Drawer Scrim -->
   <div
@@ -2291,6 +2365,7 @@ const unifiedSchemaGraph = {
             <a href="/services/thiruvannamalai-girivalam-trip/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Thiruvannamalai Girivalam (₹6,500)</a>
             <a href="/services/rameswaram-2-days/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Rameswaram &amp; Dhanushkodi (2 Days)</a>
             <a href="/services/tiruchendur-temple-tour/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Tiruchendur Murugan (2–3 Days)</a>
+            <a href="/services/chennai-to-velankanni/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Velankanni Basilica (1–2 Days)</a>
             <a href="/services/tours/temple-tours/" class="block px-2 py-2.5 min-h-[44px] flex items-center rounded-m3-xs text-[12px] font-bold text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">View All Temple Tours &rarr;</a>
           </div>
         </div>
@@ -2309,7 +2384,7 @@ const unifiedSchemaGraph = {
                 <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
               </svg>
               <div class="flex items-center gap-1.5">
-                <span class="text-xs font-bold tracking-tight text-m3-on-surface">Weekend &amp; Holidays</span>
+                <span class="text-xs font-bold tracking-tight text-m3-on-surface">Weekend &amp; Outstation</span>
                 <span class="px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 text-[9px] font-bold">Getaways</span>
               </div>
             </div>
@@ -2322,6 +2397,8 @@ const unifiedSchemaGraph = {
             <a href="/services/mahabalipuram-ecr-temple-route/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Mahabalipuram &amp; ECR Coast (1 Day)</a>
             <a href="/services/chennai-to-yelagiri-hills/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Yelagiri Hills Weekend (2 Days)</a>
             <a href="/services/yercaud-hills-weekend/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Yercaud Hill Station (2–3 Days)</a>
+            <a href="/services/chennai-to-munnar/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Munnar Tea Hills (3 Days)</a>
+            <a href="/services/chennai-to-coorg/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Coorg Coffee Hills (3 Days)</a>
             <a href="/services/one-day-chennai-city-tour/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Chennai City Sightseeing (1 Day)</a>
             <a href="/services/chennai-to-bangalore-taxi/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Chennai to Bangalore Taxi</a>
             <a href="/services/tours/weekend-packages/" class="block px-2 py-2.5 min-h-[44px] flex items-center rounded-m3-xs text-[12px] font-bold text-emerald-700 dark:text-emerald-400 hover:bg-m3-surface-container-lowest transition-colors">View All Weekend Getaways &rarr;</a>

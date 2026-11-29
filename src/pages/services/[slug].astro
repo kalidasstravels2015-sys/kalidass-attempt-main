@@ -74,11 +74,50 @@ const isMahabalipuram = service.slug === 'mahabalipuram-ecr-temple-route';
 const isChennaiCity = service.slug === 'one-day-chennai-city-tour';
 const isBangalore = service.slug === 'chennai-to-bangalore-taxi';
 const isThirukadaiyur = service.slug === 'chennai-to-thirukadaiyur';
+const isVelankanni = service.slug === 'chennai-to-velankanni';
+const isMunnar = service.slug === 'chennai-to-munnar';
+const isCoorg = service.slug === 'chennai-to-coorg';
 
-const isWeekendTrip = isPondicherry || isYercaud || isMahabalipuram || isChennaiCity || isBangalore;
-const isTempleTour = service.category === 'Temple Tours' || isTirupati || isThiruvannamalai || isKanchipuram || isNavagraha || isRameswaram || isSabarimala || isChidambaram || isVellore || isTiruchendur || isThirukadaiyur;
+const EXTRA_TEMPLE_SLUGS = new Set([
+  'chennai-to-srikalahasti',
+  'chennai-to-kanipakam',
+  'chennai-to-palani',
+]);
 
-const hasDedicatedEngine = isTirupati || isThiruvannamalai || isKanchipuram || isNavagraha || isRameswaram || isSabarimala || isChidambaram || isVellore || isPondicherry || isTiruchendur || isYercaud || isMahabalipuram || isChennaiCity || isBangalore || isThirukadaiyur;
+const EXTRA_WEEKEND_OUTSTATION_SLUGS = new Set([
+  'chennai-to-ooty-taxi',
+  'chennai-to-kodaikanal-taxi',
+  'chennai-to-mysore-taxi',
+  'chennai-to-trichy-taxi',
+  'chennai-to-madurai-taxi',
+  'chennai-to-hogenakkal',
+  'chennai-to-kolli-hills',
+  'chennai-to-valparai',
+  'chennai-to-pollachi',
+  'chennai-to-courtallam',
+  'chennai-to-wayanad',
+  'chennai-to-thekkady',
+  'chennai-to-alleppey',
+  'chennai-to-kanyakumari',
+  'chennai-to-thanjavur',
+  'chennai-to-karaikudi',
+  'chennai-to-coimbatore',
+  'chennai-to-salem',
+  'chennai-to-erode',
+  'chennai-to-tirunelveli',
+  'chennai-to-kochi',
+  'chennai-to-vijayawada',
+  'chennai-to-hyderabad',
+  'chennai-to-nellore',
+]);
+
+const isExtraTemple = EXTRA_TEMPLE_SLUGS.has(service.slug);
+const isExtraWeekend = EXTRA_WEEKEND_OUTSTATION_SLUGS.has(service.slug);
+
+const isWeekendTrip = isPondicherry || isYercaud || isMahabalipuram || isChennaiCity || isBangalore || isMunnar || isCoorg || isExtraWeekend;
+const isTempleTour = service.category === 'Temple Tours' || isTirupati || isThiruvannamalai || isKanchipuram || isNavagraha || isRameswaram || isSabarimala || isChidambaram || isVellore || isTiruchendur || isThirukadaiyur || isVelankanni || isExtraTemple;
+
+const hasDedicatedEngine = isTirupati || isThiruvannamalai || isKanchipuram || isNavagraha || isRameswaram || isSabarimala || isChidambaram || isVellore || isPondicherry || isTiruchendur || isYercaud || isMahabalipuram || isChennaiCity || isBangalore || isThirukadaiyur || isVelankanni || isMunnar || isCoorg || isExtraTemple || isExtraWeekend;
 const isTour = isTempleTour || isWeekendTrip || ['Temple Tours', 'Popular Destinations'].includes(service.category) || hasDedicatedEngine;
 
 const guideLabels = isTempleTour ? {
@@ -118,6 +157,36 @@ const tourImages: Record<string, string> = {
   "mahabalipuram-ecr-temple-route": "/images/temple/mahabalipuram-ecr-temples.webp",
   "one-day-chennai-city-tour": "/images/temple/chennai-city.webp",
   "yercaud-hills-weekend": "/images/hero/airavatesvara.webp",
+  "chennai-to-velankanni": "/images/temple/velankanni.webp",
+  "chennai-to-munnar": "/images/hero/munnar.webp",
+  "chennai-to-coorg": "/images/hero/coorg.webp",
+  "chennai-to-srikalahasti": "/images/temple/srikalahasti.webp",
+  "chennai-to-kanipakam": "/images/temple/kanipakam.webp",
+  "chennai-to-palani": "/images/temple/palani.webp",
+  "chennai-to-hogenakkal": "/images/hero/hogenakkal.webp",
+  "chennai-to-kolli-hills": "/images/hero/kolli-hills.webp",
+  "chennai-to-valparai": "/images/hero/valparai.webp",
+  "chennai-to-pollachi": "/images/hero/pollachi.webp",
+  "chennai-to-courtallam": "/images/hero/courtallam.webp",
+  "chennai-to-wayanad": "/images/hero/wayanad.webp",
+  "chennai-to-thekkady": "/images/hero/munnar.webp",
+  "chennai-to-alleppey": "/images/hero/alleppey.webp",
+  "chennai-to-kanyakumari": "/images/hero/kanyakumari.webp",
+  "chennai-to-thanjavur": "/images/hero/airavatesvara.webp",
+  "chennai-to-karaikudi": "/images/hero/madurai.webp",
+  "chennai-to-coimbatore": "/images/hero/coimbatore.webp",
+  "chennai-to-salem": "/images/hero/outstation-highway.webp",
+  "chennai-to-erode": "/images/hero/outstation-highway.webp",
+  "chennai-to-tirunelveli": "/images/hero/kanyakumari.webp",
+  "chennai-to-kochi": "/images/hero/alleppey.webp",
+  "chennai-to-vijayawada": "/images/hero/outstation-highway.webp",
+  "chennai-to-hyderabad": "/images/hero/outstation-highway.webp",
+  "chennai-to-nellore": "/images/hero/outstation-highway.webp",
+  "chennai-to-ooty-taxi": "/images/hero/munnar.webp",
+  "chennai-to-kodaikanal-taxi": "/images/hero/valparai.webp",
+  "chennai-to-mysore-taxi": "/images/hero/coorg.webp",
+  "chennai-to-trichy-taxi": "/images/hero/airavatesvara.webp",
+  "chennai-to-madurai-taxi": "/images/hero/madurai.webp",
   "chennai-to-pondicherry-taxi": "/images/temple/pondicherry.webp",
   "chennai-to-tirupati-one-day-package": "/images/temple/tirupati-balaji.webp",
   "medavakkam-taxi-service": "/images/services/airport-transfer.webp",
@@ -143,6 +212,36 @@ const serviceShortNames: Record<string, string> = {
   "chidambaram-temple-trip": "Chidambaram & Pichavaram",
   "vellore-golden-temple": "Vellore Golden Temple",
   "chennai-to-thirukadaiyur": "Thirukadaiyur Temple",
+  "chennai-to-velankanni": "Velankanni Basilica",
+  "chennai-to-munnar": "Munnar Tea Hills",
+  "chennai-to-coorg": "Coorg (Madikeri)",
+  "chennai-to-srikalahasti": "Srikalahasti Temple",
+  "chennai-to-kanipakam": "Kanipakam Vinayaka",
+  "chennai-to-palani": "Palani Murugan",
+  "chennai-to-hogenakkal": "Hogenakkal Falls",
+  "chennai-to-kolli-hills": "Kolli Hills",
+  "chennai-to-valparai": "Valparai Hills",
+  "chennai-to-pollachi": "Pollachi & Topslip",
+  "chennai-to-courtallam": "Courtallam Falls",
+  "chennai-to-wayanad": "Wayanad Hills",
+  "chennai-to-thekkady": "Thekkady Periyar",
+  "chennai-to-alleppey": "Alleppey Backwaters",
+  "chennai-to-kanyakumari": "Kanyakumari",
+  "chennai-to-thanjavur": "Thanjavur Big Temple",
+  "chennai-to-karaikudi": "Karaikudi Chettinad",
+  "chennai-to-coimbatore": "Coimbatore & Isha",
+  "chennai-to-salem": "Salem",
+  "chennai-to-erode": "Erode",
+  "chennai-to-tirunelveli": "Tirunelveli",
+  "chennai-to-kochi": "Kochi (Ernakulam)",
+  "chennai-to-vijayawada": "Vijayawada",
+  "chennai-to-hyderabad": "Hyderabad",
+  "chennai-to-nellore": "Nellore",
+  "chennai-to-ooty-taxi": "Ooty Nilgiris",
+  "chennai-to-kodaikanal-taxi": "Kodaikanal Hills",
+  "chennai-to-mysore-taxi": "Mysore Palace",
+  "chennai-to-trichy-taxi": "Trichy Srirangam",
+  "chennai-to-madurai-taxi": "Madurai",
   "acting-driver-within-chennai": "Local Chennai Acting Driver",
   "acting-driver-outstation-round-trip": "Outstation Round-Trip Driver",
   "acting-driver-outstation-one-way": "Outstation One-Way Driver Drop",
@@ -1127,6 +1226,103 @@ const PILGRIM_ROUTES: Record<string, {
       { feature: 'Sightseeing Standby', kalidass: 'Free car standby for Emerald Lake, Pagoda Point & viewpoints', aggregators: 'Curbside resort drop only; refuses local viewpoint runs' }
     ],
     ctaHeading: 'Ready to Book Your Chennai to Yercaud Weekend Cab (2, 3 or 4 Days)?'
+  },
+  'chennai-to-velankanni': {
+    summaryTitle: 'Chennai to Velankanni Basilica Cab: Key Trip Facts & Fares',
+    summaryDesc: 'Plan a peaceful family pilgrimage to the Basilica of Our Lady of Good Health in Velankanni. Kalidass Travels offers dedicated AC cabs and group Tempo Travellers from Chennai with 680 km round-trip outstation pricing.',
+    distance: '~340 km (~680 km RT)',
+    distanceSub: 'Via ECR / Pondicherry–Karaikal',
+    travelTime: '6.5 – 7.5 Hours',
+    travelTimeSub: 'Each Way Coastal Highway',
+    startingFare: '₹10,020 Flat',
+    startingFareSub: 'AC Sedan 1-Day (2-Day: ₹10,520)',
+    tollsLabel: 'FASTag Tolls & Parking',
+    tollsValue: 'Payable at Actuals',
+    tollsSub: 'Driver Bata Included',
+    calloutTitle: 'Doorstep Pickup Anywhere in Chennai • ₹500 Advance to Confirm Booking',
+    calloutDesc: 'Includes Basilica of Our Lady of Good Health, Morning Star Church, and local Velankanni shrine transfers.',
+    stayLabelSub: 'Driver Bata Included',
+    getDropdownOptions: (r) => [
+      { value: "1", price: `₹${r[1].toLocaleString('en-IN')}`, duration: "1-Day Express (680 km)", inclusions: "680 km Round Trip & Driver Bata Included • Tolls & Parking Extra", label: "1 Day Express (680 km + Driver Bata)" },
+      { value: "2", price: `₹${r[2].toLocaleString('en-IN')}`, duration: "2 Days / 1 Night Stay", inclusions: "680 km Round Trip & 2-Day Driver Bata Included • Tolls & Parking Extra", label: "2 Days / 1 Night (Recommended for Mass)", selected: true },
+      { value: "3", price: `₹${r[3].toLocaleString('en-IN')}`, duration: "3 Days / 2 Nights Stay", inclusions: "750 km Allowance & 3-Day Driver Bata Included • Tolls & Parking Extra", label: "3 Days / 2 Nights (Velankanni + Nagore/Karaikal)" }
+    ],
+    baseInclusionsText: '680 km Round Trip & Driver Bata Included (Tolls & Parking Extra)',
+    comparisonTitle: 'Why Pilgrims Choose Kalidass Travels for Chennai to Velankanni Cabs',
+    comparisonDesc: 'A 680 km coastal pilgrimage requires reliable vehicles and patient chauffeurs. Here is how Kalidass Travels compares to online aggregators:',
+    comparisonRows: [
+      { feature: 'Round-Trip Pricing', kalidass: '₹10,020 (1-Day) / ₹10,520 (2-Day) Sedan', aggregators: 'Dynamic surge pricing during First Fridays & Feast season' },
+      { feature: 'Shrine & Mass Standby', kalidass: 'Patient standby for Evening Rosary & Morning Mass', aggregators: 'Extra waiting charges or trip cancellation after drop' },
+      { feature: 'Highway FASTag Tolls', kalidass: 'Billed Transparently at Actual FASTag Receipts', aggregators: 'Arbitrary round-trip toll estimates added upfront' },
+      { feature: 'Driver Allowance (Bata)', kalidass: '100% Included in package estimate', aggregators: 'Separate driver food/night charges demanded mid-trip' },
+      { feature: 'Advance Payment', kalidass: '₹500 Advance (Balance after trip completion)', aggregators: 'Heavy upfront wallet lock-in with strict cancellation fees' },
+      { feature: 'Group Fleet Options', kalidass: 'Full fleet from 4-Seater Sedan to 26-Seater Mini Bus', aggregators: 'Limited to hatchbacks/sedans; no parish group coaches' }
+    ],
+    ctaHeading: 'Ready to Book Your Chennai to Velankanni Basilica Cab (1 or 2 Days)?'
+  },
+  'chennai-to-munnar': {
+    summaryTitle: 'Chennai to Munnar Weekend Cab: Key Trip Facts & Fares',
+    summaryDesc: 'Unwind amidst Kerala’s misty tea plantations at 1,600 m. Kalidass Travels provides dedicated Chennai to Munnar round-trip cabs with Bodimettu Ghat-experienced drivers and transparent 3-day outstation fares.',
+    distance: '~590 km (~1,180 km RT)',
+    distanceSub: 'Via Trichy–Theni–Bodimettu Ghat',
+    travelTime: '11 – 12 Hours',
+    travelTimeSub: 'Each Way Highway + Ghat',
+    startingFare: '₹18,020 Flat',
+    startingFareSub: 'AC Sedan 3 Days / 2 Nights',
+    tollsLabel: 'KL Permit & FASTag Tolls',
+    tollsValue: 'Payable at Actuals',
+    tollsSub: '3-Day Driver Bata Included',
+    calloutTitle: 'Doorstep Pickup Anywhere in Chennai • ₹500 Advance to Confirm Booking',
+    calloutDesc: 'Covers Eravikulam, Mattupetty Dam, Top Station, Tea Museum & Bodimettu Ghat ascent.',
+    stayLabelSub: '3-Day Driver Bata Included',
+    getDropdownOptions: (r) => [
+      { value: "2", price: `₹${r[2].toLocaleString('en-IN')}`, duration: "2 Days / 1 Night (Express)", inclusions: "1,180 km Round Trip & 2-Day Bata Included • KL Permit & Tolls Extra", label: "2 Days / 1 Night (Express)" },
+      { value: "3", price: `₹${r[3].toLocaleString('en-IN')}`, duration: "3 Days / 2 Nights Stay", inclusions: "1,180 km Round Trip & 3-Day Bata Included • KL Permit & Tolls Extra", label: "3 Days / 2 Nights (Recommended Weekend)", selected: true },
+      { value: "4", price: `₹${r[4].toLocaleString('en-IN')}`, duration: "4 Days / 3 Nights Stay", inclusions: "1,180 km Round Trip & 4-Day Bata Included • KL Permit & Tolls Extra", label: "4 Days / 3 Nights (Munnar + Thekkady/Marayoor)" }
+    ],
+    baseInclusionsText: '1,180 km Round Trip & 3-Day Driver Bata Included (KL Permit & Tolls Extra)',
+    comparisonTitle: 'Why Travelers Choose Kalidass Travels for Chennai to Munnar Cabs',
+    comparisonDesc: 'Climbing Bodimettu Ghat and navigating Munnar’s steep tea-estate roads demands hill-trained chauffeurs. Here is how we compare:',
+    comparisonRows: [
+      { feature: 'Transparent 3-Day Package', kalidass: '₹18,020 Sedan (1,180 km + 3-Day Bata)', aggregators: 'Low base quote; steep hidden hill-driving & night surcharges' },
+      { feature: 'Bodimettu Ghat Expertise', kalidass: 'Verified mountain chauffeurs familiar with NH 85 & mist driving', aggregators: 'Unfamiliar city drivers hesitant on steep Kerala ghats' },
+      { feature: 'Kerala State Permit', kalidass: 'Official checkpost receipt billed transparently at actuals', aggregators: 'Inflated flat interstate permit markups' },
+      { feature: 'Local Sightseeing Standby', kalidass: 'Full standby for Mattupetty, Top Station & Eravikulam', aggregators: 'Drops at hotel only; extra local package demanded' },
+      { feature: 'Advance Payment', kalidass: '₹500 Advance (Balance after trip completion)', aggregators: '100% upfront prepayment before departure' }
+    ],
+    ctaHeading: 'Ready to Book Your Chennai to Munnar 3-Day Weekend Cab?'
+  },
+  'chennai-to-coorg': {
+    summaryTitle: 'Chennai to Coorg (Madikeri) Cab: Key Trip Facts & Fares',
+    summaryDesc: 'Explore Kodagu’s misty coffee estates, Abbey Falls, and Raja’s Seat. Kalidass Travels offers private Chennai to Coorg round-trip cabs via the Bengaluru–Mysore Expressway with transparent 3-day outstation fares.',
+    distance: '~590 km (~1,180 km RT)',
+    distanceSub: 'Via Bengaluru–Mysore–Kushalnagar',
+    travelTime: '10 – 11 Hours',
+    travelTimeSub: 'Each Way Expressway + Hills',
+    startingFare: '₹18,020 Flat',
+    startingFareSub: 'AC Sedan 3 Days / 2 Nights',
+    tollsLabel: 'KA Permit & FASTag Tolls',
+    tollsValue: 'Payable at Actuals',
+    tollsSub: '3-Day Driver Bata Included',
+    calloutTitle: 'Doorstep Pickup Anywhere in Chennai • ₹500 Advance to Confirm Booking',
+    calloutDesc: 'Covers Kushalnagar Golden Temple, Abbey Falls, Dubare, Raja’s Seat & Madikeri sightseeing.',
+    stayLabelSub: '3-Day Driver Bata Included',
+    getDropdownOptions: (r) => [
+      { value: "2", price: `₹${r[2].toLocaleString('en-IN')}`, duration: "2 Days / 1 Night (Express)", inclusions: "1,180 km Round Trip & 2-Day Bata Included • KA Permit & Tolls Extra", label: "2 Days / 1 Night (Express)" },
+      { value: "3", price: `₹${r[3].toLocaleString('en-IN')}`, duration: "3 Days / 2 Nights Stay", inclusions: "1,180 km Round Trip & 3-Day Bata Included • KA Permit & Tolls Extra", label: "3 Days / 2 Nights (Recommended Weekend)", selected: true },
+      { value: "4", price: `₹${r[4].toLocaleString('en-IN')}`, duration: "4 Days / 3 Nights Stay", inclusions: "1,180 km Round Trip & 4-Day Bata Included • KA Permit & Tolls Extra", label: "4 Days / 3 Nights (Coorg + Mysore Palace)" }
+    ],
+    baseInclusionsText: '1,180 km Round Trip & 3-Day Driver Bata Included (KA Permit & Tolls Extra)',
+    comparisonTitle: 'Why Travelers Choose Kalidass Travels for Chennai to Coorg Cabs',
+    comparisonDesc: 'A 1,180 km interstate trip across Tamil Nadu and Karnataka needs comfortable seating and clear billing. Here is how we compare:',
+    comparisonRows: [
+      { feature: 'Transparent 3-Day Package', kalidass: '₹18,020 Sedan (1,180 km + 3-Day Bata)', aggregators: 'Dynamic weekend surge + unbundled driver night fees' },
+      { feature: 'Karnataka Permit & Tolls', kalidass: 'Billed at actual KA checkpost & FASTag receipts', aggregators: 'Inflated flat interstate border surcharges' },
+      { feature: 'En-Route Stops Included', kalidass: 'Seamless halt at Kushalnagar Golden Temple', aggregators: 'Extra detour fees for en-route sightseeing' },
+      { feature: 'Estate & Viewpoint Standby', kalidass: 'Full standby for Abbey Falls, Dubare & Raja’s Seat', aggregators: 'Resort drop-only; refuses local Kodagu estate roads' },
+      { feature: 'Advance Payment', kalidass: '₹500 Advance (Balance after trip completion)', aggregators: 'Full prepayment required upfront' }
+    ],
+    ctaHeading: 'Ready to Book Your Chennai to Coorg (Madikeri) 3-Day Weekend Cab?'
   }
 };
 
@@ -1234,6 +1430,30 @@ if (service.slug === 'tirupati-package') {
     { "@type": "City", "name": "Yercaud" },
     { "@type": "City", "name": "Salem" },
     { "@type": "AdministrativeArea", "name": "Tamil Nadu" }
+  );
+} else if (isVelankanni) {
+  areas.push(
+    { "@type": "City", "name": "Chennai" },
+    { "@type": "City", "name": "Velankanni" },
+    { "@type": "City", "name": "Nagapattinam" },
+    { "@type": "AdministrativeArea", "name": "Tamil Nadu" },
+    { "@type": "AdministrativeArea", "name": "Puducherry" }
+  );
+} else if (isMunnar) {
+  areas.push(
+    { "@type": "City", "name": "Chennai" },
+    { "@type": "City", "name": "Munnar" },
+    { "@type": "City", "name": "Idukki" },
+    { "@type": "AdministrativeArea", "name": "Tamil Nadu" },
+    { "@type": "AdministrativeArea", "name": "Kerala" }
+  );
+} else if (isCoorg) {
+  areas.push(
+    { "@type": "City", "name": "Chennai" },
+    { "@type": "City", "name": "Madikeri" },
+    { "@type": "City", "name": "Kodagu (Coorg)" },
+    { "@type": "AdministrativeArea", "name": "Tamil Nadu" },
+    { "@type": "AdministrativeArea", "name": "Karnataka" }
   );
 } else {
   if (service.origin) {
@@ -1392,7 +1612,7 @@ if (!offersData && startingPrice) {
 
 const dynamicPriceRange = offersData
   ? `₹${Number(offersData.lowPrice || startingPrice || 3500).toLocaleString('en-IN')} - ₹${Number(offersData.highPrice || startingPrice || 40000).toLocaleString('en-IN')}`
-  : (isTirupati ? "₹6,000 - ₹27,000" : (isThiruvannamalai ? "₹6,500 - ₹18,500" : (isKanchipuram ? "₹3,500 - ₹18,000" : (isNavagraha ? "₹12,000 - ₹36,000" : (isRameswaram ? "₹18,500 - ₹48,000" : (isTiruchendur ? "₹19,500 - ₹49,000" : (isSabarimala ? "₹26,500 - ₹62,000" : (isChidambaram ? "₹7,400 - ₹26,500" : (isVellore ? "₹4,800 - ₹22,500" : (isThirukadaiyur ? "₹8,200 - ₹27,200" : (isPondicherry ? "₹4,500 - ₹19,000" : "₹₹")))))))))));
+  : (isTirupati ? "₹6,000 - ₹27,000" : (isThiruvannamalai ? "₹6,500 - ₹18,500" : (isKanchipuram ? "₹3,500 - ₹18,000" : (isNavagraha ? "₹12,000 - ₹36,000" : (isRameswaram ? "₹18,500 - ₹48,000" : (isTiruchendur ? "₹19,500 - ₹49,000" : (isSabarimala ? "₹26,500 - ₹62,000" : (isChidambaram ? "₹7,400 - ₹26,500" : (isVellore ? "₹4,800 - ₹22,500" : (isThirukadaiyur ? "₹8,200 - ₹27,200" : (isVelankanni ? "₹10,020 - ₹40,800" : ((isMunnar || isCoorg) ? "₹18,020 - ₹54,400" : (isPondicherry ? "₹4,500 - ₹19,000" : "₹₹")))))))))))));
 
 // Construct Schema.org structured data
 const pageSchemas: any[] = [];
@@ -1558,9 +1778,15 @@ const categorySlugMap: Record<string, string> = {
 
 const categorySlug = categorySlugMap[service.category] || 'acting-drivers';
 
+const breadcrumbCategory = isTempleTour
+  ? { name: 'Temple Tours', item: '/services/tours/temple-tours/' }
+  : isWeekendTrip
+  ? { name: 'Weekend & Outstation', item: '/services/tours/weekend-packages/' }
+  : { name: service.category, item: `/services/${categorySlug}/` };
+
 const breadcrumbItems = [
   { name: 'Services', item: '/services/' },
-  { name: service.category, item: `/services/${categorySlug}/` },
+  breadcrumbCategory,
   { name: service.title, item: `/services/${service.slug}/` },
 ];
 
@@ -2356,9 +2582,13 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
                   ? (isWeekendTrip
                       ? (isYercaud
                           ? "Swipe through our verified fleet below. Multi-day hill station packages cover vehicle hire & fuel; FASTag tolls and driver night bata payable at actuals."
+                          : (isMunnar || isCoorg)
+                          ? "Swipe through our verified fleet below. 1,180 km 3-day hill station packages cover vehicle hire & driver bata; interstate permit and FASTag tolls extra at actuals."
                           : "Swipe through our verified fleet below. 1-day getaway rates include tolls & driver bata; calculate custom return dates in booking above.")
                       : (isThirukadaiyur
                           ? "Swipe through our verified fleet below. 550 km Chennai ⇄ Thirukadaiyur round-trip outstation tariff + driver bata; FASTag tolls and parking extra at actuals."
+                          : isVelankanni
+                          ? "Swipe through our verified fleet below. 680 km Chennai ⇄ Velankanni round-trip outstation tariff + driver bata; FASTag tolls and parking extra at actuals."
                           : (isNavagraha || isRameswaram || isSabarimala || isTiruchendur
                               ? "Swipe through our verified fleet below. 1-day packages include tolls & driver bata; multi-day circuits cover vehicle hire & fuel with tolls and driver bata at actuals."
                               : "Swipe through our verified fleet below. 1-day package rates include tolls & driver bata; calculate custom return dates in booking above.")))
@@ -2439,11 +2669,15 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
                     ? 6
                     : 4;
 
-                  const isMultiDay = isNavagraha || isRameswaram || isSabarimala || isTiruchendur || isYercaud;
+                  const isMultiDay = isNavagraha || isRameswaram || isSabarimala || isTiruchendur || isYercaud || isMunnar || isCoorg || isExtraTemple || isExtraWeekend;
                   const cardPriceLabel = "Starting From";
                   const cardPriceSubtext = isMultiDay
                     ? (isYercaud
                         ? "2-Day Trip (Tolls & Bata at Actuals)"
+                        : (isMunnar || isCoorg)
+                        ? "1,180 Km 3-Day Trip (Permit & Tolls Extra)"
+                        : (isExtraTemple || isExtraWeekend)
+                        ? "Round Trip (Bata Inc., Tolls Extra)"
                         : isNavagraha 
                         ? "2-Day Circuit (Tolls & Bata Extra)" 
                         : (isRameswaram || isTiruchendur) 
@@ -2451,6 +2685,8 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
                         : "3-Day Base Fare (Tolls & Bata Extra)")
                     : isThirukadaiyur
                     ? "550 Km Round Trip (Bata Inc., Tolls Extra)"
+                    : isVelankanni
+                    ? "680 Km Round Trip (Bata Inc., Tolls Extra)"
                     : "1-Day (Tolls & Bata Inc.)";
 
                   return (

@@ -847,7 +847,40 @@ function getTourPackageQuote(state: ConversationState, isTa: boolean): string | 
     tiruchendur: 'tiruchendur-temple-tour',
     sabarimala: 'sabarimala-trip',
     vellore: 'vellore-golden-temple',
-    pondicherry: 'pondicherry-one-day-trip'
+    pondicherry: 'pondicherry-one-day-trip',
+    thirukadaiyur: 'chennai-to-thirukadaiyur',
+    velankanni: 'chennai-to-velankanni',
+    munnar: 'chennai-to-munnar',
+    moonar: 'chennai-to-munnar',
+    coorg: 'chennai-to-coorg',
+    madikeri: 'chennai-to-coorg',
+    ooty: 'chennai-to-ooty-taxi',
+    kodaikanal: 'chennai-to-kodaikanal-taxi',
+    mysore: 'chennai-to-mysore-taxi',
+    trichy: 'chennai-to-trichy-taxi',
+    madurai: 'chennai-to-madurai-taxi',
+    srikalahasti: 'chennai-to-srikalahasti',
+    kanipakam: 'chennai-to-kanipakam',
+    palani: 'chennai-to-palani',
+    hogenakkal: 'chennai-to-hogenakkal',
+    'kolli hills': 'chennai-to-kolli-hills',
+    valparai: 'chennai-to-valparai',
+    pollachi: 'chennai-to-pollachi',
+    courtallam: 'chennai-to-courtallam',
+    wayanad: 'chennai-to-wayanad',
+    thekkady: 'chennai-to-thekkady',
+    alleppey: 'chennai-to-alleppey',
+    kanyakumari: 'chennai-to-kanyakumari',
+    thanjavur: 'chennai-to-thanjavur',
+    karaikudi: 'chennai-to-karaikudi',
+    coimbatore: 'chennai-to-coimbatore',
+    salem: 'chennai-to-salem',
+    erode: 'chennai-to-erode',
+    tirunelveli: 'chennai-to-tirunelveli',
+    kochi: 'chennai-to-kochi',
+    vijayawada: 'chennai-to-vijayawada',
+    hyderabad: 'chennai-to-hyderabad',
+    nellore: 'chennai-to-nellore'
   };
 
   const configKey = tourMap[dest] || 'tirupati-package';
@@ -919,6 +952,8 @@ function getTourPackageQuote(state: ConversationState, isTa: boolean): string | 
     ooty: 'ஊட்டி',
     kodaikanal: 'கொடைக்கானல்',
     munnar: 'மூணார்',
+    coorg: 'கூர்க்',
+    velankanni: 'வேளாங்கண்ணி',
     kanyakumari: 'கன்யாகுமரி'
   };
 

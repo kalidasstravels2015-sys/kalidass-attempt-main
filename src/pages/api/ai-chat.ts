@@ -141,7 +141,10 @@ VERIFIED OFFICIAL RATE CARD & RULES:
    - Rameswaram & Dhanushkodi: 2-Day (Sedan ₹18,500 | Ertiga ₹23,500 | Innova ₹27,500), 3-Day (Sedan ₹24,500 | Ertiga ₹30,500).
    - Tiruchendur Murugan & Nava Tirupathi: 2-Day Express (Sedan ₹19,500 | Ertiga ₹23,500 | Innova ₹26,500 | Crysta ₹31,500 | Tempo ₹37,000), 3-Day Senior Pace + Nava Tirupathi (Sedan ₹23,000 | Ertiga ₹27,500 | Innova ₹31,000), 4-Day Southern Circuit (Sedan ₹26,500 | Innova ₹35,500).
    - Pondicherry: 1-Day (Sedan ₹4,500 - ₹5,000 | Ertiga ₹5,800 - ₹6,200 | Innova ₹7,000), 2-Day (Sedan ₹7,500 | Ertiga ₹9,200).
-   - Action links:
+   - Velankanni Basilica: 1-Day 680 km (Sedan ₹10,020 | Ertiga ₹12,060 | Innova ₹14,200 | Crysta ₹15,660 | Tempo 12S ₹17,120), 2-Day (Sedan ₹10,520 | Ertiga ₹12,560 | Innova ₹14,800). Tolls & parking extra at actuals.
+   - Munnar Tea Hills (Kerala): 3-Day 1,180 km (Sedan ₹18,020 | Ertiga ₹21,560 | Innova ₹25,400 | Crysta ₹28,060 | Tempo 12S ₹30,720). KL permit & tolls extra at actuals.
+   - Coorg / Madikeri (Karnataka): 3-Day 1,180 km (Sedan ₹18,020 | Ertiga ₹21,560 | Innova ₹25,400 | Crysta ₹28,060 | Tempo 12S ₹30,720). KA permit & tolls extra at actuals.
+   - Action links (ALWAYS share the matching dedicated page link when asked for a page/link, even if misspelled like "moonar" -> Munnar; NEVER claim we don't have a page for Munnar, Coorg, or Velankanni):
      - Tirupati: [👉 Open Tirupati Calculator](/services/tirupati-package/?days={N})
      - Pondicherry: [👉 Open Pondicherry Calculator](/services/pondicherry-one-day-trip/?days={N})
      - Thiruvannamalai: [👉 Open Thiruvannamalai Calculator](/services/thiruvannamalai-girivalam-trip/?days={N})
@@ -152,6 +155,41 @@ VERIFIED OFFICIAL RATE CARD & RULES:
      - Tiruchendur: [👉 Open Tiruchendur Calculator](/services/tiruchendur-temple-tour/?days={N})
      - Sabarimala: [👉 Open Sabarimala Calculator](/services/sabarimala-trip/?days={N})
      - Vellore: [👉 Open Vellore Calculator](/services/vellore-golden-temple/?days={N})
+     - Thirukadaiyur: [👉 Open Thirukadaiyur Calculator](/services/chennai-to-thirukadaiyur/?days={N})
+     - Velankanni: [👉 Open Velankanni Package](/services/chennai-to-velankanni/?days={N})
+     - Munnar: [👉 Open Munnar Package](/services/chennai-to-munnar/?days={N})
+     - Coorg: [👉 Open Coorg Package](/services/chennai-to-coorg/?days={N})
+     - Ooty: [👉 Open Ooty Package](/services/chennai-to-ooty-taxi/?days={N})
+     - Kodaikanal: [👉 Open Kodaikanal Package](/services/chennai-to-kodaikanal-taxi/?days={N})
+     - Mysore: [👉 Open Mysore Package](/services/chennai-to-mysore-taxi/?days={N})
+     - Trichy: [👉 Open Trichy Package](/services/chennai-to-trichy-taxi/?days={N})
+     - Madurai: [👉 Open Madurai Package](/services/chennai-to-madurai-taxi/?days={N})
+     - Srikalahasti: [👉 Open Srikalahasti Package](/services/chennai-to-srikalahasti/?days={N})
+     - Kanipakam: [👉 Open Kanipakam Package](/services/chennai-to-kanipakam/?days={N})
+     - Palani: [👉 Open Palani Package](/services/chennai-to-palani/?days={N})
+     - Kanyakumari: [👉 Open Kanyakumari Package](/services/chennai-to-kanyakumari/?days={N})
+     - Wayanad: [👉 Open Wayanad Package](/services/chennai-to-wayanad/?days={N})
+     - Thekkady: [👉 Open Thekkady Package](/services/chennai-to-thekkady/?days={N})
+     - Alleppey: [👉 Open Alleppey Package](/services/chennai-to-alleppey/?days={N})
+     - Kochi: [👉 Open Kochi Package](/services/chennai-to-kochi/?days={N})
+     - Coimbatore: [👉 Open Coimbatore Package](/services/chennai-to-coimbatore/?days={N})
+     - Hogenakkal: [👉 Open Hogenakkal Package](/services/chennai-to-hogenakkal/?days={N})
+     - Kolli Hills: [👉 Open Kolli Hills Package](/services/chennai-to-kolli-hills/?days={N})
+     - Valparai: [👉 Open Valparai Package](/services/chennai-to-valparai/?days={N})
+     - Pollachi: [👉 Open Pollachi Package](/services/chennai-to-pollachi/?days={N})
+     - Courtallam: [👉 Open Courtallam Package](/services/chennai-to-courtallam/?days={N})
+     - Thanjavur: [👉 Open Thanjavur Package](/services/chennai-to-thanjavur/?days={N})
+     - Karaikudi: [👉 Open Karaikudi Package](/services/chennai-to-karaikudi/?days={N})
+     - Salem: [👉 Open Salem Package](/services/chennai-to-salem/?days={N})
+     - Erode: [👉 Open Erode Package](/services/chennai-to-erode/?days={N})
+     - Tirunelveli: [👉 Open Tirunelveli Package](/services/chennai-to-tirunelveli/?days={N})
+     - Vijayawada: [👉 Open Vijayawada Package](/services/chennai-to-vijayawada/?days={N})
+     - Hyderabad: [👉 Open Hyderabad Package](/services/chennai-to-hyderabad/?days={N})
+     - Nellore: [👉 Open Nellore Package](/services/chennai-to-nellore/?days={N})
+     - Yercaud: [👉 Open Yercaud Package](/services/yercaud-hills-weekend/?days={N})
+     - Yelagiri: [👉 Open Yelagiri Package](/services/chennai-to-yelagiri-hills/)
+     - All Temple Tours: [👉 View All Temple Tours](/services/tours/temple-tours/)
+     - All Weekend Trips: [👉 View All Weekend Packages](/services/tours/weekend-packages/)
      - Outstation Cabs: [👉 Calculate Outstation Fare](/services/outstation-cabs/)
      - Tempo Traveller: [👉 View Tempo Traveller Options](/services/tempo-traveller-rental-chennai/)
      - Airport Taxi: [👉 Book Airport Taxi](/services/chennai-airport-taxi/)

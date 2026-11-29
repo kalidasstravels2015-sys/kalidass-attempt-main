@@ -8,15 +8,15 @@ import GoogleRatingBadge from '../../../components/GoogleRatingBadge.astro';
 import VehicleCard from '../../../components/VehicleCard.astro';
 import { ChevronRight, ArrowRight, ShieldCheck, Palmtree, Compass, MapPin, Sparkles } from 'lucide-react';
 
-const title = "Weekend & Holiday Tour Packages from Chennai (From ₹2,200)";
-const description = "Explore top weekend getaways & holiday road trips from Chennai: Pondicherry, Mahabalipuram, Yelagiri Hills, Yercaud & Bangalore. Verified AC cabs, friendly chauffeurs & all-inclusive pricing.";
-const keywords = "weekend tour packages from chennai, holiday packages from chennai, chennai to pondicherry cab package, chennai to mahabalipuram taxi, chennai to yelagiri car rental, chennai to yercaud taxi package, outstation holiday cabs chennai";
+const title = "Weekend & Outstation Tour Packages from Chennai (From ₹2,200)";
+const description = "Explore all weekend getaways & outstation road trips from Chennai: Pondicherry, Mahabalipuram, Yelagiri, Yercaud, Ooty, Kodaikanal, Munnar, Coorg, Wayanad, Kanyakumari & more. Verified AC cabs & transparent billing.";
+const keywords = "weekend tour packages from chennai, outstation tour packages from chennai, holiday packages from chennai, chennai to ooty cab, chennai to munnar taxi, chennai to coorg cab, chennai to kanyakumari taxi, outstation holiday cabs chennai";
 
 const breadcrumbItems = [
   { name: "Home", item: "/" },
   { name: "Services", item: "/services/" },
   { name: "Tour Packages", item: "/services/tours/" },
-  { name: "Weekend & Holidays", item: "/services/tours/weekend-packages/" },
+  { name: "Weekend & Outstation", item: "/services/tours/weekend-packages/" },
 ];
 
 const explainerSteps = [
@@ -188,6 +188,381 @@ Please share availability and confirmed quote.`
 • Passengers: 
 
 Please share per-km tariff and confirmed estimate.`
+  },
+  {
+    id: "munnar",
+    name: "Chennai to Munnar Tea Hills Weekend Tour",
+    duration: "3 Days / 2 Nights (1,180 km Round Trip)",
+    badge: "Kerala Tea Hills",
+    slug: "chennai-to-munnar",
+    image: "/images/hero/munnar.webp",
+    rates: createPackageRates(["₹18,020", "₹21,560", "₹25,400", "₹28,060", "₹30,720"]),
+    highlights: "Bodimettu Ghat (NH 85), Eravikulam National Park, Mattupetty Dam, Top Station & Tata Tea Museum • 1,180 km + 3-Day driver bata (KL permit & tolls extra).",
+    whatsappMsg: `*Kalidass Travels - Munnar Weekend Tour Enquiry*
+• Tour: Chennai to Munnar Tea Hills (3 Days / 1,180 km)
+• Travel Date: 
+• Pickup Time (4:30 AM recommended): 
+• Pickup Area (Chennai): 
+• Vehicle Preference: [Sedan / Ertiga / Innova / Crysta / Tempo]
+• Passengers: 
+
+Please share availability and confirmed quote.`
+  },
+  {
+    id: "coorg",
+    name: "Chennai to Coorg (Madikeri) Coffee Hills Weekend",
+    duration: "3 Days / 2 Nights (1,180 km Round Trip)",
+    badge: "Scotland of India",
+    slug: "chennai-to-coorg",
+    image: "/images/hero/coorg.webp",
+    rates: createPackageRates(["₹18,020", "₹21,560", "₹25,400", "₹28,060", "₹30,720"]),
+    highlights: "Kushalnagar Golden Temple, Abbey Falls, Dubare Elephant Camp & Raja's Seat sunset • 1,180 km + 3-Day driver bata (KA permit & tolls extra).",
+    whatsappMsg: `*Kalidass Travels - Coorg Weekend Tour Enquiry*
+• Tour: Chennai to Coorg Madikeri (3 Days / 1,180 km)
+• Travel Date: 
+• Pickup Time (4:30 AM recommended): 
+• Pickup Area (Chennai): 
+• Vehicle Preference: [Sedan / Ertiga / Innova / Crysta / Tempo]
+• Passengers: 
+
+Please share availability and confirmed quote.`
+  },
+  {
+    id: "ooty",
+    name: "Chennai to Ooty Nilgiris Hill Station Tour",
+    duration: "3 Days / 2 Nights (1,110 km Round Trip)",
+    badge: "Queen of Hills",
+    slug: "chennai-to-ooty-taxi",
+    image: "/images/hero/munnar.webp",
+    rates: createPackageRates(["₹17,040", "₹20,370", "₹24,000", "₹26,520", "₹29,040"]),
+    highlights: "Botanical Garden, Ooty Lake, Doddabetta Peak, Coonoor Sim's Park & Tea Factory • 1,110 km + 3-Day driver bata (Tolls extra).",
+    whatsappMsg: `*Kalidass Travels - Ooty Weekend Tour Enquiry*
+• Tour: Chennai to Ooty Nilgiris (3 Days / 1,110 km)
+• Travel Date: 
+• Pickup Time: 
+• Pickup Area (Chennai): 
+• Vehicle Preference: [Sedan / Ertiga / Innova / Crysta / Tempo]
+• Passengers: 
+
+Please share availability and confirmed quote.`
+  },
+  {
+    id: "kodaikanal",
+    name: "Chennai to Kodaikanal Princess of Hills Tour",
+    duration: "3 Days / 2 Nights (1,056 km Round Trip)",
+    badge: "Hill Station",
+    slug: "chennai-to-kodaikanal-taxi",
+    image: "/images/hero/valparai.webp",
+    rates: createPackageRates(["₹16,284", "₹19,452", "₹22,920", "₹25,332", "₹27,744"]),
+    highlights: "Kodaikanal Lake, Coaker's Walk, Pillar Rocks, Pine Forest & Silver Cascade • 1,056 km + 3-Day driver bata (Tolls extra).",
+    whatsappMsg: `*Kalidass Travels - Kodaikanal Tour Enquiry*
+• Tour: Chennai to Kodaikanal Hills (3 Days / 1,056 km)
+• Travel Date: 
+• Pickup Time: 
+• Pickup Area (Chennai): 
+• Vehicle Preference: [Sedan / Ertiga / Innova / Crysta / Tempo]
+• Passengers: 
+
+Please share availability and confirmed quote.`
+  },
+  {
+    id: "mysore",
+    name: "Chennai to Mysore Palace & Heritage Tour",
+    duration: "3 Days / 2 Nights (960 km Round Trip)",
+    badge: "Royal Heritage",
+    slug: "chennai-to-mysore-taxi",
+    image: "/images/hero/coorg.webp",
+    rates: createPackageRates(["₹14,940", "₹17,820", "₹21,000", "₹23,220", "₹25,440"]),
+    highlights: "Mysore Palace, Chamundi Hills, Brindavan Gardens & Srirangapatna • 960 km + 3-Day driver bata (KA permit & tolls extra).",
+    whatsappMsg: `*Kalidass Travels - Mysore Tour Enquiry*
+• Tour: Chennai to Mysore Palace (3 Days / 960 km)
+• Travel Date: 
+• Pickup Time: 
+• Pickup Area (Chennai): 
+• Vehicle Preference: [Sedan / Ertiga / Innova / Crysta / Tempo]
+• Passengers: 
+
+Please share availability and confirmed quote.`
+  },
+  {
+    id: "hogenakkal",
+    name: "Chennai to Hogenakkal Waterfalls Weekend",
+    duration: "1 or 2 Days (654 km Round Trip)",
+    badge: "Waterfall Getaway",
+    slug: "chennai-to-hogenakkal",
+    image: "/images/hero/hogenakkal.webp",
+    rates: createPackageRates(["₹10,156", "₹12,118", "₹14,280", "₹15,788", "₹17,296"]),
+    highlights: "Kaveri bamboo coracle ride, Hanging Bridge, Crocodile Park & Melagiri forest drive • 654 km + driver bata (Tolls extra).",
+    whatsappMsg: `*Kalidass Travels - Hogenakkal Enquiry*
+• Tour: Chennai to Hogenakkal Waterfalls (654 km)
+• Travel Date: 
+• Pickup Area (Chennai): 
+• Vehicle Preference: [Sedan / Ertiga / Innova / Crysta / Tempo]
+• Passengers: `
+  },
+  {
+    id: "kolli-hills",
+    name: "Chennai to Kolli Hills (70 Hairpin Bends)",
+    duration: "2 Days / 1 Night (750 km Round Trip)",
+    badge: "70 Hairpin Bends",
+    slug: "chennai-to-kolli-hills",
+    image: "/images/hero/kolli-hills.webp",
+    rates: createPackageRates(["₹11,500", "₹13,750", "₹16,200", "₹17,900", "₹19,600"]),
+    highlights: "70 hairpin bends, Agaya Gangai Waterfalls, Arapaleeswarar Temple & Seekuparai viewpoint • 750 km + 2-Day driver bata.",
+    whatsappMsg: `*Kalidass Travels - Kolli Hills Enquiry*
+• Tour: Chennai to Kolli Hills (2 Days / 750 km)
+• Travel Date: 
+• Pickup Area (Chennai): 
+• Vehicle Preference: [Sedan / Ertiga / Innova / Crysta / Tempo]
+• Passengers: `
+  },
+  {
+    id: "valparai",
+    name: "Chennai to Valparai Tea Hills (40 Hairpins)",
+    duration: "3 Days / 2 Nights (1,200 km Round Trip)",
+    badge: "Anamalai Tea Hills",
+    slug: "chennai-to-valparai",
+    image: "/images/hero/valparai.webp",
+    rates: createPackageRates(["₹18,300", "₹21,900", "₹25,800", "₹28,500", "₹31,200"]),
+    highlights: "Aliyar Dam, 40 hairpin bends, Nallamudi Poonjolai, Balaji Temple & Sholayar Dam • 1,200 km + 3-Day driver bata.",
+    whatsappMsg: `*Kalidass Travels - Valparai Enquiry*
+• Tour: Chennai to Valparai (3 Days / 1,200 km)
+• Travel Date: 
+• Pickup Area (Chennai): `
+  },
+  {
+    id: "pollachi",
+    name: "Chennai to Pollachi & Topslip Safari",
+    duration: "3 Days / 2 Nights (1,080 km Round Trip)",
+    badge: "Nature & Farms",
+    slug: "chennai-to-pollachi",
+    image: "/images/hero/pollachi.webp",
+    rates: createPackageRates(["₹16,620", "₹19,860", "₹23,400", "₹25,860", "₹28,320"]),
+    highlights: "Coconut farm stays, Aliyar Dam, Masani Amman Temple & Topslip Wildlife Sanctuary • 1,080 km + 3-Day driver bata.",
+    whatsappMsg: `*Kalidass Travels - Pollachi Enquiry*
+• Tour: Chennai to Pollachi & Topslip (3 Days / 1,080 km)
+• Travel Date: `
+  },
+  {
+    id: "wayanad",
+    name: "Chennai to Wayanad Hills Weekend (Kerala)",
+    duration: "3 Days / 2 Nights (1,250 km Round Trip)",
+    badge: "Kerala Hills",
+    slug: "chennai-to-wayanad",
+    image: "/images/hero/wayanad.webp",
+    rates: createPackageRates(["₹19,000", "₹22,750", "₹26,800", "₹29,600", "₹32,400"]),
+    highlights: "Edakkal Caves, Banasura Sagar Dam, Pookode Lake & Soochipara Falls • 1,250 km + 3-Day bata (KL/KA permits extra).",
+    whatsappMsg: `*Kalidass Travels - Wayanad Enquiry*
+• Tour: Chennai to Wayanad (3 Days / 1,250 km)
+• Travel Date: `
+  },
+  {
+    id: "thekkady",
+    name: "Chennai to Thekkady Periyar Wildlife",
+    duration: "3 Days / 2 Nights (1,190 km Round Trip)",
+    badge: "Wildlife & Spice",
+    slug: "chennai-to-thekkady",
+    image: "/images/hero/munnar.webp",
+    rates: createPackageRates(["₹18,160", "₹21,730", "₹25,600", "₹28,280", "₹30,960"]),
+    highlights: "Periyar Lake boating, spice plantations & Kumily viewpoints • 1,190 km + 3-Day bata (KL permit & tolls extra).",
+    whatsappMsg: `*Kalidass Travels - Thekkady Enquiry*
+• Tour: Chennai to Thekkady (3 Days / 1,190 km)
+• Travel Date: `
+  },
+  {
+    id: "alleppey",
+    name: "Chennai to Alleppey Backwaters & Houseboat",
+    duration: "4 Days / 3 Nights (1,480 km Round Trip)",
+    badge: "Kerala Backwaters",
+    slug: "chennai-to-alleppey",
+    image: "/images/hero/alleppey.webp",
+    rates: createPackageRates(["₹22,720", "₹27,160", "₹32,000", "₹35,360", "₹38,720"]),
+    highlights: "Vembanad Lake houseboat jetty drop, Marari Beach & Kumarakom • 1,480 km + 4-Day bata (KL permit & tolls extra).",
+    whatsappMsg: `*Kalidass Travels - Alleppey Enquiry*
+• Tour: Chennai to Alleppey Backwaters (4 Days / 1,480 km)
+• Travel Date: `
+  },
+  {
+    id: "courtallam",
+    name: "Chennai to Courtallam (Kutralam) Waterfalls",
+    duration: "3 Days / 2 Nights (1,210 km Round Trip)",
+    badge: "Monsoon Falls",
+    slug: "chennai-to-courtallam",
+    image: "/images/hero/courtallam.webp",
+    rates: createPackageRates(["₹18,440", "₹22,070", "₹26,000", "₹28,720", "₹31,440"]),
+    highlights: "Main Falls, Five Falls, Old Courtallam & Tenkasi Kasi Viswanathar • 1,210 km + 3-Day driver bata.",
+    whatsappMsg: `*Kalidass Travels - Courtallam Enquiry*
+• Tour: Chennai to Courtallam Waterfalls (3 Days / 1,210 km)
+• Travel Date: `
+  },
+  {
+    id: "kanyakumari",
+    name: "Chennai to Kanyakumari Sunrise & Sangam",
+    duration: "3 Days / 2 Nights (1,410 km Round Trip)",
+    badge: "Southern Tip",
+    slug: "chennai-to-kanyakumari",
+    image: "/images/hero/kanyakumari.webp",
+    rates: createPackageRates(["₹21,240", "₹25,470", "₹30,000", "₹33,120", "₹36,240"]),
+    highlights: "Vivekananda Rock ferry, Thiruvalluvar Statue, Bhagavathy Amman & Padmanabhapuram Palace • 1,410 km + 3-Day bata.",
+    whatsappMsg: `*Kalidass Travels - Kanyakumari Enquiry*
+• Tour: Chennai to Kanyakumari (3 Days / 1,410 km)
+• Travel Date: `
+  },
+  {
+    id: "thanjavur",
+    name: "Chennai to Thanjavur Big Temple & Palace",
+    duration: "2 Days / 1 Night (690 km Round Trip)",
+    badge: "UNESCO Heritage",
+    slug: "chennai-to-thanjavur",
+    image: "/images/hero/airavatesvara.webp",
+    rates: createPackageRates(["₹10,660", "₹12,730", "₹15,000", "₹16,580", "₹18,160"]),
+    highlights: "UNESCO Brihadeeswarar Big Temple, Maratha Palace & Darasuram Airavatesvara • 690 km + 2-Day driver bata.",
+    whatsappMsg: `*Kalidass Travels - Thanjavur Enquiry*
+• Tour: Chennai to Thanjavur (2 Days / 690 km)
+• Travel Date: `
+  },
+  {
+    id: "karaikudi",
+    name: "Chennai to Karaikudi Chettinad Heritage",
+    duration: "2 Days / 1 Night (830 km Round Trip)",
+    badge: "Chettinad",
+    slug: "chennai-to-karaikudi",
+    image: "/images/hero/madurai.webp",
+    rates: createPackageRates(["₹12,620", "₹15,110", "₹17,800", "₹19,660", "₹21,520"]),
+    highlights: "Chettinad mansions, Athangudi tile workshops & Pillayarpatti Temple • 830 km + 2-Day driver bata.",
+    whatsappMsg: `*Kalidass Travels - Karaikudi Enquiry*
+• Tour: Chennai to Karaikudi Chettinad (2 Days / 830 km)
+• Travel Date: `
+  },
+  {
+    id: "coimbatore",
+    name: "Chennai to Coimbatore & Isha Adiyogi",
+    duration: "2 Days / 1 Night (1,010 km Round Trip)",
+    badge: "Isha & City",
+    slug: "chennai-to-coimbatore",
+    image: "/images/hero/coimbatore.webp",
+    rates: createPackageRates(["₹15,140", "₹18,170", "₹21,400", "₹23,620", "₹25,840"]),
+    highlights: "Isha Yoga Center & Adiyogi Light Show, Marudhamalai Murugan & Perur Temple • 1,010 km + 2-Day driver bata.",
+    whatsappMsg: `*Kalidass Travels - Coimbatore Enquiry*
+• Tour: Chennai to Coimbatore & Isha (2 Days / 1,010 km)
+• Travel Date: `
+  },
+  {
+    id: "trichy",
+    name: "Chennai to Trichy & Srirangam Outstation",
+    duration: "2 Days / 1 Night (664 km Round Trip)",
+    badge: "Intercity",
+    slug: "chennai-to-trichy-taxi",
+    image: "/images/hero/airavatesvara.webp",
+    rates: createPackageRates(["₹10,296", "₹12,288", "₹14,480", "₹16,008", "₹17,536"]),
+    highlights: "Srirangam Ranganathaswamy, Rockfort Uchippillayar & Kallanai Dam • 664 km + 2-Day driver bata.",
+    whatsappMsg: `*Kalidass Travels - Trichy Enquiry*
+• Tour: Chennai to Trichy (2 Days / 664 km)
+• Travel Date: `
+  },
+  {
+    id: "madurai",
+    name: "Chennai to Madurai Outstation Cab",
+    duration: "2 Days / 1 Night (924 km Round Trip)",
+    badge: "Intercity",
+    slug: "chennai-to-madurai-taxi",
+    image: "/images/hero/madurai.webp",
+    rates: createPackageRates(["₹13,936", "₹16,708", "₹19,680", "₹21,728", "₹23,776"]),
+    highlights: "Madurai Meenakshi Amman, Thirumalai Nayakkar Palace & Alagar Kovil • 924 km + 2-Day driver bata.",
+    whatsappMsg: `*Kalidass Travels - Madurai Outstation Enquiry*
+• Tour: Chennai to Madurai (2 Days / 924 km)
+• Travel Date: `
+  },
+  {
+    id: "salem",
+    name: "Chennai to Salem & Mettur Dam Cab",
+    duration: "1 or 2 Days (680 km Round Trip)",
+    badge: "Intercity",
+    slug: "chennai-to-salem",
+    image: "/images/hero/outstation-highway.webp",
+    rates: createPackageRates(["₹10,520", "₹12,560", "₹14,800", "₹16,360", "₹17,920"]),
+    highlights: "1008 Lingam Temple, Mettur Dam & Yercaud foothills gateway • 680 km + 2-Day driver bata.",
+    whatsappMsg: `*Kalidass Travels - Salem Enquiry*
+• Tour: Chennai to Salem (680 km)
+• Travel Date: `
+  },
+  {
+    id: "erode",
+    name: "Chennai to Erode & Bhavani Outstation Cab",
+    duration: "2 Days / 1 Night (810 km Round Trip)",
+    badge: "Intercity",
+    slug: "chennai-to-erode",
+    image: "/images/hero/outstation-highway.webp",
+    rates: createPackageRates(["₹12,340", "₹14,770", "₹17,400", "₹19,220", "₹21,040"]),
+    highlights: "Bhavani Kooduthurai, Kodiveri Dam & Erode textile hub • 810 km + 2-Day driver bata.",
+    whatsappMsg: `*Kalidass Travels - Erode Enquiry*
+• Tour: Chennai to Erode (2 Days / 810 km)
+• Travel Date: `
+  },
+  {
+    id: "tirunelveli",
+    name: "Chennai to Tirunelveli Outstation Cab",
+    duration: "3 Days / 2 Nights (1,250 km Round Trip)",
+    badge: "Intercity",
+    slug: "chennai-to-tirunelveli",
+    image: "/images/hero/kanyakumari.webp",
+    rates: createPackageRates(["₹19,000", "₹22,750", "₹26,800", "₹29,600", "₹32,400"]),
+    highlights: "Nellaiappar Temple, Papanasam Agasthiyar Falls & Manimuthar Dam • 1,250 km + 3-Day driver bata.",
+    whatsappMsg: `*Kalidass Travels - Tirunelveli Enquiry*
+• Tour: Chennai to Tirunelveli (3 Days / 1,250 km)
+• Travel Date: `
+  },
+  {
+    id: "kochi",
+    name: "Chennai to Kochi (Ernakulam) Cab",
+    duration: "3 Days / 2 Nights (1,380 km Round Trip)",
+    badge: "Kerala Coast",
+    slug: "chennai-to-kochi",
+    image: "/images/hero/alleppey.webp",
+    rates: createPackageRates(["₹20,820", "₹24,960", "₹29,400", "₹32,460", "₹35,520"]),
+    highlights: "Fort Kochi Chinese Fishing Nets, Jew Town, Marine Drive & Cherai Beach • 1,380 km + 3-Day bata (KL permit extra).",
+    whatsappMsg: `*Kalidass Travels - Kochi Enquiry*
+• Tour: Chennai to Kochi (3 Days / 1,380 km)
+• Travel Date: `
+  },
+  {
+    id: "vijayawada",
+    name: "Chennai to Vijayawada NH 16 Outstation Cab",
+    duration: "2 Days / 1 Night (910 km Round Trip)",
+    badge: "Andhra Pradesh",
+    slug: "chennai-to-vijayawada",
+    image: "/images/hero/outstation-highway.webp",
+    rates: createPackageRates(["₹13,740", "₹16,470", "₹19,400", "₹21,420", "₹23,440"]),
+    highlights: "Kanaka Durga Indrakeeladri Temple, Prakasam Barrage & Undavalli Caves • 910 km + 2-Day bata (AP permit extra).",
+    whatsappMsg: `*Kalidass Travels - Vijayawada Enquiry*
+• Tour: Chennai to Vijayawada (2 Days / 910 km)
+• Travel Date: `
+  },
+  {
+    id: "hyderabad",
+    name: "Chennai to Hyderabad & Ramoji City Cab",
+    duration: "3 Days / 2 Nights (1,260 km Round Trip)",
+    badge: "Telangana",
+    slug: "chennai-to-hyderabad",
+    image: "/images/hero/outstation-highway.webp",
+    rates: createPackageRates(["₹19,140", "₹22,920", "₹27,000", "₹29,820", "₹32,640"]),
+    highlights: "Charminar, Golconda Fort, Ramoji Film City & Hussain Sagar • 1,260 km + 3-Day bata (AP/TS permits extra).",
+    whatsappMsg: `*Kalidass Travels - Hyderabad Enquiry*
+• Tour: Chennai to Hyderabad (3 Days / 1,260 km)
+• Travel Date: `
+  },
+  {
+    id: "nellore",
+    name: "Chennai to Nellore & Mypadu Beach Cab",
+    duration: "1 Day (350 km Round Trip)",
+    badge: "NH 16 Express",
+    slug: "chennai-to-nellore",
+    image: "/images/hero/outstation-highway.webp",
+    rates: createPackageRates(["₹5,400", "₹6,450", "₹7,600", "₹8,400", "₹9,200"]),
+    highlights: "Talpagiri Ranganathaswamy, Jonnawada Kamakshi & Mypadu Beach • 350 km + driver bata (AP permit extra).",
+    whatsappMsg: `*Kalidass Travels - Nellore Enquiry*
+• Tour: Chennai to Nellore (1 Day / 350 km)
+• Travel Date: `
   }
 ];
 
@@ -358,10 +733,10 @@ const itemListSchema = {
         </div>
 
         <h1 data-speakable="true" class="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold text-m3-on-surface tracking-tight leading-tight mb-3 font-heading">
-          Chennai to <span class="text-m3-primary">Weekend &amp; Holiday Getaways</span>
+          Chennai to <span class="text-m3-primary">Weekend &amp; Outstation Trips</span>
         </h1>
         <p data-speakable="true" class="text-xs sm:text-sm md:text-base text-m3-on-surface-variant max-w-2xl mx-auto leading-relaxed font-normal mb-5">
-          Escape the city routine with private, sanitized AC cabs to South India's top coastal beaches, French heritage quarters, and cool hill stations. No surge pricing, no forced itineraries.
+          All coastal beaches, hill stations, and intercity destinations from Chennai in one place—with private AC cabs, verified chauffeurs, and transparent per-km billing. Looking for pilgrimage circuits? <a href="/services/tours/temple-tours/" class="text-m3-primary font-semibold underline">Browse Temple Tours &rarr;</a>
         </p>
 
         <!-- Destination Quick Chips -->
@@ -383,6 +758,24 @@ const itemListSchema = {
           </a>
           <a href="/services/chennai-to-bangalore-taxi/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
             Bangalore (₹14/km)
+          </a>
+          <a href="/services/chennai-to-munnar/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
+            Munnar Hills (From ₹18,020)
+          </a>
+          <a href="/services/chennai-to-coorg/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
+            Coorg Madikeri (From ₹18,020)
+          </a>
+          <a href="/services/chennai-to-ooty-taxi/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
+            Ooty (From ₹17,040)
+          </a>
+          <a href="/services/chennai-to-kodaikanal-taxi/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
+            Kodaikanal (From ₹16,284)
+          </a>
+          <a href="/services/chennai-to-kanyakumari/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
+            Kanyakumari (From ₹21,240)
+          </a>
+          <a href="/services/chennai-to-wayanad/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
+            Wayanad (From ₹19,000)
           </a>
         </div>
 
