@@ -248,6 +248,24 @@ export function parseConversationState(messages: ChatMessage[], pageContext?: an
     } else if (lower.includes('pondy') || lower.includes('pondicherry') || lower.includes('puducherry') || lower.includes('பாண்டிச்சேரி')) {
       state.activeDestination = 'pondicherry';
       state.serviceType = 'tour';
+    } else if (lower.includes('munnar') || lower.includes('moonar') || lower.includes('மூணார்')) {
+      state.activeDestination = 'munnar';
+      state.serviceType = 'tour';
+    } else if (lower.includes('coorg') || lower.includes('madikeri') || lower.includes('கூர்க்')) {
+      state.activeDestination = 'coorg';
+      state.serviceType = 'tour';
+    } else if (lower.includes('ooty') || lower.includes('udhagamandalam') || lower.includes('ஊட்டி')) {
+      state.activeDestination = 'ooty';
+      state.serviceType = 'tour';
+    } else if (lower.includes('kodaikanal') || lower.includes('கொடைக்கானல்')) {
+      state.activeDestination = 'kodaikanal';
+      state.serviceType = 'tour';
+    } else if (lower.includes('velankanni') || lower.includes('வேளாங்கண்ணி')) {
+      state.activeDestination = 'velankanni';
+      state.serviceType = 'tour';
+    } else if (lower.includes('thirukadaiyur') || lower.includes('thirukkadaiyur')) {
+      state.activeDestination = 'thirukadaiyur';
+      state.serviceType = 'tour';
     } else if (lower.includes('airport') || lower.includes('flight') || lower.includes('விமான நிலையம்') || lower.includes('ஏர்போர்ட்')) {
       state.serviceType = 'airport';
       state.activeDestination = 'airport';
@@ -821,8 +839,17 @@ function getComplexMultiDayTourPlan(state: ConversationState, isTa: boolean, que
 }
 
 function calculateMultiDayTourRate(v: any, numDays: number): number {
-  if (numDays <= 3 || v.rates?.[numDays]) {
-    return v.rates?.[numDays] || (v.rates?.[1] ? v.rates[1] * numDays : 0);
+  if (v.rates?.[numDays]) {
+    return v.rates[numDays];
+  }
+  const availableDays = Object.keys(v.rates || {})
+    .map(Number)
+    .filter((n) => !Number.isNaN(n))
+    .sort((a, b) => a - b);
+  if (numDays <= 3) {
+    if (v.rates?.[1]) return v.rates[1] * numDays;
+    if (availableDays.length > 0) return v.rates[availableDays[0]];
+    return 0;
   }
   const extraDays = numDays - 3;
   const day2 = v.rates?.[2] || v.rates?.[1] || 0;
@@ -834,7 +861,6 @@ function calculateMultiDayTourRate(v: any, numDays: number): number {
 
 function getTourPackageQuote(state: ConversationState, isTa: boolean): string | null {
   const dest = state.activeDestination || 'tirupati';
-  const days = Math.max(state.durationDays || 1, 1);
 
   // Map destination to TOUR_CONFIG key
   const tourMap: Record<string, string> = {
@@ -887,6 +913,9 @@ function getTourPackageQuote(state: ConversationState, isTa: boolean): string | 
   const config = (TOUR_CONFIGS as any)[configKey];
 
   if (!config) return null;
+
+  const defaultDays = config.recommendedHours ? Math.max(Math.round(config.recommendedHours / 24), 1) : 1;
+  const days = Math.max(state.durationDays || defaultDays, 1);
 
   const title = config.serviceTitle || `Chennai to ${dest.toUpperCase()} Tour`;
   const vehicles = config.vehicles || [];
@@ -975,7 +1004,9 @@ function getTourPackageQuote(state: ConversationState, isTa: boolean): string | 
   const inclusionNote =
     dest === 'tirupati' && days === 1
       ? 'Fuel, FASTag Tolls, AP Border Permit, Tirumala Ghat Road ascent & Driver Bata.'
-      : `Dedicated AC cab & experienced chauffeur staying with you for all ${days} days, Tirumala Ghat Road ascent & Driver Bata.`;
+      : dest === 'tirupati'
+        ? `Dedicated AC cab & experienced chauffeur staying with you for all ${days} days, Tirumala Ghat Road ascent & Driver Bata.`
+        : config.inclusions?.multiDay || config.inclusions?.standard || `Dedicated AC cab & experienced chauffeur staying with you for all ${days} days & Driver Bata.`;
 
   return (
     `Here are our official **Chennai ⇄ ${dest.toUpperCase()} ${durationLabel} Package** rates:\n\n` +

@@ -128,7 +128,11 @@ VERIFIED OFFICIAL RATE CARD & RULES:
      }
      :::END_ITINERARY_PLAN:::
 
-2. TIRUPATI & TOUR PACKAGES (ALWAYS FIXED PACKAGE RATES, NEVER PER-KM):
+2. DEDICATED TOUR & HILL-STATION PACKAGES (ALWAYS QUOTE PACKAGE RATES & DEDICATED PAGE LINK FIRST):
+   - MANDATORY RULE FOR DEDICATED DESTINATION PAGES: Whenever a customer asks about ANY destination in the Action links list below (e.g. Munnar, Coorg, Ooty, Kodaikanal, Velankanni, Tirupati, Pondicherry, Madurai, Trichy, Wayanad, Thekkady, Alleppey, Kochi, Yercaud, Yelagiri, etc. — even with typos like "moonar"), you MUST:
+     1) Quote its dedicated package rates if listed below (NEVER say it is only billed on generic per-km outstation when a package exists).
+     2) ALWAYS include its exact dedicated Action link (e.g. [👉 Open Munnar Package](/services/chennai-to-munnar/?days=3)). NEVER fall back to [👉 Calculate Outstation Fare](/services/outstation-cabs/) when a dedicated destination page exists.
+     3) If asked "do we have a Munnar page?" (or any listed destination), reply "Yes, we have a dedicated Chennai to Munnar 3-Day Weekend Cab Package page." with the package rates and [👉 Open Munnar Package](/services/chennai-to-munnar/?days=3).
    - 1-Day: Sedan ₹6,000 | Ertiga ₹7,500 | Innova ₹8,500 | Crysta ₹10,000 | Tempo 12 ₹12,500
    - 2-Day: Sedan ₹9,500 | Ertiga ₹11,500 | Innova ₹12,500 | Crysta ₹16,000 | Tempo 12 ₹19,500
    - 3-Day: Sedan ₹13,200 | Ertiga ₹15,800 | Innova ₹17,500 | Crysta ₹22,500 | Tempo 12 ₹27,000
