@@ -2336,7 +2336,7 @@ const callUrl = `tel:${phone}`;
           ? 'AC cab, fuel, NH FASTag toll plaza receipts, AP border permit, and chauffeur allowance.'
           : 'AC cab, fuel, and chauffeur allowance. Highway tolls, parking, and interstate state border permits are strictly NOT included and payable at actual checkposts.';
         const isTempoOrLarge = /tempo|urbania|12-seater|14-seater|17-seater|20-seater|26-seater|mini\s*bus/i.test(vehName || '');
-        const advAmt = isTempoOrLarge ? 2000 : 500;
+        const advAmt = 500;
         const waBookingMsg = encodeURIComponent(
           `🚖 *KALIDASS TRAVELS — VERIFIED ONLINE BOOKING*\n━━━━━━━━━━━━━━━━━━━━\n📍 Destination: ${destName}\n🚗 Quoted Vehicle: ${vehName}\n💰 Quoted Total: ${fareFormatted}\n📋 Inclusions: ${inclusionText}\n💳 Advance to Lock: ₹${advAmt.toLocaleString('en-IN')} (Deducted from bill)\n━━━━━━━━━━━━━━━━━━━━\nPlease confirm booking & driver assignment.`
         );
@@ -2374,7 +2374,7 @@ const callUrl = `tel:${phone}`;
         `- **Force Urbania VIP Luxury**: ₹38/km + ₹1,100 driver bata/day (Min 300 km/day)\n\n` +
         `• **Your Cab & Chauffeur:** The vehicle stays with you for all days with zero extra hourly charges.\n` +
         `• **Tolls, Parking & State Permits (NOT INCLUDED):** State border entry permits, highway tolls, and parking tickets are NOT included in the car rate. Pay actual receipts at toll plazas and border checkposts.\n` +
-        `• **Booking Advance:** ₹500 to lock your car / ₹2,000 for Tempo Travellers (deducted from final bill).\n\n` +
+        `• **Booking Advance:** ₹500 to lock your vehicle (deducted from final bill).\n\n` +
         `[👉 Calculate Exact Fare Online](/#booking-panel)`;
     }
   })();

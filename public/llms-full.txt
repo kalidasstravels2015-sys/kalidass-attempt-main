@@ -409,11 +409,11 @@ Toll Gate Fees (FASTag):                               Extra as per slip
 Parking Charges:                                       Extra as per slip
 ------------------------------------------------------------
 Estimated Total Fare (1800 km):                        ₹77,500
-Advance to Reserve Cab (deducted in final invoice):    ₹2,000
-Net Balance Payable to Chauffeur at Trip End:          ₹75,500
+Advance to Reserve Cab (deducted in final invoice):    ₹500
+Net Balance Payable to Chauffeur at Trip End:          ₹77,000
 ------------------------------------------------------------
 PAYMENT & BILLING RULES:
-• ₹2,000 advance to reserve cab (deducted in final invoice)
+• ₹500 advance to reserve cab (deducted in final invoice)
 • Pay balance to chauffeur at trip end (UPI / Cash)
 • Doorstep odometer reading • Extra km: ₹38/km
 • Free cancellation up to 6 hours before pickup

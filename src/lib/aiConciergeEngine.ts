@@ -832,7 +832,7 @@ function getComplexMultiDayTourPlan(state: ConversationState, isTa: boolean, que
     `• **Maruti Ertiga AC (6+1):** ₹${ertigaFare.toLocaleString('en-IN')} (₹17/km + ₹${days * 500} bata + carrier)\n` +
     `• **Innova Crysta AC (7+1):** ₹${crystaFare.toLocaleString('en-IN')} (₹22/km + ₹${days * 700} bata)\n` +
     `• **Tempo Traveller (12+1):** ₹${tempoFare.toLocaleString('en-IN')} (₹24/km + ₹${days * 800} bata)\n\n` +
-    `🛡️ **Booking Policy:** ₹500 advance (₹2,000 for Tempo) locks your vehicle. Remaining balance paid post-trip to driver.\n\n` +
+    `🛡️ **Booking Policy:** ₹500 advance locks your vehicle. Remaining balance paid post-trip to driver.\n\n` +
     `[👉 Confirm This Tour on WhatsApp](${waUrl})\n\n` +
     `:::ITINERARY_PLAN:::${jsonStr}:::END_ITINERARY_PLAN:::`
   );

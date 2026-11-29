@@ -2,9 +2,68 @@ import type { APIRoute } from "astro";
 import { html } from "satori-html";
 import satori from "satori";
 import sharp from "sharp";
-import { readFileSync, existsSync } from "fs";
+import { readFileSync, existsSync, mkdirSync, writeFileSync, statSync } from "fs";
+import { createHash } from "crypto";
 import path from "path";
 import serviceDetails from "../../data/serviceDetails.json";
+
+const OG_CACHE_DIR = path.resolve("./node_modules/.astro/og-cache");
+
+let cachedFontsPromise: Promise<{ bold: Buffer; semiBold: Buffer }> | null = null;
+function getFonts() {
+  if (!cachedFontsPromise) {
+    cachedFontsPromise = Promise.resolve({
+      bold: readFileSync(path.resolve("./public/fonts/PlusJakartaSans-Bold.ttf")),
+      semiBold: readFileSync(path.resolve("./public/fonts/PlusJakartaSans-SemiBold.ttf")),
+    });
+  }
+  return cachedFontsPromise;
+}
+
+let cachedLogoPromise: Promise<string> | null = null;
+function getLogoBase64() {
+  if (!cachedLogoPromise) {
+    cachedLogoPromise = (async () => {
+      try {
+        const logoMarkPath = path.resolve("./public/images/logo-mark.png");
+        const logoPngPath = path.resolve("./public/images/logo.png");
+        const logoWebpPath = path.resolve("./public/images/logo.webp");
+        const chosenLogo = existsSync(logoMarkPath) ? logoMarkPath : existsSync(logoPngPath) ? logoPngPath : logoWebpPath;
+        const logoBuffer = readFileSync(chosenLogo);
+        const logoPng = await sharp(logoBuffer).png().toBuffer();
+        return `data:image/png;base64,${logoPng.toString("base64")}`;
+      } catch (e) {
+        console.error("Failed to load logo", e);
+        return "";
+      }
+    })();
+  }
+  return cachedLogoPromise;
+}
+
+const heroBufferCache = new Map<string, Promise<Buffer | null>>();
+function getResizedHeroBuffer(heroImage: string): Promise<Buffer | null> {
+  const existing = heroBufferCache.get(heroImage);
+  if (existing) return existing;
+
+  const promise = (async () => {
+    try {
+      const imagePath = path.resolve(`./public${heroImage}`);
+      if (!existsSync(imagePath)) return null;
+      const fileBuffer = readFileSync(imagePath);
+      return await sharp(fileBuffer)
+        .resize({ width: 1200, height: 630, fit: "cover", position: "center" })
+        .png()
+        .toBuffer();
+    } catch (e) {
+      console.error(`Failed to load hero image: ${heroImage}`, e);
+      return null;
+    }
+  })();
+
+  heroBufferCache.set(heroImage, promise);
+  return promise;
+}
 
 // ─── Category Hub Overrides ──────────────────────────────────────────────────
 const categoryHubs: Record<string, {
@@ -455,43 +514,44 @@ export const GET: APIRoute = async ({ params }) => {
 
   const accent = getAccentTheme(category);
 
-  // ── Load hero image (full-bleed) ──────────────────────────────────────────
-  let imageBuffer = "";
-  try {
-    const imagePath = path.resolve(`./public${heroImage}`);
-    if (existsSync(imagePath)) {
-      const fileBuffer = readFileSync(imagePath);
-      const jpegBuffer = await sharp(fileBuffer)
-        .resize({ width: 1200, height: 630, fit: "cover", position: "center" })
-        .jpeg({ quality: 90 })
-        .toBuffer();
-      imageBuffer = `data:image/jpeg;base64,${jpegBuffer.toString("base64")}`;
-    }
-  } catch (e) {
-    console.error(`Failed to load hero image: ${heroImage}`, e);
+  // ── Check disk cache ──────────────────────────────────────────────────────
+  const heroPath = path.resolve(`./public${heroImage}`);
+  const heroMtimeMs = existsSync(heroPath) ? statSync(heroPath).mtimeMs : 0;
+  const cacheKey = createHash("sha256")
+    .update(JSON.stringify({
+      v: 2,
+      slug,
+      title,
+      category,
+      route,
+      startingPrice,
+      priceSub,
+      includes,
+      heroImage,
+      heroMtimeMs,
+    }))
+    .digest("hex")
+    .slice(0, 16);
+  const cacheFilePath = path.join(OG_CACHE_DIR, `${slug}-${cacheKey}.jpg`);
+
+  if (existsSync(cacheFilePath)) {
+    const cachedJpeg = readFileSync(cacheFilePath);
+    return new Response(cachedJpeg as any, {
+      headers: {
+        "Content-Type": "image/jpeg",
+        "Cache-Control": "public, max-age=31536000, immutable",
+      },
+    });
   }
 
-  // ── Load fonts ────────────────────────────────────────────────────────────
-  const fontBoldPath = path.resolve("./public/fonts/PlusJakartaSans-Bold.ttf");
-  const fontBoldData = readFileSync(fontBoldPath);
-  const fontSemiBoldPath = path.resolve("./public/fonts/PlusJakartaSans-SemiBold.ttf");
-  const fontSemiBoldData = readFileSync(fontSemiBoldPath);
+  // ── Load cached hero image, fonts, and logo ───────────────────────────────
+  const [heroBuffer, fonts, logoBase64] = await Promise.all([
+    getResizedHeroBuffer(heroImage),
+    getFonts(),
+    getLogoBase64(),
+  ]);
 
-  // ── Load logo ─────────────────────────────────────────────────────────────
-  let logoBase64 = "";
-  try {
-    const logoMarkPath = path.resolve("./public/images/logo-mark.png");
-    const logoPngPath = path.resolve("./public/images/logo.png");
-    const logoWebpPath = path.resolve("./public/images/logo.webp");
-    const chosenLogo = existsSync(logoMarkPath) ? logoMarkPath : existsSync(logoPngPath) ? logoPngPath : logoWebpPath;
-    const logoBuffer = readFileSync(chosenLogo);
-    const logoPng = await sharp(logoBuffer).png().toBuffer();
-    logoBase64 = `data:image/png;base64,${logoPng.toString("base64")}`;
-  } catch (e) {
-    console.error("Failed to load logo", e);
-  }
-
-  // ── Card HTML — Full-Bleed Photo Layout ───────────────────────────────────
+  // ── Card HTML — Full-Bleed Photo Layout (transparent overlay when hero exists)
   const htmlString = `
     <div style="
       display: flex;
@@ -500,10 +560,8 @@ export const GET: APIRoute = async ({ params }) => {
       position: relative;
       overflow: hidden;
       font-family: 'Plus Jakarta Sans';
-      background-color: #0C111D;
+      background-color: ${heroBuffer ? "transparent" : "#0C111D"};
     ">
-      <!-- Full-bleed background photo -->
-      ${imageBuffer ? `<img src="${imageBuffer}" style="position:absolute;top:0;left:0;width:1200px;height:630px;object-fit:cover;" />` : ""}
 
       <!-- Top fade: ensure header elements are readable -->
       <div style="display:flex;position:absolute;top:0;left:0;width:1200px;height:280px;background:linear-gradient(to bottom, rgba(5,8,18,0.92) 0%, rgba(5,8,18,0.55) 55%, transparent 100%);"></div>
@@ -612,12 +670,25 @@ export const GET: APIRoute = async ({ params }) => {
     width: 1200,
     height: 630,
     fonts: [
-      { name: "Plus Jakarta Sans", data: fontBoldData, style: "normal", weight: 800 },
-      { name: "Plus Jakarta Sans", data: fontSemiBoldData, style: "normal", weight: 600 },
+      { name: "Plus Jakarta Sans", data: fonts.bold, style: "normal", weight: 800 },
+      { name: "Plus Jakarta Sans", data: fonts.semiBold, style: "normal", weight: 600 },
     ],
   });
 
-  const jpeg = await sharp(Buffer.from(svg)).jpeg({ quality: 92 }).toBuffer();
+  const svgBuffer = Buffer.from(svg);
+  const jpeg = heroBuffer
+    ? await sharp(heroBuffer)
+        .composite([{ input: svgBuffer }])
+        .jpeg({ quality: 92 })
+        .toBuffer()
+    : await sharp(svgBuffer).jpeg({ quality: 92 }).toBuffer();
+
+  try {
+    mkdirSync(OG_CACHE_DIR, { recursive: true });
+    writeFileSync(cacheFilePath, jpeg);
+  } catch (e) {
+    console.warn("Failed to write OG cache:", e);
+  }
 
   return new Response(jpeg as any, {
     headers: {

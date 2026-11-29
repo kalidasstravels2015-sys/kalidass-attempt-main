@@ -1787,7 +1787,7 @@ Ref: ${cleanRef}`;
 
     const tollVerified = Boolean(currentBreakdown.tollResult?.verified && currentBreakdown.includedToll > 0);
     const tollBillingLine = tollVerified
-      ? `\n• FASTag Tolls (${currentBreakdown.tollResult.plazaCount} Plazas): ₹${currentBreakdown.includedToll.toLocaleString('en-IN')}`
+      ? `\n• Tolls (${currentBreakdown.tollResult.plazaCount} Plazas): ₹${currentBreakdown.includedToll.toLocaleString('en-IN')}`
       : '';
     const extraLabel = tollVerified ? 'Parking' : 'Toll & Parking';
 
@@ -2038,48 +2038,6 @@ Ref: ${cleanRef}`;
           {/* 2. Outstation Form Fields */}
           {activeTab === 'outstation' && (
             <div className="space-y-3.5">
-              {/* Round Trip / One-Way Drop Toggle (Hidden on fixed tour packages) */}
-              {!isTourService && !effectiveLockDestination && (
-                <div
-                  className="inline-flex w-full rounded-m3-full bg-slate-100 dark:bg-m3-surface-container-low p-1 border border-slate-200 dark:border-m3-outline-variant/60 select-none"
-                  role="radiogroup"
-                  aria-label="Outstation Trip Type"
-                >
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={outstationTripType === 'round'}
-                    onClick={() => {
-                      setOutstationTripType('round');
-                      setValidationError('');
-                    }}
-                    className={`flex-1 py-1.5 px-3 rounded-m3-full text-xs font-bold transition-all cursor-pointer ${
-                      outstationTripType === 'round'
-                        ? 'bg-white dark:bg-m3-surface text-blue-600 dark:text-blue-400 shadow-xs'
-                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    Round Trip
-                  </button>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={outstationTripType === 'oneway'}
-                    onClick={() => {
-                      setOutstationTripType('oneway');
-                      setValidationError('');
-                      setClampedNotice('');
-                    }}
-                    className={`flex-1 py-1.5 px-3 rounded-m3-full text-xs font-bold transition-all cursor-pointer ${
-                      outstationTripType === 'oneway'
-                        ? 'bg-white dark:bg-m3-surface text-blue-600 dark:text-blue-400 shadow-xs'
-                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    One-Way Drop
-                  </button>
-                </div>
-              )}
 
               {/* Pickup Location */}
               <div>
@@ -2732,7 +2690,6 @@ Ref: ${cleanRef}`;
                 >
                   {activeVehicleList.map((item) => {
                     const isSelected = selectedVehicleKey === item.key;
-                    const vPricing = calculateVehiclePricing(item.key);
                     return (
                       <button
                         key={item.key}
@@ -2756,14 +2713,14 @@ Ref: ${cleanRef}`;
                         </div>
 
                         {/* Prominent Vehicle Showcase Stage */}
-                        <div className="h-16 sm:h-20 flex items-center justify-center my-1.5 w-full px-1 overflow-hidden">
+                        <div className="h-20 sm:h-24 flex items-center justify-center my-1.5 w-full px-1 overflow-hidden">
                           <img
                             src={item.image}
                             alt={item.name}
                             className="max-w-full max-h-full w-auto h-auto object-contain transition-transform group-hover:scale-105 drop-shadow-xs"
                             loading="lazy"
-                            width={getFleetImageDimensions(item.image, 125).width}
-                            height={getFleetImageDimensions(item.image, 125).height}
+                            width={getFleetImageDimensions(item.image, 150).width}
+                            height={getFleetImageDimensions(item.image, 150).height}
                           />
                         </div>
 
@@ -2775,11 +2732,6 @@ Ref: ${cleanRef}`;
                           <div className="text-xs sm:text-[13px] font-bold text-slate-700 dark:text-slate-200 mt-1 whitespace-nowrap">
                             {item.seats} Seats + {item.bags ? `${item.bags} Bags` : (item.seats >= 12 ? '10 Bags' : '2 Bags')}
                           </div>
-                          {vPricing?.totalFare ? (
-                            <div className={`text-sm sm:text-base font-black mt-1.5 tabular-nums ${isSelected ? 'text-blue-700 dark:text-blue-300' : 'text-slate-900 dark:text-white'}`}>
-                              ₹{vPricing.totalFare.toLocaleString('en-IN')}
-                            </div>
-                          ) : null}
                         </div>
                       </button>
                     );
@@ -2852,9 +2804,9 @@ Ref: ${cleanRef}`;
                       <span className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white font-heading block">
                         ₹{currentBreakdown.totalFare.toLocaleString('en-IN')}
                       </span>
-                      <span className="text-[10px] font-semibold text-slate-500 dark:text-gray-400">
+                      <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-0.5 block">
                         {currentBreakdown.tollResult?.verified
-                          ? '+ Only Parking as per actual slip (Tolls Included)'
+                          ? '+ Parking as per actual'
                           : '+ Toll & Parking as per actual slip'}
                       </span>
                     </div>
@@ -2948,7 +2900,6 @@ Ref: ${cleanRef}`;
                 >
                   {activeVehicleList.map((item) => {
                     const isSelected = selectedVehicleKey === item.key;
-                    const vPricing = calculateVehiclePricing(item.key);
                     return (
                       <button
                         key={item.key}
@@ -2963,10 +2914,10 @@ Ref: ${cleanRef}`;
                         <img
                           src={item.image}
                           alt={item.name}
-                          className="w-12 sm:w-14 h-7 sm:h-8 object-contain shrink-0 transition-transform group-hover:scale-105"
+                          className="w-20 sm:w-24 h-12 sm:h-14 object-contain shrink-0 transition-transform group-hover:scale-105"
                           loading="lazy"
-                          width={getFleetImageDimensions(item.image, 56).width}
-                          height={getFleetImageDimensions(item.image, 56).height}
+                          width={getFleetImageDimensions(item.image, 96).width}
+                          height={getFleetImageDimensions(item.image, 96).height}
                         />
                         <div className="text-left leading-tight pr-0.5">
                           <div className={`text-xs font-bold whitespace-nowrap ${isSelected ? 'text-blue-600 dark:text-blue-400' : 'text-slate-800 dark:text-gray-200'}`}>
@@ -2977,11 +2928,6 @@ Ref: ${cleanRef}`;
                             <span>•</span>
                             <span>{item.bags ? `${item.bags} Bags` : (item.seats >= 12 ? '10+ Bags' : '2 Bags')}</span>
                           </div>
-                          {vPricing?.totalFare ? (
-                            <div className={`text-xs font-black mt-0.5 tabular-nums ${isSelected ? 'text-blue-700 dark:text-blue-300' : 'text-slate-900 dark:text-white'}`}>
-                              ₹{vPricing.totalFare.toLocaleString('en-IN')}
-                            </div>
-                          ) : null}
                         </div>
                         {isSelected && (
                           <div className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0" />
@@ -3013,7 +2959,7 @@ Ref: ${cleanRef}`;
 
                   {currentBreakdown.tollResult?.verified && currentBreakdown.includedToll > 0 && (
                     <div className="flex justify-between items-center py-0.5">
-                      <span>FASTag Tolls ({currentBreakdown.tollResult.plazaCount} Plazas • {currentBreakdown.tollResult.returnRule})</span>
+                      <span>Tolls ({currentBreakdown.tollResult.plazaCount} Plazas)</span>
                       <span className="font-bold text-slate-900 dark:text-white">
                         ₹{currentBreakdown.includedToll?.toLocaleString('en-IN')}
                       </span>
@@ -3081,9 +3027,9 @@ Ref: ${cleanRef}`;
                       <span className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white font-heading block">
                         ₹{currentBreakdown.totalFare.toLocaleString('en-IN')}
                       </span>
-                      <span className="text-[10px] font-semibold text-slate-500 dark:text-gray-400">
+                      <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-0.5 block">
                         {currentBreakdown.tollResult?.verified
-                          ? '+ Only Parking as per actual slip (Tolls Included)'
+                          ? '+ Parking as per actual'
                           : '+ Toll & Parking as per actual slip'}
                       </span>
                     </div>

@@ -164,7 +164,7 @@ FIXED TOUR PACKAGES (1-Day packages include tolls & State Permits upfront — �
 - Tiruchendur & Nava Tirupathi: 2-Day Express (Sedan ₹19,500 | Ertiga ₹23,500 | Innova ₹26,500 | Crysta ₹31,500 | Tempo ₹37,000), 3-Day (Sedan ₹23,000 | Ertiga ₹27,500 | Innova ₹31,000), 4-Day (Sedan ₹26,500 | Innova ₹35,500)
 
 BOOKING & REFUND POLICY:
-- Booking Advance: ₹500 to lock any cab (₹2,000 for Tempo/Urbania), 100% deducted from final bill.
+- Booking Advance: ₹500 to lock any cab or Tempo/Urbania, 100% deducted from final bill.
 - Balance: Paid directly to chauffeur at trip end.
 - Cancellation: 100% full refund if cancelled 6 hours before trip start.`;
 
@@ -226,7 +226,7 @@ CONSULTATIVE CONVERSATION RULES:
 
 5. BOOKING CONFIRMATION / CALLBACK ("book", "confirm", "call me", or gave Date + Pickup):
    - Set leadStatus: "hot_lead" and fill leadSummary (e.g. "Chennai-Kanyakumari 5d Innova | Nov 25 | Adyar").
-   - State ₹500 advance (₹2,000 for Tempo), 100% deducted from final bill, 100% refund 6 hrs before start.
+   - State ₹500 advance, 100% deducted from final bill, 100% refund 6 hrs before start.
    - Ask only for any missing item (Name, Pickup Address, Travel Date/Time).
    - End cleanly with: Dispatch & Booking: +91 89395 39211 | +91 63819 39769 | +91 90923 03060
 

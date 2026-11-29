@@ -274,7 +274,7 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
   const vehicle = resolveVehicle(req.vehicle);
   const vConfig = getVehicleConfig(vehicle.key);
   const needGst = req.needGst === true;
-  const advance = vehicle.isLarge ? 2000 : 500;
+  const advance = 500;
 
   // ═════════════════════════════════════════════════════════════════════════
   // 1. LOCAL HOURLY PACKAGES
@@ -737,7 +737,7 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
     lineItems.push({ label: `Driver Bata (${days} Day${days > 1 ? 's' : ''})`, amount: `₹${totalBata.toLocaleString('en-IN')}` });
   }
   if (includedToll > 0) {
-    lineItems.push({ label: `FASTag Tolls (${tollResult.plazaCount} Plazas • ${tollResult.returnRule})`, amount: `₹${includedToll.toLocaleString('en-IN')}` });
+    lineItems.push({ label: `Tolls (${tollResult.plazaCount} Plazas)`, amount: `₹${includedToll.toLocaleString('en-IN')}` });
   }
   if (statePermit > 0) {
     lineItems.push({ label: `State Entry Tax (${stateCode})`, amount: `₹${statePermit.toLocaleString('en-IN')}` });
@@ -766,7 +766,7 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
     `------------------------------------------------------------`,
     `${vehicle.fullName} (${billedKm} km @ ₹${ratePerKm}/km):`.padEnd(52) + `₹${kmCost.toLocaleString('en-IN')}`,
     `Driver Bata (${days} Day${days > 1 ? 's' : ''}):`.padEnd(52) + `₹${totalBata.toLocaleString('en-IN')}`,
-    includedToll > 0 ? `FASTag Tolls (${tollResult.plazaCount} Plazas):`.padEnd(52) + `₹${includedToll.toLocaleString('en-IN')}` : null,
+    includedToll > 0 ? `Tolls (${tollResult.plazaCount} Plazas):`.padEnd(52) + `₹${includedToll.toLocaleString('en-IN')}` : null,
     statePermit > 0 ? `State Entry Tax (${stateCode}):`.padEnd(52) + `₹${statePermit.toLocaleString('en-IN')}` : null,
     includedToll <= 0 ? `Toll Gate Fees (FASTag):`.padEnd(52) + `Extra as per slip` : null,
     `Parking Charges:`.padEnd(52) + `Extra as per slip`,
