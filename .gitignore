@@ -9,6 +9,7 @@ node_modules/
 # Build output
 dist/
 build/
+.wrangler/
 *.docx
 *.pdf
 Kalidass_Travels_Org_Structure_and_Roles.*
@@ -84,6 +85,8 @@ tests/*_report.json
 *.dump
 *.sqlite
 *.sqlite3
+*.sqlite-shm
+*.sqlite-wal
 *.db
 
 # IDE & editor files

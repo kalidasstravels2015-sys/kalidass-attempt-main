@@ -989,6 +989,7 @@ const unifiedSchemaGraph = {
         color: var(--md-sys-color-on-surface, #111827);
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
+        overflow-x: clip;
       }
 
       /* Global scroll margin fallback for targeted anchors to clear the sticky top header */
@@ -1000,6 +1001,7 @@ const unifiedSchemaGraph = {
         background-color: var(--md-sys-color-surface, #F9FAFB);
         color: var(--md-sys-color-on-surface, #111827);
         font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+        overflow-x: clip;
       }
 
       h1, h2, h3, h4, h5, h6 {
@@ -1662,7 +1664,7 @@ const unifiedSchemaGraph = {
                 src="/images/logo.webp?v=2"
                 srcset="/images/logo-180.webp?v=2 1x, /images/logo.webp?v=2 2x"
                 alt="Kalidass Travels logo"
-                class="h-9 min-[400px]:h-10 sm:h-11 md:h-12 w-auto object-contain"
+                class="h-8 sm:h-9 lg:h-10 xl:h-11 w-auto object-contain"
                 width="273"
                 height="48"
                 loading="eager"
@@ -1672,10 +1674,10 @@ const unifiedSchemaGraph = {
           </div>
 
           <!-- M3 Desktop Navigation Pills (Option A: Cabs & Rentals + Tour Packages) -->
-          <div class="hidden md:flex items-center space-x-0.5 lg:space-x-1 xl:space-x-1.5 shrink-0 flex-nowrap">
+          <div class="hidden lg:flex items-center space-x-0.5 xl:space-x-1 min-w-0 flex-nowrap">
             <a
               href="/"
-              class={`px-2.5 xl:px-3 py-2 rounded-full text-xs xl:text-sm whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
+              class={`px-2 xl:px-2.5 py-2 rounded-full text-xs xl:text-[13px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
                 isHome
                   ? "bg-m3-primary/10 text-m3-primary font-bold shadow-xs"
                   : "text-m3-on-surface hover:text-m3-primary hover:bg-m3-surface-container font-semibold"
@@ -1688,7 +1690,7 @@ const unifiedSchemaGraph = {
             <!-- 1. Cabs & Rentals Dropdown -->
             <div class="relative group shrink-0">
               <button
-                class={`flex items-center gap-1 px-2.5 xl:px-3 py-2 rounded-full text-xs xl:text-sm whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
+                class={`flex items-center gap-1 px-2 xl:px-2.5 py-2 rounded-full text-xs xl:text-[13px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
                   isCabsAndRentals
                     ? "bg-m3-primary/10 text-m3-primary font-bold shadow-xs"
                     : "text-m3-on-surface hover:text-m3-primary hover:bg-m3-surface-container font-semibold"
@@ -1789,7 +1791,7 @@ const unifiedSchemaGraph = {
             <!-- 2. Temple Tours Dropdown -->
             <div class="relative group shrink-0">
               <button
-                class={`flex items-center gap-1 px-2.5 xl:px-3 py-2 rounded-full text-xs xl:text-sm whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
+                class={`flex items-center gap-1 px-2 xl:px-2.5 py-2 rounded-full text-xs xl:text-[13px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
                   isTempleTours
                     ? "bg-m3-primary/10 text-m3-primary font-bold shadow-xs"
                     : "text-m3-on-surface hover:text-m3-primary hover:bg-m3-surface-container font-semibold"
@@ -1798,7 +1800,7 @@ const unifiedSchemaGraph = {
                 aria-haspopup="true"
               >
                 <span class="whitespace-nowrap">Temple Tours</span>
-                <span class="px-1.5 py-0.2 rounded-full bg-m3-tertiary-container text-m3-on-tertiary-container text-[10px] font-bold whitespace-nowrap shrink-0">Popular</span>
+                <span class="hidden 2xl:inline-block px-1.5 py-0.2 rounded-full bg-m3-tertiary-container text-m3-on-tertiary-container text-[10px] font-bold whitespace-nowrap shrink-0">Popular</span>
                 <svg
                   class="w-3.5 h-3.5 shrink-0 text-m3-on-surface-variant transition-transform group-hover:rotate-180"
                   fill="none"
@@ -1810,7 +1812,7 @@ const unifiedSchemaGraph = {
                 </svg>
               </button>
               <div
-                class="absolute left-0 -ml-28 xl:-ml-12 top-full mt-1.5 w-[600px] bg-m3-surface-container-lowest rounded-m3-2xl shadow-m3-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all duration-200 transform group-hover:translate-y-0 translate-y-1 border border-m3-outline-variant/60 p-2.5 z-50"
+                class="absolute left-1/2 -translate-x-1/2 top-full mt-1.5 w-[min(600px,calc(100vw-2rem))] bg-m3-surface-container-lowest rounded-m3-2xl shadow-m3-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all duration-200 transform group-hover:translate-y-0 translate-y-1 border border-m3-outline-variant/60 p-2.5 z-50"
                 role="menu"
               >
                 <div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-m3-on-surface-variant flex items-center justify-between border-b border-m3-outline-variant/40 mb-1">
@@ -1902,7 +1904,7 @@ const unifiedSchemaGraph = {
             <!-- 3. Weekend & Holiday Getaways Dropdown -->
             <div class="relative group shrink-0">
               <button
-                class={`flex items-center gap-1 px-2.5 xl:px-3 py-2 rounded-full text-xs xl:text-sm whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
+                class={`flex items-center gap-1 px-2 xl:px-2.5 py-2 rounded-full text-xs xl:text-[13px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
                   isWeekendTours
                     ? "bg-m3-primary/10 text-m3-primary font-bold shadow-xs"
                     : "text-m3-on-surface hover:text-m3-primary hover:bg-m3-surface-container font-semibold"
@@ -1911,7 +1913,7 @@ const unifiedSchemaGraph = {
                 aria-haspopup="true"
               >
                 <span class="whitespace-nowrap">Weekend &amp; Holidays</span>
-                <span class="px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold whitespace-nowrap shrink-0">Getaways</span>
+                <span class="hidden 2xl:inline-block px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold whitespace-nowrap shrink-0">Getaways</span>
                 <svg
                   class="w-3.5 h-3.5 shrink-0 text-m3-on-surface-variant transition-transform group-hover:rotate-180"
                   fill="none"
@@ -1923,7 +1925,7 @@ const unifiedSchemaGraph = {
                 </svg>
               </button>
               <div
-                class="absolute left-0 -ml-28 xl:-ml-12 top-full mt-1.5 w-[600px] bg-m3-surface-container-lowest rounded-m3-2xl shadow-m3-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all duration-200 transform group-hover:translate-y-0 translate-y-1 border border-m3-outline-variant/60 p-2.5 z-50"
+                class="absolute left-1/2 -translate-x-1/2 top-full mt-1.5 w-[min(600px,calc(100vw-2rem))] bg-m3-surface-container-lowest rounded-m3-2xl shadow-m3-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all duration-200 transform group-hover:translate-y-0 translate-y-1 border border-m3-outline-variant/60 p-2.5 z-50"
                 role="menu"
               >
                 <div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-m3-on-surface-variant flex items-center justify-between border-b border-m3-outline-variant/40 mb-1">
@@ -2021,7 +2023,7 @@ const unifiedSchemaGraph = {
 
             <a
               href="/fleet/"
-              class={`px-2.5 xl:px-3 py-2 rounded-full text-xs xl:text-sm whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
+              class={`px-2 xl:px-2.5 py-2 rounded-full text-xs xl:text-[13px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
                 isFleet
                   ? "bg-m3-primary/10 text-m3-primary font-bold shadow-xs"
                   : "text-m3-on-surface hover:text-m3-primary hover:bg-m3-surface-container font-semibold"
@@ -2032,7 +2034,7 @@ const unifiedSchemaGraph = {
             </a>
             <a
               href="/drivers/"
-              class={`px-2.5 xl:px-3 py-2 rounded-full text-xs xl:text-sm whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
+              class={`px-2 xl:px-2.5 py-2 rounded-full text-xs xl:text-[13px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
                 isDrivers
                   ? "bg-m3-primary/10 text-m3-primary font-bold shadow-xs"
                   : "text-m3-on-surface hover:text-m3-primary hover:bg-m3-surface-container font-semibold"
@@ -2043,7 +2045,7 @@ const unifiedSchemaGraph = {
             </a>
             <a
               href="/tariff/"
-              class={`px-2.5 xl:px-3 py-2 rounded-full text-xs xl:text-sm whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
+              class={`px-2 xl:px-2.5 py-2 rounded-full text-xs xl:text-[13px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
                 isTariff
                   ? "bg-m3-primary/10 text-m3-primary font-bold shadow-xs"
                   : "text-m3-on-surface hover:text-m3-primary hover:bg-m3-surface-container font-semibold"
@@ -2054,7 +2056,7 @@ const unifiedSchemaGraph = {
             </a>
             <a
               href="/calculator/"
-              class={`px-2.5 xl:px-3 py-2 rounded-full text-xs xl:text-sm whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
+              class={`px-2 xl:px-2.5 py-2 rounded-full text-xs xl:text-[13px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
                 isCalculator
                   ? "bg-m3-primary/10 text-m3-primary font-bold shadow-xs"
                   : "text-m3-on-surface hover:text-m3-primary hover:bg-m3-surface-container font-semibold"
@@ -2067,25 +2069,25 @@ const unifiedSchemaGraph = {
           </div>
 
           <!-- M3 Desktop Action Button & Mobile Hamburger -->
-          <div class="flex items-center gap-1.5 sm:gap-2 xl:gap-3 shrink-0">
+          <div class="flex items-center gap-1.5 sm:gap-2 xl:gap-2.5 shrink-0">
             <!-- M3 Desktop AI Fare Assistant Pill (Chat & Voice) -->
             <button
               type="button"
               onclick="window.openAiFareModal?.()"
-              class="hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high text-m3-on-surface-variant hover:text-m3-on-surface border border-m3-outline-variant/60 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary cursor-pointer whitespace-nowrap shrink-0"
+              class="hidden lg:inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high text-m3-on-surface-variant hover:text-m3-on-surface border border-m3-outline-variant/60 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary cursor-pointer whitespace-nowrap shrink-0"
               aria-label="Open AI Fare Assistant — Chat or Speak (Ctrl+K)"
               title="Ask AI Fare Assistant — Chat or Speak for fares, routes & tours"
             >
               <GeminiIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Ask AI</span>
-              <kbd class="hidden xl:inline-block px-1.5 py-0.5 text-[10px] font-semibold bg-m3-surface-container-lowest text-m3-on-surface-variant rounded border border-m3-outline-variant/50">Ctrl K</kbd>
+              <kbd class="hidden 2xl:inline-block px-1.5 py-0.5 text-[10px] font-semibold bg-m3-surface-container-lowest text-m3-on-surface-variant rounded border border-m3-outline-variant/50">Ctrl K</kbd>
             </button>
 
             <!-- M3 Mobile AI Fare Assistant Icon Button -->
             <button
               type="button"
               onclick="window.openAiFareModal?.()"
-              class="md:hidden text-m3-on-surface hover:bg-m3-surface-container p-2.5 rounded-m3-full min-h-[48px] min-w-[48px] flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary cursor-pointer"
+              class="lg:hidden text-m3-on-surface hover:bg-m3-surface-container p-2.5 rounded-m3-full min-h-[48px] min-w-[48px] flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary cursor-pointer"
               aria-label="Open AI Fare Assistant — Chat or Speak"
               title="Ask AI Fare Assistant — Chat or Speak"
             >
@@ -2096,11 +2098,11 @@ const unifiedSchemaGraph = {
             <div class="relative group hidden sm:block shrink-0">
               <a
                 href="tel:+918939539211"
-                class="inline-flex items-center gap-1.5 xl:gap-2 px-3 xl:px-4 py-2 bg-m3-primary hover:bg-m3-primary/90 text-m3-on-primary text-xs xl:text-sm font-semibold rounded-m3-full shadow-m3-1 hover:shadow-m3-2 transition-all transform hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary focus-visible:ring-offset-2 border border-white/20 whitespace-nowrap shrink-0"
+                class="inline-flex items-center gap-1.5 px-2.5 xl:px-3.5 py-2 bg-m3-primary hover:bg-m3-primary/90 text-m3-on-primary text-xs xl:text-[13px] font-semibold rounded-m3-full shadow-m3-1 hover:shadow-m3-2 transition-all transform hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary focus-visible:ring-offset-2 border border-white/20 whitespace-nowrap shrink-0"
                 aria-label="Call 89395 39211 - 24/7 Helpline"
               >
                 <AndroidPhoneIcon className="w-3.5 h-3.5 xl:w-4 xl:h-4 text-white shrink-0" />
-                <span class="text-xs xl:text-sm font-bold tracking-tight whitespace-nowrap">89395 39211</span>
+                <span class="text-xs xl:text-[13px] font-bold tracking-tight whitespace-nowrap">89395 39211</span>
                 <svg class="w-3 h-3 xl:w-3.5 xl:h-3.5 text-white/80 group-hover:rotate-180 transition-transform duration-200 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
                 </svg>
@@ -2151,7 +2153,7 @@ const unifiedSchemaGraph = {
             <!-- Mobile Icon Button (M3 Standard Icon Button) -->
             <button
               id="mobile-menu-btn"
-              class="md:hidden text-m3-on-surface hover:bg-m3-surface-container p-2.5 rounded-m3-full min-h-[48px] min-w-[48px] flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary cursor-pointer"
+              class="lg:hidden text-m3-on-surface hover:bg-m3-surface-container p-2.5 rounded-m3-full min-h-[48px] min-w-[48px] flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary cursor-pointer"
               aria-label="Open mobile menu"
               aria-expanded="false"
               aria-controls="mobile-menu-drawer"

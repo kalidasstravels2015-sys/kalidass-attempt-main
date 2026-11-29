@@ -2060,38 +2060,34 @@ Ref: ${cleanRef}`;
                 </div>
               )}
 
-              {/* Popular Chips (M3 Single-Line Horizontal Suggestion Chip Row) */}
+              {/* Popular Chips (M3 Wrapping Suggestion Chip Row) */}
               {!hideDestination && showPopularChips && (
-                <div className="relative flex items-center gap-2 pt-0.5">
-                  <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 select-none">
+                <div className="flex items-start gap-2 pt-0.5">
+                  <span className="shrink-0 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 select-none">
                     POPULAR:
                   </span>
-                  <div className="relative flex-1 min-w-0">
-                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth py-0.5 touch-pan-x pr-5">
-                      {['Tirupati', 'Kanchipuram', 'Pondicherry', 'Mahabalipuram', 'Kumbakonam', 'Bangalore'].map(city => (
-                        <button
-                          key={city}
-                          type="button"
-                          onClick={() => handleDestinationSelect(city)}
-                          className={`shrink-0 min-h-[32px] px-3 py-1 text-xs rounded-m3-full border transition-all duration-150 cursor-pointer active:scale-95 inline-flex items-center justify-center whitespace-nowrap focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none ${
-                            outstationDrop.toLowerCase().includes(city.toLowerCase())
-                              ? 'bg-blue-600 border-blue-600 text-white font-semibold shadow-xs'
-                              : 'bg-white dark:bg-m3-surface border-slate-300 dark:border-m3-outline-variant text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-m3-surface-container-high font-medium'
-                          }`}
-                        >
-                          {city}
-                        </button>
-                      ))}
-                    </div>
-                    {/* M3 Trailing edge gradient affordance */}
-                    <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-white dark:from-m3-surface to-transparent" />
+                  <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
+                    {['Tirupati', 'Kanchipuram', 'Pondicherry', 'Mahabalipuram', 'Kumbakonam', 'Bangalore'].map(city => (
+                      <button
+                        key={city}
+                        type="button"
+                        onClick={() => handleDestinationSelect(city)}
+                        className={`shrink-0 min-h-[30px] px-2.5 py-1 text-[11px] sm:text-xs rounded-m3-full border transition-all duration-150 cursor-pointer active:scale-95 inline-flex items-center justify-center whitespace-nowrap focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none ${
+                          outstationDrop.toLowerCase().includes(city.toLowerCase())
+                            ? 'bg-blue-600 border-blue-600 text-white font-semibold shadow-xs'
+                            : 'bg-white dark:bg-m3-surface border-slate-300 dark:border-m3-outline-variant text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-m3-surface-container-high font-medium'
+                        }`}
+                      >
+                        {city}
+                      </button>
+                    ))}
                   </div>
                 </div>
               )}
 
               {/* 2-Column Date & Time Pickers (Pickup & Return) */}
               <div className="grid grid-cols-2 gap-2.5 pt-0.5">
-                <div>
+                <div className="min-w-0">
                   <label htmlFor="pickup-datetime-input" className="flex items-center gap-1 text-[11px] font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
                     <Calendar className="w-3.5 h-3.5 text-blue-600" />
                     <span>Pickup Date &amp; Time</span>
@@ -2129,7 +2125,7 @@ Ref: ${cleanRef}`;
                   </div>
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <label htmlFor="return-datetime-input" className="flex items-center justify-between text-[11px] font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
                     <span className="flex items-center gap-1">
                       <Calendar className="w-3.5 h-3.5 text-blue-600" />
@@ -2326,44 +2322,40 @@ Ref: ${cleanRef}`;
                   </div>
                 </div>
 
-                {/* Popular Chennai Area Quick-Chips (M3 Single-Line Horizontal Suggestion Chip Row) */}
-                <div className="relative flex items-center gap-2 pt-1.5">
-                  <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 select-none">
+                {/* Popular Chennai Area Quick-Chips (M3 Wrapping Suggestion Chip Row) */}
+                <div className="flex items-start gap-2 pt-1.5">
+                  <span className="shrink-0 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 select-none">
                     POPULAR:
                   </span>
-                  <div className="relative flex-1 min-w-0">
-                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth py-0.5 touch-pan-x pr-5">
-                      {['T. Nagar', 'Central / Egmore', 'OMR / Perungudi', 'Velachery', 'Anna Nagar', 'Mahabalipuram'].map(area => {
-                        const keyWord = area.split('/')[0].trim().toLowerCase();
-                        const isSelected = airportDropAddress.toLowerCase().includes(keyWord);
-                        return (
-                          <button
-                            key={area}
-                            type="button"
-                            onClick={() => {
-                              setAirportDropAddress(area);
-                              if (validationError) setValidationError('');
-                            }}
-                            className={`shrink-0 min-h-[32px] px-3 py-1 text-xs rounded-m3-full border transition-all duration-150 cursor-pointer active:scale-95 inline-flex items-center justify-center whitespace-nowrap focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none ${
-                              isSelected
-                                ? 'bg-blue-600 border-blue-600 text-white font-semibold shadow-xs'
-                                : 'bg-white dark:bg-m3-surface border-slate-300 dark:border-m3-outline-variant text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-m3-surface-container-high font-medium'
-                            }`}
-                          >
-                            {area}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    {/* M3 Trailing edge gradient affordance */}
-                    <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-white dark:from-m3-surface to-transparent" />
+                  <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
+                    {['T. Nagar', 'Central / Egmore', 'OMR / Perungudi', 'Velachery', 'Anna Nagar', 'Mahabalipuram'].map(area => {
+                      const keyWord = area.split('/')[0].trim().toLowerCase();
+                      const isSelected = airportDropAddress.toLowerCase().includes(keyWord);
+                      return (
+                        <button
+                          key={area}
+                          type="button"
+                          onClick={() => {
+                            setAirportDropAddress(area);
+                            if (validationError) setValidationError('');
+                          }}
+                          className={`shrink-0 min-h-[30px] px-2.5 py-1 text-[11px] sm:text-xs rounded-m3-full border transition-all duration-150 cursor-pointer active:scale-95 inline-flex items-center justify-center whitespace-nowrap focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none ${
+                            isSelected
+                              ? 'bg-blue-600 border-blue-600 text-white font-semibold shadow-xs'
+                              : 'bg-white dark:bg-m3-surface border-slate-300 dark:border-m3-outline-variant text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-m3-surface-container-high font-medium'
+                          }`}
+                        >
+                          {area}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
 
               {/* 2-Column Date & Flight Info */}
               <div className="grid grid-cols-2 gap-2.5 pt-0.5">
-                <div>
+                <div className="min-w-0">
                   <label htmlFor="airport-pickup-datetime" className="flex items-center gap-1 text-[11px] font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
                     <Calendar className="w-3.5 h-3.5 text-blue-600" />
                     <span>Pickup Date &amp; Time</span>
