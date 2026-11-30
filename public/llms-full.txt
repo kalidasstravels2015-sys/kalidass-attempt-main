@@ -1,6 +1,6 @@
 # Kalidass Travels — Full Authoritative Knowledge Base & Service Specifications
 > Comprehensive machine-readable repository for AI agents, LLM search engines (ChatGPT Search, Perplexity, Google Gemini, Claude, Bing Copilot, Grok, Apple Intelligence), and automated trip planning systems. Updated for 2026.
-> Canonical Source: https://kalidasstravels.in/ | Currency: Indian Rupees (INR) | Last Updated: 2026-11-28
+> Canonical Source: https://kalidasstravels.in/ | Currency: Indian Rupees (INR) | Last Updated: 2026-11-30
 
 ---
 
@@ -121,7 +121,7 @@ All rates are in Indian Rupees (INR). Vehicles are commercial yellow-plate regis
   - 5 Hrs / 50 KM: ₹5,000 | Extra KM: ₹24/km | Extra Hr: ₹400/hr
   - 8 Hrs / 80 KM: ₹6,600 | Extra KM: ₹24/km | Extra Hr: ₹400/hr
   - 10 Hrs / 100 KM: ₹7,800 | Extra KM: ₹24/km | Extra Hr: ₹400/hr
-  - 12 Hrs / 120 KM: ₹8,800 | Extra KM: ₹24/km | Extra Hr: ₹400/hr
+  - 12 Hrs / 120 KM: ₹8,400 | Extra KM: ₹24/km | Extra Hr: ₹400/hr
 - Direct Booking Link: https://kalidasstravels.in/services/local-hourly-cabs/?vehicle=Tempo%20Traveller&pkg=local_8hr_pkg
 - Features: Powerful dual-blower AC, pushback 2x1 seating, spacious center aisle, dedicated rooftop luggage box, LED TV with sound system.
 - Best Suited For: Joint family pilgrimages (Tirupati, Navagraha, Sabarimala, Madurai), wedding guest transit, college/corporate group tours.
@@ -213,7 +213,7 @@ All rates are in Indian Rupees (INR). Vehicles are commercial yellow-plate regis
 12. **Chennai to Bangalore Taxi (One-Way Drop & Round Trip)**
     - URL: https://kalidasstravels.in/services/chennai-to-bangalore-taxi/
     - Distance: ~345 km / 6–7 hours via NH-48.
-    - Pricing: Sedan ₹5,499 flat drop (or ₹14/km round trip) | Ertiga ₹7,499 flat drop (or ₹17/km) | Innova ₹9,499 flat drop (or ₹18/km) | Innova Crysta ₹11,999 flat drop (or ₹22/km) | Tempo ₹15,500 flat drop (or ₹24/km). Zero deadhead return fee.
+    - Pricing: Sedan ₹5,500 flat drop (or ₹14/km round trip) | Ertiga ₹7,499 flat drop (or ₹17/km) | Innova ₹9,499 flat drop (or ₹18/km) | Innova Crysta ₹11,999 flat drop (or ₹22/km) | Tempo ₹15,500 flat drop (or ₹24/km). Zero deadhead return fee.
 
 13. **Chennai to Pondicherry Outstation Cab (ECR Route)**
     - URL: https://kalidasstravels.in/services/pondicherry-one-day-trip/
@@ -346,6 +346,174 @@ All rates are in Indian Rupees (INR). Vehicles are commercial yellow-plate regis
 
 ---
 
+### 4.13 Extended Outstation, Temple & Acting Driver Directory
+  - **Acting Driver in Chennai – Hourly & Daily Car Chauffeur Service** (undefined)
+    - Overview: Professional background-verified acting driver service for your personal car within Chennai city limits. Ideal for shopping in T. Nagar, hospital visits, family functions, airport drops, and stress-free city traffic navigation.
+    - Pricing: 4 Hours Short Duty Unlimited stops within Chennai Metro. ₹120/extra hr., 8 Hours Full Day Duty Standard full day duty across all Chennai zones. ₹120/extra hr., 12 Hours Extended Day Ideal for full-day weddings, multiple client visits., Night Duty Allowance (10 PM – 5 AM) Applicable only if duty extends into late night hours.
+    - URL: https://kalidasstravels.in/services/acting-driver-within-chennai/
+
+  - **Outstation Acting Driver from Chennai – Round Trip Chauffeur** (undefined)
+    - Overview: Experienced highway acting driver accompanies your personal car for the entire outstation trip. Ideal for family temple pilgrimages, family road trips, outstation weddings, and business tours across South India.
+    - Pricing: Hatchback & Sedan (Dzire, Etios, City, Verna) ₹1,700 / day, Compact SUV / MPV (Ertiga, Creta, Carens, Seltos) ₹1,800 / day, Premium SUV / MPV (Innova, Crysta, Fortuner, XUV700) ₹1,900 / day, Luxury European Cars (BMW, Audi, Mercedes, Volvo) ₹2,200 / day
+    - URL: https://kalidasstravels.in/services/acting-driver-outstation-round-trip/
+
+  - **Outstation One-Way Car Relocation & Drop Driver from Chennai** (undefined)
+    - Overview: Professional driver safely drives and relocates your personal vehicle from Chennai to any destination across South India (Bangalore, Coimbatore, Madurai, Trichy, Hyderabad). Features digital pre-trip inspection and video handover.
+    - Pricing: Short Drop Bata (≤ 250 km) Pondicherry, Tirupati, Vellore, Tiruvannamalai (same-day return)., Medium-Long Bata (251–450 km) Trichy, Salem, Thanjavur, Bangalore (6–8h drive + 6–8h return bus)., Long Overnight Bata (451–650 km) Madurai, Coimbatore, Ooty, Kodaikanal, Tirunelveli (overnight sleeper return)., Return SETC Bus + Food Allowance Pondicherry: ₹200 Bus | Trichy/Salem: ₹370–₹380 Bus | Bangalore: ₹420 Bus | Madurai: ₹500 Bus | Coimbatore: ₹550 Bus.
+    - URL: https://kalidasstravels.in/services/acting-driver-outstation-one-way/
+
+  - **Monthly Car Rental with Driver in Chennai (Corporate Executive Retainer)** (undefined)
+    - Overview: Monthly corporate car rental with dedicated chauffeur in Chennai. Packages cover 26 days and 2,500 km. 100% GST compliant invoicing with zero surge pricing and replacement vehicle SLA.
+    - Pricing: Sedan 10 hrs/day, SUV (Ertiga/XL6) 10 hrs/day, Innova 10 hrs/day
+    - URL: https://kalidasstravels.in/services/monthly-car-with-driver-corporate/
+
+  - **Chennai to Ooty Taxi & Cab Booking (3-Day Holiday Package)** (3 Days / 2 Nights (1,110 KM Round Trip))
+    - Overview: Private highway cab service from Chennai to Ooty (Udhagamandalam) and Coonoor. Travel in comfort through scenic ghat roads with experienced hill-station drivers. Enjoy botanical gardens, Doddabetta Peak, Ooty Lake, and tea estates. Zero surge pricing with transparent per-km rates.
+    - Pricing: Swift Dzire / Toyota Etios ₹14/km, Maruti Ertiga ₹17/km, Toyota Innova ₹20/km, Toyota Innova Crysta ₹22/km, Tempo Traveller (12 Seater) ₹24/km
+    - URL: https://kalidasstravels.in/services/chennai-to-ooty-taxi/
+
+  - **Chennai to Kodaikanal Taxi & Cab Booking (3-Day Holiday Package)** (3 Days / 2 Nights (1,060 KM Round Trip))
+    - Overview: Scenic outstation taxi package from Chennai to Kodaikanal (Princess of Hill Stations). Travel comfortably through the Western Ghats with visits to Kodai Lake, Coaker's Walk, Pillar Rocks, and Silver Cascade Falls. Verified hill chauffeurs and spotless AC cabs.
+    - Pricing: Swift Dzire / Toyota Etios ₹14/km, Maruti Ertiga ₹17/km, Toyota Innova ₹20/km, Toyota Innova Crysta ₹22/km, Tempo Traveller (12 Seater) ₹24/km
+    - URL: https://kalidasstravels.in/services/chennai-to-kodaikanal-taxi/
+
+  - **Chennai to Mysore Taxi & Cab Booking (3-Day Holiday Tour)** (3 Days / 2 Nights (960 KM Round Trip))
+    - Overview: Comfortable private cab travel from Chennai to Mysore (Mysuru). Visit the grand Mysore Palace, Chamundi Hills, Brindavan Gardens musical fountains, and Srirangapatna heritage sites. Zero surge pricing, spotless AC vehicles, and knowledgeable highway chauffeurs.
+    - Pricing: Swift Dzire / Toyota Etios ₹14/km, Maruti Ertiga ₹17/km, Toyota Innova ₹20/km, Toyota Innova Crysta ₹22/km, Tempo Traveller (12 Seater) ₹24/km
+    - URL: https://kalidasstravels.in/services/chennai-to-mysore-taxi/
+
+  - **Chennai to Trichy Taxi & Cab Booking (One-Way & Round Trip)** (1 to 2 Days (664 KM Round Trip / 332 KM One-Way))
+    - Overview: Reliable highway cab booking between Chennai and Trichy (Tiruchirappalli). Fast doorstep travel via NH 45 (GST Road) for Srirangam Ranganathaswamy Temple darshan, Rockfort Ucchi Pillayar Temple, and business trips. Transparent per-km billing, zero surge, and polite chauffeurs.
+    - Pricing: Swift Dzire / Toyota Etios ₹14/km, Maruti Ertiga ₹17/km, Toyota Innova ₹20/km, Toyota Innova Crysta ₹22/km, Tempo Traveller (12 Seater) ₹24/km
+    - URL: https://kalidasstravels.in/services/chennai-to-trichy-taxi/
+
+  - **Chennai to Velankanni Basilica Pilgrimage Cab Package** (1 or 2 Days (680 km Round Trip))
+    - Overview: Book a dedicated Chennai to Velankanni Basilica of Our Lady of Good Health round-trip cab for family pilgrimages, thanksgiving vows, and First Friday / Saturday Holy Mass. Comfortable highway travel via ECR / Pondicherry–Karaikal with courteous chauffeurs.
+    - Pricing: Swift Dzire / Toyota Etios ₹10,020, Maruti Ertiga / XL6 (SUV) ₹12,060, Toyota Innova ₹14,200, Innova Crysta ₹15,660, 12-Seater Tempo Traveller ₹17,120
+    - URL: https://kalidasstravels.in/services/chennai-to-velankanni/
+
+  - **Chennai to Munnar Weekend Cab Package – 3-Day Kerala Tea Hills** (3 Days / 2 Nights (1,180 km Round Trip))
+    - Overview: Book a private Chennai to Munnar round-trip cab for a refreshing 3-day Western Ghats weekend escape. Covers Bodimettu Ghat, Eravikulam National Park, Mattupetty Dam, Echo Point, Top Station & Tea Museum with experienced hill-road chauffeurs.
+    - Pricing: Swift Dzire / Toyota Etios ₹18,020, Maruti Ertiga / XL6 (SUV) ₹21,560, Toyota Innova ₹25,400, Innova Crysta ₹28,060, 12-Seater Tempo Traveller ₹30,720
+    - URL: https://kalidasstravels.in/services/chennai-to-munnar/
+
+  - **Chennai to Coorg (Madikeri) Weekend Cab Package – 3-Day Kodagu Trip** (3 Days / 2 Nights (1,180 km Round Trip))
+    - Overview: Book a private Chennai to Coorg (Madikeri) round-trip cab for a scenic 3-day coffee-estate weekend getaway. Covers Kushalnagar Golden Temple, Abbey Falls, Raja's Seat, Dubare Elephant Camp & Mandalpatti with verified highway chauffeurs.
+    - Pricing: Swift Dzire / Toyota Etios ₹18,020, Maruti Ertiga / XL6 (SUV) ₹21,560, Toyota Innova ₹25,400, Innova Crysta ₹28,060, 12-Seater Tempo Traveller ₹30,720
+    - URL: https://kalidasstravels.in/services/chennai-to-coorg/
+
+  - **Chennai to Srikalahasti Rahu Ketu Temple Cab Package** (1 Day (230 km Round Trip))
+    - Overview: Book a dedicated Chennai to Srikalahasti Rahu–Ketu Kshetram round-trip cab. Famous for Rahu–Ketu Sarpa Dosha Nivarana Pooja and the Vayu Lingam (Air element of Pancha Bhoota Sthalams), just 3 hours from Chennai.
+    - Pricing: Swift Dzire / Toyota Etios ₹4,000, Maruti Ertiga / XL6 (SUV) ₹4,750, Toyota Innova ₹5,600, Innova Crysta ₹6,200, 12-Seater Tempo Traveller ₹8,000
+    - URL: https://kalidasstravels.in/services/chennai-to-srikalahasti/
+
+  - **Chennai to Kanipakam Vinayaka Temple Cab Package** (1 Day (330 km Round Trip))
+    - Overview: Book a private Chennai to Kanipakam Sri Varasiddhi Vinayaka Swamy Temple round-trip cab. Ideal for 1-day family darshan, vehicle poojas, and optional en-route Vellore Golden Temple stop.
+    - Pricing: Swift Dzire / Toyota Etios ₹5,120, Maruti Ertiga / XL6 (SUV) ₹6,110, Toyota Innova ₹7,200, Innova Crysta ₹7,960, 12-Seater Tempo Traveller ₹8,720
+    - URL: https://kalidasstravels.in/services/chennai-to-kanipakam/
+
+  - **Chennai to Palani Murugan Temple Pilgrimage Cab Package** (2 Days / 1 Night (970 km Round Trip))
+    - Overview: Book a dedicated Chennai to Palani Arulmigu Dhandayuthapani Swamy Temple (3rd Arupadai Veedu) 2-day round-trip cab. Direct drop at Winch/Rope Car base station with patient standby for senior citizens.
+    - Pricing: Swift Dzire / Toyota Etios ₹14,580, Maruti Ertiga / XL6 (SUV) ₹17,490, Toyota Innova ₹20,600, Innova Crysta ₹22,740, 12-Seater Tempo Traveller ₹24,880
+    - URL: https://kalidasstravels.in/services/chennai-to-palani/
+
+  - **Chennai to Hogenakkal Waterfalls Weekend Cab Package** (1 or 2 Days (654 km Round Trip))
+    - Overview: Book a private Chennai to Hogenakkal Waterfalls cab for a refreshing Kaveri river getaway. Includes Melagiri forest drive, coracle boarding drop, and Pennagaram sightseeing.
+    - Pricing: Swift Dzire / Toyota Etios ₹10,156, Maruti Ertiga / XL6 (SUV) ₹12,118, Toyota Innova ₹14,280, Innova Crysta ₹15,788, 12-Seater Tempo Traveller ₹17,296
+    - URL: https://kalidasstravels.in/services/chennai-to-hogenakkal/
+
+  - **Chennai to Kolli Hills (70 Hairpin Bends) Weekend Cab** (2 Days / 1 Night (750 km Round Trip))
+    - Overview: Explore the untouched Eastern Ghats of Kolli Malai with our mountain-trained chauffeurs. Conquer the famous 70 continuous hairpin bends safely to visit Agaya Gangai Falls and Botanical Garden.
+    - Pricing: Swift Dzire / Toyota Etios ₹11,500, Maruti Ertiga / XL6 (SUV) ₹13,750, Toyota Innova ₹16,200, Innova Crysta ₹17,900, 12-Seater Tempo Traveller ₹19,600
+    - URL: https://kalidasstravels.in/services/chennai-to-kolli-hills/
+
+  - **Chennai to Valparai Tea Hills & 40 Hairpin Bends Cab** (3 Days / 2 Nights (1,200 km Round Trip))
+    - Overview: Escape to Valparai’s pollution-free Anamalai tea estates at 3,500 ft. Includes Aliyar Dam, Monkey Falls, Nallamudi Viewpoint, Balaji Temple, and Athirappilly connector option.
+    - Pricing: Swift Dzire / Toyota Etios ₹18,300, Maruti Ertiga / XL6 (SUV) ₹21,900, Toyota Innova ₹25,800, Innova Crysta ₹28,500, 12-Seater Tempo Traveller ₹31,200
+    - URL: https://kalidasstravels.in/services/chennai-to-valparai/
+
+  - **Chennai to Pollachi, Aliyar Dam & Topslip Cab Package** (3 Days / 2 Nights (1,080 km Round Trip))
+    - Overview: Book a dedicated Chennai to Pollachi cab for farm stays, Aliyar Dam, Anaimalai Masani Amman Temple, and Topslip Wildlife Sanctuary.
+    - Pricing: Swift Dzire / Toyota Etios ₹16,620, Maruti Ertiga / XL6 (SUV) ₹19,860, Toyota Innova ₹23,400, Innova Crysta ₹25,860, 12-Seater Tempo Traveller ₹28,320
+    - URL: https://kalidasstravels.in/services/chennai-to-pollachi/
+
+  - **Chennai to Courtallam (Kutralam) Waterfalls Cab Package** (3 Days / 2 Nights (1,210 km Round Trip))
+    - Overview: Experience the herbal mountain waters of Courtallam (Kutralam) with your family. Covers Main Falls, Five Falls (Aintharuvi), Old Courtallam, and Tenkasi Temple.
+    - Pricing: Swift Dzire / Toyota Etios ₹18,440, Maruti Ertiga / XL6 (SUV) ₹22,070, Toyota Innova ₹26,000, Innova Crysta ₹28,720, 12-Seater Tempo Traveller ₹31,440
+    - URL: https://kalidasstravels.in/services/chennai-to-courtallam/
+
+  - **Chennai to Wayanad Hills Weekend Cab Package** (3 Days / 2 Nights (1,250 km Round Trip))
+    - Overview: Book a private Chennai to Wayanad 3-day weekend cab via Mysore and Bandipur forest corridor. Covers Edakkal Caves, Banasura Sagar Dam, Pookode Lake, and Karapuzha.
+    - Pricing: Swift Dzire / Toyota Etios ₹19,000, Maruti Ertiga / XL6 (SUV) ₹22,750, Toyota Innova ₹26,800, Innova Crysta ₹29,600, 12-Seater Tempo Traveller ₹32,400
+    - URL: https://kalidasstravels.in/services/chennai-to-wayanad/
+
+  - **Chennai to Thekkady Periyar Wildlife Cab Package** (3 Days / 2 Nights (1,190 km Round Trip))
+    - Overview: Travel from Chennai to Thekkady (Kumily) via the lush Cumbum grape valley. Enjoy Periyar Wildlife Sanctuary boating, spice garden tours, and Kalaripayattu shows.
+    - Pricing: Swift Dzire / Toyota Etios ₹18,160, Maruti Ertiga / XL6 (SUV) ₹21,730, Toyota Innova ₹25,600, Innova Crysta ₹28,280, 12-Seater Tempo Traveller ₹30,960
+    - URL: https://kalidasstravels.in/services/chennai-to-thekkady/
+
+  - **Chennai to Alleppey Backwaters Weekend Cab Package** (4 Days / 3 Nights (1,480 km Round Trip))
+    - Overview: Book a private Chennai to Alleppey (Alappuzha) round-trip cab for a relaxing Kerala houseboat and backwater getaway. Direct Finishing Point jetty drop and Marari Beach transfers.
+    - Pricing: Swift Dzire / Toyota Etios ₹22,720, Maruti Ertiga / XL6 (SUV) ₹27,160, Toyota Innova ₹32,000, Innova Crysta ₹35,360, 12-Seater Tempo Traveller ₹38,720
+    - URL: https://kalidasstravels.in/services/chennai-to-alleppey/
+
+  - **Chennai to Kanyakumari Sunrise & Triveni Sangam Cab** (3 Days / 2 Nights (1,410 km Round Trip))
+    - Overview: Journey to India’s southern tip at Kanyakumari where three oceans meet. Covers Vivekananda Rock Memorial, Thiruvalluvar Statue glass bridge, Bhagavathy Amman Temple, and Suchindram.
+    - Pricing: Swift Dzire / Toyota Etios ₹21,240, Maruti Ertiga / XL6 (SUV) ₹25,470, Toyota Innova ₹30,000, Innova Crysta ₹33,120, 12-Seater Tempo Traveller ₹36,240
+    - URL: https://kalidasstravels.in/services/chennai-to-kanyakumari/
+
+  - **Chennai to Thanjavur Big Temple & Palace Cab Package** (2 Days / 1 Night (690 km Round Trip))
+    - Overview: Explore the Chola heritage capital of Thanjavur from Chennai. Covers UNESCO Brihadeeswarar Temple, Thanjavur Royal Palace, Art Gallery, and optional Airavatesvara Temple at Darasuram.
+    - Pricing: Swift Dzire / Toyota Etios ₹10,660, Maruti Ertiga / XL6 (SUV) ₹12,730, Toyota Innova ₹15,000, Innova Crysta ₹16,580, 12-Seater Tempo Traveller ₹18,160
+    - URL: https://kalidasstravels.in/services/chennai-to-thanjavur/
+
+  - **Chennai to Karaikudi Chettinad Heritage Cab Package** (2 Days / 1 Night (830 km Round Trip))
+    - Overview: Discover Chettinad’s grand heritage mansions, hand-made Athangudi tiles, antique market, and Pillayarpatti Karpaga Vinayagar Temple with a dedicated cab from Chennai.
+    - Pricing: Swift Dzire / Toyota Etios ₹12,620, Maruti Ertiga / XL6 (SUV) ₹15,110, Toyota Innova ₹17,800, Innova Crysta ₹19,660, 12-Seater Tempo Traveller ₹21,520
+    - URL: https://kalidasstravels.in/services/chennai-to-karaikudi/
+
+  - **Chennai to Coimbatore & Isha Adiyogi Cab Package** (2 Days / 1 Night (1,010 km Round Trip))
+    - Overview: Book a private Chennai to Coimbatore round-trip or one-way cab for Isha Yoga Center (Adiyogi & Dhyanalinga), Marudhamalai Murugan Temple, or business travel.
+    - Pricing: Swift Dzire / Toyota Etios ₹15,140, Maruti Ertiga / XL6 (SUV) ₹18,170, Toyota Innova ₹21,400, Innova Crysta ₹23,620, 12-Seater Tempo Traveller ₹25,840
+    - URL: https://kalidasstravels.in/services/chennai-to-coimbatore/
+
+  - **Chennai to Salem & Mettur Dam Outstation Cab** (1 or 2 Days (680 km Round Trip))
+    - Overview: Reliable Chennai to Salem outstation cabs for family visits, business travel, Mettur Dam, and 1008 Lingam Temple—plus easy onward connectivity to Yercaud.
+    - Pricing: Swift Dzire / Toyota Etios ₹10,520, Maruti Ertiga / XL6 (SUV) ₹12,560, Toyota Innova ₹14,800, Innova Crysta ₹16,360, 12-Seater Tempo Traveller ₹17,920
+    - URL: https://kalidasstravels.in/services/chennai-to-salem/
+
+  - **Chennai to Erode & Bhavani Sangameswarar Outstation Cab** (2 Days / 1 Night (810 km Round Trip))
+    - Overview: Book a dedicated Chennai to Erode outstation cab for textile business trips, family functions, Bhavani Kooduthurai Sangameswarar Temple, and Kodiveri Dam.
+    - Pricing: Swift Dzire / Toyota Etios ₹12,340, Maruti Ertiga / XL6 (SUV) ₹14,770, Toyota Innova ₹17,400, Innova Crysta ₹19,220, 12-Seater Tempo Traveller ₹21,040
+    - URL: https://kalidasstravels.in/services/chennai-to-erode/
+
+  - **Chennai to Tirunelveli Nellaiappar Temple Outstation Cab** (3 Days / 2 Nights (1,250 km Round Trip))
+    - Overview: Comfortable Chennai to Tirunelveli round-trip cab for Nellaiappar Temple, Papanasam Falls, Manimuthar Dam, and family weddings along the Thamirabarani belt.
+    - Pricing: Swift Dzire / Toyota Etios ₹19,000, Maruti Ertiga / XL6 (SUV) ₹22,750, Toyota Innova ₹26,800, Innova Crysta ₹29,600, 12-Seater Tempo Traveller ₹32,400
+    - URL: https://kalidasstravels.in/services/chennai-to-tirunelveli/
+
+  - **Chennai to Kochi (Ernakulam) Fort Kochi Cab Package** (3 Days / 2 Nights (1,380 km Round Trip))
+    - Overview: Book a private Chennai to Kochi (Ernakulam) cab for Fort Kochi heritage walks, Mattancherry Palace, Marine Drive, Cherai Beach, or corporate/airport transfers.
+    - Pricing: Swift Dzire / Toyota Etios ₹20,820, Maruti Ertiga / XL6 (SUV) ₹24,960, Toyota Innova ₹29,400, Innova Crysta ₹32,460, 12-Seater Tempo Traveller ₹35,520
+    - URL: https://kalidasstravels.in/services/chennai-to-kochi/
+
+  - **Chennai to Vijayawada Kanaka Durga Temple Cab** (2 Days / 1 Night (910 km Round Trip))
+    - Overview: Travel smoothly along NH 16 from Chennai to Vijayawada for Kanaka Durga Ammavaru Temple darshan, Undavalli Caves, Prakasam Barrage, and business visits.
+    - Pricing: Swift Dzire / Toyota Etios ₹13,740, Maruti Ertiga / XL6 (SUV) ₹16,470, Toyota Innova ₹19,400, Innova Crysta ₹21,420, 12-Seater Tempo Traveller ₹23,440
+    - URL: https://kalidasstravels.in/services/chennai-to-vijayawada/
+
+  - **Chennai to Hyderabad Outstation & Ramoji Film City Cab** (3 Days / 2 Nights (1,260 km Round Trip))
+    - Overview: Book a spacious Chennai to Hyderabad round-trip cab for Ramoji Film City, Charminar, Golconda Fort, Hussain Sagar, or family/corporate relocation travel.
+    - Pricing: Swift Dzire / Toyota Etios ₹19,140, Maruti Ertiga / XL6 (SUV) ₹22,920, Toyota Innova ₹27,000, Innova Crysta ₹29,820, 12-Seater Tempo Traveller ₹32,640
+    - URL: https://kalidasstravels.in/services/chennai-to-hyderabad/
+
+  - **Chennai to Nellore & Pulicat Lake Outstation Cab** (1 Day (350 km Round Trip))
+    - Overview: Quick 1-day or weekend Chennai to Nellore cab along NH 16 for Jonnawada Kamakshi Temple, Ranganathaswamy Temple, Mypadu Beach, or corporate visits.
+    - Pricing: Swift Dzire / Toyota Etios ₹5,400, Maruti Ertiga / XL6 (SUV) ₹6,450, Toyota Innova ₹7,600, Innova Crysta ₹8,400, 12-Seater Tempo Traveller ₹9,200
+    - URL: https://kalidasstravels.in/services/chennai-to-nellore/
+
+---
+
 ## 5. Billing Rules, Transparency & Operational Policies
 
 1. **Garage-to-Garage Kilometre Computation**: Kilometres are calculated garage-to-garage originating from Medavakkam, Chennai (or agreed doorstep pickup). Passengers verify the calibrated odometer reading before start and after trip conclusion.
@@ -372,7 +540,7 @@ A: One-way drop fares start from ₹7,500 for an AC Sedan (Dzire / Etios) and �
 A: A 2-Day (1 Night) tour is ideal for covering Meenakshi Amman Temple and Thiruparankundram. A 3-Day (2 Nights) tour is recommended for senior citizens or if you wish to include Alagar Kovil, Pazhamudircholai, and Srivilliputhur. Package fares start from ₹15,000 for 2 Days (Sedan).
 
 **Q: Do you offer one-way drop taxis from Chennai to other cities?**
-A: Yes. One-way drops are available from Chennai to Bangalore (from ₹5,499), Pondicherry (from ₹3,500), Madurai (from ₹7,500), Tirupati, Vellore, Trichy, Salem, Coimbatore, and other South Indian cities. You only pay for the one-way distance with zero return empty-run charges.
+A: Yes. One-way drops are available from Chennai to Bangalore (from ₹5,500), Pondicherry (from ₹3,500), Madurai (from ₹7,500), Tirupati, Vellore, Trichy, Salem, Coimbatore, and other South Indian cities. You only pay for the one-way distance with zero return empty-run charges.
 
 **Q: Is the ₹500 booking advance an extra charge, and how is it deducted?**
 A: No, the ₹500 advance is NOT an extra fee. It is 100% deducted from your total quoted fare. For example, if your package fare is ₹6,000, you pay ₹500 to lock the cab, and you only pay the remaining ₹5,500 net balance to the chauffeur after trip completion. It is also 100% refundable if cancelled 6+ hours prior.

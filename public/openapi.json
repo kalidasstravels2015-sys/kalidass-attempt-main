@@ -40,7 +40,7 @@
                           "luggage_capacity": { "type": "string", "example": "2 medium suitcases + 2 handbags" },
                           "rate_per_km_inr": { "type": "number", "example": 14 },
                           "one_way_rate_per_km_inr": { "type": "number", "example": 16 },
-                          "driver_batta_per_day_inr": { "type": "number", "example": 400 },
+                          "driver_batta_per_day_inr": { "type": "number", "example": 500 },
                           "min_km_per_day": { "type": "number", "example": 250 },
                           "ac_type": { "type": "string", "example": "Dual Zone AC" },
                           "best_for": { "type": "string", "example": "Airport transfers, couple weekend trips" }

@@ -1740,6 +1740,7 @@ export default function BookingEngine({
 • Package Fare: ₹${(currentBreakdown.kmCost || totalFareNum).toLocaleString('en-IN')} (Fuel & Driver included)${gstLine}
 • *Estimated Total: ${fareFormatted}* + Toll & Parking as per slip
 • Extra (if exceeded): ₹${currentBreakdown.extraKmRate || 15}/km, ₹${currentBreakdown.extraHrRate || 150}/hr
+• Advance: ${advanceAmount} (after confirmation) | Balance: ${balanceAmount}
 
 Please confirm cab availability.
 Ref: ${cleanRef}`;
@@ -1759,6 +1760,7 @@ Ref: ${cleanRef}`;
 • Cab: ${selectedVehicle.name} AC
 • Transfer Fare: ₹${(currentBreakdown.kmCost || totalFareNum).toLocaleString('en-IN')} (Fuel & Driver included)${gstLine}
 • *Estimated Total: ${fareFormatted}* + Toll & Airport Parking as per slip
+• Advance: ${advanceAmount} (after confirmation) | Balance: ${balanceAmount}
 
 Please confirm cab availability.
 Ref: ${cleanRef}`;
@@ -1800,6 +1802,7 @@ Ref: ${cleanRef}`;
 • Driver Bata (${isRound ? `${outstationDays} Day${outstationDays > 1 ? 's' : ''}` : '1 Day'}): ₹${driverBata.toLocaleString('en-IN')}${tollBillingLine}${permitLine}${gstLine}
 • *Estimated Total: ${fareFormatted}* + ${extraLabel} as per slip
 • Extra km (if > ${billedKm} km): ₹${currentBreakdown.extraKmRate || ratePerKm}/km
+• Advance: ${advanceAmount} (after confirmation) | Balance: ${balanceAmount}
 
 Please confirm cab availability.
 Ref: ${cleanRef}`;
