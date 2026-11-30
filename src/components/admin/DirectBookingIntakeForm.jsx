@@ -49,7 +49,8 @@ export default function DirectBookingIntakeForm({
   onImportedContactsChange,
   onSaveBooking,
   onCancel,
-  showToast
+  showToast,
+  isSaving = false
 }) {
   // WhatsApp-First Paste State
   const [waPasteText, setWaPasteText] = useState('');
@@ -533,6 +534,7 @@ export default function DirectBookingIntakeForm({
 
   const submitBooking = (e, { sendWhatsApp = false } = {}) => {
     if (e) e.preventDefault();
+    if (isSaving) return;
     if (!customerName.trim()) {
       showToast?.('Please enter Customer / Booker Name', 'error');
       customerNameRef.current?.focus();
@@ -632,28 +634,28 @@ export default function DirectBookingIntakeForm({
   }, [pickupDate, returnDate, computedDays, pickupTime]);
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 animate-fadeIn max-w-4xl mx-auto space-y-5">
-      {/* HEADER + STAGE TOGGLE */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+    <div className="bg-white rounded-2xl border border-[#C4C7C5] p-4 sm:p-6 animate-fadeIn max-w-4xl mx-auto space-y-5">
+      {/* HEADER + STAGE TOGGLE (M3 Outlined) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E1E3E1] pb-4">
         <div>
-          <h3 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-            <span className="material-symbols-outlined text-emerald-600">content_paste_go</span>
-            <span>WhatsApp-First New Booking</span>
+          <h3 className="text-lg font-bold text-[#1F1F1F] flex items-center gap-2">
+            <span className="material-symbols-outlined text-[#0B57D0]">add_circle</span>
+            <span>New Booking</span>
           </h3>
-          <p className="text-xs text-slate-500">
-            Paste any WhatsApp quotation below — auto-parses instantly. Just add Customer &amp; Pickup, then Save!
+          <p className="text-xs text-[#444746]">
+            Paste a WhatsApp quote or enter Customer, Route &amp; Fare directly.
           </p>
         </div>
 
-        {/* Stage 1 Quotation vs Stage 2 Confirmed Toggle */}
-        <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 self-start sm:self-auto">
+        {/* Stage 1 Quotation vs Stage 2 Confirmed M3 Segmented Toggle */}
+        <div className="inline-flex rounded-xl bg-[#F8FAFD] p-1 border border-[#C4C7C5] self-start sm:self-auto">
           <button
             type="button"
             onClick={() => setBookingStatus('Quotation')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+            className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
               bookingStatus === 'Quotation'
-                ? 'bg-amber-500 text-slate-950 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[#FEF7E0] text-[#8A4B00] border border-[#B06000]'
+                : 'text-[#444746] hover:text-[#1F1F1F]'
             }`}
           >
             <span className="material-symbols-outlined text-sm">request_quote</span>
@@ -667,10 +669,10 @@ export default function DirectBookingIntakeForm({
                 setAdvance(suggestedAdvance);
               }
             }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+            className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
               bookingStatus === 'Confirmed'
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[#0B57D0] text-white'
+                : 'text-[#444746] hover:text-[#1F1F1F]'
             }`}
           >
             <span className="material-symbols-outlined text-sm">verified</span>
@@ -1643,28 +1645,34 @@ export default function DirectBookingIntakeForm({
         </div>
 
         {/* FOOTER ACTIONS */}
-        <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+        <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-[#E1E3E1]">
           <button
             type="button"
             onClick={onCancel}
-            className="py-2.5 px-5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition"
+            disabled={isSaving}
+            className="min-h-[48px] py-2.5 px-5 rounded-xl text-xs font-semibold text-[#444746] hover:bg-[#F1F4F9] transition disabled:opacity-50"
           >
             Cancel
           </button>
 
           <button
             type="submit"
-            className={`py-3 px-7 font-bold text-sm rounded-xl transition shadow-lg flex items-center gap-2 ${
+            disabled={isSaving}
+            className={`min-h-[48px] py-3 px-7 font-bold text-sm rounded-xl transition flex items-center gap-2 disabled:opacity-60 ${
               bookingStatus === 'Quotation'
-                ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-amber-500/25'
-                : 'bg-blue-600 hover:bg-blue-500 text-white shadow-blue-600/30'
+                ? 'bg-[#FEF7E0] hover:bg-[#FDE9B0] text-[#8A4B00] border border-[#B06000]'
+                : 'bg-[#0B57D0] hover:bg-[#0842A0] text-white'
             }`}
           >
             <span className="material-symbols-outlined text-lg">
-              {bookingStatus === 'Quotation' ? 'request_quote' : 'verified'}
+              {isSaving ? 'hourglass_top' : bookingStatus === 'Quotation' ? 'request_quote' : 'verified'}
             </span>
             <span>
-              {bookingStatus === 'Quotation' ? 'Save to 1. Quotation' : 'Save to 2. Confirmed'}
+              {isSaving
+                ? 'Saving...'
+                : bookingStatus === 'Quotation'
+                ? 'Save Quotation'
+                : 'Save Confirmed Booking'}
             </span>
           </button>
         </div>

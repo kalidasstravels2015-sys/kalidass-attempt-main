@@ -103,26 +103,6 @@ export default function DeskPhoneQuoteEngine({
       let minKm = v.min_km_per_day * travelDays;
       let driverBataTotal = v.driver_bata * travelDays;
 
-      if (tripType === 'Round Trip') {
-        const pkg = computeRoundTripPackageKm(distanceKmOneWay, v.min_km_per_day || 250, travelDays);
-        const billableKm = pkg.billedKm;
-        const permitInfo = getStatePermitForRoute(`${activePickup} ${activeDrop}`, key, true, distanceKmOneWay);
-        calculated = (billableKm * v.round_trip_rate) + driverBataTotal + permitInfo.permitCost;
-      } else if (tripType === 'One Way Drop') {
-        const billableKm = Math.max(v.min_drop_km || 130, distanceKmOneWay);
-        const permitInfo = getStatePermitForRoute(`${activePickup} ${activeDrop}`, key, false, distanceKmOneWay);
-        // Standard one-way formula: km * one_way_rate + 1 day bata + state permit
-        calculated = (billableKm * v.one_way_rate) + v.driver_bata + permitInfo.permitCost;
-      } else if (tripType === 'Airport Transfer') {
-        // MAA Airport flat or KM rate
-        const billableKm = Math.max(130, distanceKmOneWay);
-        const permitInfo = getStatePermitForRoute(`${activePickup} ${activeDrop}`, key, false, distanceKmOneWay);
-        calculated = (billableKm * v.one_way_rate) + 300 + permitInfo.permitCost; // Airport parking/bata + permit
-      } else {
-        // Local 8hr / 80km package
-        calculated = v.local_8hr_pkg || 2200;
-      }
-
       const tollEstimate = (tripType === 'Round Trip' || tripType === 'One Way Drop')
         ? estimateRouteToll({
             destinationText: activeDrop,
@@ -132,6 +112,26 @@ export default function DeskPhoneQuoteEngine({
             days: travelDays,
           })
         : null;
+
+      if (tripType === 'Round Trip') {
+        const pkg = computeRoundTripPackageKm(distanceKmOneWay, v.min_km_per_day || 250, travelDays);
+        const billableKm = pkg.billedKm;
+        const permitInfo = getStatePermitForRoute(`${activePickup} ${activeDrop}`, key, true, distanceKmOneWay);
+        calculated = (billableKm * v.round_trip_rate) + driverBataTotal + permitInfo.permitCost + (tollEstimate?.estimatedToll || 0);
+      } else if (tripType === 'One Way Drop') {
+        const billableKm = Math.max(v.min_drop_km || 130, distanceKmOneWay);
+        const permitInfo = getStatePermitForRoute(`${activePickup} ${activeDrop}`, key, false, distanceKmOneWay);
+        // Standard one-way formula: km * one_way_rate + 1 day bata + state permit + toll
+        calculated = (billableKm * v.one_way_rate) + v.driver_bata + permitInfo.permitCost + (tollEstimate?.estimatedToll || 0);
+      } else if (tripType === 'Airport Transfer') {
+        // MAA Airport flat or KM rate
+        const billableKm = Math.max(130, distanceKmOneWay);
+        const permitInfo = getStatePermitForRoute(`${activePickup} ${activeDrop}`, key, false, distanceKmOneWay);
+        calculated = (billableKm * v.one_way_rate) + 300 + permitInfo.permitCost; // Airport parking/bata + permit
+      } else {
+        // Local 8hr / 80km package
+        calculated = v.local_8hr_pkg || 2200;
+      }
 
       // Round to nearest 50
       const finalFare = Math.round(calculated / 50) * 50;
@@ -189,7 +189,7 @@ export default function DeskPhoneQuoteEngine({
     const mapsBlock = buildMapsBlock(activePickup, activeDrop, tripType);
 
     const tollHint = currentVehicleRate?.tollEstimate?.estimatedToll > 0
-      ? ` (Est. FASTag Toll: ~₹${currentVehicleRate.tollEstimate.estimatedToll.toLocaleString('en-IN')} extra as per slip)`
+      ? ` (Incl. Est. FASTag Toll: ₹${currentVehicleRate.tollEstimate.estimatedToll.toLocaleString('en-IN')})`
       : '';
 
     return (
@@ -197,8 +197,8 @@ export default function DeskPhoneQuoteEngine({
       `Namaskaram ${custLabel}!\n` +
       `📍 *Route:* ${activePickup} ➔ ${activeDrop}\n` +
       `🚗 *Car:* ${selectedVehicle} (${tripType})\n` +
-      `💰 *Estimated Fare:* ₹${effectiveFare.toLocaleString('en-IN')} + Extra\n` +
-      `*(Includes Fuel & Driver Bata. Toll & Parking as per slip${tollHint})*\n\n` +
+      `💰 *Estimated Fare:* ₹${effectiveFare.toLocaleString('en-IN')} + Parking\n` +
+      `*(Includes Fuel, Driver Bata${tollHint}. Parking as per actual slip)*\n\n` +
       `🔒 *To Confirm Booking:*\n` +
       `Pay *₹500 Advance* via UPI: *8939539211@okbizaxis* (Kalidass Travels)\n` +
       `Vehicle & driver allocated instantly upon payment. Balance ₹${effectiveBalance.toLocaleString('en-IN')} payable to driver directly.\n\n` +

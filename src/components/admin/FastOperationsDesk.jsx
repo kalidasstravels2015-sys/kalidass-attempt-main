@@ -935,9 +935,12 @@ export default function FastOperationsDesk() {
     const todayPrefix = formatWhatsAppRefId(`Q-${getFormattedDateCode()}-1`).replace(/\/\d+$/, '/');
     let maxTodaySeq = 0;
     const seqRegex = new RegExp(`^${todayPrefix.replace(/\//g, '\\/')}0*(\\d+)$`, 'i');
+    const usedIds = new Set();
     for (const t of trips) {
       for (const candidate of [t.id, t.quoteRef]) {
-        const m = String(candidate || '').trim().match(seqRegex);
+        const raw = String(candidate || '').trim();
+        if (raw) usedIds.add(raw.toLowerCase());
+        const m = raw.match(seqRegex);
         if (m) {
           const n = parseInt(m[1], 10);
           if (!Number.isNaN(n) && n > maxTodaySeq) maxTodaySeq = n;
@@ -947,8 +950,22 @@ export default function FastOperationsDesk() {
     const peeked = formatWhatsAppRefId(calcQuoteId);
     const peekMatch = peeked.match(seqRegex);
     const peekSeq = peekMatch ? parseInt(peekMatch[1], 10) : 0;
+
+    const ensureUniqueRef = (candidateRef) => {
+      const norm = formatWhatsAppRefId(candidateRef);
+      const m = norm.match(seqRegex);
+      let seq = m ? parseInt(m[1], 10) : (maxTodaySeq + 1);
+      if (Number.isNaN(seq) || seq <= maxTodaySeq) seq = maxTodaySeq + 1;
+      let candidate = `${todayPrefix}${String(seq).padStart(2, '0')}`;
+      while (usedIds.has(candidate.toLowerCase())) {
+        seq += 1;
+        candidate = `${todayPrefix}${String(seq).padStart(2, '0')}`;
+      }
+      return candidate;
+    };
+
     const fallbackSeq = Math.max(maxTodaySeq + 1, peekSeq || 1);
-    const fallbackRef = `${todayPrefix}${String(fallbackSeq).padStart(2, '0')}`;
+    const fallbackRef = ensureUniqueRef(`${todayPrefix}${String(fallbackSeq).padStart(2, '0')}`);
 
     if (typeof fetch !== 'function') return fallbackRef;
     try {
@@ -957,7 +974,7 @@ export default function FastOperationsDesk() {
       if (res.ok) {
         const data = await res.json();
         if (data && data.quoteId) {
-          const claimedRef = formatWhatsAppRefId(data.quoteId);
+          const claimedRef = ensureUniqueRef(data.quoteId);
           if (data.nextQuoteId) setCalcQuoteId(data.nextQuoteId);
           return claimedRef;
         }
@@ -1173,62 +1190,85 @@ To confirm booking:
     }
   }, []);
 
+  const [isSavingBooking, setIsSavingBooking] = useState(false);
+
   const handleSaveNewBooking = async (payload, { sendWhatsApp = false } = {}) => {
-    const providedRef = normalizeUnifiedTripId(payload.quoteRef || '');
-    const unifiedId = providedRef || (await claimAtomicQuoteRef());
-    const nowIso = new Date().toISOString();
+    if (isSavingBooking) return;
+    setIsSavingBooking(true);
+    try {
+      const providedRef = normalizeUnifiedTripId(payload.quoteRef || '');
+      let unifiedId = providedRef || (await claimAtomicQuoteRef());
+      const nowIso = new Date().toISOString();
 
-    const existingTrip = trips.find(
-      t =>
-        String(t.id || '').trim().toLowerCase() === unifiedId.toLowerCase() ||
-        (t.quoteRef && String(t.quoteRef).trim().toLowerCase() === unifiedId.toLowerCase())
-    );
+      const matchedTrip = trips.find(
+        t =>
+          String(t.id || '').trim().toLowerCase() === unifiedId.toLowerCase() ||
+          (t.quoteRef && String(t.quoteRef).trim().toLowerCase() === unifiedId.toLowerCase())
+      );
 
-    const savedTrip = existingTrip
-      ? {
-          ...existingTrip,
-          ...payload,
-          id: unifiedId,
-          quoteRef: unifiedId,
-          driverName: existingTrip.driverName || '',
-          driverPhone: existingTrip.driverPhone || '',
-          vehicleNumber: existingTrip.vehicleNumber || '',
-          createdAt: existingTrip.createdAt || nowIso,
-          updatedAt: nowIso
-        }
-      : {
-          ...payload,
-          id: unifiedId,
-          quoteRef: unifiedId,
-          driverName: '',
-          driverPhone: '',
-          vehicleNumber: '',
-          createdAt: nowIso,
-          updatedAt: nowIso
-        };
+      // Only overwrite an existing record if we are promoting a Quotation;
+      // never silently overwrite an already-Confirmed / On Trip / Completed booking.
+      const isPromotingQuotation = Boolean(
+        matchedTrip && normalizeManifestStatus(matchedTrip.manifestStatus) === 'Quotation'
+      );
+      const existingTrip = isPromotingQuotation ? matchedTrip : null;
+      if (matchedTrip && !isPromotingQuotation) {
+        unifiedId = await claimAtomicQuoteRef();
+      }
 
-    setTrips(prev => {
-      const exists = prev.some(t => t.id === savedTrip.id);
-      return exists ? prev.map(t => (t.id === savedTrip.id ? savedTrip : t)) : [savedTrip, ...prev];
-    });
-    saveTripToGoogleSheet(savedTrip);
-    setBookingPrefill(null);
+      const savedTrip = existingTrip
+        ? {
+            ...existingTrip,
+            ...payload,
+            id: unifiedId,
+            quoteRef: unifiedId,
+            driverName: existingTrip.driverName || '',
+            driverPhone: existingTrip.driverPhone || '',
+            vehicleNumber: existingTrip.vehicleNumber || '',
+            createdAt: existingTrip.createdAt || nowIso,
+            updatedAt: nowIso
+          }
+        : {
+            ...payload,
+            id: unifiedId,
+            quoteRef: unifiedId,
+            driverName: '',
+            driverPhone: '',
+            vehicleNumber: '',
+            createdAt: nowIso,
+            updatedAt: nowIso
+          };
 
-    if (sendWhatsApp) {
-      const waText = buildCustomerBookingSummaryWA(savedTrip);
-      window.open(buildWhatsAppUrl(savedTrip.phone, waText), '_blank');
+      setTrips(prev => {
+        const exists = existingTrip && prev.some(t => t.id === savedTrip.id);
+        return exists ? prev.map(t => (t.id === savedTrip.id ? savedTrip : t)) : [savedTrip, ...prev];
+      });
+      setBookingPrefill(null);
+
+      if (sendWhatsApp) {
+        const waText = buildCustomerBookingSummaryWA(savedTrip);
+        window.open(buildWhatsAppUrl(savedTrip.phone, waText), '_blank');
+      }
+
+      const stageLabel =
+        normalizeManifestStatus(savedTrip.manifestStatus) === 'Quotation'
+          ? '1. Quotation / Enquiry'
+          : '2. Confirmed';
+      showToast(
+        existingTrip
+          ? `${unifiedId} updated & promoted to ${stageLabel}!`
+          : `${unifiedId} saved to ${stageLabel}!`
+      );
+      if (normalizeManifestStatus(savedTrip.manifestStatus) === 'Quotation') {
+        setMobileStage('quotation');
+      } else {
+        setMobileStage('confirmed');
+      }
+      navigateTo('dispatch');
+      await saveTripToGoogleSheet(savedTrip);
+    } finally {
+      setIsSavingBooking(false);
     }
-
-    const stageLabel =
-      normalizeManifestStatus(savedTrip.manifestStatus) === 'Quotation'
-        ? '1. Quotation / Enquiry'
-        : '2. Confirmed';
-    showToast(
-      existingTrip
-        ? `${unifiedId} updated & promoted to ${stageLabel}!`
-        : `${unifiedId} saved to ${stageLabel}!`
-    );
-    navigateTo('dispatch');
   };
 
   // ==========================================
@@ -1359,6 +1399,46 @@ To confirm booking:
   const [assignZoneFilter, setAssignZoneFilter] = useState('ALL');
   const [assignLanguageFilter, setAssignLanguageFilter] = useState('ALL');
   const [assignSearchQuery, setAssignSearchQuery] = useState('');
+  const [showInlineDriverAdd, setShowInlineDriverAdd] = useState(false);
+  const [inlineDrvName, setInlineDrvName] = useState('');
+  const [inlineDrvPhone, setInlineDrvPhone] = useState('');
+  const [inlineDrvVehicle, setInlineDrvVehicle] = useState('Swift Dzire');
+  const [inlineDrvPlate, setInlineDrvPlate] = useState('');
+  const [inlineDrvZone, setInlineDrvZone] = useState('South & OMR');
+
+  const handleQuickAddAndAssignDriver = (e) => {
+    e.preventDefault();
+    const name = inlineDrvName.trim();
+    const phone = inlineDrvPhone.replace(/\D/g, '').slice(-10);
+    if (!name || phone.length < 10) {
+      showToast('Enter Driver Name and 10-digit Phone', 'error');
+      return;
+    }
+    const newDriver = {
+      id: `DRV-${Date.now()}`,
+      name,
+      phone,
+      category: normalizeVehicleCategory(inlineDrvVehicle),
+      vehicle: inlineDrvVehicle.trim() || 'Swift Dzire',
+      plate: formatIndianPlateNumber(inlineDrvPlate) || inlineDrvPlate.trim().toUpperCase(),
+      zone: inlineDrvZone || 'South & OMR',
+      area: '',
+      languages: ['Tamil'],
+      boardType: 'Yellow Board',
+      carrier: 'With Carrier',
+      partnerType: 'Owner-Driver',
+      notes: '',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    setDrivers(prev => [newDriver, ...prev]);
+    saveDriverToGoogleSheet(newDriver);
+    setInlineDrvName('');
+    setInlineDrvPhone('');
+    setInlineDrvPlate('');
+    setShowInlineDriverAdd(false);
+    handleConfirmAssignment(newDriver);
+  };
 
   // Compute commission & settlement math for a trip
   const computeSettlementMath = (trip, commPct = 10, overrides = {}) => {
@@ -2496,7 +2576,7 @@ Warm regards,
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 flex font-sans text-slate-800 antialiased">
+    <div className="min-h-screen bg-[#F8FAFD] flex font-sans text-[#1F1F1F] antialiased">
       {/* Toast Notification */}
       {toast && (
         <div className="fixed top-4 right-4 z-50 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-2xl flex items-center gap-3 border border-slate-700 text-sm animate-fadeIn">
@@ -2615,19 +2695,19 @@ Warm regards,
 
       {/* RIGHT CONTENT WORKSPACE */}
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
-        {/* TOP HEADER BAR */}
-        <header className="h-14 sm:h-16 bg-white border-b border-slate-200 px-3.5 sm:px-6 flex items-center justify-between sticky top-0 z-30 shadow-xs">
+        {/* TOP HEADER BAR (M3 Surface) */}
+        <header className="h-14 sm:h-16 bg-white border-b border-[#C4C7C5] px-3.5 sm:px-6 flex items-center justify-between sticky top-0 z-30">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="lg:hidden w-8 h-8 bg-blue-600 rounded-xl flex items-center justify-center font-extrabold text-white text-xs shadow-sm shrink-0">
+            <div className="lg:hidden w-9 h-9 bg-[#0B57D0] rounded-xl flex items-center justify-center font-extrabold text-white text-xs shrink-0">
               KT
             </div>
 
             <div className="min-w-0">
-              <h2 className="text-sm sm:text-base font-bold text-slate-900 leading-tight truncate">
+              <h2 className="text-sm sm:text-base font-bold text-[#1F1F1F] leading-tight truncate">
                 {NAV_ITEMS.find(n => n.id === activeNav)?.label || 'Operations Desk'}
               </h2>
-              <p className="text-xs text-slate-500 hidden sm:block">
-                Kalidass Travels Chennai Operational Command Center
+              <p className="text-xs text-[#444746] hidden sm:block">
+                Kalidass Travels • Live Operations
               </p>
             </div>
           </div>
@@ -2679,94 +2759,104 @@ Warm regards,
           {/* VIEW 1: LIVE DISPATCH DESK (4-STAGE PIPELINE)             */}
           {/* ========================================================= */}
           {activeNav === 'dispatch' && (
-            <div className="space-y-4 sm:space-y-5 animate-fadeIn">
-              {/* Metric Counters Banner (4 Stages — Tappable on Mobile to jump straight to stage) */}
+            <div className="space-y-4 animate-fadeIn">
+              {/* M3 2x2 Stage Selector Cards (Single Source of Truth on Mobile & Summary on Desktop) */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
                 <button
                   type="button"
                   onClick={() => setMobileStage('quotation')}
-                  className={`text-left bg-white p-3 sm:p-3.5 rounded-2xl border shadow-xs transition ${
-                    mobileStage === 'quotation' ? 'border-amber-500 ring-2 ring-amber-200 md:ring-0 md:border-amber-200' : 'border-amber-200'
+                  className={`text-left min-h-[76px] p-3.5 rounded-2xl border transition flex flex-col justify-between ${
+                    mobileStage === 'quotation'
+                      ? 'bg-[#FEF7E0] border-[#B06000] ring-1 ring-[#B06000] md:ring-0 md:bg-white md:border-[#C4C7C5]'
+                      : 'bg-white border-[#C4C7C5] hover:bg-[#F1F4F9]'
                   }`}
                 >
-                  <div className="text-[11px] font-bold text-amber-700 uppercase flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-amber-500"></span>
-                    1. Quotations
+                  <div className="text-xs font-bold text-[#8A4B00] flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#E37400]"></span>
+                    <span>1. Quotations</span>
                   </div>
-                  <div className="flex items-baseline justify-between mt-0.5">
-                    <div className="text-2xl font-extrabold text-amber-600 font-mono">{quotationTrips.length}</div>
-                    <span className="text-[10px] font-semibold text-slate-500">Speak &amp; Adv</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <div className="text-2xl font-extrabold text-[#1F1F1F] font-mono">{quotationTrips.length}</div>
+                    <span className="text-[11px] font-semibold text-[#444746]">Enquiries</span>
                   </div>
                 </button>
+
                 <button
                   type="button"
                   onClick={() => setMobileStage('confirmed')}
-                  className={`text-left bg-white p-3 sm:p-3.5 rounded-2xl border shadow-xs transition ${
-                    mobileStage === 'confirmed' ? 'border-indigo-500 ring-2 ring-indigo-200 md:ring-0 md:border-indigo-200' : 'border-indigo-200'
+                  className={`text-left min-h-[76px] p-3.5 rounded-2xl border transition flex flex-col justify-between ${
+                    mobileStage === 'confirmed'
+                      ? 'bg-[#D3E3FD] border-[#0B57D0] ring-1 ring-[#0B57D0] md:ring-0 md:bg-white md:border-[#C4C7C5]'
+                      : 'bg-white border-[#C4C7C5] hover:bg-[#F1F4F9]'
                   }`}
                 >
-                  <div className="text-[11px] font-bold text-indigo-700 uppercase flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-indigo-500"></span>
-                    2. Confirmed
+                  <div className="text-xs font-bold text-[#041E49] flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#0B57D0]"></span>
+                    <span>2. Confirmed</span>
                   </div>
-                  <div className="flex items-baseline justify-between mt-0.5">
-                    <div className="text-2xl font-extrabold text-indigo-600 font-mono">{confirmedTrips.length}</div>
-                    <span className={`text-[10px] font-bold ${needsDriverCount > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <div className="text-2xl font-extrabold text-[#1F1F1F] font-mono">{confirmedTrips.length}</div>
+                    <span className={`text-[11px] font-bold ${needsDriverCount > 0 ? 'text-[#B3261E]' : 'text-[#146C2E]'}`}>
                       {needsDriverCount > 0 ? `${needsDriverCount} Need Cab` : 'All Ready'}
                     </span>
                   </div>
                 </button>
+
                 <button
                   type="button"
                   onClick={() => setMobileStage('active')}
-                  className={`text-left bg-white p-3 sm:p-3.5 rounded-2xl border shadow-xs transition ${
-                    mobileStage === 'active' ? 'border-emerald-500 ring-2 ring-emerald-200 md:ring-0 md:border-emerald-200' : 'border-emerald-200'
+                  className={`text-left min-h-[76px] p-3.5 rounded-2xl border transition flex flex-col justify-between ${
+                    mobileStage === 'active'
+                      ? 'bg-[#C4EED0] border-[#146C2E] ring-1 ring-[#146C2E] md:ring-0 md:bg-white md:border-[#C4C7C5]'
+                      : 'bg-white border-[#C4C7C5] hover:bg-[#F1F4F9]'
                   }`}
                 >
-                  <div className="text-[11px] font-bold text-emerald-700 uppercase flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    3. On Trip
+                  <div className="text-xs font-bold text-[#072711] flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#146C2E]"></span>
+                    <span>3. On Trip</span>
                   </div>
-                  <div className="flex items-baseline justify-between mt-0.5">
-                    <div className="text-2xl font-extrabold text-emerald-600 font-mono">{activeTrips.length}</div>
-                    <span className="text-[10px] font-semibold text-slate-500">Live Now</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <div className="text-2xl font-extrabold text-[#1F1F1F] font-mono">{activeTrips.length}</div>
+                    <span className="text-[11px] font-semibold text-[#146C2E]">On Road</span>
                   </div>
                 </button>
+
                 <button
                   type="button"
                   onClick={() => setMobileStage('completed')}
-                  className={`text-left bg-white p-3 sm:p-3.5 rounded-2xl border shadow-xs transition ${
-                    mobileStage === 'completed' ? 'border-blue-500 ring-2 ring-blue-200 md:ring-0 md:border-blue-200' : 'border-blue-200'
+                  className={`text-left min-h-[76px] p-3.5 rounded-2xl border transition flex flex-col justify-between ${
+                    mobileStage === 'completed'
+                      ? 'bg-[#D3E3FD] border-[#0B57D0] ring-1 ring-[#0B57D0] md:ring-0 md:bg-white md:border-[#C4C7C5]'
+                      : 'bg-white border-[#C4C7C5] hover:bg-[#F1F4F9]'
                   }`}
                 >
-                  <div className="text-[11px] font-bold text-blue-700 uppercase flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-blue-500"></span>
-                    4. Pay &amp; Review
+                  <div className="text-xs font-bold text-[#041E49] flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#0B57D0]"></span>
+                    <span>4. Pay &amp; Review</span>
                   </div>
-                  <div className="flex items-baseline justify-between mt-0.5">
-                    <div className="text-2xl font-extrabold text-blue-600 font-mono">{settledTrips.length}</div>
-                    <span className="text-[10px] font-semibold text-slate-500">
+                  <div className="flex items-baseline justify-between mt-1">
+                    <div className="text-2xl font-extrabold text-[#1F1F1F] font-mono">{settledTrips.length}</div>
+                    <span className="text-[11px] font-semibold text-[#444746]">
                       {settledTrips.length - closedCompletedCount} Pending
                     </span>
                   </div>
                 </button>
               </div>
 
-              {/* Search & Date Filter Bar */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3 bg-white p-3 rounded-2xl border border-slate-200 shadow-xs">
+              {/* M3 Search & Date Filter Card */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-white p-3 rounded-2xl border border-[#C4C7C5]">
                 <div className="flex-1 relative">
-                  <span className="material-symbols-outlined absolute left-3 top-2.5 text-slate-400 text-lg">search</span>
+                  <span className="material-symbols-outlined absolute left-3 top-3 text-[#444746] text-lg">search</span>
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search name, phone, ID, driver, plate..."
-                    className="w-full pl-9 pr-4 py-2.5 sm:py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm sm:text-xs font-medium text-slate-800 focus:outline-none focus:border-blue-500"
+                    className="w-full min-h-[48px] sm:min-h-[40px] pl-10 pr-4 py-2 bg-[#F8FAFD] border border-[#C4C7C5] rounded-xl text-sm font-medium text-[#1F1F1F] focus:outline-none focus:border-[#0B57D0] focus:ring-1 focus:ring-[#0B57D0]"
                   />
                 </div>
 
-                <div className="flex items-center gap-1.5 sm:gap-2">
-                  <span className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1 hidden sm:inline">Filter:</span>
+                <div className="flex items-center gap-1.5">
                   {[
                     { id: 'all', label: 'All Dates' },
                     { id: 'today', label: 'Today' },
@@ -2774,47 +2864,17 @@ Warm regards,
                   ].map(d => (
                     <button
                       key={d.id}
+                      type="button"
                       onClick={() => setDateFilter(d.id)}
-                      className={`flex-1 sm:flex-none min-h-[40px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-xl sm:rounded-lg text-xs font-semibold border transition ${
+                      className={`flex-1 sm:flex-none min-h-[48px] sm:min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
                         dateFilter === d.id
-                          ? 'bg-slate-900 border-slate-900 text-white'
-                          : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                          ? 'bg-[#0B57D0] border-[#0B57D0] text-white'
+                          : 'bg-white border-[#C4C7C5] text-[#444746] hover:bg-[#F1F4F9]'
                       }`}
                     >
                       {d.label}
                     </button>
                   ))}
-                </div>
-              </div>
-
-              {/* MOBILE STICKY STAGE TABS (< md) — Eliminates 4-column vertical scroll traps */}
-              <div className="md:hidden sticky top-14 z-20 -mx-3 px-3 py-2 bg-slate-100/95 backdrop-blur-md border-b border-slate-200/80">
-                <div className="grid grid-cols-4 gap-1.5 bg-white p-1 rounded-2xl border border-slate-200 shadow-xs">
-                  {[
-                    { id: 'quotation', label: 'Quotes', count: quotationTrips.length, activeCls: 'bg-amber-500 text-slate-950 shadow-sm' },
-                    { id: 'confirmed', label: 'Confirm', count: confirmedTrips.length, activeCls: 'bg-indigo-600 text-white shadow-sm' },
-                    { id: 'active', label: 'Live', count: activeTrips.length, activeCls: 'bg-emerald-600 text-white shadow-sm' },
-                    { id: 'completed', label: 'Pay', count: visibleCompletedTrips.length, activeCls: 'bg-blue-600 text-white shadow-sm' },
-                  ].map((tab) => {
-                    const active = mobileStage === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => setMobileStage(tab.id)}
-                        className={`min-h-[40px] px-1.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition ${
-                          active ? tab.activeCls : 'text-slate-600 hover:bg-slate-50'
-                        }`}
-                      >
-                        <span>{tab.label}</span>
-                        <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold leading-none ${
-                          active ? 'bg-black/15 text-current' : 'bg-slate-100 text-slate-700'
-                        }`}>
-                          {tab.count}
-                        </span>
-                      </button>
-                    );
-                  })}
                 </div>
               </div>
 
@@ -2949,17 +3009,17 @@ Warm regards,
                   </div>
                 </div>
 
-                {/* STAGE 2: CONFIRMED (ADVANCE PAID) */}
-                <div className={`${mobileStage === 'confirmed' ? 'flex' : 'hidden md:flex'} bg-slate-50/80 border border-indigo-200/80 rounded-2xl p-3.5 flex-col md:min-h-[520px]`}>
-                  <div className="flex items-center justify-between pb-3 border-b border-indigo-200/70 mb-3 gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 shrink-0"></span>
-                      <h3 className="font-bold text-xs text-slate-800 tracking-wide truncate">2. CONFIRMED</h3>
-                      <span className="px-2 py-0.5 text-[11px] font-bold bg-indigo-100 text-indigo-800 rounded-full shrink-0">
+                {/* STAGE 2: CONFIRMED (ADVANCE PAID) — M3 OUTLINED */}
+                <div className={`${mobileStage === 'confirmed' ? 'flex' : 'hidden md:flex'} bg-white border border-[#C4C7C5] rounded-2xl p-3.5 flex-col md:min-h-[520px]`}>
+                  <div className="flex items-center justify-between pb-3 border-b border-[#E1E3E1] mb-3 gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#0B57D0] shrink-0"></span>
+                      <h3 className="font-bold text-xs text-[#1F1F1F] tracking-wide truncate">2. CONFIRMED</h3>
+                      <span className="px-2 py-0.5 text-[11px] font-bold bg-[#D3E3FD] text-[#041E49] rounded-full shrink-0">
                         {confirmedTrips.length}
                       </span>
                     </div>
-                    <span className="text-[10px] font-semibold text-indigo-700 shrink-0">Advance Paid</span>
+                    <span className="text-[11px] font-semibold text-[#444746] shrink-0">Advance Paid</span>
                   </div>
 
                   <div className="space-y-3 flex-1 md:overflow-y-auto md:max-h-[720px] md:pr-1">
@@ -2979,32 +3039,30 @@ Warm regards,
                         return (
                           <div
                             key={trip.id}
-                            className={`bg-white rounded-xl p-3 shadow-xs space-y-2 transition border ${
+                            className={`bg-white rounded-2xl p-3.5 space-y-2.5 transition border ${
                               overdueNoDriver
-                                ? 'border-rose-400 ring-1 ring-rose-200'
-                                : hasDriver
-                                ? 'border-indigo-200 hover:border-indigo-400'
-                                : 'border-amber-200 hover:border-amber-400'
+                                ? 'border-[#B3261E] bg-[#FFF8F7]'
+                                : 'border-[#C4C7C5] hover:border-[#0B57D0]'
                             }`}
                           >
-                            {/* Driver Readiness Status Pill */}
+                            {/* Driver Readiness Status Pill (M3 Tonal) */}
                             <div className="flex items-center justify-between gap-1.5">
                               {overdueNoDriver ? (
-                                <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold flex items-center gap-1 animate-pulse">
+                                <span className="px-2.5 py-1 rounded-full bg-[#F9DEDC] text-[#410E0B] text-[11px] font-bold flex items-center gap-1">
                                   <span className="material-symbols-outlined text-xs">warning</span>
-                                  Needs Driver Urgently!
+                                  Needs Driver Now
                                 </span>
                               ) : hasDriver ? (
-                                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold flex items-center gap-1">
+                                <span className="px-2.5 py-1 rounded-full bg-[#C4EED0] text-[#072711] text-[11px] font-bold flex items-center gap-1">
                                   <span className="material-symbols-outlined text-xs">check_circle</span>
-                                  Driver Ready • Auto-starts at Pickup
+                                  Driver Ready
                                 </span>
                               ) : (
-                                <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
-                                  Needs Driver Assignment
+                                <span className="px-2.5 py-1 rounded-full bg-[#FEF7E0] text-[#8A4B00] text-[11px] font-bold">
+                                  Needs Driver
                                 </span>
                               )}
-                              <span className="text-[10px] font-mono font-bold text-slate-500 shrink-0">{trip.id}</span>
+                              <span className="text-[11px] font-mono font-bold text-[#444746] shrink-0">{trip.id}</span>
                             </div>
 
                             <div className="flex items-start justify-between gap-2">
@@ -3167,34 +3225,34 @@ Warm regards,
                                 </div>
                               </div>
                             ) : (
-                              <div className="flex items-center gap-2 sm:gap-1.5 pt-1 sm:pt-0.5">
+                              <div className="flex items-center gap-2 pt-1">
                                 <button
                                   type="button"
                                   onClick={() => handleOpenAssignModal(trip)}
-                                  className={`flex-1 min-h-[44px] sm:min-h-0 py-2.5 sm:py-2 font-bold text-xs sm:text-[11px] rounded-xl sm:rounded-lg active:scale-[0.98] transition flex items-center justify-center gap-1.5 shadow-xs ${
+                                  className={`flex-1 min-h-[48px] py-2.5 font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5 ${
                                     overdueNoDriver
-                                      ? 'bg-rose-600 hover:bg-rose-500 text-white'
-                                      : 'bg-indigo-600 hover:bg-indigo-500 text-white'
+                                      ? 'bg-[#B3261E] hover:bg-[#8C1D18] text-white'
+                                      : 'bg-[#0B57D0] hover:bg-[#0842A0] text-white'
                                   }`}
                                 >
-                                  <Users className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                                  <Users className="w-4 h-4" />
                                   <span>Assign Driver &amp; Cab</span>
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => handleOpenEditTrip(trip)}
-                                  className="min-h-[44px] min-w-[40px] sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-xl sm:rounded-lg flex items-center justify-center transition"
+                                  className="min-h-[48px] min-w-[48px] p-2 text-[#444746] hover:text-[#0B57D0] hover:bg-[#D3E3FD]/40 border border-[#C4C7C5] rounded-xl flex items-center justify-center transition"
                                   title="Edit booking"
                                 >
-                                  <Edit3 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                                  <Edit3 className="w-4 h-4" />
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteTrip(trip.id)}
-                                  className="min-h-[44px] min-w-[40px] sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl sm:rounded-lg flex items-center justify-center transition"
+                                  className="min-h-[48px] min-w-[48px] p-2 text-[#444746] hover:text-[#B3261E] hover:bg-[#F9DEDC] border border-[#C4C7C5] rounded-xl flex items-center justify-center transition"
                                   title="Delete booking"
                                 >
-                                  <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                                  <Trash2 className="w-4 h-4" />
                                 </button>
                               </div>
                             )}
@@ -3205,17 +3263,17 @@ Warm regards,
                   </div>
                 </div>
 
-                {/* STAGE 3: ON TRIP (LIVE — AUTO AT PICKUP TIME) */}
-                <div className={`${mobileStage === 'active' ? 'flex' : 'hidden md:flex'} bg-slate-50/80 border border-emerald-200/80 rounded-2xl p-3.5 flex-col md:min-h-[520px]`}>
-                  <div className="flex items-center justify-between pb-3 border-b border-emerald-200/70 mb-3 gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-                      <h3 className="font-bold text-xs text-slate-800 tracking-wide truncate">3. ON TRIP</h3>
-                      <span className="px-2 py-0.5 text-[11px] font-bold bg-emerald-100 text-emerald-800 rounded-full shrink-0">
+                {/* STAGE 3: ON TRIP (LIVE) — M3 OUTLINED */}
+                <div className={`${mobileStage === 'active' ? 'flex' : 'hidden md:flex'} bg-white border border-[#C4C7C5] rounded-2xl p-3.5 flex-col md:min-h-[520px]`}>
+                  <div className="flex items-center justify-between pb-3 border-b border-[#E1E3E1] mb-3 gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#146C2E] shrink-0"></span>
+                      <h3 className="font-bold text-xs text-[#1F1F1F] tracking-wide truncate">3. ON TRIP</h3>
+                      <span className="px-2 py-0.5 text-[11px] font-bold bg-[#C4EED0] text-[#072711] rounded-full shrink-0">
                         {activeTrips.length}
                       </span>
                     </div>
-                    <span className="text-[10px] font-semibold text-emerald-700 shrink-0">On Road</span>
+                    <span className="text-[11px] font-semibold text-[#146C2E] shrink-0">Live</span>
                   </div>
 
                   <div className="space-y-3 flex-1 md:overflow-y-auto md:max-h-[720px] md:pr-1">
@@ -3287,49 +3345,55 @@ Warm regards,
                                   )}
                                 </div>
                               </div>
-                              <div className="pt-1 mt-1 border-t border-slate-200/70 flex items-center justify-between text-[10px] gap-1">
-                                <span className="text-slate-500 font-medium">
-                                  Comm ({math.pct}%): <strong className="text-slate-800">₹{math.commissionAmt.toLocaleString('en-IN')}</strong>
+                              <div className="pt-1.5 mt-1.5 border-t border-[#E1E3E1] flex items-center justify-between text-[11px] gap-1">
+                                <span className="text-[#444746] font-medium">
+                                  Comm ({math.pct}%): <strong className="text-[#1F1F1F]">₹{math.commissionAmt.toLocaleString('en-IN')}</strong>
                                 </span>
-                                <span className={`px-1.5 py-0.5 rounded font-bold font-mono shrink-0 ${
+                                <span className={`px-2 py-0.5 rounded-md font-bold shrink-0 ${
                                   math.settlementDirection === 'DRIVER_PAYS_OFFICE'
-                                    ? 'bg-amber-100 text-amber-900'
-                                    : 'bg-purple-100 text-purple-900'
+                                    ? 'bg-[#FEF7E0] text-[#8A4B00]'
+                                    : 'bg-[#D3E3FD] text-[#041E49]'
                                 }`}>
                                   {math.settlementDirection === 'DRIVER_PAYS_OFFICE'
-                                    ? `Drv→Off ₹${math.settlementAmount.toLocaleString('en-IN')}`
-                                    : `Off→Drv ₹${math.settlementAmount.toLocaleString('en-IN')}`}
+                                    ? `Driver owes Office ₹${math.settlementAmount.toLocaleString('en-IN')}`
+                                    : `Office owes Driver ₹${math.settlementAmount.toLocaleString('en-IN')}`}
                                 </span>
                               </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-2 sm:gap-1.5">
+                            <div className="grid grid-cols-3 gap-2">
+                              <a
+                                href={trip.phone ? `tel:${trip.phone}` : undefined}
+                                className="min-h-[44px] py-2 px-2 bg-[#F8FAFD] hover:bg-[#D3E3FD]/50 text-[#0B57D0] border border-[#C4C7C5] rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition"
+                              >
+                                <span className="material-symbols-outlined text-sm">call</span>
+                                <span>Customer</span>
+                              </a>
+                              <a
+                                href={trip.driverPhone ? `tel:${trip.driverPhone}` : undefined}
+                                className="min-h-[44px] py-2 px-2 bg-[#F8FAFD] hover:bg-[#C4EED0]/50 text-[#146C2E] border border-[#C4C7C5] rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition"
+                              >
+                                <span className="material-symbols-outlined text-sm">call</span>
+                                <span>Driver</span>
+                              </a>
                               <button
                                 type="button"
                                 onClick={() => handleSendDriverDutySlip(trip)}
-                                className="min-h-[42px] sm:min-h-0 py-2 sm:py-1.5 px-2 bg-emerald-50 hover:bg-emerald-100 active:scale-[0.98] text-emerald-800 border border-emerald-300 rounded-xl sm:rounded-lg text-xs sm:text-[10px] font-bold flex items-center justify-center gap-1.5 transition"
+                                className="min-h-[44px] py-2 px-2 bg-[#F8FAFD] hover:bg-[#E1E3E1] text-[#1F1F1F] border border-[#C4C7C5] rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition"
                               >
-                                <Send className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                                <Send className="w-3.5 h-3.5" />
                                 <span>Duty Slip</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleSendCustomerConfirmation(trip)}
-                                className="min-h-[42px] sm:min-h-0 py-2 sm:py-1.5 px-2 bg-blue-50 hover:bg-blue-100 active:scale-[0.98] text-blue-800 border border-blue-300 rounded-xl sm:rounded-lg text-xs sm:text-[10px] font-bold flex items-center justify-center gap-1.5 transition"
-                              >
-                                <MessageCircle className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
-                                <span>Guest Info</span>
                               </button>
                             </div>
 
-                            <div className="flex items-center gap-2 sm:gap-1.5 pt-1 sm:pt-0.5">
+                            <div className="flex items-center gap-2 pt-1">
                               <button
                                 type="button"
                                 onClick={() => handleOpenCompleteModal(trip)}
-                                className="flex-1 min-h-[44px] sm:min-h-0 py-2.5 sm:py-2 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-bold text-xs sm:text-[11px] rounded-xl sm:rounded-lg transition flex items-center justify-center gap-1.5 shadow-xs"
+                                className="flex-1 min-h-[48px] py-2.5 bg-[#146C2E] hover:bg-[#0F5223] text-white font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5"
                               >
-                                <IndianRupee className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-                                <span>End Trip &amp; Collect Payment</span>
+                                <IndianRupee className="w-4 h-4" />
+                                <span>End Trip &amp; Collect ₹{Number(trip.balance || 0).toLocaleString('en-IN')}</span>
                               </button>
                               <button
                                 type="button"
@@ -3437,39 +3501,51 @@ Warm regards,
                                   {trip.extraChargesNote ? ` (${trip.extraChargesNote})` : ''}
                                 </div>
                               )}
-                              <div className="flex items-center justify-between text-[10px] pt-1 border-t border-slate-200/60">
-                                <span className="text-slate-500">
+                              <div className="flex items-center justify-between text-[11px] pt-1.5 border-t border-[#E1E3E1]">
+                                <span className="font-semibold text-[#1F1F1F]">
                                   {math.settlementDirection === 'DRIVER_PAYS_OFFICE'
-                                    ? `Drv→Off: ₹${math.settlementAmount.toLocaleString('en-IN')}`
-                                    : `Off→Drv: ₹${math.settlementAmount.toLocaleString('en-IN')}`}
+                                    ? `Driver owes Office ₹${math.settlementAmount.toLocaleString('en-IN')}`
+                                    : `Office owes Driver ₹${math.settlementAmount.toLocaleString('en-IN')}`}
                                 </span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleToggleCommissionSettled(trip)}
-                                  className={`px-2 py-0.5 rounded font-bold transition ${
-                                    trip.commissionSettled
-                                      ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
-                                      : 'bg-amber-100 text-amber-900 hover:bg-amber-200'
-                                  }`}
-                                >
-                                  {trip.commissionSettled ? 'Comm. Settled ✓' : 'Mark Comm. Settled'}
-                                </button>
+                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  trip.commissionSettled
+                                    ? 'bg-[#C4EED0] text-[#072711]'
+                                    : 'bg-[#FEF7E0] text-[#8A4B00]'
+                                }`}>
+                                  {trip.commissionSettled ? 'Paid ✓' : 'Unpaid'}
+                                </span>
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-2 sm:gap-1.5 pt-1 sm:pt-0.5">
+                            <div className="grid grid-cols-2 gap-2 pt-1">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleCommissionSettled(trip)}
+                                className={`min-h-[48px] py-2.5 px-3 font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5 border ${
+                                  trip.commissionSettled
+                                    ? 'bg-[#C4EED0] text-[#072711] border-[#146C2E]'
+                                    : 'bg-white hover:bg-[#FEF7E0] text-[#1F1F1F] border-[#C4C7C5]'
+                                }`}
+                              >
+                                <IndianRupee className="w-4 h-4" />
+                                <span>{trip.commissionSettled ? 'Paid ✓' : 'Mark Paid'}</span>
+                              </button>
+
                               <button
                                 type="button"
                                 onClick={() => handleSendGoogleReviewRequest(trip)}
-                                className={`flex-1 min-h-[44px] sm:min-h-0 py-2.5 sm:py-2 font-bold text-xs sm:text-[11px] rounded-xl sm:rounded-lg active:scale-[0.98] transition flex items-center justify-center gap-1.5 shadow-xs ${
+                                className={`min-h-[48px] py-2.5 px-3 font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5 ${
                                   trip.reviewSent
-                                    ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300'
-                                    : 'bg-blue-600 hover:bg-blue-500 text-white'
+                                    ? 'bg-[#D3E3FD] text-[#041E49] border border-[#0B57D0]'
+                                    : 'bg-[#0B57D0] hover:bg-[#0842A0] text-white'
                                 }`}
                               >
-                                <CheckCircle2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-                                <span>{trip.reviewSent ? 'Review Sent ✓ (Resend)' : 'Send Review Link'}</span>
+                                <CheckCircle2 className="w-4 h-4" />
+                                <span>{trip.reviewSent ? 'Review Sent ✓' : 'Send Review'}</span>
                               </button>
+                            </div>
+
+                            <div className="flex items-center justify-end gap-1.5 pt-0.5">
 
                               <button
                                 type="button"
@@ -3855,6 +3931,7 @@ Warm regards,
               onSaveBooking={handleSaveNewBooking}
               onCancel={() => navigateTo('dispatch')}
               showToast={showToast}
+              isSaving={isSavingBooking}
             />
           )}
 
@@ -5146,6 +5223,63 @@ Warm regards,
                 </div>
               </div>
 
+              {/* Inline + Add New Driver Quick-Add M3 Card */}
+              <div className="bg-[#F8FAFD] border border-[#C4C7C5] rounded-2xl p-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#1F1F1F]">Need a new driver not in list?</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowInlineDriverAdd(v => !v)}
+                    className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#D3E3FD] hover:bg-[#B8D0FA] text-[#041E49] text-xs font-bold flex items-center gap-1 transition"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{showInlineDriverAdd ? 'Close' : 'Add New Driver'}</span>
+                  </button>
+                </div>
+
+                {showInlineDriverAdd && (
+                  <form onSubmit={handleQuickAddAndAssignDriver} className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-[#E1E3E1]">
+                    <input
+                      type="text"
+                      value={inlineDrvName}
+                      onChange={(e) => setInlineDrvName(e.target.value)}
+                      placeholder="Driver Name *"
+                      required
+                      className="min-h-[44px] px-3 py-2 bg-white border border-[#C4C7C5] rounded-xl text-xs font-medium text-[#1F1F1F] focus:outline-none focus:border-[#0B57D0]"
+                    />
+                    <input
+                      type="tel"
+                      value={inlineDrvPhone}
+                      onChange={(e) => setInlineDrvPhone(e.target.value)}
+                      placeholder="10-Digit Mobile *"
+                      required
+                      className="min-h-[44px] px-3 py-2 bg-white border border-[#C4C7C5] rounded-xl text-xs font-mono font-medium text-[#1F1F1F] focus:outline-none focus:border-[#0B57D0]"
+                    />
+                    <input
+                      type="text"
+                      value={inlineDrvVehicle}
+                      onChange={(e) => setInlineDrvVehicle(e.target.value)}
+                      placeholder="Vehicle (e.g. Swift Dzire)"
+                      className="min-h-[44px] px-3 py-2 bg-white border border-[#C4C7C5] rounded-xl text-xs font-medium text-[#1F1F1F] focus:outline-none focus:border-[#0B57D0]"
+                    />
+                    <input
+                      type="text"
+                      value={inlineDrvPlate}
+                      onChange={(e) => setInlineDrvPlate(e.target.value)}
+                      placeholder="Plate (e.g. TN 01 AB 1234)"
+                      className="min-h-[44px] px-3 py-2 bg-white border border-[#C4C7C5] rounded-xl text-xs font-mono font-medium text-[#1F1F1F] uppercase focus:outline-none focus:border-[#0B57D0]"
+                    />
+                    <button
+                      type="submit"
+                      className="sm:col-span-2 min-h-[48px] py-2.5 px-4 bg-[#0B57D0] hover:bg-[#0842A0] text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5"
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>Save Driver &amp; Assign to Trip</span>
+                    </button>
+                  </form>
+                )}
+              </div>
+
               {/* Filter Bar Inside Assign Modal */}
               <div className="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -6296,19 +6430,16 @@ Warm regards,
             <div className="grid grid-cols-1 gap-2">
               <button
                 type="button"
-                onClick={() => navigateTo('drivers')}
+                onClick={() => navigateTo('quotes')}
                 className={`min-h-[52px] px-4 py-3 rounded-2xl border flex items-center justify-between text-left transition ${
-                  activeNav === 'drivers'
-                    ? 'bg-blue-50 border-blue-300 text-blue-900 font-bold'
-                    : 'bg-slate-50 border-slate-200 text-slate-800 font-semibold'
+                  activeNav === 'quotes'
+                    ? 'bg-[#D3E3FD] border-[#0B57D0] text-[#041E49] font-bold'
+                    : 'bg-[#F8FAFD] border-[#C4C7C5] text-[#1F1F1F] font-semibold'
                 }`}
               >
                 <span className="flex items-center gap-3 text-sm">
-                  <Users className="w-5 h-5 text-blue-600" />
-                  Drivers &amp; Fleet Roster
-                </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700">
-                  {drivers.length}
+                  <Calculator className="w-5 h-5 text-[#0B57D0]" />
+                  Rate &amp; Quote Calculator
                 </span>
               </button>
 
@@ -6317,16 +6448,16 @@ Warm regards,
                 onClick={() => navigateTo('settlements')}
                 className={`min-h-[52px] px-4 py-3 rounded-2xl border flex items-center justify-between text-left transition ${
                   activeNav === 'settlements'
-                    ? 'bg-blue-50 border-blue-300 text-blue-900 font-bold'
-                    : 'bg-slate-50 border-slate-200 text-slate-800 font-semibold'
+                    ? 'bg-[#D3E3FD] border-[#0B57D0] text-[#041E49] font-bold'
+                    : 'bg-[#F8FAFD] border-[#C4C7C5] text-[#1F1F1F] font-semibold'
                 }`}
               >
                 <span className="flex items-center gap-3 text-sm">
-                  <IndianRupee className="w-5 h-5 text-emerald-600" />
+                  <IndianRupee className="w-5 h-5 text-[#146C2E]" />
                   Settlements &amp; Reviews
                 </span>
                 {settledTrips.length - closedCompletedCount > 0 && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#FEF7E0] text-[#8A4B00] text-xs font-bold">
                     {settledTrips.length - closedCompletedCount} pending
                   </span>
                 )}
@@ -6337,15 +6468,30 @@ Warm regards,
                 onClick={() => navigateTo('settings')}
                 className={`min-h-[52px] px-4 py-3 rounded-2xl border flex items-center justify-between text-left transition ${
                   activeNav === 'settings'
-                    ? 'bg-blue-50 border-blue-300 text-blue-900 font-bold'
-                    : 'bg-slate-50 border-slate-200 text-slate-800 font-semibold'
+                    ? 'bg-[#D3E3FD] border-[#0B57D0] text-[#041E49] font-bold'
+                    : 'bg-[#F8FAFD] border-[#C4C7C5] text-[#1F1F1F] font-semibold'
                 }`}
               >
                 <span className="flex items-center gap-3 text-sm">
-                  <Settings className="w-5 h-5 text-slate-600" />
+                  <Settings className="w-5 h-5 text-[#444746]" />
                   Cloud Sheet &amp; Settings
                 </span>
-                <span className={`w-2.5 h-2.5 rounded-full ${googleSheetUrl && syncStatus !== 'error' ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                <span className={`w-2.5 h-2.5 rounded-full ${googleSheetUrl && syncStatus !== 'error' ? 'bg-[#146C2E]' : 'bg-[#B3261E]'}`} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigateTo('copilot')}
+                className={`min-h-[52px] px-4 py-3 rounded-2xl border flex items-center justify-between text-left transition ${
+                  activeNav === 'copilot'
+                    ? 'bg-[#D3E3FD] border-[#0B57D0] text-[#041E49] font-bold'
+                    : 'bg-[#F8FAFD] border-[#C4C7C5] text-[#1F1F1F] font-semibold'
+                }`}
+              >
+                <span className="flex items-center gap-3 text-sm">
+                  <Bot className="w-5 h-5 text-[#444746]" />
+                  AI Co-Pilot (Optional)
+                </span>
               </button>
             </div>
 
@@ -6377,26 +6523,26 @@ Warm regards,
       )}
 
       {/* ========================================================= */}
-      {/* MOBILE MATERIAL-3 THUMB-ZONE BOTTOM NAVIGATION BAR        */}
+      {/* MOBILE M3 4-TAB NAVIGATION BAR                            */}
       {/* ========================================================= */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-safe shadow-[0_-4px_20px_rgba(15,23,42,0.08)]"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[#C4C7C5] pb-safe"
       >
-        <div className="grid grid-cols-5 items-center h-[4.25rem] px-1 max-w-lg mx-auto">
+        <div className="grid grid-cols-4 items-center h-[4.5rem] px-2 max-w-lg mx-auto">
           <button
             type="button"
             onClick={() => navigateTo('dispatch')}
-            className={`relative flex flex-col items-center justify-center gap-0.5 h-full rounded-xl transition ${
-              activeNav === 'dispatch' ? 'text-blue-600 font-bold' : 'text-slate-500 font-medium'
+            className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 rounded-xl transition ${
+              activeNav === 'dispatch' ? 'text-[#0B57D0] font-bold' : 'text-[#444746] font-medium'
             }`}
           >
-            <span className={`px-3 py-1 rounded-full transition ${activeNav === 'dispatch' ? 'bg-blue-100/90' : ''}`}>
+            <span className={`px-4 py-1 rounded-full transition ${activeNav === 'dispatch' ? 'bg-[#D3E3FD]' : ''}`}>
               <LayoutGrid className="w-5 h-5" />
             </span>
-            <span className="text-[10px] leading-none">Dispatch</span>
+            <span className="text-[11px] leading-none">Dispatch</span>
             {quotationTrips.length + needsDriverCount > 0 && (
-              <span className="absolute top-1.5 right-3 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-extrabold flex items-center justify-center">
+              <span className="absolute top-1 right-4 min-w-[18px] h-[18px] px-1 rounded-full bg-[#B3261E] text-white text-[10px] font-bold flex items-center justify-center">
                 {quotationTrips.length + needsDriverCount}
               </span>
             )}
@@ -6404,68 +6550,51 @@ Warm regards,
 
           <button
             type="button"
-            onClick={() => navigateTo('quotes')}
-            className={`flex flex-col items-center justify-center gap-0.5 h-full rounded-xl transition ${
-              activeNav === 'quotes' ? 'text-blue-600 font-bold' : 'text-slate-500 font-medium'
+            onClick={() => {
+              setBookingPrefill({ _nonce: Date.now(), manifestStatus: 'Confirmed' });
+              navigateTo('new-booking');
+            }}
+            className={`min-h-[48px] flex flex-col items-center justify-center gap-1 rounded-xl transition ${
+              activeNav === 'new-booking' ? 'text-[#0B57D0] font-bold' : 'text-[#444746] font-medium'
             }`}
-          >
-            <span className={`px-3 py-1 rounded-full transition ${activeNav === 'quotes' ? 'bg-blue-100/90' : ''}`}>
-              <Calculator className="w-5 h-5" />
-            </span>
-            <span className="text-[10px] leading-none">Quote</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigateTo('new-booking')}
-            className="flex flex-col items-center justify-center -mt-4"
             aria-label="New Booking"
           >
-            <span
-              className={`rounded-2xl flex items-center justify-center shadow-lg transition active:scale-95 ${
-                activeNav === 'new-booking'
-                  ? 'bg-slate-900 text-white ring-4 ring-blue-100'
-                  : 'bg-blue-600 text-white shadow-blue-600/40'
-              }`}
-              style={{ width: '52px', height: '52px' }}
-            >
-              <Plus className="w-6 h-6 stroke-[2.5]" />
+            <span className={`px-4 py-1 rounded-full transition ${activeNav === 'new-booking' ? 'bg-[#0B57D0] text-white' : 'bg-[#D3E3FD] text-[#041E49]'}`}>
+              <Plus className="w-5 h-5 stroke-[2.5]" />
             </span>
-            <span className={`text-[10px] mt-1 leading-none font-bold ${activeNav === 'new-booking' ? 'text-blue-700' : 'text-slate-700'}`}>
-              New
-            </span>
+            <span className="text-[11px] leading-none font-bold">+ New</span>
           </button>
 
           <button
             type="button"
-            onClick={() => navigateTo('copilot')}
-            className={`flex flex-col items-center justify-center gap-0.5 h-full rounded-xl transition ${
-              activeNav === 'copilot' ? 'text-blue-600 font-bold' : 'text-slate-500 font-medium'
+            onClick={() => navigateTo('drivers')}
+            className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 rounded-xl transition ${
+              activeNav === 'drivers' ? 'text-[#0B57D0] font-bold' : 'text-[#444746] font-medium'
             }`}
           >
-            <span className={`px-3 py-1 rounded-full transition ${activeNav === 'copilot' ? 'bg-blue-100/90' : ''}`}>
-              <Bot className="w-5 h-5" />
+            <span className={`px-4 py-1 rounded-full transition ${activeNav === 'drivers' ? 'bg-[#D3E3FD]' : ''}`}>
+              <Users className="w-5 h-5" />
             </span>
-            <span className="text-[10px] leading-none">Co-Pilot</span>
+            <span className="text-[11px] leading-none">Drivers</span>
           </button>
 
           <button
             type="button"
             onClick={() => setIsMobileMoreOpen(true)}
-            className={`relative flex flex-col items-center justify-center gap-0.5 h-full rounded-xl transition ${
-              ['drivers', 'settlements', 'settings'].includes(activeNav) || isMobileMoreOpen
-                ? 'text-blue-600 font-bold'
-                : 'text-slate-500 font-medium'
+            className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 rounded-xl transition ${
+              ['quotes', 'settlements', 'settings', 'copilot'].includes(activeNav) || isMobileMoreOpen
+                ? 'text-[#0B57D0] font-bold'
+                : 'text-[#444746] font-medium'
             }`}
           >
             <span
-              className={`px-3 py-1 rounded-full transition ${
-                ['drivers', 'settlements', 'settings'].includes(activeNav) || isMobileMoreOpen ? 'bg-blue-100/90' : ''
+              className={`px-4 py-1 rounded-full transition ${
+                ['quotes', 'settlements', 'settings', 'copilot'].includes(activeNav) || isMobileMoreOpen ? 'bg-[#D3E3FD]' : ''
               }`}
             >
               <MoreHorizontal className="w-5 h-5" />
             </span>
-            <span className="text-[10px] leading-none">More</span>
+            <span className="text-[11px] leading-none">More</span>
           </button>
         </div>
       </nav>

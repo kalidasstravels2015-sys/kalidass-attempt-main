@@ -1138,23 +1138,23 @@ const PILGRIM_ROUTES: Record<string, {
     travelTimeSub: 'Smooth Coastal Drive',
     startingFare: '₹3,500 Flat',
     startingFareSub: 'AC Sedan Day Tour (8h / 120km)',
-    tollsLabel: 'Fuel & Driver Bata',
+    tollsLabel: 'ECR Tolls & Driver Bata',
     tollsValue: '100% Included',
-    tollsSub: 'Tolls & Parking at Actuals',
+    tollsSub: 'Monument Parking at Actuals',
     calloutTitle: 'Doorstep Pickup Anywhere in Chennai • ₹500 Advance to Confirm Booking',
     calloutDesc: 'Includes Shore Temple, Pancha Rathas, Arjuna\'s Penance, Krishna\'s Butter Ball, and beachside café halts.',
-    stayLabelSub: '8h / 120km Day Tour • Tolls at Actuals',
+    stayLabelSub: '8h / 120km Day Tour • Tolls & Bata Inc.',
     getDropdownOptions: (r) => [
-      { value: "1", price: `₹${r[1].toLocaleString('en-IN')}`, duration: "8 Hours / 120 km (Standard Day Tour)", inclusions: "Fuel, Sightseeing & Driver Bata Included (Tolls/Parking at actuals)", label: "8 Hours / 120 km (Standard Day Tour)", selected: true },
-      { value: "2", price: `₹${r[2].toLocaleString('en-IN')}`, duration: "12 Hours / 160 km (Extended Sunset Tour)", inclusions: "Fuel, Sunset Beach Sightseeing & Driver Bata Included (Tolls/Parking at actuals)", label: "12 Hours / 160 km (Extended Sunset Tour)" }
+      { value: "1", price: `₹${r[1].toLocaleString('en-IN')}`, duration: "8 Hours / 120 km (Standard Day Tour)", inclusions: "Fuel, ECR Tolls & Driver Bata Included (Parking at actuals)", label: "8 Hours / 120 km (Standard Day Tour)", selected: true },
+      { value: "2", price: `₹${r[2].toLocaleString('en-IN')}`, duration: "12 Hours / 160 km (Extended Sunset Tour)", inclusions: "Fuel, Sunset Beach Sightseeing, ECR Tolls & Driver Bata Included (Parking at actuals)", label: "12 Hours / 160 km (Extended Sunset Tour)" }
     ],
-    baseInclusionsText: 'Fuel, Sightseeing & Driver Bata Included (Tolls & Parking at actuals)',
+    baseInclusionsText: 'Fuel, ECR Tolls & Driver Bata Included (Parking at actuals)',
     comparisonTitle: 'Why Visitors Choose Kalidass Travels for Mahabalipuram Day Tours',
     comparisonDesc: 'Exploring Mahabalipuram takes 4 to 6 hours; app aggregators penalize you with waiting meters. Here is how Kalidass Travels compares:',
     comparisonRows: [
       { feature: 'Day Tour Pricing', kalidass: '₹3,500 Flat (8 Hrs / 120 km)', aggregators: 'Base fare only; waiting meter ticks ₹2–₹3/min at monuments' },
       { feature: 'Monument Waiting Time', kalidass: '100% Free Waiting while you tour Shore Temple & Rathas', aggregators: 'Drivers pressure passengers to rush or cancel return trip' },
-      { feature: 'ECR Highway Tolls', kalidass: 'Transparent FASTag Receipts (Paid at actuals)', aggregators: 'Arbitrary cash demands at toll plazas' },
+      { feature: 'ECR Highway Tolls', kalidass: '100% Included in Package (Akkarai Toll Paid by Us)', aggregators: 'Arbitrary cash demands at toll plazas' },
       { feature: 'Flexible Sightseeing Route', kalidass: 'Custom stops at Crocodile Bank, Kovalam & DakshinaChitra', aggregators: 'Strict point-to-point drop; deviation charges apply' },
       { feature: 'Advance Payment', kalidass: '₹500 Advance (Balance after trip completion)', aggregators: '100% upfront card/wallet prepayment with cancellation fees' },
       { feature: 'Chauffeur Guidance', kalidass: 'Driver knows authorized parking lots nearest to entry gates', aggregators: 'Curbside drop on highway; long walk to monuments' }
@@ -1996,7 +1996,7 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
                     : isYercaud
                     ? "Doorstep Chennai to Yercaud Hill Station round-trip weekend getaway with ghat-road chauffeur. Flat rates from ₹11,500 (Sedan) covering 720 km, Emerald Lake & coffee plantation viewpoints."
                     : isMahabalipuram
-                    ? "Doorstep Chennai to Mahabalipuram round-trip coastal ECR day tour with private chauffeur. Flat rates from ₹2,200 (Sedan) covering Shore Temple, Pancha Rathas & Butter Ball."
+                    ? "Doorstep Chennai to Mahabalipuram round-trip coastal ECR day tour with private chauffeur. Flat rates from ₹3,500 (Sedan) covering Shore Temple, Pancha Rathas & Butter Ball."
                     : isChennaiCity
                     ? "Doorstep full-day Chennai city sightseeing tour with private AC cab. Flat rates from ₹2,200 (Sedan) covering Marina Beach, San Thome Basilica, Kapaleeshwarar Temple & museum."
                     : service.overview}
@@ -2139,7 +2139,7 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
                   : isYercaud
                   ? "Doorstep Chennai to Yercaud Hill Station round-trip weekend getaway with ghat-road chauffeur. Flat rates from ₹11,500 (Sedan) covering 720 km, Emerald Lake & coffee plantation viewpoints."
                   : isMahabalipuram
-                  ? "Doorstep Chennai to Mahabalipuram round-trip coastal ECR day tour with private chauffeur. Flat rates from ₹2,200 (Sedan) covering Shore Temple, Pancha Rathas & Butter Ball."
+                  ? "Doorstep Chennai to Mahabalipuram round-trip coastal ECR day tour with private chauffeur. Flat rates from ₹3,500 (Sedan) covering Shore Temple, Pancha Rathas & Butter Ball."
                   : isChennaiCity
                   ? "Doorstep full-day Chennai city sightseeing tour with private AC cab. Flat rates from ₹2,200 (Sedan) covering Marina Beach, San Thome Basilica, Kapaleeshwarar Temple & museum."
                   : service.overview}

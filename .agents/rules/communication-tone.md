@@ -45,5 +45,33 @@
    - **Dividers**: WhatsApp mobile screens are narrow. NEVER use long 40+ char unicode lines (`─────`). Use clean compact dividers (`------------------------------`) or clean blank line spacing.
    - **Website Links**: Use bare domain `kalidasstravels.in` (without `https://`) to prevent WhatsApp from generating an intrusive, screen-covering preview card.
 
+9. **Canonical WhatsApp Quote Format (`*KALIDASS TRAVELS*` Short-Line Dispatch Template)**:
+   - Whenever asked to create or draft a customer quote (from a WhatsApp screenshot, chat message, or route details), **always** output ONLY the clean, copy-ready `*KALIDASS TRAVELS*` short-line dispatch template (matching `FastOperationsDesk.jsx` / `FastQuoteDesk.jsx`) inside a single code block—zero emojis, zero raw UPI IDs, and no extra commentary or internal breakdown tables unless requested.
+   - Use this exact structure:
+     ```text
+     *KALIDASS TRAVELS*
+     <Pickup> ➔ <Drop> (<Trip Type / Duration>)
+     Pickup: <Day, DD MMM, HH:MM AM/PM>
+     Vehicle: <Vehicle Name> AC
+
+     *BILLING (<X> KM PACKAGE)*
+     • <X> km × ₹<Rate>/km = ₹<Base>
+     • Driver Bata (<N> Day) = ₹<Bata>
+     *Estimated Fare: ₹<Total> + Extra*
+     (<Scope, e.g., Pickup to drop>)
+
+     *Extra (Pay as per slip):*
+     • Toll & Parking
+
+     *Over-limit (Only if > <X> km):*
+     • Extra km: ₹<ExtraRate> / km
+
+     *To Confirm:*
+     • Advance now: ₹500
+     • Balance to driver: ₹<Balance> + Extra
+     Call: +91 89395 39211
+     ```
+   - Adjust `Advance now` to `₹2,000` for Tempo Traveller / Force Urbania / Mini Bus per Section 6, and include `<State> Permit` under `*BILLING*` if interstate.
+
 
 

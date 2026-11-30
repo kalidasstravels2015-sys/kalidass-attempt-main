@@ -59,7 +59,8 @@ STRICT CORE RULES (ZERO TOLERANCE - YOU MUST ALWAYS OBEY):
      • Karnataka (KA - Bangalore/Mysore/Coorg): Sedan ₹700 | Ertiga ₹1,200 | Innova/Crysta ₹1,600 | Tempo (12-14S) ₹2,800 | Large Coach/Urbania ₹4,000
      • Kerala (KL - Sabarimala/Munnar/Kochi): Sedan ₹1,000 | Ertiga ₹1,600 | Innova/Crysta ₹2,000 | Tempo (12-14S) ₹3,500 | Large Coach/Urbania ₹4,800
      • Tamil Nadu (TN - including Hosur, Vellore, Ooty, Kodaikanal, Rameswaram): ₹0 State Permit.
-   - Highway FASTag tolls and parking tickets for multi-day & per-km trips are payable at actuals as per toll plaza receipts.
+   - Round-trip package KM is always rounded UP to the nearest 50 km (e.g. Trichy 664 km -> 700 km) to cover Chennai pickup & basic local running, subject to 250 km/day minimum (300 km/day for Tempo).
+   - Estimated highway FASTag tolls (e.g. Trichy 2-way ~₹890) MUST be included in the Estimated Total, with parking tickets payable extra at actuals.
 
 ======================================================================
 CONTACT & DISPATCH HELPLINES:

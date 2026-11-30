@@ -97,14 +97,20 @@ export function getDailySequence(dateCode: string): number {
     }
   } catch (_) {}
 
-  // Scan Operations CSV for highest ID matching Q-dateCode-X
+  // Scan Operations CSV for highest ID matching Q-dateCode-X or KT/DDMMM/XX
   try {
     const csvPath = path.resolve(process.cwd(), 'Kalidass_Operations_Control_2026.csv');
     if (fs.existsSync(csvPath)) {
       const content = fs.readFileSync(csvPath, 'utf8');
-      const regex = new RegExp(`Q-${dateCode}-(\\d+)`, 'g');
+      const qRegex = new RegExp(`Q-${dateCode}-(\\d+)`, 'gi');
       let match;
-      while ((match = regex.exec(content)) !== null) {
+      while ((match = qRegex.exec(content)) !== null) {
+        const n = parseInt(match[1], 10);
+        if (!isNaN(n) && n > max) max = n;
+      }
+      const refPrefix = getRefPrefixFromDateCode(dateCode).replace(/\//g, '\\/');
+      const ktRegex = new RegExp(`${refPrefix}0*(\\d+)`, 'gi');
+      while ((match = ktRegex.exec(content)) !== null) {
         const n = parseInt(match[1], 10);
         if (!isNaN(n) && n > max) max = n;
       }

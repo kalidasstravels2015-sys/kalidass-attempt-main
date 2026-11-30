@@ -694,6 +694,44 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
   const ratePerKm = isRound ? (vConfig.round_trip_rate || 14) : (vConfig.one_way_rate || (vConfig.round_trip_rate ? vConfig.round_trip_rate + 2 : 16));
   const bataPerDay = vConfig.driver_bata || 500;
 
+  const MAHABALIPURAM_1DAY_RATES: Record<string, number> = {
+    'Swift Dzire': 3500,
+    'Maruti Ertiga': 4500,
+    'Innova': 5500,
+    'Innova Crysta': 6500,
+    'Tempo Traveller': 8000,
+  };
+  const fixedPkgPrice = (isRound && days === 1 && dest.name.toLowerCase().includes('mahabalipuram'))
+    ? MAHABALIPURAM_1DAY_RATES[vehicle.key]
+    : undefined;
+
+  if (fixedPkgPrice) {
+    const gstAmount = needGst ? Math.round(fixedPkgPrice * 0.05) : 0;
+    const totalFare = fixedPkgPrice + gstAmount;
+    const netBalance = totalFare - advance;
+    const lineItems: LineItem[] = [
+      { label: `${vehicle.fullName} (1-Day Package • 8 Hrs / 120 km)`, amount: `₹${fixedPkgPrice.toLocaleString('en-IN')}` },
+      { label: 'Driver Bata & ECR Toll', amount: 'Included' },
+      ...(gstAmount > 0 ? [{ label: 'GST (5% ITC Invoice)', amount: `₹${gstAmount.toLocaleString('en-IN')}` }] : []),
+    ];
+    return {
+      totalFare,
+      advance,
+      netBalance,
+      kmLimit: 120,
+      extraKmRate: ratePerKm,
+      extraHrRate: vehicle.category === 'tempo' ? 300 : 150,
+      billedKm: 120,
+      ratePerKm,
+      driverBata: 0,
+      includedToll: 0,
+      statePermit: 0,
+      gstAmount,
+      lineItems,
+      summaryText: `${dest.name} 1-Day Package (8 Hrs / 120 km, Tolls & Bata Inc.) — ₹${totalFare.toLocaleString('en-IN')}`,
+    };
+  }
+
   let billedKm = 0;
   let kmCost = 0;
   let totalBata = 0;

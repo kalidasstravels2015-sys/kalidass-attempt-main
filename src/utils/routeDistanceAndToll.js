@@ -214,8 +214,9 @@ export function matchKnownDestination(destinationText = '') {
 }
 
 /**
- * Computes Round-Trip package km from exact highway round-trip distance,
- * respecting minimum daily km without adding upfront local buffers that overcharge.
+ * Computes Round-Trip package km from highway round-trip distance,
+ * rounded up to the nearest 50 km to cover shed-to-pickup & basic local running,
+ * while respecting minimum daily km.
  */
 export function computeRoundTripPackageKm(oneWayKm, minDailyKm = 250, days = 1) {
   const safeOneWay = Math.max(0, Number(oneWayKm) || 0);
@@ -233,12 +234,13 @@ export function computeRoundTripPackageKm(oneWayKm, minDailyKm = 250, days = 1) 
   }
 
   const highwayRoundTripKm = Math.round(safeOneWay * 2);
-  const suggestedRoundTripKm = highwayRoundTripKm;
-  const billedKm = Math.max(minPackageKm, highwayRoundTripKm);
+  const suggestedRoundTripKm = Math.ceil(highwayRoundTripKm / 50) * 50;
+  const billedKm = Math.max(minPackageKm, suggestedRoundTripKm);
+  const localBufferKm = Math.max(0, billedKm - highwayRoundTripKm);
 
   return {
     highwayRoundTripKm,
-    localBufferKm: 0,
+    localBufferKm,
     suggestedRoundTripKm,
     minPackageKm,
     billedKm,
