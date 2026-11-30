@@ -1723,46 +1723,58 @@ export default function BookingEngine({
     const balanceAmount = `₹${balNum.toLocaleString('en-IN')}`;
     const cleanRef = formatWhatsAppRefId(overrideQuoteId || quoteRefId);
 
-    // Softened conversational WhatsApp message so users feel comfortable hitting Send
+    const gstLine = needGst && currentBreakdown.gstAmount > 0
+      ? `\n• GST (5% ITC): +₹${currentBreakdown.gstAmount.toLocaleString('en-IN')}`
+      : '';
+    const gstinLine = needGst && companyGstin.trim()
+      ? `\n• GSTIN: ${companyGstin.trim()}`
+      : '';
+
+    // Clean, line-by-line WhatsApp format matching Rate Summary
     if (isLocal) {
       const pkgHours = currentBreakdown.packageHours || 8;
       const pkgKm = currentBreakdown.billedKm || 80;
       const pickupTime = formattedPickupDate || 'As requested';
-      const gstLine = needGst && currentBreakdown.gstAmount > 0
-        ? `\n• GST (5%): ₹${currentBreakdown.gstAmount.toLocaleString('en-IN')}`
-        : '';
 
-      return `Hi Kalidass Travels, please confirm cab availability for this trip:
+      return `Hi Kalidass Travels, please check cab availability:
 
 *Chennai Local (${pkgHours} Hr / ${pkgKm} Km)*
 • Pickup: ${pickupTime}
 • Cab: ${selectedVehicle.name} AC
-• Package Fare: ₹${(currentBreakdown.kmCost || totalFareNum).toLocaleString('en-IN')} (Fuel & Driver included)${gstLine}
-• *Estimated Total: ${fareFormatted}* + Toll & Parking as per slip
-• Extra (if exceeded): ₹${currentBreakdown.extraKmRate || 15}/km, ₹${currentBreakdown.extraHrRate || 150}/hr
-• Advance: ${advanceAmount} (after confirmation) | Balance: ${balanceAmount}
 
-Please confirm cab availability.
+*Rate Summary*
+• Package Fare: ₹${(currentBreakdown.kmCost || totalFareNum).toLocaleString('en-IN')}${gstLine}${gstinLine}
+
+*Estimated Total: ${fareFormatted}*
++ Toll & Parking as per actual
+• Extra Distance: ₹${currentBreakdown.extraKmRate || 15}/km
+• Extra Time: ₹${currentBreakdown.extraHrRate || 150}/hr
+
+• Advance: ${advanceAmount} (on confirm)
+• Balance: ${balanceAmount} (at trip end)
+
 Ref: ${cleanRef}`;
     }
 
     if (isAirport) {
       const pickupTime = formattedPickupDate || 'As requested';
       const routeText = currentBreakdown.routeSummary || 'Airport Transfer';
-      const gstLine = needGst && currentBreakdown.gstAmount > 0
-        ? `\n• GST (5%): ₹${currentBreakdown.gstAmount.toLocaleString('en-IN')}`
-        : '';
 
-      return `Hi Kalidass Travels, please confirm cab availability for this trip:
+      return `Hi Kalidass Travels, please check cab availability:
 
 *${routeText}*
 • Pickup: ${pickupTime}
 • Cab: ${selectedVehicle.name} AC
-• Transfer Fare: ₹${(currentBreakdown.kmCost || totalFareNum).toLocaleString('en-IN')} (Fuel & Driver included)${gstLine}
-• *Estimated Total: ${fareFormatted}* + Toll & Airport Parking as per slip
-• Advance: ${advanceAmount} (after confirmation) | Balance: ${balanceAmount}
 
-Please confirm cab availability.
+*Rate Summary*
+• Transfer Fare: ₹${(currentBreakdown.kmCost || totalFareNum).toLocaleString('en-IN')}${gstLine}${gstinLine}
+
+*Estimated Total: ${fareFormatted}*
++ Toll & Airport Parking as per actual
+
+• Advance: ${advanceAmount} (on confirm)
+• Balance: ${balanceAmount} (at trip end)
+
 Ref: ${cleanRef}`;
     }
 
@@ -1781,10 +1793,7 @@ Ref: ${cleanRef}`;
       : '';
 
     const permitLine = currentBreakdown.isInterstate && currentBreakdown.statePermit > 0
-      ? `\n• ${currentBreakdown.stateCode} Permit: ₹${currentBreakdown.statePermit.toLocaleString('en-IN')}`
-      : '';
-    const gstLine = needGst && currentBreakdown.gstAmount > 0
-      ? `\n• GST (5%): ₹${currentBreakdown.gstAmount.toLocaleString('en-IN')}`
+      ? `\n• State Entry Tax (${currentBreakdown.stateCode}): ₹${currentBreakdown.statePermit.toLocaleString('en-IN')}`
       : '';
 
     const tollVerified = Boolean(currentBreakdown.tollResult?.verified && currentBreakdown.includedToll > 0);
@@ -1793,18 +1802,24 @@ Ref: ${cleanRef}`;
       : '';
     const extraLabel = tollVerified ? 'Parking' : 'Toll & Parking';
 
-    return `Hi Kalidass Travels, please confirm cab availability for this trip:
+    return `Hi Kalidass Travels, please check cab availability:
 
-*${currentBreakdown.routeSummary || 'Outstation Trip'} (${tripModeStr})*
+*${currentBreakdown.routeSummary || 'Outstation Trip'}*
+${tripModeStr}
 • Pickup: ${formattedPickupDate || 'As requested'}${returnLine}
 • Cab: ${selectedVehicle.name} AC
-• ${billedKm} km × ₹${ratePerKm}/km = ₹${kmCost.toLocaleString('en-IN')}
-• Driver Bata (${isRound ? `${outstationDays} Day${outstationDays > 1 ? 's' : ''}` : '1 Day'}): ₹${driverBata.toLocaleString('en-IN')}${tollBillingLine}${permitLine}${gstLine}
-• *Estimated Total: ${fareFormatted}* + ${extraLabel} as per slip
-• Extra km (if > ${billedKm} km): ₹${currentBreakdown.extraKmRate || ratePerKm}/km
-• Advance: ${advanceAmount} (after confirmation) | Balance: ${balanceAmount}
 
-Please confirm cab availability.
+*Rate Summary*
+• Base Fare (${billedKm} km @ ₹${ratePerKm}/km): ₹${kmCost.toLocaleString('en-IN')}
+• Driver Bata (${isRound ? `${outstationDays} Day${outstationDays > 1 ? 's' : ''}` : '1 Day'}): ₹${driverBata.toLocaleString('en-IN')}${tollBillingLine}${permitLine}${gstLine}${gstinLine}
+
+*Estimated Total: ${fareFormatted}*
++ ${extraLabel} as per actual
+• Extra Distance: ₹${currentBreakdown.extraKmRate || ratePerKm}/km (after ${billedKm} km)
+
+• Advance: ${advanceAmount} (on confirm)
+• Balance: ${balanceAmount} (at trip end)
+
 Ref: ${cleanRef}`;
   };
 

@@ -774,7 +774,9 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
     const arrowLine = text.match(/([^\n\r•]+?)\s*(?:⇄|↔|➔|->)\s*([^\n\r•]+)/);
     if (arrowLine) {
       parsed.pickupLocation = parsed.pickupLocation || arrowLine[1].replace(/^[*-]\s*/, '').trim();
-      parsed.dropLocation = arrowLine[2].replace(/\s*\(\s*\d+\s*Days?\s*\)\s*$/i, '').trim();
+      parsed.dropLocation = arrowLine[2]
+        .replace(/\s*\(\s*(?:(?:Round\s*Trip|One[\s-]?Way(?:\s*Drop)?|Airport\s*Transfer)(?:\s*[-•–]\s*\d+\s*Days?)?|\d+\s*Days?)\s*\)\s*$/i, '')
+        .trim();
     } else {
       const parenRoute = text.match(/:\s*(Chennai[^)\n\r]+(?:–|-|to)[^)\n\r]+)/i);
       if (parenRoute) {
@@ -806,23 +808,27 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
     parsed.packageLabel = `${parsed.includedHrs} Hr / ${parsed.includedKm} Km`;
   }
   if (!parsed.includedKm) {
-    const kmIncMatch = text.match(/(?:Includes|covers\s*up\s*to|minimum\s*billed[^=\n\r]*=|BILLING\s*\()\s*[^0-9\n\r]{0,15}([\d,]+)\s*km/i);
+    const kmIncMatch =
+      text.match(/(?:Includes|covers\s*up\s*to|minimum\s*billed[^=\n\r]*=|BILLING\s*\()\s*[^0-9\n\r]{0,15}([\d,]+)\s*km/i) ||
+      text.match(/\b([\d,]+)\s*km\s*[×x*@]\s*₹/i) ||
+      text.match(/(?:after|beyond|if\s*>)\s*([\d,]+)\s*km/i);
     if (kmIncMatch) parsed.includedKm = Number(kmIncMatch[1].replace(/,/g, ''));
   }
 
-  const bataMatch = text.match(/Driver\s*Bata[^\n\r]*=\s*₹?\s*([\d,]+)/i);
+  const bataMatch = text.match(/Driver\s*Bata[^\n\r:=]*[:=]\s*₹?\s*([\d,]+)/i);
   if (bataMatch) parsed.driverBata = Number(bataMatch[1].replace(/,/g, ''));
 
-  const permitMatch = text.match(/State\s*Permit\s*[:=]\s*₹?\s*([\d,]+)/i);
+  const permitMatch = text.match(/(?:(?:State|Interstate|TN|KA|AP|KL|PY|TS|GA|MH)\s*Permit|State\s*Entry\s*Tax)[^\n\r:=]*[:=]\s*₹?\s*([\d,]+)/i);
   if (permitMatch) parsed.statePermit = Number(permitMatch[1].replace(/,/g, ''));
 
   // 10. Fares: Quoted Base vs Final Negotiated, Advance, Over-limit, Toll Policy
   const fareCandidates = [];
   const farePatterns = [
-    /(?:Total\s*Amount|Estimated\s*Fare|Estimated\s*Base\s*Total|Package\s*=|Flat)\s*[:=]?\s*₹?\s*([\d,]+)/i,
-    /best\s*quote\s*(?:is|:)\s*₹?\s*([\d,]+)/i
+    /(?:Estimated\s*Total|Total\s*Amount|Estimated\s*Fare|Estimated\s*Base\s*Total|Total\s*Fare|Package\s*=|Flat)\s*[:=]?\s*₹?\s*([\d,]+)/i,
+    /best\s*quote\s*(?:is|:)\s*₹?\s*([\d,]+)/i,
+    /(?:Package\s*Fare|Transfer\s*Fare)\s*[:=]?\s*₹?\s*([\d,]+)/i
   ];
-  const baseFareMatch = text.match(farePatterns[0]);
+  const baseFareMatch = text.match(farePatterns[0]) || text.match(farePatterns[2]);
   if (baseFareMatch) fareCandidates.push(Number(baseFareMatch[1].replace(/,/g, '')));
   const negotiatedMatch = text.match(farePatterns[1]);
   if (negotiatedMatch) {
