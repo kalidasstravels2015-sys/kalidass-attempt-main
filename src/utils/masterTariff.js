@@ -19,6 +19,7 @@ export function getMasterTariff() {
             vehicles: { ...baseTariffConfig.vehicles, ...(parsed.vehicles || {}) },
             tempo_fleet: { ...baseTariffConfig.tempo_fleet, ...(parsed.tempo_fleet || {}) },
             state_permits: { ...baseTariffConfig.state_permits, ...(parsed.state_permits || {}) },
+            hill_charges: { ...baseTariffConfig.hill_charges, ...(parsed.hill_charges || {}) },
             airport_tariffs: { ...baseTariffConfig.airport_tariffs, ...(parsed.airport_tariffs || {}) },
             acting_drivers: { ...baseTariffConfig.acting_drivers, ...(parsed.acting_drivers || {}) },
             tour_packages: { ...baseTariffConfig.tour_packages, ...(parsed.tour_packages || {}) }
@@ -201,6 +202,43 @@ export function getStatePermitForRoute(
     statutoryBasis: stateEntry?.statutoryBasis || '',
     validity: stateEntry?.validity || '7 Days Short-Term Entry Tax',
     portalUrl: stateEntry?.portalUrl || 'https://checkpost.parivahan.gov.in/'
+  };
+}
+
+/**
+ * Detects whether a destination/route includes a ghat hill station and returns
+ * the one-time flat hill surcharge for the vehicle category plus AC policy.
+ */
+export function getHillChargeForRoute(
+  routeText = '',
+  vehicleNameOrId = 'Swift Dzire',
+  tariffOverride = null
+) {
+  const master = tariffOverride || getMasterTariff();
+  const hillConfig = master.hill_charges || baseTariffConfig.hill_charges || {};
+  const keywords = Array.isArray(hillConfig.keywords) ? hillConfig.keywords : [];
+  const normalized = String(routeText || '').toLowerCase().trim();
+  const matchedHill = normalized
+    ? keywords.find((kw) => normalized.includes(String(kw).toLowerCase())) || null
+    : null;
+
+  if (!matchedHill) {
+    return {
+      isHillStation: false,
+      hillCharge: 0,
+      matchedHill: null,
+      acPolicy: ''
+    };
+  }
+
+  const vehicleCategory = getVehiclePermitCategory(vehicleNameOrId);
+  const hillCharge = Number(hillConfig.rates?.[vehicleCategory] ?? 0);
+
+  return {
+    isHillStation: true,
+    hillCharge,
+    matchedHill,
+    acPolicy: hillConfig.acPolicy || 'AC will be switched off during steep uphill ghat climbs to prevent engine overheating.'
   };
 }
 

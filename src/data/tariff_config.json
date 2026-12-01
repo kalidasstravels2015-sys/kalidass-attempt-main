@@ -325,6 +325,42 @@
       "extra_hr_rate": 600
     }
   },
+  "hill_charges": {
+    "description": "One-time flat ghat section & hill-station surcharge per trip",
+    "acPolicy": "AC will be switched off during steep uphill ghat climbs to prevent engine overheating.",
+    "rates": {
+      "sedan": 400,
+      "suv": 500,
+      "muv": 600,
+      "tempo": 1000,
+      "coach": 1500
+    },
+    "keywords": [
+      "ooty",
+      "udhagamandalam",
+      "coonoor",
+      "kotagiri",
+      "kodaikanal",
+      "kodai",
+      "yercaud",
+      "yelagiri",
+      "kolli hills",
+      "kollihills",
+      "valparai",
+      "topslip",
+      "munnar",
+      "thekkady",
+      "vagamon",
+      "wayanad",
+      "coorg",
+      "madikeri",
+      "chikmagalur",
+      "megamalai",
+      "sirumalai",
+      "nandi hills",
+      "horsley hills"
+    ]
+  },
   "state_permits": {
     "TN": {
       "code": "TN",
@@ -513,6 +549,37 @@
         "calicut",
         "kannur",
         "chottanikkara"
+      ]
+    },
+    "TS": {
+      "code": "TS",
+      "stateName": "Telangana",
+      "authority": "Telangana Transport Dept (RTA / Parivahan Checkpost)",
+      "statutoryBasis": "Telangana MV Taxation Act — 7-Day Short-Term Permit & Border Entry Tax",
+      "portalUrl": "https://transport.telangana.gov.in/",
+      "rates": {
+        "sedan": 500,
+        "suv": 850,
+        "muv": 1900,
+        "tempo": 3100,
+        "coach": 4300
+      },
+      "tolls_est": {
+        "one_way": 330,
+        "round_trip": 660
+      },
+      "keywords": [
+        "telangana",
+        "hyderabad",
+        "secunderabad",
+        "ramoji",
+        "warangal",
+        "yadadri",
+        "basara",
+        "bhadrachalam",
+        "khammam",
+        "nizamabad",
+        "karimnagar"
       ]
     }
   },

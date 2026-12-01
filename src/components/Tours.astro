@@ -4,6 +4,17 @@ import AndroidPhoneIcon from "./AndroidPhoneIcon.astro";
 import WhatsAppIcon from "./WhatsAppIcon.astro";
 import serviceDetails from "../data/serviceDetails.json";
 import { Car, Clock, CheckCircle2, ArrowRight } from "lucide-react";
+import tariffConfig from "../data/tariff_config.json";
+import { computeOutstationRoundTripEstimate } from "../utils/outstationFareHelper";
+
+const tourPrice = (dest: string, vehicle = "sedan") => {
+  const est = computeOutstationRoundTripEstimate({ destinationText: dest, vehicleKey: vehicle, tariffConfig });
+  return est ? `₹${est.totalFare.toLocaleString("en-IN")}` : "₹3,375";
+};
+const tourKm = (dest: string) => {
+  const est = computeOutstationRoundTripEstimate({ destinationText: dest, vehicleKey: "sedan", tariffConfig });
+  return est ? `${est.billedKm.toLocaleString("en-IN")} km` : "200 km";
+};
 
 // 1. Temple Trips (Strictly religious/pilgrimage — Sabarimala #1 for Mandala–Makaravilakku Season)
 const templeTripsSlugs = [
@@ -60,8 +71,8 @@ const templePackageMeta: Record<string, TourMeta> = {
   "kanchipuram-temple-trip": {
     cleanTitle: "Chennai to Kanchipuram One Day Tour",
     badge: "Popular Day Trip",
-    durationLabel: "1 Day (150 km Round Trip)",
-    startingPrice: "₹3,500",
+    durationLabel: `1 Day (${tourKm("kanchipuram")} Round Trip)`,
+    startingPrice: tourPrice("kanchipuram"),
     carType: "Sedan",
     highlights: [
       "06:30 AM Doorstep Chennai pickup & evening return",
@@ -75,8 +86,8 @@ const templePackageMeta: Record<string, TourMeta> = {
   "tirupati-package": {
     cleanTitle: "Chennai to Tirupati Balaji Darshan",
     badge: "Most Popular",
-    durationLabel: "1 Day (320 km Round Trip)",
-    startingPrice: "₹6,000",
+    durationLabel: `1 Day (${tourKm("tirupati")} Round Trip)`,
+    startingPrice: tourPrice("tirupati"),
     carType: "Sedan",
     highlights: [
       "04:00 AM Doorstep Chennai pickup & safe night return",
@@ -89,64 +100,64 @@ const templePackageMeta: Record<string, TourMeta> = {
   "navagraha-tour": {
     cleanTitle: "Kumbakonam 9 Navagraha Temples",
     badge: "All 9 Temples Covered",
-    durationLabel: "2 Days / 1 Night (750 km)",
-    startingPrice: "₹12,000",
+    durationLabel: `2 Days / 1 Night (${tourKm("navagraha")})`,
+    startingPrice: tourPrice("navagraha"),
     carType: "Sedan",
     highlights: [
       "All 9 planetary temples sequenced without backtracking",
       "Darshan timings planned to avoid afternoon closures",
-      "2 Days vehicle hire & fuel (Tolls & Bata at actuals)"
+      "2 Days vehicle hire, fuel, tolls & driver bata included"
     ],
-    inclusionPill: "2-Day Circuit Base Fare • Tolls & Bata at Actuals",
+    inclusionPill: "2-Day Circuit • Tolls & Driver Bata Included",
     whatsappMsg: "Hi Kalidass Travels, I want to book the Chennai to Kumbakonam 9 Navagraha 2-Day Tour."
   },
   "thiruvannamalai-girivalam-trip": {
     cleanTitle: "Thiruvannamalai Girivalam & Temple",
     badge: "Pournami Special",
-    durationLabel: "1 Day / Pournami Night (400 km)",
-    startingPrice: "₹6,500",
+    durationLabel: `1 Day / Pournami Night (${tourKm("thiruvannamalai")})`,
+    startingPrice: tourPrice("thiruvannamalai"),
     carType: "Sedan",
     highlights: [
       "Arunachaleswarar Agni Lingam temple darshan",
       "14 km Girivalam car standby for elders & family",
-      "Experienced night highway driver & NH tolls included"
+      "Experienced night highway driver, tolls & bata included"
     ],
-    inclusionPill: "1-Day Return: Standby & Tolls Included",
+    inclusionPill: "1-Day Return: Standby, Tolls & Bata Included",
     whatsappMsg: "Hi Kalidass Travels, I want to book the Chennai to Thiruvannamalai Girivalam Tour."
   },
   "rameswaram-2-days": {
     cleanTitle: "Chennai to Rameswaram & Dhanushkodi",
     badge: "Char Dham Sthalam",
-    durationLabel: "2 Days / 1 Night (1,200 km)",
-    startingPrice: "₹18,500",
+    durationLabel: `2 Days / 1 Night (${tourKm("rameswaram")})`,
+    startingPrice: tourPrice("rameswaram"),
     carType: "Sedan",
     highlights: [
       "Ramanathaswamy Temple & 22 Holy Theerthams bath",
       "Scenic Pamban ocean bridge & Dhanushkodi beach",
-      "2 Days vehicle hire & fuel (Tolls & Bata at actuals)"
+      "2 Days vehicle hire, fuel, tolls & driver bata included"
     ],
-    inclusionPill: "2-Day Base Fare • Tolls & Bata at Actuals",
+    inclusionPill: "2-Day All-Inclusive • Tolls & Bata Included",
     whatsappMsg: "Hi Kalidass Travels, I want to book the Chennai to Rameswaram 2-Day Pilgrimage Package."
   },
   "tiruchendur-temple-tour": {
     cleanTitle: "Tiruchendur Murugan & Nava Tirupathi",
     badge: "2nd Arupadai Veedu",
-    durationLabel: "2 or 3 Days (1,280 km)",
-    startingPrice: "₹19,500",
+    durationLabel: `2 or 3 Days (${tourKm("tiruchendur")})`,
+    startingPrice: tourPrice("tiruchendur"),
     carType: "Sedan",
     highlights: [
       "Zero-climb seashore Murugan temple & 60+ Senior queue",
       "Nazhikinaru, Valli Cave, Kulasekarapattinam & Vanathirupathi",
-      "3-Day Senior Pace adds 9 Nava Tirupathi Divya Desams"
+      "Tolls & driver bata included in 2-day estimate"
     ],
-    inclusionPill: "2-Day Base Fare • Tolls & Bata at Actuals",
+    inclusionPill: "2-Day All-Inclusive • Tolls & Bata Included",
     whatsappMsg: "Hi Kalidass Travels, I want to book the Chennai to Tiruchendur Murugan Temple Package."
   },
   "chidambaram-temple-trip": {
     cleanTitle: "Chidambaram Natarajar & Pichavaram",
     badge: "Pancha Bhoota Sthalam",
-    durationLabel: "1 Day (450 km Round Trip)",
-    startingPrice: "₹7,400",
+    durationLabel: `1 Day (${tourKm("chidambaram")} Round Trip)`,
+    startingPrice: tourPrice("chidambaram"),
     carType: "Sedan",
     highlights: [
       "Thillai Natarajar Temple Spatika Lingam puja",
@@ -159,15 +170,15 @@ const templePackageMeta: Record<string, TourMeta> = {
   "sabarimala-trip": {
     cleanTitle: "Chennai to Sabarimala (Sabarimalai) Cab & Taxi",
     badge: "Mandala Season",
-    durationLabel: "3 Days / 2 Nights (1,350 km)",
-    startingPrice: "₹26,500",
+    durationLabel: `3 Days / 2 Nights (${tourKm("sabarimala")})`,
+    startingPrice: tourPrice("sabarimala", "ertiga"),
     carType: "Ertiga",
     highlights: [
       "Satvik teetotaler driver & devotional audio system",
       "Direct drop to Nilakkal / Pamba + optional Erumeli stop",
-      "Kerala permit, fuel & 3-day driver bata included"
+      "Kerala permit, tolls, fuel & 3-day driver bata included"
     ],
-    inclusionPill: "3-Day Package • Kerala Permit & Bata Included",
+    inclusionPill: "3-Day Package • Kerala Permit, Tolls & Bata Inc.",
     whatsappMsg: "Hi Kalidass Travels, I want to book the Chennai to Sabarimalai (Sabarimala) 3-Day Cab Package."
   }
 };

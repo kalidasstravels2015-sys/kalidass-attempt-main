@@ -22,7 +22,7 @@ import {
   Edit3
 } from 'lucide-react';
 import tariffConfig from '../../data/tariff_config.json';
-import { getStatePermitForRoute } from '../../utils/masterTariff';
+import { getStatePermitForRoute, getHillChargeForRoute } from '../../utils/masterTariff';
 import {
   resolveExactRouteDistance,
   computeRoundTripPackageKm,
@@ -238,6 +238,8 @@ export default function FastQuoteDesk() {
       vehicleIdOrName: vKey
     });
     const statePermitEst = statePermitInfo.amount || 0;
+    const hillInfo = getHillChargeForRoute(destination, vKey);
+    const hillChargeEst = hillInfo.hillCharge || 0;
     const tollEstimate = estimateRouteToll({
       destinationText: destination,
       originText: pickup || 'Chennai',
@@ -247,11 +249,11 @@ export default function FastQuoteDesk() {
       days,
     });
     const includedToll = tollEstimate.verified ? tollEstimate.exactToll : 0;
-    const totalFare = carHire + driverBataTotal + statePermitEst + includedToll;
+    const totalFare = carHire + driverBataTotal + statePermitEst + hillChargeEst + includedToll;
 
     const mileage = vKey.includes('Tempo') ? 7.5 : vKey.includes('Innova') ? 11.5 : 16.5;
     const realFuelCost = Math.round((actualEstimatedRun / mileage) * 93.5);
-    const hardCost = realFuelCost + driverBataTotal + statePermitEst + includedToll;
+    const hardCost = realFuelCost + driverBataTotal + statePermitEst + hillChargeEst + includedToll;
     const netProfit = totalFare - hardCost;
 
     return {
@@ -262,6 +264,7 @@ export default function FastQuoteDesk() {
       driverBataTotal,
       statePermitEst,
       statePermitInfo,
+      hillChargeEst,
       tollEstimate,
       includedToll,
       totalFare,
@@ -311,10 +314,11 @@ export default function FastQuoteDesk() {
           tag = '\n*(Pushback bucket seats, high roof, extra space for 7+ seats & large bags)*';
         }
         const permitLine = c.statePermitEst > 0 ? `\n• State Entry Permit (${c.statePermitInfo.stateName}) : ₹${c.statePermitEst.toLocaleString('en-IN')}` : '';
+        const hillLine = c.hillChargeEst > 0 ? `\n• Hill / Ghat Charges : ₹${c.hillChargeEst.toLocaleString('en-IN')}` : '';
         const tollLine = c.tollEstimate?.verified && c.includedToll > 0
           ? ` & FASTag Tolls (₹${c.includedToll.toLocaleString('en-IN')})`
           : '';
-        return `• ${label}\n  Fare: ₹${c.totalFare.toLocaleString('en-IN')} (Includes ${c.billableKm.toLocaleString('en-IN')} km, Fuel, Driver Bata${tollLine}${permitLine})\n  Extra km: ₹${c.rate}/km${tag}`;
+        return `• ${label}\n  Fare: ₹${c.totalFare.toLocaleString('en-IN')} (Includes ${c.billableKm.toLocaleString('en-IN')} km, Fuel, Driver Bata${tollLine}${permitLine}${hillLine})\n  Extra km: ₹${c.rate}/km${tag}`;
       }).join('\n\n');
 
       const bill = `KALIDASS TRAVELS
@@ -335,6 +339,9 @@ To confirm: Call +91 89395 39211 (₹500 advance)`;
       const permitLine = primaryCalc.statePermitEst > 0
         ? `\n• ${primaryCalc.statePermitInfo.stateName} Permit = ₹${primaryCalc.statePermitEst.toLocaleString('en-IN')}`
         : '';
+      const hillLine = primaryCalc.hillChargeEst > 0
+        ? `\n• Hill / Ghat Charges = ₹${primaryCalc.hillChargeEst.toLocaleString('en-IN')}`
+        : '';
       const balanceAmt = Math.max(0, primaryCalc.totalFare - 500);
       const tollNote = primaryCalc.tollEstimate?.estimatedToll > 0
         ? ` (Est. FASTag Toll: ~₹${primaryCalc.tollEstimate.estimatedToll.toLocaleString('en-IN')})`
@@ -347,7 +354,7 @@ Vehicle: ${vehicleKey} AC
 
 *BILLING (${primaryCalc.billableKm.toLocaleString('en-IN')} KM PACKAGE)*
 • ${primaryCalc.billableKm.toLocaleString('en-IN')} km × ₹${primaryCalc.rate}/km = ₹${primaryCalc.carHire.toLocaleString('en-IN')}
-• Driver Bata (${days} Day${days > 1 ? 's' : ''}) = ₹${primaryCalc.driverBataTotal.toLocaleString('en-IN')}${permitLine}
+• Driver Bata (${days} Day${days > 1 ? 's' : ''}) = ₹${primaryCalc.driverBataTotal.toLocaleString('en-IN')}${permitLine}${hillLine}
 *Estimated Fare: ₹${primaryCalc.totalFare.toLocaleString('en-IN')} + Extra*
 (Pickup to drop + local visits)
 

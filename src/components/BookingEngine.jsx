@@ -33,6 +33,8 @@ import {
   calculateExactRouteToll,
   matchKnownDestination
 } from '../utils/routeDistanceAndToll';
+import { getEffectiveOutstationMinDailyKm } from '../utils/outstationFareHelper';
+import { getHillChargeForRoute } from '../utils/masterTariff';
 
 // Local Chennai localities to prevent mistaken outstation bookings inside Chennai
 const CHENNAI_LOCAL_KEYWORDS = [
@@ -1172,7 +1174,7 @@ export default function BookingEngine({
       const effectiveOneWay = liveOneWayKm && resolvedRouteDistance?.source !== 'known'
         ? liveOneWayKm
         : matched.oneWayKm;
-      const pkgKm = computeRoundTripPackageKm(effectiveOneWay, 250, outstationDays);
+      const pkgKm = computeRoundTripPackageKm(effectiveOneWay, matched.minDailyKm || 250, outstationDays);
       return {
         ...matched,
         oneWayKm: effectiveOneWay,
@@ -1354,7 +1356,11 @@ export default function BookingEngine({
 
     if (activeTab === 'outstation') {
       const isRound = outstationTripType === 'round';
-      const minDailyKm = vConfig.min_km_per_day || (vehicleMeta.category === 'tempo' ? 300 : 250);
+      const minDailyKm = getEffectiveOutstationMinDailyKm({
+        destMinDailyKm: resolvedDestination.minDailyKm,
+        vehicleMinDailyKm: vConfig.min_km_per_day,
+        vehicleCategory: vehicleMeta.category,
+      });
       const ratePerKm = isRound ? (vConfig.round_trip_rate || 14) : (vConfig.one_way_rate || 16);
       const bataPerDay = vConfig.driver_bata || 500;
 
@@ -1363,61 +1369,6 @@ export default function BookingEngine({
         : (outstationDays * 24);
 
       if (isRound) {
-        const originName = (outstationPickup && outstationPickup.trim()) ? outstationPickup.split(',')[0].trim() : 'Chennai';
-        const destName = resolvedDestination.name || (outstationDrop ? outstationDrop.split(',')[0].trim() : 'Outstation');
-
-        const isMahabalipuram1DayPkg =
-          outstationDays === 1 &&
-          (
-            (serviceSlug || '').toLowerCase().includes('mahabalipuram') ||
-            destName.toLowerCase().includes('mahabalipuram') ||
-            (outstationDrop || '').toLowerCase().includes('mahabalipuram') ||
-            (outstationDrop || '').toLowerCase().includes('mamallapuram')
-          );
-
-        const MAHABALIPURAM_1DAY_RATES = {
-          'Swift Dzire': 3500,
-          'Maruti Ertiga': 4500,
-          'Innova': 5500,
-          'Innova Crysta': 6500,
-          'Tempo Traveller': 8000,
-        };
-        const fixedPkgPrice = isMahabalipuram1DayPkg ? MAHABALIPURAM_1DAY_RATES[resolvedKey] : null;
-
-        if (fixedPkgPrice) {
-          const pkgKmLimit = 120;
-          const gstAmount = needGst ? Math.round(fixedPkgPrice * 0.05) : 0;
-          const totalFare = fixedPkgPrice + gstAmount;
-
-          return {
-            isFixedPackage: true,
-            packageLabel: '1-Day Package (8 Hrs / 120 km • Tolls & Bata Inc.)',
-            billedKm: pkgKmLimit,
-            ratePerKm,
-            extraKmRate: ratePerKm,
-            kmCost: fixedPkgPrice,
-            driverBata: 0,
-            includedToll: 0,
-            tollResult: { verified: true, exactToll: 0, plazaCount: 1 },
-            isInterstate: false,
-            stateCode: 'TN',
-            statePermit: 0,
-            baseSubtotal: fixedPkgPrice,
-            taxableAmount: fixedPkgPrice,
-            gstAmount,
-            totalFare,
-            advance,
-            originName,
-            destName,
-            tripTypeTag: '1-Day Package (8 Hrs / 120 km)',
-            routeSummary: `${originName} ⇄ ${destName}`,
-            tripSubtext: `Includes 8 Hrs / 120 km, ECR Toll & Driver Bata • Extra: ₹${ratePerKm}/km`,
-            metaDateStr: formattedReturnDate
-              ? `Pickup: ${formattedPickupDate}\nReturn: ${formattedReturnDate}\n1-Day Package (8 Hrs / 120 km • Tolls & Bata Inc.)`
-              : `Pickup: ${formattedPickupDate}\n1-Day Package (8 Hrs / 120 km • Tolls & Bata Inc.)`
-          };
-        }
-
         const pkgKm = computeRoundTripPackageKm(
           resolvedDestination.oneWayKm > 0 ? resolvedDestination.oneWayKm : 0,
           minDailyKm,
@@ -1442,10 +1393,15 @@ export default function BookingEngine({
         const isInterstate = Boolean(stateCode && stateCode !== 'TN');
         const vehicleCategory = vehicleMeta.category || 'sedan';
         const statePermit = isInterstate ? (tariffConfig.state_permits?.[stateCode]?.rates?.[vehicleCategory] || 0) : 0;
-        const baseSubtotal = kmCost + totalBata + statePermit + includedToll;
-        const taxableAmount = kmCost + totalBata + includedToll;
+        const hillInfo = getHillChargeForRoute(outstationDrop || resolvedDestination.name, vKey);
+        const hillCharge = hillInfo.hillCharge || 0;
+        const baseSubtotal = kmCost + totalBata + statePermit + includedToll + hillCharge;
+        const taxableAmount = kmCost + totalBata + includedToll + hillCharge;
         const gstAmount = needGst ? Math.round(taxableAmount * 0.05) : 0;
         const totalFare = baseSubtotal + gstAmount;
+
+        const originName = (outstationPickup && outstationPickup.trim()) ? outstationPickup.split(',')[0].trim() : 'Chennai';
+        const destName = resolvedDestination.name || (outstationDrop ? outstationDrop.split(',')[0].trim() : 'Outstation');
 
         return {
           billedKm,
@@ -1458,6 +1414,9 @@ export default function BookingEngine({
           isInterstate,
           stateCode,
           statePermit,
+          hillCharge,
+          isHillStation: hillInfo.isHillStation,
+          hillAcPolicy: hillInfo.acPolicy,
           baseSubtotal,
           taxableAmount,
           gstAmount,
@@ -1494,8 +1453,10 @@ export default function BookingEngine({
         const isInterstate = Boolean(stateCode && stateCode !== 'TN');
         const vehicleCategory = vehicleMeta.category || 'sedan';
         const statePermit = isInterstate ? (tariffConfig.state_permits?.[stateCode]?.rates?.[vehicleCategory] || 0) : 0;
-        const baseSubtotal = kmCost + totalBata + statePermit + includedToll;
-        const taxableAmount = kmCost + totalBata + includedToll;
+        const hillInfo = getHillChargeForRoute(outstationDrop || resolvedDestination.name, vKey);
+        const hillCharge = hillInfo.hillCharge || 0;
+        const baseSubtotal = kmCost + totalBata + statePermit + includedToll + hillCharge;
+        const taxableAmount = kmCost + totalBata + includedToll + hillCharge;
         const gstAmount = needGst ? Math.round(taxableAmount * 0.05) : 0;
         const totalFare = baseSubtotal + gstAmount;
 
@@ -1513,6 +1474,9 @@ export default function BookingEngine({
           isInterstate,
           stateCode,
           statePermit,
+          hillCharge,
+          isHillStation: hillInfo.isHillStation,
+          hillAcPolicy: hillInfo.acPolicy,
           baseSubtotal,
           taxableAmount,
           gstAmount,
@@ -1850,16 +1814,19 @@ Ref: ${cleanRef}`;
       ? `\n• State Entry Tax (${currentBreakdown.stateCode}): ₹${currentBreakdown.statePermit.toLocaleString('en-IN')}`
       : '';
 
+    const hillLine = currentBreakdown.hillCharge > 0
+      ? `\n• Hill / Ghat Charges: ₹${currentBreakdown.hillCharge.toLocaleString('en-IN')}`
+      : '';
+
+    const hillNote = currentBreakdown.isHillStation
+      ? `\n_(Note: AC off during steep uphill ghat climbs)_`
+      : '';
+
     const tollVerified = Boolean(currentBreakdown.tollResult?.verified && currentBreakdown.includedToll > 0);
-    const tollBillingLine = currentBreakdown.isFixedPackage
-      ? `\n• Driver Bata & ECR Toll: Included`
-      : tollVerified
+    const tollBillingLine = tollVerified
       ? `\n• Tolls (${currentBreakdown.tollResult.plazaCount} Plazas): ₹${currentBreakdown.includedToll.toLocaleString('en-IN')}`
       : '';
-    const extraLabel = (tollVerified || currentBreakdown.isFixedPackage) ? 'Parking' : 'Toll & Parking';
-    const rateSummaryLines = currentBreakdown.isFixedPackage
-      ? `• ${currentBreakdown.packageLabel || '1-Day Package (8 Hrs / 120 km)'}: ₹${kmCost.toLocaleString('en-IN')}${tollBillingLine}${gstLine}${gstinLine}`
-      : `• Base Fare (${billedKm} km @ ₹${ratePerKm}/km): ₹${kmCost.toLocaleString('en-IN')}\n• Driver Bata (${isRound ? `${outstationDays} Day${outstationDays > 1 ? 's' : ''}` : '1 Day'}): ₹${driverBata.toLocaleString('en-IN')}${tollBillingLine}${permitLine}${gstLine}${gstinLine}`;
+    const extraLabel = tollVerified ? 'Parking' : 'Toll & Parking';
 
     return `Hi Kalidass Travels, please check cab availability:
 
@@ -1869,10 +1836,11 @@ ${tripModeStr}
 • Cab: ${selectedVehicle.name} AC
 
 *Rate Summary*
-${rateSummaryLines}
+• Base Fare (${billedKm} km @ ₹${ratePerKm}/km): ₹${kmCost.toLocaleString('en-IN')}
+• Driver Bata (${isRound ? `${outstationDays} Day${outstationDays > 1 ? 's' : ''}` : '1 Day'}): ₹${driverBata.toLocaleString('en-IN')}${tollBillingLine}${permitLine}${hillLine}${gstLine}${gstinLine}
 
 *Estimated Total: ${fareFormatted}*
-+ ${extraLabel} as per actual
++ ${extraLabel} as per actual${hillNote}
 
 *Over-limit (beyond ${billedKm} km):*
 • Extra Distance: ₹${currentBreakdown.extraKmRate || ratePerKm}/km
@@ -3020,24 +2988,11 @@ Ref: ${cleanRef}`;
               <div className="p-3.5 rounded-m3-lg border border-m3-outline-variant/80 dark:border-m3-outline-variant/60 space-y-2 bg-white dark:bg-m3-surface-container-low shadow-m3-0">
                 <div className="space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-gray-300">
                   <div className="flex justify-between items-center py-0.5">
-                    <span>
-                      {currentBreakdown.isFixedPackage
-                        ? (currentBreakdown.packageLabel || '1-Day Package (8 Hrs / 120 km)')
-                        : `Base Fare (${currentBreakdown.billedKm ? `${Math.round(currentBreakdown.billedKm)} km @ ₹${currentBreakdown.ratePerKm || 14}/km` : 'Hire'})`}
-                    </span>
+                    <span>Base Fare ({currentBreakdown.billedKm ? `${Math.round(currentBreakdown.billedKm)} km @ ₹${currentBreakdown.ratePerKm || 14}/km` : 'Hire'})</span>
                     <span className="font-bold text-slate-900 dark:text-white">
                       ₹{currentBreakdown.kmCost?.toLocaleString('en-IN')}
                     </span>
                   </div>
-
-                  {currentBreakdown.isFixedPackage && (
-                    <div className="flex justify-between items-center py-0.5">
-                      <span>Driver Bata & ECR Toll</span>
-                      <span className="font-bold text-emerald-700 dark:text-emerald-400">
-                        Included
-                      </span>
-                    </div>
-                  )}
 
                   {currentBreakdown.driverBata > 0 && (
                     <div className="flex justify-between items-center py-0.5">
@@ -3063,6 +3018,21 @@ Ref: ${cleanRef}`;
                       <span className="font-bold text-slate-900 dark:text-white">
                         ₹{currentBreakdown.statePermit?.toLocaleString('en-IN')}
                       </span>
+                    </div>
+                  )}
+
+                  {currentBreakdown.hillCharge > 0 && (
+                    <div className="flex justify-between items-center py-0.5">
+                      <span>Hill / Ghat Charges</span>
+                      <span className="font-bold text-slate-900 dark:text-white">
+                        ₹{currentBreakdown.hillCharge?.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  )}
+
+                  {currentBreakdown.isHillStation && (
+                    <div className="text-[11px] text-amber-700 dark:text-amber-400 bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/40 rounded-lg px-2.5 py-1.5 mt-1">
+                      Note: AC will be switched off during steep uphill ghat climbs to protect the engine.
                     </div>
                   )}
 

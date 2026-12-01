@@ -25,6 +25,19 @@ import GeminiIcon from "../components/GeminiIcon.astro";
 import AndroidPhoneIcon from "../components/AndroidPhoneIcon.astro";
 import GoogleRatingBadge from "../components/GoogleRatingBadge.astro";
 import { Phone, Menu, CheckCircle2, ShieldCheck, MapPin, Mail } from "lucide-react";
+import tariffConfig from "../data/tariff_config.json";
+import { computeOutstationRoundTripEstimate } from "../utils/outstationFareHelper";
+
+const schemaEst = (dest: string, vehicle = "sedan") =>
+  computeOutstationRoundTripEstimate({ destinationText: dest, vehicleKey: vehicle, tariffConfig });
+const fmtSchemaFare = (dest: string, vehicle = "sedan") => {
+  const est = schemaEst(dest, vehicle);
+  return est ? `₹${est.totalFare.toLocaleString("en-IN")}` : "";
+};
+const rawSchemaPrice = (dest: string, vehicle = "sedan") => {
+  const est = schemaEst(dest, vehicle);
+  return est ? String(est.totalFare) : "0";
+};
 
 const defaultTitle = "Kalidass Travels - Premium Travel Experience";
 const defaultDescription = "Premium travel and cab services across South India. Professional drivers, comfortable vehicles, affordable rates.";
@@ -315,12 +328,12 @@ const localBusinessSchema = {
       {
         "@type": "Offer",
         name: "Chennai to Kanchipuram 1-Day Temple Tour Cab Package",
-        price: "3500",
+        price: rawSchemaPrice("kanchipuram"),
         priceCurrency: "INR",
         priceValidUntil: "2027-12-31",
         availability: "https://schema.org/InStock",
         url: "https://kalidasstravels.in/services/kanchipuram-temple-trip/",
-        description: "1-Day Kanchipuram Divya Desam & Kamakshi Amman temple darshan package in AC Sedan (₹3,500), Ertiga (₹4,500), or Innova (₹5,500).",
+        description: `1-Day Kanchipuram Divya Desam & Kamakshi Amman temple darshan package in AC Sedan (${fmtSchemaFare("kanchipuram", "sedan")}), Ertiga (${fmtSchemaFare("kanchipuram", "ertiga")}), or Innova (${fmtSchemaFare("kanchipuram", "innova")}) all-inclusive.`,
         seller: {
           "@id": "https://kalidasstravels.in/#localbusiness",
         },
@@ -333,12 +346,12 @@ const localBusinessSchema = {
       {
         "@type": "Offer",
         name: "Chennai to Tirupati Balaji Darshan Cab Package",
-        price: "6000",
+        price: rawSchemaPrice("tirupati"),
         priceCurrency: "INR",
         priceValidUntil: "2027-12-31",
         availability: "https://schema.org/InStock",
         url: "https://kalidasstravels.in/services/tirupati-package/",
-        description: "Doorstep 1-Day Chennai to Tirupati car package in AC Sedan (₹6,000), Ertiga (₹7,500), or Innova (₹8,500) with driver bata included.",
+        description: `Doorstep 1-Day Chennai to Tirupati car package in AC Sedan (${fmtSchemaFare("tirupati", "sedan")}), Ertiga (${fmtSchemaFare("tirupati", "ertiga")}), or Innova (${fmtSchemaFare("tirupati", "innova")}) with tolls, AP permit & driver bata included.`,
         seller: {
           "@id": "https://kalidasstravels.in/#localbusiness",
         },
@@ -351,12 +364,12 @@ const localBusinessSchema = {
       {
         "@type": "Offer",
         name: "Chennai to Thiruvannamalai Girivalam Cab Package",
-        price: "6500",
+        price: rawSchemaPrice("thiruvannamalai"),
         priceCurrency: "INR",
         priceValidUntil: "2027-12-31",
         availability: "https://schema.org/InStock",
         url: "https://kalidasstravels.in/services/thiruvannamalai-girivalam-trip/",
-        description: "1-Day Arunachaleswarar temple darshan and 14 km Pournami Girivalam package in AC Sedan (₹6,500), Ertiga (₹7,900), or Innova (₹9,300).",
+        description: `1-Day Arunachaleswarar temple darshan and 14 km Pournami Girivalam package in AC Sedan (${fmtSchemaFare("thiruvannamalai", "sedan")}), Ertiga (${fmtSchemaFare("thiruvannamalai", "ertiga")}), or Innova (${fmtSchemaFare("thiruvannamalai", "innova")}) all-inclusive.`,
         seller: {
           "@id": "https://kalidasstravels.in/#localbusiness",
         },
@@ -369,12 +382,12 @@ const localBusinessSchema = {
       {
         "@type": "Offer",
         name: "Chennai to Chidambaram Natarajar & Pichavaram Cab Package",
-        price: "7400",
+        price: rawSchemaPrice("chidambaram"),
         priceCurrency: "INR",
         priceValidUntil: "2027-12-31",
         availability: "https://schema.org/InStock",
         url: "https://kalidasstravels.in/services/chidambaram-temple-trip/",
-        description: "1-Day coastal pilgrimage to Thillai Natarajar Temple and Pichavaram Mangrove forest in AC Sedan (₹7,400), Ertiga (₹9,200), or Innova (₹11,000).",
+        description: `1-Day coastal pilgrimage to Thillai Natarajar Temple and Pichavaram Mangrove forest in AC Sedan (${fmtSchemaFare("chidambaram", "sedan")}), Ertiga (${fmtSchemaFare("chidambaram", "ertiga")}), or Innova (${fmtSchemaFare("chidambaram", "innova")}) all-inclusive.`,
         seller: {
           "@id": "https://kalidasstravels.in/#localbusiness",
         },
@@ -387,12 +400,12 @@ const localBusinessSchema = {
       {
         "@type": "Offer",
         name: "Kumbakonam 9 Navagraha Temples Tour Cab Package",
-        price: "12000",
+        price: rawSchemaPrice("navagraha"),
         priceCurrency: "INR",
         priceValidUntil: "2027-12-31",
         availability: "https://schema.org/InStock",
         url: "https://kalidasstravels.in/services/navagraha-tour/",
-        description: "2 Days / 1 Night complete 9 planetary temples tour around Kumbakonam in AC Sedan (₹12,000), Ertiga (₹14,800), or Innova (₹16,500).",
+        description: `2 Days / 1 Night complete 9 planetary temples tour around Kumbakonam in AC Sedan (${fmtSchemaFare("navagraha", "sedan")}), Ertiga (${fmtSchemaFare("navagraha", "ertiga")}), or Innova (${fmtSchemaFare("navagraha", "innova")}) all-inclusive.`,
         seller: {
           "@id": "https://kalidasstravels.in/#localbusiness",
         },
@@ -405,12 +418,12 @@ const localBusinessSchema = {
       {
         "@type": "Offer",
         name: "Chennai to Rameswaram & Dhanushkodi Cab Package",
-        price: "18500",
+        price: rawSchemaPrice("rameswaram"),
         priceCurrency: "INR",
         priceValidUntil: "2027-12-31",
         availability: "https://schema.org/InStock",
         url: "https://kalidasstravels.in/services/rameswaram-2-days/",
-        description: "2 Days / 1 Night pilgrimage covering Ramanathaswamy Temple, Pamban Bridge, and Dhanushkodi in AC Sedan (₹18,500), Ertiga (₹23,500), or Innova (₹27,500).",
+        description: `2 Days / 1 Night pilgrimage covering Ramanathaswamy Temple, Pamban Bridge, and Dhanushkodi in AC Sedan (${fmtSchemaFare("rameswaram", "sedan")}), Ertiga (${fmtSchemaFare("rameswaram", "ertiga")}), or Innova (${fmtSchemaFare("rameswaram", "innova")}) all-inclusive.`,
         seller: {
           "@id": "https://kalidasstravels.in/#localbusiness",
         },
@@ -423,12 +436,12 @@ const localBusinessSchema = {
       {
         "@type": "Offer",
         name: "Chennai to Tiruchendur Murugan Temple Cab Package",
-        price: "19500",
+        price: rawSchemaPrice("tiruchendur"),
         priceCurrency: "INR",
         priceValidUntil: "2027-12-31",
         availability: "https://schema.org/InStock",
         url: "https://kalidasstravels.in/services/tiruchendur-temple-tour/",
-        description: "2 or 3 Days senior-friendly pilgrimage covering Tiruchendur Subramania Swamy Temple, Nazhikinaru, Kulasekarapattinam & Nava Tirupathi in AC Sedan (₹19,500), Ertiga (₹23,500), or Innova (₹26,500).",
+        description: `2 or 3 Days senior-friendly pilgrimage covering Tiruchendur Subramania Swamy Temple, Nazhikinaru, Kulasekarapattinam & Nava Tirupathi in AC Sedan (${fmtSchemaFare("tiruchendur", "sedan")}), Ertiga (${fmtSchemaFare("tiruchendur", "ertiga")}), or Innova (${fmtSchemaFare("tiruchendur", "innova")}) all-inclusive.`,
         seller: {
           "@id": "https://kalidasstravels.in/#localbusiness",
         },
@@ -441,12 +454,12 @@ const localBusinessSchema = {
       {
         "@type": "Offer",
         name: "Chennai to Sabarimala (Sabarimalai) Pilgrim Cab & Taxi Package",
-        price: "26500",
+        price: rawSchemaPrice("sabarimala", "ertiga"),
         priceCurrency: "INR",
         priceValidUntil: "2027-12-31",
         availability: "https://schema.org/InStock",
         url: "https://kalidasstravels.in/services/sabarimala-trip/",
-        description: "3 Days / 2 Nights Chennai to Sabarimalai (Sabarimala) yatra to Nilakkal / Pamba in AC Ertiga (₹26,500), Innova (₹29,500), Crysta (₹34,500), or Tempo Traveller (₹42,000) with Kerala permit & satvik ghat driver.",
+        description: `3 Days / 2 Nights Chennai to Sabarimalai (Sabarimala) yatra to Nilakkal / Pamba in AC Ertiga (${fmtSchemaFare("sabarimala", "ertiga")}), Innova (${fmtSchemaFare("sabarimala", "innova")}), Crysta (${fmtSchemaFare("sabarimala", "crysta")}), or Tempo Traveller (${fmtSchemaFare("sabarimala", "tempo")}) with Kerala permit, tolls & satvik ghat driver.`,
         seller: {
           "@id": "https://kalidasstravels.in/#localbusiness",
         },
@@ -2342,7 +2355,7 @@ const unifiedSchemaGraph = {
           <button
             id="tours-menu-toggle"
             class="flex items-center justify-between w-full px-3 py-3 min-h-[44px] rounded-m3-md text-m3-on-surface hover:bg-m3-surface-container transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
-            aria-expanded="true"
+            aria-expanded="false"
             aria-controls="tours-submenu"
           >
             <div class="flex items-center gap-2">
@@ -2354,11 +2367,11 @@ const unifiedSchemaGraph = {
                 <span class="px-1.5 py-0.2 rounded-full bg-m3-tertiary/15 text-m3-tertiary text-[9px] font-bold">Popular</span>
               </div>
             </div>
-            <svg id="tours-chevron" class="w-3.5 h-3.5 text-m3-on-surface-variant transform rotate-180 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg id="tours-chevron" class="w-3.5 h-3.5 text-m3-on-surface-variant transform transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
             </svg>
           </button>
-          <div id="tours-submenu" class="mt-0.5 space-y-0.5 pl-5 pr-1 pb-1">
+          <div id="tours-submenu" class="hidden mt-0.5 space-y-0.5 pl-5 pr-1 pb-1">
             <a href="/services/tirupati-package/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Tirupati Balaji Darshan (₹6,000)</a>
             <a href="/services/kanchipuram-temple-trip/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Kanchipuram One Day Tour (₹3,500)</a>
             <a href="/services/sabarimala-trip/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Sabarimala Yatra (3 Days)</a>
@@ -2673,17 +2686,10 @@ const unifiedSchemaGraph = {
         }, 10);
         document.body.style.overflow = "hidden"; // Prevent background scrolling
 
-        // Ensure submenus are open by default when menu opens
+        // Auto-open only Cabs & Rentals submenu when menu opens
         cabsSubmenu?.classList.remove("hidden");
         cabsToggle?.setAttribute("aria-expanded", "true");
         cabsChevron?.classList.add("rotate-180");
-
-        toursSubmenu?.classList.remove("hidden");
-        toursToggle?.setAttribute("aria-expanded", "true");
-        toursChevron?.classList.add("rotate-180");
-        weekendSubmenu?.classList.remove("hidden");
-        weekendToggle?.setAttribute("aria-expanded", "true");
-        weekendChevron?.classList.add("rotate-180");
 
         // Focus management
         const firstLink = mobileMenuDrawer.querySelector("a, button");

@@ -9,8 +9,15 @@ import OptimizedImage from '../../../components/OptimizedImage.astro';
 import VehicleCard from '../../../components/VehicleCard.astro';
 import GoogleRatingBadge from '../../../components/GoogleRatingBadge.astro';
 import { ChevronRight, ArrowRight, ShieldCheck } from 'lucide-react';
+import tariffConfig from '../../../data/tariff_config.json';
+import { computeOutstationRoundTripEstimate } from '../../../utils/outstationFareHelper';
 
-const title = "Temple Tour Packages from Chennai (From ₹3,500)";
+const estFare = (dest: string, vehicle = 'sedan') => {
+  const est = computeOutstationRoundTripEstimate({ destinationText: dest, vehicleKey: vehicle, tariffConfig });
+  return est ? `₹${est.totalFare.toLocaleString('en-IN')}` : null;
+};
+
+const title = `Temple Tour Packages from Chennai (From ${estFare('kanchipuram') || '₹3,375'})`;
 const description = "Temple tour packages from Chennai: Tirupati, Navagraha, Thiruvannamalai, Sabarimala & Rameswaram. AC cabs, courteous satvik drivers with tolls pre-included on 1-day tours.";
 const keywords = "temple tour packages from chennai, south india temple tour packages from chennai, chennai to tirupati cab package, kumbakonam navagraha taxi, thiruvannamalai girivalam cab, rameswaram pilgrimage taxi, sabarimala taxi chennai, kanchipuram temple taxi, vellore golden temple cab, chidambaram temple taxi";
 
@@ -315,7 +322,7 @@ Please share availability and confirmed quote.`
     duration: "2 Days / 1 Night (970 km Round Trip)",
     badge: "3rd Arupadai Veedu",
     rates: createPackageRates(["₹14,580", "₹17,490", "₹20,600", "₹22,740", "₹24,880"]),
-    highlights: "Winch & Rope Car base drop • Thiru Avinankudi & Periyanayaki Amman • 970 km + 2-day driver bata (Tolls & parking actuals).",
+    highlights: "Winch & Rope Car base drop • Thiru Avinankudi & Periyanayaki Amman • 1,000 km + 2-day driver bata + FASTag tolls.",
     whatsappMsg: `*Kalidass Travels - Palani Murugan Yatra Enquiry*
 • Tour: Chennai to Palani Murugan Temple (2 Days)
 • Travel Date: 
@@ -326,7 +333,14 @@ Please share availability and confirmed quote.`
 
 Please share availability and confirmed quote.`
   }
-];
+].map((pkg) => {
+  const keys = ['sedan', 'ertiga', 'innova', 'crysta', 'tempo'];
+  const syncedRates = pkg.rates.map((r, idx) => ({
+    ...r,
+    price: estFare(pkg.id, keys[idx]) || r.price,
+  }));
+  return { ...pkg, rates: syncedRates };
+});
 
 const templeFleetGuide = [
   {

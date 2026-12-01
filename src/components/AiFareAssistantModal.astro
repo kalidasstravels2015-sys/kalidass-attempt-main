@@ -961,8 +961,27 @@ const callUrl = `tel:${phone}`;
       { code: 'vi-VN', name: 'Vietnamese', native: 'Tiếng Việt', flag: '🇻🇳', group: 'Global' }
     ];
 
+    const CHAT_STORAGE_KEY = 'kt_ai_chat_history_v1';
     let chatHistory = [];
     let isRequestInProgress = false;
+
+    function saveChatHistory() {
+      try {
+        sessionStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(chatHistory.slice(-20)));
+      } catch (_) {}
+    }
+
+    function restoreChatHistory() {
+      try {
+        const raw = sessionStorage.getItem(CHAT_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          chatHistory = parsed.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && m.content);
+          chatHistory.forEach((m) => appendMessage(m.role, m.content));
+        }
+      } catch (_) {}
+    }
 
     // Load active voice language
     let selectedVoiceLang = 'auto';
@@ -1097,6 +1116,7 @@ const callUrl = `tel:${phone}`;
         stopListening(false);
       }
       chatHistory = [];
+      try { sessionStorage.removeItem(CHAT_STORAGE_KEY); } catch (_) {}
       const messages = chatThread?.querySelectorAll('.ai-chat-bubble-row');
       messages?.forEach(m => m.remove());
       welcomeHero?.classList.remove('hidden');
@@ -1117,6 +1137,9 @@ const callUrl = `tel:${phone}`;
     // Modal Opening & Closing (Side Panel Slide-In)
     function openAiModal(initialQuery) {
       if (!modal || !modalBox) return;
+      if (chatHistory.length === 0) {
+        restoreChatHistory();
+      }
       modal.setAttribute('data-hide-contact-dock', 'true');
       modal.classList.remove('hidden', 'pointer-events-none', 'opacity-0');
       modal.classList.add('flex');
@@ -1872,24 +1895,6 @@ const callUrl = `tel:${phone}`;
           }
         }
 
-        // Match vehicle lines: e.g. "   - Sedan (4 seats - Dzire / Etios): ₹14/km + ₹400 driver bata/day"
-        // or "- Sedan: ₹14/km" or "• Swift Dzire: ₹6,000"
-        const vehMatch = line.match(/^\s*[•*-]\s*(?:\*\*)?([^:(]+?)(?:\(([^)]+)\))?(?:\*\*)?\s*:\s*(.+)$/i);
-        if (vehMatch) {
-          const name = vehMatch[1].replace(/\*\*/g, '').trim();
-          const capacity = vehMatch[2] ? vehMatch[2].replace(/\*\*/g, '').trim() : '';
-          const rateDetails = vehMatch[3].replace(/\*\*/g, '').trim();
-          const isVehicle = /\b(?:sedan|dzire|etios|ertiga|xl6|innova|crysta|tempo|traveller|urbania|car|cars|van|vans|minibus|bus|coach|hatchback|suv|force)\b/i.test(name);
-          const hasRate = /(?:₹|\/km|per km)/i.test(rateDetails);
-
-          if (isVehicle && hasRate) {
-            const encodedVehQuery = encodeURIComponent(`🚖 *KALIDASS TRAVELS — VERIFIED ONLINE BOOKING*\n━━━━━━━━━━━━━━━━━━━━\n🚗 Vehicle: ${name}\n💰 Quoted Rate: ${rateDetails}\n${capacity ? `👥 Capacity: ${capacity}\n` : ''}━━━━━━━━━━━━━━━━━━━━\nPlease confirm booking & driver assignment.`);
-            const waHref = `https://wa.me/918939539211?text=${encodedVehQuery}`;
-            processedLines.push(createVehicleCard(name, capacity, rateDetails, waHref));
-            continue;
-          }
-        }
-
         processedLines.push(line);
       }
 
@@ -1905,9 +1910,9 @@ const callUrl = `tel:${phone}`;
         p = p.replace(/\[(.*?)\]\(((?:\/|https?:\/\/)[^\s\)]+)\)/g, function(match, label, href) {
           const isWa = href.includes('wa.me') || href.includes('whatsapp.com');
           if (isWa) {
-            return `<a href="${href}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#25D366] hover:bg-[#20ba5a] active:bg-[#1da851] text-white text-xs font-bold shadow-xs transition-all active:scale-95 no-underline my-1.5">${label}</a>`;
+            return `<a href="${href}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 hover:text-emerald-900 underline underline-offset-2 font-semibold text-sm transition-colors my-1">${label}</a>`;
           }
-          return `<a href="${href}" class="ai-action-link inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold shadow-md transition-all no-underline my-1.5 cursor-pointer border border-blue-500/40"><span>⚡ ${label}</span> <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg></a>`;
+          return `<a href="${href}" class="ai-action-link inline-flex items-center gap-1.5 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 underline underline-offset-2 font-semibold text-sm transition-colors my-1 cursor-pointer"><span>${label}</span><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg></a>`;
         });
         p = p.replace(/^\s*[•*-]\s*(.+)/g, '<div class="flex items-start gap-2 my-1"><span class="text-blue-600 dark:text-blue-400 font-bold shrink-0 mt-0.5">•</span><span class="flex-1">$1</span></div>');
         return p;
@@ -2121,6 +2126,7 @@ const callUrl = `tel:${phone}`;
 
       appendMessage('user', text);
       chatHistory.push({ role: 'user', content: text });
+      saveChatHistory();
       if (userInput) {
         userInput.value = '';
         userInput.style.height = '38px';
@@ -2162,6 +2168,7 @@ const callUrl = `tel:${phone}`;
       removeTypingIndicator();
       appendMessage('assistant', reply);
       chatHistory.push({ role: 'assistant', content: reply });
+      saveChatHistory();
 
       const wantsToOpen = /(?:open|launch|navigate|go to|take me|calculate.*page|set.*calculate)/i.test(text);
       if (wantsToOpen) {

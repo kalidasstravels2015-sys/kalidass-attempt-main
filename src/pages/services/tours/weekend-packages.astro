@@ -7,8 +7,15 @@ import OptimizedImage from '../../../components/OptimizedImage.astro';
 import GoogleRatingBadge from '../../../components/GoogleRatingBadge.astro';
 import VehicleCard from '../../../components/VehicleCard.astro';
 import { ChevronRight, ArrowRight, ShieldCheck, Palmtree, Compass, MapPin, Sparkles } from 'lucide-react';
+import tariffConfig from '../../../data/tariff_config.json';
+import { computeOutstationRoundTripEstimate } from '../../../utils/outstationFareHelper';
 
-const title = "Weekend & Outstation Tour Packages from Chennai (From ₹2,200)";
+const estFare = (dest: string, vehicle = 'sedan') => {
+  const est = computeOutstationRoundTripEstimate({ destinationText: dest, vehicleKey: vehicle, tariffConfig });
+  return est ? `₹${est.totalFare.toLocaleString('en-IN')}` : null;
+};
+
+const title = `Weekend & Outstation Tour Packages from Chennai (From ${estFare('mahabalipuram') || '₹3,375'})`;
 const description = "Explore all weekend getaways & outstation road trips from Chennai: Pondicherry, Mahabalipuram, Yelagiri, Yercaud, Ooty, Kodaikanal, Munnar, Coorg, Wayanad, Kanyakumari & more. Verified AC cabs & transparent billing.";
 const keywords = "weekend tour packages from chennai, outstation tour packages from chennai, holiday packages from chennai, chennai to ooty cab, chennai to munnar taxi, chennai to coorg cab, chennai to kanyakumari taxi, outstation holiday cabs chennai";
 
@@ -95,7 +102,7 @@ Please share availability and confirmed all-inclusive quote.`
     badge: "Quick 1-Day Getaway",
     slug: "mahabalipuram-ecr-temple-route",
     image: "/images/temple/mahabalipuram-ecr-temples.webp",
-    rates: createPackageRates(["₹3,500", "₹4,500", "₹5,500", "₹6,500", "₹8,000"]),
+    rates: createPackageRates(["₹2,200", "₹3,200", "₹3,800", "₹4,800", "₹6,000"]),
     highlights: "UNESCO Shore Temple, Pancha Rathas, Krishna's Butter Ball, Kovalam surf beach, Muttukadu boating & DakshinaChitra cultural museum. ECR toll included.",
     whatsappMsg: `*Kalidass Travels - Mahabalipuram Tour Enquiry*
 • Tour: Chennai to Mahabalipuram & ECR Drive (1 Day)
@@ -559,12 +566,20 @@ Please share availability and confirmed quote.`
     slug: "chennai-to-nellore",
     image: "/images/hero/outstation-highway.webp",
     rates: createPackageRates(["₹5,400", "₹6,450", "₹7,600", "₹8,400", "₹9,200"]),
-    highlights: "Talpagiri Ranganathaswamy, Jonnawada Kamakshi & Mypadu Beach • 350 km + driver bata (AP permit extra).",
+    highlights: "Talpagiri Ranganathaswamy, Jonnawada Kamakshi & Mypadu Beach • 350 km + driver bata + tolls + AP permit.",
     whatsappMsg: `*Kalidass Travels - Nellore Enquiry*
 • Tour: Chennai to Nellore (1 Day / 350 km)
 • Travel Date: `
   }
-];
+].map((pkg) => {
+  if (pkg.id === 'chennai-city') return pkg;
+  const keys = ['sedan', 'ertiga', 'innova', 'crysta', 'tempo'];
+  const syncedRates = pkg.rates.map((r, idx) => ({
+    ...r,
+    price: estFare(pkg.id, keys[idx]) || r.price,
+  }));
+  return { ...pkg, rates: syncedRates };
+});
 
 const holidayFleetGuide = [
   {
@@ -727,7 +742,7 @@ const itemListSchema = {
         <div class="flex flex-wrap items-center justify-center gap-2 mb-3">
           <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-m3-full bg-m3-surface-container-low border border-m3-outline-variant text-m3-on-surface text-xs font-semibold shadow-2xs">
             <Palmtree className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>Scenic Weekend Road Trips &amp; Holidays • From ₹2,200</span>
+            <span>Scenic Weekend Road Trips &amp; Holidays • From {estFare('mahabalipuram') || '₹3,375'}</span>
           </div>
           <GoogleRatingBadge />
         </div>
@@ -742,40 +757,40 @@ const itemListSchema = {
         <!-- Destination Quick Chips -->
         <div class="flex flex-wrap items-center justify-center gap-2 mb-6 text-xs">
           <a href="/services/pondicherry-one-day-trip/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Pondicherry (From ₹4,500)
+            Pondicherry (From {estFare('pondicherry')})
           </a>
           <a href="/services/mahabalipuram-ecr-temple-route/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Mahabalipuram ECR (From ₹2,200)
+            Mahabalipuram ECR (From {estFare('mahabalipuram')})
           </a>
           <a href="/services/chennai-to-yelagiri-hills/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Yelagiri Hills (From ₹7,500)
+            Yelagiri Hills (From {estFare('yelagiri')})
           </a>
           <a href="/services/yercaud-hills-weekend/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Yercaud Retreat (From ₹11,500)
+            Yercaud Retreat (From {estFare('yercaud')})
           </a>
           <a href="/services/one-day-chennai-city-tour/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Chennai Sightseeing (From ₹2,200)
+            Chennai Sightseeing (From ₹3,000)
           </a>
           <a href="/services/chennai-to-bangalore-taxi/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Bangalore (₹14/km)
+            Bangalore (From {estFare('bangalore')})
           </a>
           <a href="/services/chennai-to-munnar/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Munnar Hills (From ₹18,020)
+            Munnar Hills (From {estFare('munnar')})
           </a>
           <a href="/services/chennai-to-coorg/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Coorg Madikeri (From ₹18,020)
+            Coorg Madikeri (From {estFare('coorg')})
           </a>
           <a href="/services/chennai-to-ooty-taxi/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Ooty (From ₹17,040)
+            Ooty (From {estFare('ooty')})
           </a>
           <a href="/services/chennai-to-kodaikanal-taxi/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Kodaikanal (From ₹16,284)
+            Kodaikanal (From {estFare('kodaikanal')})
           </a>
           <a href="/services/chennai-to-kanyakumari/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Kanyakumari (From ₹21,240)
+            Kanyakumari (From {estFare('kanyakumari')})
           </a>
           <a href="/services/chennai-to-wayanad/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Wayanad (From ₹19,000)
+            Wayanad (From {estFare('wayanad')})
           </a>
         </div>
 
@@ -796,7 +811,7 @@ const itemListSchema = {
               <span class="truncate">Doorstep Chennai Pickup • Chilled AC • Flexible Photo Stops</span>
             </span>
             <span class="px-3 py-1 rounded-m3-full bg-m3-primary text-m3-on-primary text-xs font-bold shadow-xs shrink-0">
-              From ₹2,200 All-Inclusive
+              From {estFare('mahabalipuram') || '₹3,375'} All-Inclusive
             </span>
           </div>
         </div>

@@ -266,6 +266,21 @@ export function parseConversationState(messages: ChatMessage[], pageContext?: an
     } else if (lower.includes('thirukadaiyur') || lower.includes('thirukkadaiyur')) {
       state.activeDestination = 'thirukadaiyur';
       state.serviceType = 'tour';
+    } else if (lower.includes('srikalahasti') || lower.includes('kalahasti') || lower.includes('காளஹஸ்தி')) {
+      state.activeDestination = 'srikalahasti';
+      state.serviceType = 'tour';
+    } else if (lower.includes('kanipakam') || lower.includes('காணிப்பாக்கம்')) {
+      state.activeDestination = 'kanipakam';
+      state.serviceType = 'tour';
+    } else if (lower.includes('madurai') || lower.includes('மதுரை')) {
+      state.activeDestination = 'madurai';
+      state.serviceType = 'tour';
+    } else if (lower.includes('trichy') || lower.includes('tiruchirappalli') || lower.includes('திருச்சி')) {
+      state.activeDestination = 'trichy';
+      state.serviceType = 'tour';
+    } else if (lower.includes('mysore') || lower.includes('mysuru') || lower.includes('மைசூர்')) {
+      state.activeDestination = 'mysore';
+      state.serviceType = 'tour';
     } else if (lower.includes('airport') || lower.includes('flight') || lower.includes('விமான நிலையம்') || lower.includes('ஏர்போர்ட்')) {
       state.serviceType = 'airport';
       state.activeDestination = 'airport';

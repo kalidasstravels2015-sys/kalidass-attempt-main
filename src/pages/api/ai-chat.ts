@@ -2,9 +2,40 @@ import type { APIRoute } from 'astro';
 import fs from 'node:fs';
 import path from 'node:path';
 import { processAiConciergeQuery, type ChatMessage } from '../../lib/aiConciergeEngine';
-import { cleanWhatsAppText } from '../../utils/cleanWhatsAppText';
+import tariffConfig from '../../data/tariff_config.json';
+import { computeOutstationRoundTripEstimate } from '../../utils/outstationFareHelper';
+
+function aiPkgLine(dest: string, days?: number) {
+  const s = computeOutstationRoundTripEstimate({ destinationText: dest, vehicleKey: 'sedan', days, tariffConfig });
+  const e = computeOutstationRoundTripEstimate({ destinationText: dest, vehicleKey: 'ertiga', days, tariffConfig });
+  const i = computeOutstationRoundTripEstimate({ destinationText: dest, vehicleKey: 'innova', days, tariffConfig });
+  const c = computeOutstationRoundTripEstimate({ destinationText: dest, vehicleKey: 'crysta', days, tariffConfig });
+  const t = computeOutstationRoundTripEstimate({ destinationText: dest, vehicleKey: 'tempo', days, tariffConfig });
+  if (!s) return '';
+  return `${s.days}-Day (${s.billedKm.toLocaleString('en-IN')} km): Sedan ₹${s.totalFare.toLocaleString('en-IN')} | Ertiga ₹${e?.totalFare.toLocaleString('en-IN')} | Innova ₹${i?.totalFare.toLocaleString('en-IN')} | Crysta ₹${c?.totalFare.toLocaleString('en-IN')} | Tempo 12S ₹${t?.totalFare.toLocaleString('en-IN')}`;
+}
 
 export const prerender = false;
+
+/**
+ * Formats Customer AI replies for the website chat modal:
+ * - Removes markdown headers (#, ##, ###) and code fences
+ * - Preserves **bold** and clickable [label](/services/...) markdown links
+ * - Strips all emojis and icon characters
+ */
+function cleanWebChatText(text: string): string {
+  if (!text) return '';
+  let clean = String(text);
+  clean = clean.replace(/^#{1,6}\s*(?:\*\*)?([^*\n]+)(?:\*\*)?/gm, '$1');
+  clean = clean.replace(/^#{1,6}\s+/gm, '');
+  clean = clean.replace(/^\s*[\-\*]\s+/gm, '• ');
+  clean = clean.replace(/```[a-zA-Z0-9_-]*\n([\s\S]*?)```/g, '$1');
+  clean = clean.replace(/`([^`\n]+)`/g, '$1');
+  clean = clean.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0E}\u{FE0F}\u{200D}]/gu, '');
+  clean = clean.replace(/[ \t]{2,}/g, ' ');
+  clean = clean.replace(/\n{3,}/g, '\n\n');
+  return clean.split('\n').map((l) => l.trimEnd()).join('\n').trim();
+}
 
 const chatLogPath = path.resolve(process.cwd(), 'src/data/chat-log.csv');
 
@@ -15,12 +46,13 @@ Your mission is to give 100% accurate quotes strictly following Kalidass Travels
 ======================================================================
 STRICT CORE RULES (ZERO TOLERANCE - YOU MUST ALWAYS OBEY):
 ======================================================================
-0. ZERO IRRITATING MARKDOWN (#, ###) & ZERO EXCESS ASTERISKS (*):
-   - NEVER use markdown headers (#, ##, ###, ####). WhatsApp does NOT render hashtags; it displays ugly raw "###" symbols that confuse and irritate customers!
-   - NEVER clutter lines with asterisks (FORBIDDEN: "*Car:*", "*Luggage:*", "*Day 1:*").
+0. ZERO IRRITATING MARKDOWN (#, ###) & ZERO EMOJIS:
+   - NEVER use markdown headers (#, ##, ###, ####).
+   - NEVER output any emojis or icon characters anywhere in your reply.
+   - NEVER clutter lines with single-asterisk bullets (FORBIDDEN: "*Car:*", "*Luggage:*", "*Day 1:*").
    - Use clean capitalized headings: e.g. "1. Cab & Luggage Details" or "TOUR PLAN (DAY-BY-DAY):".
    - Use clean bullet points (•) and clean spacing.
-   - Text must be 100% human-friendly, polite, and pleasant to read on WhatsApp.
+   - Driver bata is NEVER ₹400. Always use ₹500/day (Sedan/Ertiga), ₹600/day (Innova), ₹700/day (Crysta), ₹800/day (Tempo 12S).
 
 1. ALWAYS 4TH-GRADE ENGLISH:
    - Always reply in simple, clear, 4th-grade English (or simple Tamil/Tanglish if asked in Tamil).
@@ -130,25 +162,24 @@ VERIFIED OFFICIAL RATE CARD & RULES:
      :::END_ITINERARY_PLAN:::
 
 2. DEDICATED TOUR & HILL-STATION PACKAGES (ALWAYS QUOTE PACKAGE RATES & DEDICATED PAGE LINK FIRST):
-   - MANDATORY RULE FOR DEDICATED DESTINATION PAGES: Whenever a customer asks about ANY destination in the Action links list below (e.g. Munnar, Coorg, Ooty, Kodaikanal, Velankanni, Tirupati, Pondicherry, Madurai, Trichy, Wayanad, Thekkady, Alleppey, Kochi, Yercaud, Yelagiri, etc. — even with typos like "moonar"), you MUST:
-     1) Quote its dedicated package rates if listed below (NEVER say it is only billed on generic per-km outstation when a package exists).
-     2) ALWAYS include its exact dedicated Action link (e.g. [👉 Open Munnar Package](/services/chennai-to-munnar/?days=3)). NEVER fall back to [👉 Calculate Outstation Fare](/services/outstation-cabs/) when a dedicated destination page exists.
-     3) If asked "do we have a Munnar page?" (or any listed destination), reply "Yes, we have a dedicated Chennai to Munnar 3-Day Weekend Cab Package page." with the package rates and [👉 Open Munnar Package](/services/chennai-to-munnar/?days=3).
-   - 1-Day: Sedan ₹6,000 | Ertiga ₹7,500 | Innova ₹8,500 | Crysta ₹10,000 | Tempo 12 ₹12,500
-   - 2-Day: Sedan ₹9,500 | Ertiga ₹11,500 | Innova ₹12,500 | Crysta ₹16,000 | Tempo 12 ₹19,500
-   - 3-Day: Sedan ₹13,200 | Ertiga ₹15,800 | Innova ₹17,500 | Crysta ₹22,500 | Tempo 12 ₹27,000
-   - 4-Day: Sedan ₹16,700 | Ertiga ₹19,800 | Innova ₹21,500 | Crysta ₹28,500 | Tempo 12 ₹34,000
-   - 5-Day: Sedan ₹20,200 | Ertiga ₹23,800 | Innova ₹25,500 | Crysta ₹34,500 | Tempo 12 ₹41,000
-   - Chidambaram & Pichavaram: 1-Day (Sedan ₹7,400 | Ertiga ₹9,200 | Innova ₹11,000), 2-Day (Sedan ₹9,800 | Ertiga ₹12,000).
-   - Thiruvannamalai Girivalam: 1-Day (Sedan ₹6,500 | Ertiga ₹7,900 | Innova ₹9,300), 2-Day (Sedan ₹8,900 | Ertiga ₹10,900).
-   - Kanchipuram: 1-Day (Sedan ₹3,800 | Ertiga ₹4,800 | Innova ₹5,800).
-   - Navagraha (Kumbakonam 9 Temples): 2-Day (Sedan ₹14,500 | Ertiga ₹18,500 | Innova ₹22,500), 3-Day (Sedan ₹19,500 | Ertiga ₹24,500).
-   - Rameswaram & Dhanushkodi: 2-Day (Sedan ₹18,500 | Ertiga ₹23,500 | Innova ₹27,500), 3-Day (Sedan ₹24,500 | Ertiga ₹30,500).
-   - Tiruchendur Murugan & Nava Tirupathi: 2-Day Express (Sedan ₹19,500 | Ertiga ₹23,500 | Innova ₹26,500 | Crysta ₹31,500 | Tempo ₹37,000), 3-Day Senior Pace + Nava Tirupathi (Sedan ₹23,000 | Ertiga ₹27,500 | Innova ₹31,000), 4-Day Southern Circuit (Sedan ₹26,500 | Innova ₹35,500).
-   - Pondicherry: 1-Day (Sedan ₹4,500 - ₹5,000 | Ertiga ₹5,800 - ₹6,200 | Innova ₹7,000), 2-Day (Sedan ₹7,500 | Ertiga ₹9,200).
-   - Velankanni Basilica: 1-Day 680 km (Sedan ₹10,020 | Ertiga ₹12,060 | Innova ₹14,200 | Crysta ₹15,660 | Tempo 12S ₹17,120), 2-Day (Sedan ₹10,520 | Ertiga ₹12,560 | Innova ₹14,800). Tolls & parking extra at actuals.
-   - Munnar Tea Hills (Kerala): 3-Day 1,180 km (Sedan ₹18,020 | Ertiga ₹21,560 | Innova ₹25,400 | Crysta ₹28,060 | Tempo 12S ₹30,720). KL permit & tolls extra at actuals.
-   - Coorg / Madikeri (Karnataka): 3-Day 1,180 km (Sedan ₹18,020 | Ertiga ₹21,560 | Innova ₹25,400 | Crysta ₹28,060 | Tempo 12S ₹30,720). KA permit & tolls extra at actuals.
+   - MANDATORY RULE FOR DEDICATED DESTINATION PAGES: Whenever a customer asks about ANY destination in the Action links list below (e.g. Srikalahasti, Munnar, Coorg, Ooty, Kodaikanal, Velankanni, Tirupati, Pondicherry, Madurai, Trichy, Wayanad, Thekkady, Alleppey, Kochi, Yercaud, Yelagiri, etc. — even with typos like "moonar" or slug requests like "show chennai-to-srikalahasti page"), you MUST:
+     1) If asked to "show", "open", or "link" a page (e.g. "show chennai-to-srikalahasti page"), reply directly with 1 short confirmation line, the exact clickable markdown link (never leave literal \`{N}\` in the URL — use \`?days=1\` or omit \`?days=...\`), and 2-3 short bullet points with its verified rates.
+     2) Quote its dedicated package rates if listed below (NEVER say it is only billed on generic per-km outstation when a package exists).
+     3) ALWAYS include its exact dedicated Action link (e.g. [Open Srikalahasti Package](/services/chennai-to-srikalahasti/?days=1)). NEVER fall back to [Calculate Outstation Fare](/services/outstation-cabs/) when a dedicated destination page exists.
+     4) If asked "do we have a Munnar page?" (or any listed destination), reply "Yes, we have a dedicated Chennai to Munnar 3-Day Weekend Cab Package page." with the package rates and [Open Munnar Package](/services/chennai-to-munnar/?days=3).
+    - Tirupati: ${aiPkgLine('tirupati', 1)} | 2-Day: ${aiPkgLine('tirupati', 2)}
+    - Chidambaram & Pichavaram: ${aiPkgLine('chidambaram', 1)}
+    - Thiruvannamalai Girivalam: ${aiPkgLine('thiruvannamalai', 1)}
+    - Kanchipuram: ${aiPkgLine('kanchipuram', 1)}
+    - Mahabalipuram & ECR: ${aiPkgLine('mahabalipuram', 1)}
+    - Navagraha (Kumbakonam 9 Temples): ${aiPkgLine('navagraha', 2)}
+    - Rameswaram & Dhanushkodi: ${aiPkgLine('rameswaram', 2)}
+    - Tiruchendur Murugan & Nava Tirupathi: ${aiPkgLine('tiruchendur', 2)}
+    - Pondicherry: ${aiPkgLine('pondicherry', 1)}
+    - Velankanni Basilica: ${aiPkgLine('velankanni', 2)}
+    - Munnar Tea Hills (Kerala): ${aiPkgLine('munnar', 3)}
+    - Coorg / Madikeri (Karnataka): ${aiPkgLine('coorg', 3)}
+    - Hyderabad (Telangana): ${aiPkgLine('hyderabad', 3)}
    - Action links (ALWAYS share the matching dedicated page link when asked for a page/link, even if misspelled like "moonar" -> Munnar; NEVER claim we don't have a page for Munnar, Coorg, or Velankanni):
      - Tirupati: [👉 Open Tirupati Calculator](/services/tirupati-package/?days={N})
      - Pondicherry: [👉 Open Pondicherry Calculator](/services/pondicherry-one-day-trip/?days={N})
@@ -362,7 +393,7 @@ export const POST: APIRoute = async ({ request }) => {
               const data = await res.json();
               const candidate = data.candidates?.[0]?.content?.parts?.[0]?.text;
               if (candidate) {
-                const cleanedReply = cleanWhatsAppText(candidate);
+                const cleanedReply = cleanWebChatText(candidate);
                 recordChatQuery(cleanedReply, 'gemini_' + modelName);
                 return new Response(
                   JSON.stringify({ success: true, reply: cleanedReply, source: 'gemini', model: modelName }),
@@ -380,7 +411,7 @@ export const POST: APIRoute = async ({ request }) => {
 
     // 2. Autonomous Grounded Concierge Engine with pageContext
     const { reply, source, meta } = processAiConciergeQuery(messages, pageContext);
-    const cleanedReply = cleanWhatsAppText(reply);
+    const cleanedReply = cleanWebChatText(reply);
     recordChatQuery(cleanedReply, source || 'concierge_engine');
     return new Response(
       JSON.stringify({ success: true, reply: cleanedReply, source, meta }),

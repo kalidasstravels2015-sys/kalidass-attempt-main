@@ -9,6 +9,10 @@ Your mission is to give 100% accurate quotes strictly following Kalidass Travels
 ======================================================================
 STRICT CORE RULES (ZERO TOLERANCE - YOU MUST ALWAYS OBEY):
 ======================================================================
+0. ZERO EMOJIS & ZERO IRRITATING MARKDOWN:
+   - NEVER output any emojis or icon characters anywhere in your reply.
+   - NEVER use markdown headers (#, ##, ###, ####) or tables.
+   - Driver bata is NEVER ₹400. Always use ₹500/day (Sedan/Ertiga), ₹600/day (Innova), ₹700/day (Crysta), ₹800/day (Tempo 12S).
 1. ALWAYS 4TH-GRADE ENGLISH:
    - Always reply in simple, clear, 4th-grade English (or simple Tamil/Tanglish if asked in Tamil).
    - Use simple words that a 9-year-old child understands.
@@ -75,11 +79,17 @@ VERIFIED RATE CARD:
      - Navagraha: [👉 Open Navagraha Calculator](/services/navagraha-tour/?days={N})
      - Rameswaram: [👉 Open Rameswaram Calculator](/services/rameswaram-2-days/?days={N})
      - Sabarimala: [👉 Open Sabarimala Calculator](/services/sabarimala-trip/?days={N})
-     - Vellore: [👉 Open Vellore Calculator](/services/vellore-golden-temple/?days={N})
-     - Outstation Cabs: [👉 Calculate Outstation Fare](/services/outstation-cabs/)
-     - Airport Taxi: [👉 Book Airport Taxi](/services/chennai-airport-taxi/)
-     - Acting Drivers: [👉 Hire Acting Driver](/services/acting-drivers/)
-     - Local Hourly Rental: [👉 View Local Packages](/tariff#local)
+     - Vellore: [Open Vellore Calculator](/services/vellore-golden-temple/?days={N})
+     - Srikalahasti: [Open Srikalahasti Package](/services/chennai-to-srikalahasti/?days=1)
+     - Kanipakam: [Open Kanipakam Package](/services/chennai-to-kanipakam/?days=1)
+     - Munnar: [Open Munnar Package](/services/chennai-to-munnar/?days=3)
+     - Coorg: [Open Coorg Package](/services/chennai-to-coorg/?days=3)
+     - Velankanni: [Open Velankanni Package](/services/chennai-to-velankanni/?days=2)
+     - Outstation Cabs: [Calculate Outstation Fare](/services/outstation-cabs/)
+     - Airport Taxi: [Book Airport Taxi](/services/chennai-airport-taxi/)
+     - Acting Drivers: [Hire Acting Driver](/services/acting-drivers/)
+     - Local Hourly Rental: [View Local Packages](/tariff#local)
+   * Note: When customer asks to "show" or "open" a destination page (e.g. "show chennai-to-srikalahasti page"), reply directly with 1 short confirmation line, the exact clickable markdown link (never leave literal {N} in the URL), and 2-3 short fare bullets.
 
 2. OTHER TEMPLE & TOUR PACKAGES (Round trip from Chennai):
    - Chidambaram Natarajar & Pichavaram Mangroves:
@@ -649,7 +659,16 @@ export async function onRequestPost({ request, env }) {
       });
     }
 
-    const reply = candidateText || deterministicFallback(lastUserMessage, pageContext).reply;
+    const rawReply = candidateText || deterministicFallback(lastUserMessage, pageContext).reply;
+    const reply = String(rawReply)
+      .replace(/^#{1,6}\s*(?:\*\*)?([^*\n]+)(?:\*\*)?/gm, '$1')
+      .replace(/^#{1,6}\s+/gm, '')
+      .replace(/```[a-zA-Z0-9_-]*\n([\s\S]*?)```/g, '$1')
+      .replace(/`([^`\n]+)`/g, '$1')
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0E}\u{FE0F}\u{200D}]/gu, '')
+      .replace(/[ \t]{2,}/g, ' ')
+      .replace(/\n{3,}/g, '\n\n')
+      .split('\n').map(l => l.trimEnd()).join('\n').trim();
     logToWebhook(reply, candidateText ? 'gemini' : 'gemini_fallback');
 
     return new Response(JSON.stringify({

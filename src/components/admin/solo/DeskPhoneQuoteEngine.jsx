@@ -3,7 +3,7 @@ import tariffConfig from '../../../data/tariff_config.json';
 import tnBusFares from '../../../data/tnBusFares.json';
 import { buildWhatsAppUrl, buildMapsBlock } from '../../../utils/whatsapp';
 import { getNextQuotationId } from '../../../utils/sequenceGenerator';
-import { getStatePermitForRoute } from '../../../utils/masterTariff';
+import { getStatePermitForRoute, getHillChargeForRoute } from '../../../utils/masterTariff';
 import { computeRoundTripPackageKm, estimateRouteToll } from '../../../utils/routeDistanceAndToll';
 
 // Preset high-ticket highway outstation and airport routes targeting Google Ads & Outstation callers
@@ -113,16 +113,19 @@ export default function DeskPhoneQuoteEngine({
           })
         : null;
 
+      const hillInfo = getHillChargeForRoute(activeDrop, key);
+      const hillCharge = hillInfo.hillCharge || 0;
+
       if (tripType === 'Round Trip') {
         const pkg = computeRoundTripPackageKm(distanceKmOneWay, v.min_km_per_day || 250, travelDays);
         const billableKm = pkg.billedKm;
         const permitInfo = getStatePermitForRoute(`${activePickup} ${activeDrop}`, key, true, distanceKmOneWay);
-        calculated = (billableKm * v.round_trip_rate) + driverBataTotal + permitInfo.permitCost + (tollEstimate?.estimatedToll || 0);
+        calculated = (billableKm * v.round_trip_rate) + driverBataTotal + permitInfo.permitCost + hillCharge + (tollEstimate?.estimatedToll || 0);
       } else if (tripType === 'One Way Drop') {
         const billableKm = Math.max(v.min_drop_km || 130, distanceKmOneWay);
         const permitInfo = getStatePermitForRoute(`${activePickup} ${activeDrop}`, key, false, distanceKmOneWay);
-        // Standard one-way formula: km * one_way_rate + 1 day bata + state permit + toll
-        calculated = (billableKm * v.one_way_rate) + v.driver_bata + permitInfo.permitCost + (tollEstimate?.estimatedToll || 0);
+        // Standard one-way formula: km * one_way_rate + 1 day bata + state permit + hill + toll
+        calculated = (billableKm * v.one_way_rate) + v.driver_bata + permitInfo.permitCost + hillCharge + (tollEstimate?.estimatedToll || 0);
       } else if (tripType === 'Airport Transfer') {
         // MAA Airport flat or KM rate
         const billableKm = Math.max(130, distanceKmOneWay);

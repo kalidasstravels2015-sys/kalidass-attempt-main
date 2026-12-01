@@ -1,6 +1,11 @@
 import tariffConfig from '../data/tariff_config.json';
 import { buildWhatsAppUrl } from './whatsapp';
-import { calculateExactRouteToll } from './routeDistanceAndToll';
+import {
+  KNOWN_DESTINATIONS as ROUTE_KNOWN_DESTINATIONS,
+  computeRoundTripPackageKm,
+  calculateExactRouteToll,
+} from './routeDistanceAndToll';
+import { getEffectiveOutstationMinDailyKm } from './outstationFareHelper';
 
 export interface QuoteRequest {
   service?: 'outstation' | 'local' | 'airport' | 'acting-drivers' | 'corporate' | string;
@@ -690,55 +695,24 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
   const tripType = (req.type || req.tripType || 'round').toLowerCase();
   const isRound = tripType === 'round';
 
-  const minDailyKm = vConfig.min_km_per_day || (vehicle.category === 'tempo' || vehicle.category === 'coach' ? 300 : 250);
+  const matchedRouteDest = (ROUTE_KNOWN_DESTINATIONS as Record<string, any>)[
+    Object.keys(ROUTE_KNOWN_DESTINATIONS).find((k) => destInput.toLowerCase().includes(k)) || ''
+  ];
+  const effectiveMinDailyKm = getEffectiveOutstationMinDailyKm({
+    destMinDailyKm: matchedRouteDest?.minDailyKm,
+    vehicleMinDailyKm: vConfig.min_km_per_day,
+    vehicleCategory: vehicle.category,
+  });
   const ratePerKm = isRound ? (vConfig.round_trip_rate || 14) : (vConfig.one_way_rate || (vConfig.round_trip_rate ? vConfig.round_trip_rate + 2 : 16));
   const bataPerDay = vConfig.driver_bata || 500;
-
-  const MAHABALIPURAM_1DAY_RATES: Record<string, number> = {
-    'Swift Dzire': 3500,
-    'Maruti Ertiga': 4500,
-    'Innova': 5500,
-    'Innova Crysta': 6500,
-    'Tempo Traveller': 8000,
-  };
-  const fixedPkgPrice = (isRound && days === 1 && dest.name.toLowerCase().includes('mahabalipuram'))
-    ? MAHABALIPURAM_1DAY_RATES[vehicle.key]
-    : undefined;
-
-  if (fixedPkgPrice) {
-    const gstAmount = needGst ? Math.round(fixedPkgPrice * 0.05) : 0;
-    const totalFare = fixedPkgPrice + gstAmount;
-    const netBalance = totalFare - advance;
-    const lineItems: LineItem[] = [
-      { label: `${vehicle.fullName} (1-Day Package • 8 Hrs / 120 km)`, amount: `₹${fixedPkgPrice.toLocaleString('en-IN')}` },
-      { label: 'Driver Bata & ECR Toll', amount: 'Included' },
-      ...(gstAmount > 0 ? [{ label: 'GST (5% ITC Invoice)', amount: `₹${gstAmount.toLocaleString('en-IN')}` }] : []),
-    ];
-    return {
-      totalFare,
-      advance,
-      netBalance,
-      kmLimit: 120,
-      extraKmRate: ratePerKm,
-      extraHrRate: vehicle.category === 'tempo' ? 300 : 150,
-      billedKm: 120,
-      ratePerKm,
-      driverBata: 0,
-      includedToll: 0,
-      statePermit: 0,
-      gstAmount,
-      lineItems,
-      summaryText: `${dest.name} 1-Day Package (8 Hrs / 120 km, Tolls & Bata Inc.) — ₹${totalFare.toLocaleString('en-IN')}`,
-    };
-  }
 
   let billedKm = 0;
   let kmCost = 0;
   let totalBata = 0;
 
   if (isRound) {
-    const totalMinKm = days * minDailyKm;
-    billedKm = Math.max(dest.roundTripKm, totalMinKm);
+    const pkgKm = computeRoundTripPackageKm(dest.oneWayKm || matchedRouteDest?.oneWayKm || 0, effectiveMinDailyKm, days);
+    billedKm = Math.max(pkgKm.billedKm, pkgKm.suggestedRoundTripKm || dest.roundTripKm || 0);
     kmCost = billedKm * ratePerKm;
     totalBata = days * bataPerDay;
   } else {
