@@ -382,8 +382,9 @@ export const POST: APIRoute = async ({ request }) => {
     const assignedChauffeur = data.assignedChauffeur || 'Unassigned';
     const manifestStatus = data.manifestStatus || 'Need Driver';
     const terminalFare = parseInt(String(data.terminalFare ?? data.fare ?? '0').replace(/[^0-9]/g, ''), 10) || 0;
-    const chauffeurPayout = parseInt(String(data.chauffeurPayout ?? Math.round(terminalFare * 0.82)).replace(/[^0-9]/g, ''), 10) || Math.round(terminalFare * 0.82);
-    const companyMargin = terminalFare - chauffeurPayout;
+    const rawPayout = data.chauffeurPayout !== undefined && data.chauffeurPayout !== '' ? String(data.chauffeurPayout).replace(/[^0-9]/g, '') : '';
+    const chauffeurPayout = rawPayout ? (parseInt(rawPayout, 10) || 0) : '';
+    const companyMargin = chauffeurPayout !== '' ? (terminalFare - Number(chauffeurPayout)) : '';
     const financialClosure = data.financialClosure || 'Unreconciled';
     const reviewStatus = data.reviewStatus || 'Pending';
     const notes = data.notes || '';
@@ -410,7 +411,7 @@ export const POST: APIRoute = async ({ request }) => {
     fs.appendFileSync(csvPath, newRow + '\n', 'utf8');
 
     // Cloud Webhook Backup to Google Sheets & Google Calendar
-    const webhookUrl = (data && data.webhookUrl) || process.env.GOOGLE_SHEET_WEBHOOK_URL || process.env.PUBLIC_GOOGLE_SHEET_WEBHOOK_URL;
+    const webhookUrl = (data && data.webhookUrl) || getEnvWebhook();
     if (webhookUrl && webhookUrl.startsWith('http')) {
       try {
         fetch(webhookUrl, {

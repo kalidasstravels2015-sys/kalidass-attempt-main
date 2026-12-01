@@ -156,6 +156,41 @@ export function toIsoDate(raw) {
     const yyyy = dmy[3].length === 2 ? `20${dmy[3]}` : dmy[3];
     return `${yyyy}-${mm}-${dd}`;
   }
+  // Handle natural month formats like "2 Dec 2026", "02 Dec", "Dec 2, 2026"
+  const MONTHS = {
+    jan: '01', january: '01',
+    feb: '02', february: '02',
+    mar: '03', march: '03',
+    apr: '04', april: '04',
+    may: '05',
+    jun: '06', june: '06',
+    jul: '07', july: '07',
+    aug: '08', august: '08',
+    sep: '09', sept: '09', september: '09',
+    oct: '10', october: '10',
+    nov: '11', november: '11',
+    dec: '12', december: '12'
+  };
+  const dMonY = s.match(/\b(\d{1,2})\s+([a-zA-Z]{3,9})(?:[,\s]+(\d{2,4}))?\b/);
+  if (dMonY) {
+    const mm = MONTHS[dMonY[2].toLowerCase()];
+    if (mm) {
+      const dd = dMonY[1].padStart(2, '0');
+      const fallbackYear = getTodayIsoIST().slice(0, 4);
+      const yyyy = dMonY[3] ? (dMonY[3].length === 2 ? `20${dMonY[3]}` : dMonY[3]) : fallbackYear;
+      return `${yyyy}-${mm}-${dd}`;
+    }
+  }
+  const monDY = s.match(/\b([a-zA-Z]{3,9})\s+(\d{1,2})(?:[,\s]+(\d{2,4}))?\b/);
+  if (monDY) {
+    const mm = MONTHS[monDY[1].toLowerCase()];
+    if (mm) {
+      const dd = monDY[2].padStart(2, '0');
+      const fallbackYear = getTodayIsoIST().slice(0, 4);
+      const yyyy = monDY[3] ? (monDY[3].length === 2 ? `20${monDY[3]}` : monDY[3]) : fallbackYear;
+      return `${yyyy}-${mm}-${dd}`;
+    }
+  }
   return '';
 }
 
@@ -1111,7 +1146,7 @@ export function buildEnhancedDriverDutySlipWA(trip, math = null) {
   lines.push(`*Amount to Collect from Guest:* *₹${bal.toLocaleString('en-IN')}${trip.tollPolicy === 'All-Inclusive' ? ' (All-Inclusive - NO toll/permit collection)' : ' + Toll & Parking (Actuals)'}*`);
   if (terms) lines.push(`_(${terms})_`);
 
-  if (math && math.commissionAmt !== undefined) {
+  if (math && math.hasCommission && math.commissionAmt > 0) {
     lines.push(`*Commission (${math.pct}%):* ₹${math.commissionAmt.toLocaleString('en-IN')}`);
   }
 
