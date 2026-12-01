@@ -1400,6 +1400,71 @@ const unifiedSchemaGraph = {
         qualified_booking: adsLabelBooking || adsLabelWhatsApp || ''
       };
 
+      // 1b. Persistent Google Ads / UTM Attribution (survives multi-page navigation)
+      window.getKtAttribution = function () {
+        var key = 'kt_attribution_v1';
+        var stored = {};
+        try {
+          stored = JSON.parse(sessionStorage.getItem(key) || '{}') || {};
+        } catch (_) {}
+        try {
+          var sp = new URLSearchParams(window.location.search || '');
+          var fields = ['gclid', 'wbraid', 'gbraid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
+          var changed = false;
+          for (var i = 0; i < fields.length; i++) {
+            var k = fields[i];
+            var v = sp.get(k);
+            if (v && v.trim()) {
+              stored[k] = v.trim();
+              changed = true;
+            }
+          }
+          if (!stored.landingPage) {
+            stored.landingPage = window.location.pathname || '/';
+            changed = true;
+          }
+          if (changed) {
+            sessionStorage.setItem(key, JSON.stringify(stored));
+          }
+        } catch (_) {}
+        return stored;
+      };
+      window.getKtAttribution();
+
+      // 1c. Unified Site Activity Tracker (Calculations, Site Searches, AI Queries, Leads)
+      window.trackSiteActivity = function (payload) {
+        try {
+          var attr = typeof window.getKtAttribution === 'function' ? window.getKtAttribution() : {};
+          var meta = Object.assign({}, (payload && payload.meta) || {}, {
+            utm_source: attr.utm_source || '',
+            utm_medium: attr.utm_medium || '',
+            utm_campaign: attr.utm_campaign || '',
+            utm_term: attr.utm_term || '',
+            has_gclid: Boolean(attr.gclid || attr.wbraid || attr.gbraid),
+            landingPage: attr.landingPage || window.location.pathname || '/'
+          });
+          var body = Object.assign({
+            sourcePage: window.location.pathname || '/',
+            timestamp: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })
+          }, payload || {}, { meta: meta });
+          if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+            navigator.sendBeacon('/api/record-calculation', JSON.stringify(body));
+          } else if (typeof fetch === 'function') {
+            fetch('/api/record-calculation', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body),
+              keepalive: true
+            }).catch(function () {});
+          }
+          if (typeof window.clarity === 'function') {
+            if (attr.utm_campaign) window.clarity('set', 'utm_campaign', attr.utm_campaign);
+            if (attr.utm_term) window.clarity('set', 'utm_term', attr.utm_term);
+            if (body.status) window.clarity('set', 'last_activity', body.status);
+          }
+        } catch (_) {}
+      };
+
       // 2. High-value conversion reporting engine
       window.reportGoogleAdsConversion = function (type, params) {
         if (typeof window.loadThirdParties === 'function') {

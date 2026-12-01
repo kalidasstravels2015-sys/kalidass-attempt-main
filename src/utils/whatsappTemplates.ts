@@ -49,25 +49,25 @@ export function buildDriverDutySlipMessage(params: {
   collectionAmount: number;
 }): string {
   const pickup = params.pickupAddress || 'Chennai';
-  const drop = params.dropAddress ? `\n• Drop: ${params.dropAddress}` : '';
   const safePickupTime = sanitizeWhatsAppDate(params.travelDateTime);
-  const collectionStr = params.collectionAmount > 0
-    ? `Collect ₹${params.collectionAmount.toLocaleString('en-IN')} + Tolls + Parking at the end of the trip.`
-    : 'All Paid Online / ₹0 to collect (+ Tolls/Parking as per slip).';
+  const guestPhone = params.guestPhone.startsWith('+') ? params.guestPhone : `+91 ${params.guestPhone}`;
+  const collectLine = params.collectionAmount > 0
+    ? `*Collect: ₹${params.collectionAmount.toLocaleString('en-IN')} + Toll & Parking (Actuals)*`
+    : `*Collect: ₹0 (Prepaid) + Toll & Parking (Actuals)*`;
 
-  return `*NEW DUTY - KALIDASS TRAVELS*
+  const lines = [
+    `*KALIDASS TRAVELS — DUTY SLIP*`,
+    ...(params.bookingId ? [`Ref: ${params.bookingId}`] : []),
+    `Pickup Time: ${safePickupTime}`,
+    `Pickup: ${pickup}`,
+    ...(params.dropAddress ? [`Drop: ${params.dropAddress}`] : []),
+    `Guest: ${params.guestName} (${guestPhone})`,
+    `Vehicle: ${params.vehicleName}${params.vehiclePlate ? ` (${params.vehiclePlate})` : ''}`,
+    `Driver: ${params.driverName}`,
+    collectLine,
+  ];
 
-- Pickup Time: ${safePickupTime}
-- Pickup: ${pickup}${drop}
-
-- Guest: ${params.guestName}
-- Phone: ${params.guestPhone.startsWith('+') ? params.guestPhone : `+91 ${params.guestPhone}`}
-
-- Vehicle: ${params.vehicleName}${params.vehiclePlate ? ` (${params.vehiclePlate})` : ''}
-- Driver: Mr. ${params.driverName}
-
-*Amount to Collect:*
-${collectionStr}`;
+  return lines.join('\n');
 }
 
 export function buildCustomerCabDetailsMessage(params: {
@@ -78,19 +78,21 @@ export function buildCustomerCabDetailsMessage(params: {
   vehiclePlate: string;
   collectionAmount: number;
 }): string {
+  const driverPhone = `+91 ${String(params.driverPhone || '').replace(/^\+?91\s*/, '')}`;
   const balLine = params.collectionAmount > 0
-    ? `\nBalance to driver: ₹${params.collectionAmount.toLocaleString('en-IN')} + Toll & Parking\n`
-    : '\nFare is pre-paid. Toll & Parking as per slip to driver.\n';
+    ? `*Balance: ₹${params.collectionAmount.toLocaleString('en-IN')} + Toll & Parking*`
+    : `*Balance: ₹0 (Prepaid) + Toll & Parking*`;
 
-  return `*KALIDASS TRAVELS — CAB DETAILS*
+  const lines = [
+    `*KALIDASS TRAVELS — CAB DETAILS*`,
+    ...(params.bookingId ? [`Ref: ${params.bookingId}`] : []),
+    `Driver: ${params.driverName} (${driverPhone})`,
+    `Vehicle: ${params.vehicleName}${params.vehiclePlate ? ` (${params.vehiclePlate})` : ''}`,
+    balLine,
+    `Helpline: +91 89395 39211`,
+  ];
 
-Driver: ${params.driverName}
-Phone: +91 ${String(params.driverPhone || '').replace(/^\+?91\s*/, '')}
-Vehicle: ${params.vehicleName}
-Vehicle No: ${params.vehiclePlate}
-${balLine}
-Safe & happy journey!
-Helpline: +91 89395 39211`;
+  return lines.join('\n');
 }
 
 export function buildAdvancePaymentRequestMessage(params: {

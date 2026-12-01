@@ -1647,17 +1647,18 @@ export default function BookingEngine({
   ]);
 
   // Log calculation event silently for lead capture
-  const logCalculationEvent = (vehicleName, fare, overrideQuoteId = null) => {
+  const logCalculationEvent = (vehicleName, fare, overrideQuoteId = null, eventStatus = 'Calculated (No WhatsApp)') => {
     try {
       const activeQuoteId = overrideQuoteId || quoteRefId;
       const payload = {
         calculatorEngine: 'Kalidass Unified Booking Engine',
         tripType: activeTab === 'outstation' ? (outstationTripType === 'round' ? 'Outstation Round Trip' : 'One-Way Drop') : activeTab,
         pickup: outstationPickup,
-        drop: outstationDrop || 'Outstation',
+        drop: outstationDrop || (activeTab === 'local' ? 'Chennai Local' : activeTab === 'airport' ? 'Chennai Airport' : 'Outstation'),
         vehicle: vehicleName,
         distanceKm: currentBreakdown.billedKm || 'N/A',
         estimatedFare: fare,
+        status: eventStatus,
         meta: {
           quoteRefId: activeQuoteId,
           tab: activeTab,
@@ -1667,7 +1668,11 @@ export default function BookingEngine({
           needGst
         }
       };
-      navigator.sendBeacon?.('/api/record-calculation', JSON.stringify(payload));
+      if (typeof window !== 'undefined' && typeof window.trackSiteActivity === 'function') {
+        window.trackSiteActivity(payload);
+      } else {
+        navigator.sendBeacon?.('/api/record-calculation', JSON.stringify(payload));
+      }
     } catch (_) {}
   };
 
@@ -1701,7 +1706,7 @@ export default function BookingEngine({
         });
     }
 
-    logCalculationEvent(vehicleName, fare, usedQuoteId);
+    logCalculationEvent(vehicleName, fare, usedQuoteId, 'WhatsApp Sent');
 
     // Report Google Ads conversion event (Request quote)
     if (typeof window !== 'undefined') {
@@ -1937,6 +1942,7 @@ Ref: ${cleanRef}`;
 
     setValidationError('');
     setViewMode('results');
+    logCalculationEvent(selectedVehicle?.fullName || 'Cab', currentBreakdown?.totalFare || 0, null, 'Calculated (No WhatsApp)');
 
     // Read-only peek on calculation so browsing fares never burns sequential quote numbers
     if (typeof fetch === 'function') {
@@ -2012,7 +2018,7 @@ Ref: ${cleanRef}`;
     <div className="text-center pt-0.5">
       <a
         href={`tel:${WHATSAPP_CONFIG.phone}`}
-        onClick={() => logCalculationEvent(selectedVehicle.fullName, currentBreakdown.totalFare)}
+        onClick={() => logCalculationEvent(selectedVehicle.fullName, currentBreakdown.totalFare, null, 'Call Clicked')}
         className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400 transition-colors py-1 cursor-pointer"
       >
         <Phone className="w-3.5 h-3.5 text-blue-600 shrink-0" />

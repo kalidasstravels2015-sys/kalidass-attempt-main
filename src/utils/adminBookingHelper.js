@@ -975,63 +975,54 @@ export function buildCustomerConfirmationWA(trip) {
   const greetingTarget = trip.guestName || trip.customerName || 'Guest';
 
   const lines = [
-    `*KALIDASS TRAVELS — TRIP CONFIRMATION*`,
-    `Ref: *${unifiedId}*`,
-    ``,
-    `Dear ${greetingTarget}, your booking is confirmed.`,
-    ``,
-    `*Trip Schedule:* ${schedLine}`,
-    `*Pickup Location:* ${pickupAddr}`,
-    `*Drop / Destination:* ${dropAddr}`,
-    ``,
-    `*Vehicle:* ${trip.vehicle}${trip.vehicleNumber ? ` (${trip.vehicleNumber})` : ' (Confirmed)'}`,
+    `*KALIDASS TRAVELS — BOOKING CONFIRMED*`,
+    `Ref: ${unifiedId}`,
+    `Guest: ${greetingTarget}`,
+    `Schedule: ${schedLine}`,
+    `Pickup: ${pickupAddr}`,
+    `Drop: ${dropAddr}`,
+    `Vehicle: ${trip.vehicle}${trip.vehicleNumber ? ` (${trip.vehicleNumber})` : ''}`,
   ];
 
   if (trip.driverName) {
-    lines.push(`*Chauffeur:* ${trip.driverName}`);
-    if (trip.driverPhone) {
-      lines.push(`*Chauffeur Contact:* ${formatPhoneForDisplay(trip.driverPhone)}`);
-    }
+    lines.push(`Driver: ${trip.driverName}${trip.driverPhone ? ` (${formatPhoneForDisplay(trip.driverPhone)})` : ''}`);
   } else {
-    lines.push(`*Chauffeur:* Designated professional chauffeur (details shared before pickup)`);
+    lines.push(`Driver: Shared before pickup`);
   }
 
   if (trip.flightNumber || trip.terminal) {
-    lines.push(`*Flight / Terminal:* ${[trip.terminal, trip.flightNumber].filter(Boolean).join(' - ')}`);
+    lines.push(`Flight: ${[trip.terminal, trip.flightNumber].filter(Boolean).join(' - ')}`);
   }
   if (trip.hotelName) {
-    lines.push(`*Hotel:* ${trip.hotelName}`);
+    lines.push(`Hotel: ${trip.hotelName}`);
   }
 
   if (Array.isArray(trip.dayPlan) && trip.dayPlan.length > 0) {
     lines.push(``);
-    lines.push(`*DAY-BY-DAY ITINERARY:*`);
+    lines.push(`*ITINERARY*`);
     trip.dayPlan.forEach((d, idx) => {
-      const dLabel = d.date ? `${formatShortDate(d.date)} (Day ${d.day || idx + 1})` : `Day ${d.day || idx + 1}`;
+      const dLabel = d.date ? `${formatShortDate(d.date)} (D${d.day || idx + 1})` : `Day ${d.day || idx + 1}`;
       const pkgStr = d.pkg ? ` [${d.pkg}]` : '';
       const rateStr = Number(d.rate) > 0 ? ` — ₹${Number(d.rate).toLocaleString('en-IN')}` : '';
-      lines.push(`- *${dLabel}:*${pkgStr} ${d.duty}${rateStr}`);
+      lines.push(`- ${dLabel}:${pkgStr} ${d.duty}${rateStr}`);
     });
   }
 
   const terms = buildCompactTermsSummary(trip);
-  lines.push(``);
   if (Number(trip.agreedRate) > 0) {
-    lines.push(`*Agreed Total Fare:* ₹${Number(trip.agreedRate).toLocaleString('en-IN')}`);
+    lines.push(`Fare: ₹${Number(trip.agreedRate).toLocaleString('en-IN')}`);
     if (Number(trip.advance) > 0) {
-      lines.push(`*Advance Received:* ₹${Number(trip.advance).toLocaleString('en-IN')}`);
+      lines.push(`Advance: ₹${Number(trip.advance).toLocaleString('en-IN')}`);
     }
     const bal = Math.max(0, (Number(trip.agreedRate) || 0) - (Number(trip.advance) || 0));
-    lines.push(`*Balance to Chauffeur:* *₹${bal.toLocaleString('en-IN')}${trip.tollPolicy === 'All-Inclusive' ? ' (All-Inclusive)' : ' + Toll & Parking (Actuals)'}*`);
+    lines.push(`*Balance: ₹${bal.toLocaleString('en-IN')}${trip.tollPolicy === 'All-Inclusive' ? ' (All-Inclusive)' : ' + Toll & Parking (Actuals)'}*`);
   }
-  if (terms) lines.push(`_(${terms})_`);
+  if (terms) lines.push(`Terms: ${terms}`);
 
   const cleanNote = getCleanNotes(trip.notes);
-  if (cleanNote) lines.push(`*Note:* ${cleanNote}`);
+  if (cleanNote) lines.push(`Note: ${cleanNote}`);
 
-  lines.push(``);
-  lines.push(`Our chauffeur will report on time and assist with your luggage. Have a comfortable and pleasant journey.`);
-  lines.push(`*24/7 Dispatch Desk:* +91 89395 39211`);
+  lines.push(`Helpline: +91 89395 39211`);
 
   return lines.join('\n');
 }
@@ -1043,53 +1034,49 @@ export function buildCustomerBookingSummaryWA(trip) {
   const unifiedId = normalizeUnifiedTripId(trip.id || trip.quoteRef) || trip.id;
   const lines = [
     `*KALIDASS TRAVELS — BOOKING SUMMARY*`,
-    `Ref: *${unifiedId}*`,
-    ``,
-    `*Booker:* ${trip.customerName}`,
+    `Ref: ${unifiedId}`,
+    `Booker: ${trip.customerName}`,
   ];
 
   if (trip.guestName && trip.guestName !== trip.customerName) {
-    lines.push(`*Passenger:* ${trip.guestName}${trip.guestPhone ? ` (${formatPhoneForDisplay(trip.guestPhone)})` : ''}`);
+    lines.push(`Guest: ${trip.guestName}${trip.guestPhone ? ` (${formatPhoneForDisplay(trip.guestPhone)})` : ''}`);
   } else if (trip.guestPhone) {
-    lines.push(`*Alt Contact:* ${formatPhoneForDisplay(trip.guestPhone)}`);
+    lines.push(`Alt Contact: ${formatPhoneForDisplay(trip.guestPhone)}`);
   }
-  if (trip.paxCount) lines.push(`*Passengers:* ${trip.paxCount}`);
-  lines.push(`*Vehicle:* ${trip.vehicle} (${trip.tripCategory})`);
-  lines.push(`*Schedule:* ${schedLine}`);
+  if (trip.paxCount) lines.push(`Pax: ${trip.paxCount}`);
+  lines.push(`Vehicle: ${trip.vehicle} (${trip.tripCategory})`);
+  lines.push(`Schedule: ${schedLine}`);
   if (trip.flightNumber || trip.terminal) {
-    lines.push(`*Flight / Terminal:* ${[trip.terminal, trip.flightNumber].filter(Boolean).join(' - ')}`);
+    lines.push(`Flight: ${[trip.terminal, trip.flightNumber].filter(Boolean).join(' - ')}`);
   }
-  if (trip.hotelName) lines.push(`*Hotel:* ${trip.hotelName}`);
-  lines.push(`*Pickup Location:* ${pickupAddr}`);
+  if (trip.hotelName) lines.push(`Hotel: ${trip.hotelName}`);
+  lines.push(`Pickup: ${pickupAddr}`);
   if (trip.dropLocation && trip.tripCategory !== 'Multi-Day Custom Itinerary') {
-    lines.push(`*Drop / Destination:* ${dropAddr}`);
+    lines.push(`Drop: ${dropAddr}`);
   }
 
   if (Array.isArray(trip.dayPlan) && trip.dayPlan.length > 0) {
     lines.push(``);
-    lines.push(`*DAY-BY-DAY ITINERARY:*`);
+    lines.push(`*ITINERARY*`);
     trip.dayPlan.forEach((d, idx) => {
-      const dLabel = d.date ? `${formatShortDate(d.date)} (Day ${d.day || idx + 1})` : `Day ${d.day || idx + 1}`;
+      const dLabel = d.date ? `${formatShortDate(d.date)} (D${d.day || idx + 1})` : `Day ${d.day || idx + 1}`;
       const pkgStr = d.pkg ? ` [${d.pkg}]` : '';
       const rateStr = Number(d.rate) > 0 ? ` — ₹${Number(d.rate).toLocaleString('en-IN')}` : '';
-      lines.push(`- *${dLabel}:*${pkgStr} ${d.duty}${rateStr}`);
+      lines.push(`- ${dLabel}:${pkgStr} ${d.duty}${rateStr}`);
     });
   }
 
   const terms = buildCompactTermsSummary(trip);
-  lines.push(``);
   const bal = Math.max(0, (Number(trip.agreedRate) || 0) - (Number(trip.advance) || 0));
-  lines.push(`*Agreed Total:* ₹${Number(trip.agreedRate || 0).toLocaleString('en-IN')}`);
-  lines.push(`*Advance Paid:* ₹${Number(trip.advance || 0).toLocaleString('en-IN')}`);
-  lines.push(`*Balance to Driver:* ₹${bal.toLocaleString('en-IN')}${trip.tollPolicy === 'All-Inclusive' ? ' (All-Inclusive)' : ' (+ Tolls & Parking actuals)'}`);
-  if (terms) lines.push(`*Terms:* ${terms}`);
+  lines.push(`Total: ₹${Number(trip.agreedRate || 0).toLocaleString('en-IN')}`);
+  lines.push(`Advance: ₹${Number(trip.advance || 0).toLocaleString('en-IN')}`);
+  lines.push(`*Balance: ₹${bal.toLocaleString('en-IN')}${trip.tollPolicy === 'All-Inclusive' ? ' (All-Inclusive)' : ' + Toll & Parking (Actuals)'}*`);
+  if (terms) lines.push(`Terms: ${terms}`);
 
   const cleanNote = getCleanNotes(trip.notes);
-  if (cleanNote) lines.push(`*Note:* ${cleanNote}`);
+  if (cleanNote) lines.push(`Note: ${cleanNote}`);
 
-  lines.push(``);
-  lines.push(`Thank you for choosing Kalidass Travels, Chennai.`);
-  lines.push(`*24/7 Dispatch Desk:* +91 89395 39211`);
+  lines.push(`Helpline: +91 89395 39211`);
 
   return lines.join('\n');
 }
@@ -1101,39 +1088,35 @@ export function buildEnhancedDriverDutySlipWA(trip, math = null) {
   const dropAddr = formatDropAddress(trip.dropLocation, trip.route);
 
   const lines = [
-    `*DUTY SLIP — KALIDASS TRAVELS*`,
-    `Ref: *${unifiedId}*`,
-    ``,
-    `*Trip Schedule:* ${schedLine}`,
-    `*Vehicle Assigned:* ${trip.vehicle}${trip.vehicleNumber ? ` (${trip.vehicleNumber})` : ''}`,
+    `*KALIDASS TRAVELS — DUTY SLIP*`,
+    `Ref: ${unifiedId}`,
+    `Schedule: ${schedLine}`,
+    `Vehicle: ${trip.vehicle}${trip.vehicleNumber ? ` (${trip.vehicleNumber})` : ''}`,
   ];
 
   if (trip.driverName) {
-    lines.push(`*Chauffeur:* ${trip.driverName}${trip.driverPhone ? ` (${formatPhoneForDisplay(trip.driverPhone)})` : ''}`);
+    lines.push(`Driver: ${trip.driverName}${trip.driverPhone ? ` (${formatPhoneForDisplay(trip.driverPhone)})` : ''}`);
   }
 
-  lines.push(``);
-  lines.push(`*Pickup Location:* ${pickupAddr}`);
-  lines.push(`*Drop / Destination:* ${dropAddr}`);
-  lines.push(``);
+  lines.push(`Pickup: ${pickupAddr}`);
+  lines.push(`Drop: ${dropAddr}`);
 
-  lines.push(`*Customer:* ${trip.customerName}`);
-  if (trip.phone) lines.push(`*Customer Mobile:* ${formatPhoneForDisplay(trip.phone)}`);
+  lines.push(`Guest: ${trip.customerName}${trip.phone ? ` (${formatPhoneForDisplay(trip.phone)})` : ''}`);
 
   if (trip.guestName && trip.guestName !== trip.customerName) {
-    lines.push(`*Passenger:* ${trip.guestName}${trip.guestPhone ? ` (${formatPhoneForDisplay(trip.guestPhone)})` : ''}`);
+    lines.push(`Passenger: ${trip.guestName}${trip.guestPhone ? ` (${formatPhoneForDisplay(trip.guestPhone)})` : ''}`);
   } else if (trip.guestPhone) {
-    lines.push(`*Alt Mobile:* ${formatPhoneForDisplay(trip.guestPhone)}`);
+    lines.push(`Alt Mobile: ${formatPhoneForDisplay(trip.guestPhone)}`);
   }
-  if (trip.paxCount) lines.push(`*Pax:* ${trip.paxCount}`);
+  if (trip.paxCount) lines.push(`Pax: ${trip.paxCount}`);
   if (trip.flightNumber || trip.terminal) {
-    lines.push(`*Flight / Terminal:* ${[trip.terminal, trip.flightNumber].filter(Boolean).join(' - ')}`);
+    lines.push(`Flight: ${[trip.terminal, trip.flightNumber].filter(Boolean).join(' - ')}`);
   }
-  if (trip.hotelName) lines.push(`*Hotel:* ${trip.hotelName}`);
+  if (trip.hotelName) lines.push(`Hotel: ${trip.hotelName}`);
 
   if (Array.isArray(trip.dayPlan) && trip.dayPlan.length > 0) {
     lines.push(``);
-    lines.push(`*DAY-BY-DAY SCHEDULE:*`);
+    lines.push(`*SCHEDULE*`);
     trip.dayPlan.forEach((d, idx) => {
       const dLabel = d.date ? `${formatShortDate(d.date)} (D${d.day || idx + 1})` : `Day ${d.day || idx + 1}`;
       lines.push(`- ${dLabel}: ${d.pkg ? `[${d.pkg}] ` : ''}${d.duty}`);
@@ -1142,23 +1125,13 @@ export function buildEnhancedDriverDutySlipWA(trip, math = null) {
 
   const terms = buildCompactTermsSummary(trip);
   const bal = Math.max(0, (Number(trip.agreedRate) || 0) - (Number(trip.advance) || 0));
-  lines.push(``);
-  lines.push(`*Amount to Collect from Guest:* *₹${bal.toLocaleString('en-IN')}${trip.tollPolicy === 'All-Inclusive' ? ' (All-Inclusive - NO toll/permit collection)' : ' + Toll & Parking (Actuals)'}*`);
-  if (terms) lines.push(`_(${terms})_`);
-
-  if (math && math.hasCommission && math.commissionAmt > 0) {
-    lines.push(`*Commission (${math.pct}%):* ₹${math.commissionAmt.toLocaleString('en-IN')}`);
-  }
+  lines.push(`*Collect: ₹${bal.toLocaleString('en-IN')}${trip.tollPolicy === 'All-Inclusive' ? ' (All-Inclusive - NO toll/permit)' : ' + Toll & Parking (Actuals)'}*`);
+  if (terms) lines.push(`Terms: ${terms}`);
 
   const cleanNote = getCleanNotes(trip.notes);
-  if (cleanNote) lines.push(`*Note:* ${cleanNote}`);
+  if (cleanNote) lines.push(`Note: ${cleanNote}`);
 
-  lines.push(``);
-  lines.push(`*Chauffeur Instructions:*`);
-  lines.push(`- Report 15 mins early in clean, sanitized AC cab`);
-  lines.push(`- Take Starting KM & Ending KM odometer photos`);
-  lines.push(`- Keep Toll, Parking & Permit receipts`);
-  lines.push(`*Dispatch Desk:* +91 89395 39211`);
+  lines.push(`Dispatch: +91 89395 39211`);
 
   return lines.join('\n');
 }

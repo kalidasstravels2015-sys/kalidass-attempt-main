@@ -44,6 +44,9 @@ export const POST: APIRoute = async ({ request, url }) => {
     if (data.travelDate) metaObj.travelDate = data.travelDate;
     if (data.followUpTime) metaObj.followUpTime = data.followUpTime;
     if (data.notes) metaObj.notes = data.notes;
+    if (!metaObj.isoDate) {
+      metaObj.isoDate = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    }
 
     const hasMetaKeys = Object.keys(metaObj).length > 0;
     const metadata = hasMetaKeys

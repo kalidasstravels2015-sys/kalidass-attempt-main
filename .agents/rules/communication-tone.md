@@ -73,5 +73,17 @@
      ```
    - Adjust `Advance now` to `₹2,000` for Tempo Traveller / Force Urbania / Mini Bus per Section 6, and include `<State> Permit` under `*BILLING*` if interstate.
 
+10. **Canonical WhatsApp Duty Slip & Booking Confirmation Formats**:
+   - **Driver Duty Slip (`*KALIDASS TRAVELS — DUTY SLIP*`)**:
+     - Use compact single-line plain labels (`Ref:`, `Schedule:`, `Vehicle:`, `Driver:`, `Pickup:`, `Drop:`, `Guest:`, `Passenger:`, `Pax:`, `Flight:`, `Hotel:`, `Terms:`, `Note:`, `Dispatch: +91 89395 39211`).
+     - Bold ONLY the header (`*KALIDASS TRAVELS — DUTY SLIP*`), `*SCHEDULE*` (if multi-day), and the collection line (`*Collect: ₹<Amount> + Toll & Parking (Actuals)*`).
+     - **NEVER** include a `Commission` line in the driver duty slip WhatsApp text.
+     - **NEVER** include `*Chauffeur Instructions:*` boilerplate or closing pleasantries (`Safe journey!`).
+   - **Customer Booking Confirmation (`*KALIDASS TRAVELS — BOOKING CONFIRMED*`)**:
+     - Use compact single-line plain labels (`Ref:`, `Guest:`, `Schedule:`, `Pickup:`, `Drop:`, `Vehicle:`, `Driver:`, `Fare:`, `Advance:`, `Terms:`, `Note:`, `Helpline: +91 89395 39211`).
+     - Bold ONLY the header (`*KALIDASS TRAVELS — BOOKING CONFIRMED*`), `*ITINERARY*` (if multi-day), and `*Balance: ₹<Amount> + Toll & Parking (Actuals)*`.
+     - If no driver is assigned yet, output `Driver: Shared before pickup`.
+     - **NEVER** include greetings (`Dear ...`) or AI closing sentences (`Our chauffeur will report on time...`, `Have a comfortable and pleasant journey.`, `Thank you for choosing...`).
+
 
 

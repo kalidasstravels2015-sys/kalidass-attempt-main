@@ -660,33 +660,34 @@ export default function AdminDashboard() {
   // 1-Click WhatsApp Links
   const getDriverManifestWhatsapp = (b) => {
     const mapsLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.pickupAddress)}`;
-    const text = `*KALIDASS TRAVELS — DUTY ASSIGNMENT*\n` +
-      `Booking ID: ${b.bookingId}\n` +
-      `Guest: ${b.guestNamePhone}\n` +
-      `Travel Date/Time: ${b.travelDateTime}\n` +
-      `Pickup Location: ${b.pickupAddress}\n` +
-      `Open in Maps: ${mapsLink}\n` +
-      `Vehicle: ${b.vehicleCategory} (Capacity: ${b.partySize})\n` +
-      `Terminal Fare: ₹${b.terminalFare}\n` +
-      `Driver Payout: ₹${b.chauffeurPayout}\n` +
-      `Duty Status: Dispatched\n\n` +
-      `Please call guest 15 mins prior to arrival. Safe journey!`;
+    const text = [
+      `*KALIDASS TRAVELS — DUTY SLIP*`,
+      `Ref: ${b.bookingId}`,
+      `Schedule: ${b.travelDateTime}`,
+      `Vehicle: ${b.vehicleCategory} (${b.partySize})`,
+      `Pickup: ${b.pickupAddress}`,
+      `Maps: ${mapsLink}`,
+      `Guest: ${b.guestNamePhone}`,
+      `*Collect: ₹${b.terminalFare}*`,
+      `Driver Payout: ₹${b.chauffeurPayout}`,
+      `Dispatch: +91 89395 39211`,
+    ].join('\n');
     return `https://wa.me/?text=${encodeURIComponent(text)}`;
   };
 
   const getGuestConfirmationWhatsapp = (b) => {
     const mapsLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.pickupAddress)}`;
-    const text = `*KALIDASS TRAVELS — BOOKING CONFIRMATION*\n` +
-      `Booking ID: ${b.bookingId}\n` +
-      `Dear Guest, your cab has been allocated:\n\n` +
-      `Chauffeur: ${b.assignedChauffeur}\n` +
-      `Travel Date/Time: ${b.travelDateTime}\n` +
-      `Pickup Address: ${b.pickupAddress}\n` +
-      `📍 Open Pickup in Maps: ${mapsLink}\n` +
-      `Car Category: ${b.vehicleCategory}\n` +
-      `Estimated Fare: ₹${b.terminalFare}\n\n` +
-      `24x7 Operations Desk: +91 89395 39211\n` +
-      `Thank you for traveling with Kalidass Travels Chennai!`;
+    const text = [
+      `*KALIDASS TRAVELS — BOOKING CONFIRMED*`,
+      `Ref: ${b.bookingId}`,
+      `Schedule: ${b.travelDateTime}`,
+      `Pickup: ${b.pickupAddress}`,
+      `Maps: ${mapsLink}`,
+      `Vehicle: ${b.vehicleCategory}`,
+      `Driver: ${b.assignedChauffeur}`,
+      `*Fare: ₹${b.terminalFare}*`,
+      `Helpline: +91 89395 39211`,
+    ].join('\n');
     return `https://wa.me/?text=${encodeURIComponent(text)}`;
   };
 

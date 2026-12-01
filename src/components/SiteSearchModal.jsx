@@ -92,9 +92,26 @@ function scoreItem(item, tokens) {
   return score;
 }
 
+let lastLoggedSearchTerm = '';
 function trackSearch(term) {
-  if (typeof window !== 'undefined' && typeof window.gtag === 'function' && term.trim().length >= 2) {
-    window.gtag('event', 'search', { search_term: term.trim() });
+  const clean = (term || '').trim();
+  if (typeof window !== 'undefined' && clean.length >= 3) {
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', 'search', { search_term: clean });
+    }
+    if (clean.toLowerCase() !== lastLoggedSearchTerm && typeof window.trackSiteActivity === 'function') {
+      lastLoggedSearchTerm = clean.toLowerCase();
+      window.trackSiteActivity({
+        calculatorEngine: 'Site Search',
+        tripType: 'Search',
+        pickup: 'Website',
+        drop: clean,
+        vehicle: '-',
+        distanceKm: '-',
+        estimatedFare: 0,
+        status: 'Site Search'
+      });
+    }
   }
 }
 

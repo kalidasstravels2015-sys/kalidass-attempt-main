@@ -26,6 +26,7 @@ import {
 import MobileDispatchCopilot from './MobileDispatchCopilot.jsx';
 import DirectBookingIntakeForm from './DirectBookingIntakeForm.jsx';
 import ContactPickerControl from './ContactPickerControl.jsx';
+import SiteActivityView from './SiteActivityView.jsx';
 import tariffConfig from '../../data/tariff_config.json' with { type: 'json' };
 import { DRIVER_LEADS_WEBHOOK_URL } from '../../config/googleSheets.js';
 import { getFormattedDateCode, getNextDriverRosterId, formatWhatsAppRefId, peekNextQuotationId } from '../../utils/sequenceGenerator.js';
@@ -2532,6 +2533,7 @@ Warm regards,
     { id: 'quotes', label: 'Rate & Quote Generator', icon: 'calculate' },
     { id: 'new-booking', label: 'New Booking Entry', icon: 'add_circle' },
     { id: 'drivers', label: 'Drivers & Fleet Roster', icon: 'badge', badge: drivers.length },
+    { id: 'site-activity', label: 'Site Activity (Day-Wise)', icon: 'monitoring' },
     { id: 'settlements', label: 'Settlements & Reviews', icon: 'payments', badge: settledTrips.length - closedCompletedCount },
     { id: 'settings', label: 'Cloud Sheet & Settings', icon: 'settings' }
   ];
@@ -2793,6 +2795,13 @@ Warm regards,
 
         {/* MAIN BODY AREA (ONE FOCUSED VIEW AT A TIME) */}
         <main className={`p-3 sm:p-6 max-w-7xl w-full mx-auto flex-1 space-y-5 lg:pb-6 ${activeNav === 'quotes' ? 'pb-40' : 'pb-24'}`}>
+
+          {/* ========================================================= */}
+          {/* VIEW 0B: DAY-WISE SITE ACTIVITY & ABANDONED QUOTES        */}
+          {/* ========================================================= */}
+          {activeNav === 'site-activity' && (
+            <SiteActivityView googleSheetUrl={googleSheetUrl} />
+          )}
 
           {/* ========================================================= */}
           {/* VIEW 0: 24/7 MOBILE AI CO-PILOT                           */}

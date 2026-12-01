@@ -334,6 +334,18 @@ export const POST: APIRoute = async ({ request }) => {
 
         // Google Apps Script Webhook
         const webhookUrl = process.env.GOOGLE_SHEET_WEBHOOK_URL || process.env.PUBLIC_GOOGLE_SHEET_WEBHOOK_URL;
+        const cleanQ = rawUserMsg.replace(/[\r\n,]+/g, ' ').replace(/"/g, '""').slice(0, 140);
+        try {
+          const calcCsvPath = path.resolve(process.cwd(), 'Kalidass_Calculations_Log_2026.csv');
+          const CALC_HEADER = 'Quote ID,Timestamp,Source Page,Calculator Engine,Trip Type,Pickup Location,Drop Location,Vehicle,Distance (km),Calculated Fare (INR),Status,Metadata\n';
+          if (!fs.existsSync(calcCsvPath)) {
+            fs.writeFileSync(calcCsvPath, CALC_HEADER, 'utf8');
+          }
+          const istDate = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+          const aiMeta = JSON.stringify({ intent, isoDate: istDate, contact }).replace(/"/g, '""');
+          const aiRow = `#AI-${Date.now().toString().slice(-5)},"${timestamp}","${sourcePage}","AI Concierge","${intent}","Website","${cleanQ}","-","-",0,"AI Query","${aiMeta}"\n`;
+          fs.appendFileSync(calcCsvPath, aiRow, 'utf8');
+        } catch (_) {}
         if (webhookUrl && webhookUrl.startsWith('http')) {
           fetch(webhookUrl, {
             method: 'POST',
