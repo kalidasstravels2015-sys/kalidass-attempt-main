@@ -38,11 +38,14 @@ const ram = computeOutstationRoundTripEstimate({ destinationText: 'rameswaram', 
 assertEq('rameswaram days', ram.days, 2);
 assertEq('rameswaram totalFare', ram.totalFare, 18530);
 
-// 4. Verify chatgpt-product-catalog.csv has no stale Kanchipuram 3500
-const csv = fs.readFileSync(path.join(root, 'chatgpt-product-catalog.csv'), 'utf8');
-if (csv.includes('KT-TOUR-KANCHIPURAM-TEMPLE-TRIP-DZIRE-1D') && !csv.includes('3375.00 INR')) {
-  console.error('MISMATCH [chatgpt-product-catalog.csv]: Kanchipuram 1D Dzire not updated to 3375.00 INR');
-  failures++;
+// 4. Verify chatgpt-product-catalog.csv has no stale Kanchipuram 3500 (if present locally)
+const csvPath = path.join(root, 'chatgpt-product-catalog.csv');
+if (fs.existsSync(csvPath)) {
+  const csv = fs.readFileSync(csvPath, 'utf8');
+  if (csv.includes('KT-TOUR-KANCHIPURAM-TEMPLE-TRIP-DZIRE-1D') && !csv.includes('3375.00 INR')) {
+    console.error('MISMATCH [chatgpt-product-catalog.csv]: Kanchipuram 1D Dzire not updated to 3375.00 INR');
+    failures++;
+  }
 }
 
 if (failures > 0) {
