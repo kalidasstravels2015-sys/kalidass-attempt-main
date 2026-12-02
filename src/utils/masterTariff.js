@@ -122,7 +122,7 @@ export function detectDestinationStateCode(routeTextOrCode = '', tariffOverride 
   const permits = master.state_permits || baseTariffConfig.state_permits;
 
   // Check interstate codes in priority order
-  for (const code of ['AP', 'KA', 'PY', 'KL']) {
+  for (const code of ['AP', 'KA', 'PY', 'KL', 'TS']) {
     const stateEntry = permits[code];
     if (!stateEntry) continue;
     const keywords = stateEntry.keywords || [];
@@ -130,6 +130,13 @@ export function detectDestinationStateCode(routeTextOrCode = '', tariffOverride 
       return code;
     }
   }
+
+  // Fallback: match full state names from Google Places / Nominatim addresses
+  if (lower.includes('karnataka')) return 'KA';
+  if (lower.includes('kerala')) return 'KL';
+  if (lower.includes('andhra pradesh')) return 'AP';
+  if (lower.includes('telangana')) return 'TS';
+  if (lower.includes('puducherry') || lower.includes('pondicherry')) return 'PY';
 
   return 'TN';
 }

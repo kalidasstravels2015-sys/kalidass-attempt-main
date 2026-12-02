@@ -34,7 +34,7 @@ import {
   matchKnownDestination
 } from '../utils/routeDistanceAndToll';
 import { getEffectiveOutstationMinDailyKm } from '../utils/outstationFareHelper';
-import { getHillChargeForRoute } from '../utils/masterTariff';
+import { getHillChargeForRoute, detectDestinationStateCode } from '../utils/masterTariff';
 
 // Local Chennai localities to prevent mistaken outstation bookings inside Chennai
 const CHENNAI_LOCAL_KEYWORDS = [
@@ -765,7 +765,7 @@ export default function BookingEngine({
   const [localPackageKey, setLocalPackageKey] = useState(prefill.package || 'local_4hr_pkg');
 
   // 5. Form State: Airport
-  const [airportDirection, setAirportDirection] = useState('pickup'); // 'pickup' | 'drop'
+  const [airportDirection, setAirportDirection] = useState('from_airport'); // 'from_airport' | 'to_airport'
   const [airportDropAddress, setAirportDropAddress] = useState(initialDrop || prefill.destination || '');
   const [flightNumber, setFlightNumber] = useState('');
 
@@ -970,8 +970,9 @@ export default function BookingEngine({
       setOutstationPickup(addr);
       setValidationError('');
     });
-    attach(airportLocationInputRef, (addr) => {
+    attach(airportLocationInputRef, (addr, coords) => {
       setAirportDropAddress(addr);
+      setAirportCoords(coords);
       setValidationError('');
     });
   }, []);
@@ -1136,7 +1137,12 @@ export default function BookingEngine({
   // Coordinates captured from Google Places Autocomplete (0 extra API calls) + Free route distance state
   const [originCoords, setOriginCoords] = useState(null);
   const [destCoords, setDestCoords] = useState(null);
+  const [airportCoords, setAirportCoords] = useState(null);
   const [resolvedRouteDistance, setResolvedRouteDistance] = useState({ oneWayKm: null, source: 'none' });
+  const [resolvedAirportDistance, setResolvedAirportDistance] = useState({ oneWayKm: null, plazas: [], verified: false, source: 'none' });
+  const [isResolvingRoute, setIsResolvingRoute] = useState(false);
+
+  const MAA_AIRPORT_COORDS = { lat: 12.9941, lng: 80.1709 };
 
   useEffect(() => {
     if (activeTab !== 'outstation') return;
@@ -1165,6 +1171,33 @@ export default function BookingEngine({
     };
   }, [activeTab, outstationPickup, outstationDrop, originCoords, destCoords]);
 
+  useEffect(() => {
+    if (activeTab !== 'airport') return;
+    const addr = (airportDropAddress || '').trim();
+    if (!addr && !airportCoords) {
+      setResolvedAirportDistance({ oneWayKm: null, plazas: [], verified: false, source: 'none' });
+      return;
+    }
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const result = await resolveExactRouteDistance({
+        originText: 'Chennai Airport (MAA)',
+        destText: addr,
+        originCoords: MAA_AIRPORT_COORDS,
+        destCoords: airportCoords,
+      });
+      if (!cancelled && result) {
+        setResolvedAirportDistance(result);
+      }
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [activeTab, airportDropAddress, airportCoords]);
+
   // Resolve current destination object
   const resolvedDestination = useMemo(() => {
     const matched = matchKnownDestination(outstationDrop || '');
@@ -1183,16 +1216,7 @@ export default function BookingEngine({
       };
     }
 
-    // Also check state_permits keywords
-    const raw = (outstationDrop || '').toLowerCase().trim();
-    let detectedState = 'TN';
-    for (const [code, entry] of Object.entries(tariffConfig.state_permits || {})) {
-      if (code === 'TN') continue;
-      if (entry.keywords?.some(kw => raw.includes(kw.toLowerCase()))) {
-        detectedState = code;
-        break;
-      }
-    }
+    const detectedState = detectDestinationStateCode(outstationDrop || '', tariffConfig);
 
     const fallbackOneWay = liveOneWayKm || Math.max(130, outstationDays * 125);
     const pkgKm = computeRoundTripPackageKm(liveOneWayKm || 0, 250, outstationDays);
@@ -1539,23 +1563,31 @@ export default function BookingEngine({
         metaDateStr: `Pickup: ${formattedPickupDate} • City Rental • ${pkg.label}`
       };
     } else {
-      // Airport Tab
+      // Airport Tab — supports both Chennai City Flat Zones and any South India Outstation transfer
       const rawDest = (airportDropAddress || '').toLowerCase();
-      const matchedOutstation = Object.keys(KNOWN_DESTINATIONS).find(k => rawDest.includes(k));
-      
-      if (matchedOutstation) {
-        const dest = KNOWN_DESTINATIONS[matchedOutstation];
+      const matchedOutstationKey = Object.keys(KNOWN_DESTINATIONS).find(k => rawDest.includes(k));
+      const matchedOutstation = matchedOutstationKey ? KNOWN_DESTINATIONS[matchedOutstationKey] : null;
+      const liveOneWayKm = Number(resolvedAirportDistance?.oneWayKm) || 0;
+      const isOutstationAirport = (liveOneWayKm > 50) || Boolean(matchedOutstation);
+
+      if (isOutstationAirport) {
+        const effectiveOneWayKm = (liveOneWayKm > 0 && resolvedAirportDistance?.source !== 'known')
+          ? liveOneWayKm
+          : (matchedOutstation?.oneWayKm || liveOneWayKm);
         const minDropKm = vConfig.min_drop_km || (vehicleMeta.category === 'tempo' ? 250 : 130);
         const minPackageKm = minDropKm;
-        const billedKm = Math.max(dest.oneWayKm, minDropKm);
+        const billedKm = Math.max(effectiveOneWayKm, minDropKm);
         const remainingKm = Math.max(0, billedKm - minPackageKm);
-        const ratePerKm = vConfig.one_way_rate || 16;
+        // Airport outstation transfers cover empty return via a 1.5x round-trip per-km rate on actual one-way km
+        const ratePerKm = vConfig.airport_outstation_rate || Math.round((vConfig.round_trip_rate || 14) * 1.5);
         const minPackageCost = minPackageKm * ratePerKm;
         const remainingKmCost = remainingKm * ratePerKm;
         const kmCost = minPackageCost + remainingKmCost;
         const driverBata = vConfig.driver_bata || 500;
         const tollResult = calculateExactRouteToll({
-          destinationText: airportDropAddress || dest.name,
+          plazas: resolvedAirportDistance?.plazas,
+          verified: resolvedAirportDistance?.verified,
+          destinationText: airportDropAddress || matchedOutstation?.name || '',
           originText: 'Chennai',
           vehicleNameOrId: vKey,
           tripType: 'oneway',
@@ -1563,17 +1595,21 @@ export default function BookingEngine({
           days: 1,
         });
         const includedToll = tollResult.verified ? tollResult.exactToll : 0;
-        const isInterstate = Boolean(dest.stateCode && dest.stateCode !== 'TN');
+        const stateCode = matchedOutstation?.stateCode || detectDestinationStateCode(airportDropAddress || '', tariffConfig);
+        const isInterstate = Boolean(stateCode && stateCode !== 'TN');
         const vehicleCategory = vehicleMeta.category || 'sedan';
-        const statePermit = isInterstate ? (tariffConfig.state_permits?.[dest.stateCode]?.rates?.[vehicleCategory] || 0) : 0;
-        const baseSubtotal = kmCost + driverBata + statePermit + includedToll;
-        const taxableAmount = kmCost + driverBata + includedToll;
+        const statePermit = isInterstate ? (tariffConfig.state_permits?.[stateCode]?.rates?.[vehicleCategory] || 0) : 0;
+        const hillInfo = getHillChargeForRoute(airportDropAddress || matchedOutstation?.name || '', vKey);
+        const hillCharge = hillInfo.hillCharge || 0;
+        const baseSubtotal = kmCost + driverBata + statePermit + includedToll + hillCharge;
+        const taxableAmount = kmCost + driverBata + includedToll + hillCharge;
         const gstAmount = needGst ? Math.round(taxableAmount * 0.05) : 0;
         const totalFare = baseSubtotal + gstAmount;
 
-        const isAirportPickup = airportDirection === 'from_airport';
-        const originName = isAirportPickup ? 'Chennai Airport (MAA)' : (dest.name || 'City');
-        const destName = isAirportPickup ? (dest.name || 'Outstation') : 'Chennai Airport (MAA)';
+        const isAirportPickup = airportDirection === 'from_airport' || airportDirection === 'pickup';
+        const resolvedPlaceName = matchedOutstation?.name || shortenPlaceName(airportDropAddress, 'Outstation');
+        const originName = isAirportPickup ? 'Chennai Airport (MAA)' : resolvedPlaceName;
+        const destName = isAirportPickup ? resolvedPlaceName : 'Chennai Airport (MAA)';
 
         return {
           billedKm,
@@ -1587,8 +1623,10 @@ export default function BookingEngine({
           driverBata,
           includedToll,
           tollResult,
+          hillCharge,
+          isHillStation: hillInfo.isHillStation,
           isInterstate,
-          stateCode: dest.stateCode,
+          stateCode,
           statePermit,
           baseSubtotal,
           taxableAmount,
@@ -1603,8 +1641,8 @@ export default function BookingEngine({
           metaDateStr: `Pickup: ${formattedPickupDate} • ${isAirportPickup ? 'Airport Pickup' : 'Airport Drop'} • ~${billedKm} km`
         };
       } else {
-        // City Airport Flat Zone Transfer (Auto-resolve zone from address)
-        let matchedZone = AIRPORT_ZONES[0];
+        // City Airport Flat Zone Transfer (Auto-resolve zone from address or live km)
+        let matchedZone = null;
         const destLower = rawDest;
         if (destLower.includes('t. nagar') || destLower.includes('t nagar') || destLower.includes('anna nagar') || destLower.includes('egmore') || destLower.includes('adyar') || destLower.includes('mylapore') || destLower.includes('nungambakkam') || destLower.includes('central') || destLower.includes('triplicane') || destLower.includes('royapettah') || destLower.includes('kodambakkam') || destLower.includes('besant nagar')) {
           matchedZone = AIRPORT_ZONES.find(z => z.key === 'central') || AIRPORT_ZONES[1];
@@ -1616,8 +1654,14 @@ export default function BookingEngine({
           matchedZone = AIRPORT_ZONES.find(z => z.key === 'ecr') || AIRPORT_ZONES[4];
         } else if (destLower.includes('medavakkam') || destLower.includes('tambaram') || destLower.includes('guindy') || destLower.includes('velachery') || destLower.includes('chromepet') || destLower.includes('pallavaram') || destLower.includes('alandur')) {
           matchedZone = AIRPORT_ZONES.find(z => z.key === 'south') || AIRPORT_ZONES[0];
+        } else if (liveOneWayKm > 0) {
+          if (liveOneWayKm <= 16) matchedZone = AIRPORT_ZONES[0];
+          else if (liveOneWayKm <= 24) matchedZone = AIRPORT_ZONES[1];
+          else if (liveOneWayKm <= 31) matchedZone = AIRPORT_ZONES[3];
+          else if (liveOneWayKm <= 37) matchedZone = AIRPORT_ZONES[2];
+          else matchedZone = AIRPORT_ZONES[4];
         }
-        const zone = matchedZone;
+        const zone = matchedZone || AIRPORT_ZONES[0];
         let fare = Math.round(zone.sedan * vehicleMeta.airportMultiplier);
         if (vehicleMeta.airportMinFare && fare < vehicleMeta.airportMinFare) {
           fare = vehicleMeta.airportMinFare;
@@ -1627,7 +1671,7 @@ export default function BookingEngine({
         const gstAmount = needGst ? Math.round(taxableAmount * 0.05) : 0;
         const totalFare = baseSubtotal + gstAmount;
 
-        const isAirportPickup = airportDirection === 'from_airport';
+        const isAirportPickup = airportDirection === 'from_airport' || airportDirection === 'pickup';
         // Clean up user address to show neighborhood and city cleanly, omitting country/state trailing strings
         const cleanAddress = airportDropAddress
           ? airportDropAddress.split(',').slice(0, 2).map(s => s.trim()).filter(Boolean).join(', ')
@@ -1672,6 +1716,8 @@ export default function BookingEngine({
     outstationTripType,
     outstationDays,
     resolvedDestination,
+    resolvedRouteDistance,
+    resolvedAirportDistance,
     localPackageKey,
     airportDirection,
     airportDropAddress,
@@ -1821,15 +1867,14 @@ Ref: ${cleanRef}`;
       const hasVerifiedToll = Boolean(currentBreakdown.tollResult?.verified && currentBreakdown.includedToll > 0);
       const airportFareLines = isOutstationAirport
         ? [
-            `• Minimum Package (${Math.round(currentBreakdown.minPackageKm || currentBreakdown.billedKm)} km @ ₹${currentBreakdown.ratePerKm}/km): ₹${(currentBreakdown.minPackageCost ?? currentBreakdown.kmCost ?? 0).toLocaleString('en-IN')}`,
-            ...(currentBreakdown.remainingKm > 0
-              ? [`• Remaining Distance (${Math.round(currentBreakdown.remainingKm)} km @ ₹${currentBreakdown.ratePerKm}/km): ₹${(currentBreakdown.remainingKmCost || 0).toLocaleString('en-IN')}`]
-              : []),
-            ...(currentBreakdown.driverBata > 0 ? [`• Driver Bata (1 Day): ₹${currentBreakdown.driverBata.toLocaleString('en-IN')}`] : []),
-            ...(hasVerifiedToll ? [`• Tolls (${currentBreakdown.tollResult.plazaCount} Plazas): ₹${currentBreakdown.includedToll.toLocaleString('en-IN')}`] : []),
-            ...(currentBreakdown.isInterstate && currentBreakdown.statePermit > 0 ? [`• State Entry Permit (${currentBreakdown.stateCode}): ₹${currentBreakdown.statePermit.toLocaleString('en-IN')}`] : []),
+            currentBreakdown.remainingKm > 0
+              ? `• ${Math.round(currentBreakdown.billedKm)} km × ₹${currentBreakdown.ratePerKm}/km = ₹${(currentBreakdown.kmCost ?? 0).toLocaleString('en-IN')}`
+              : `• Minimum ${Math.round(currentBreakdown.minPackageKm || currentBreakdown.billedKm)} km × ₹${currentBreakdown.ratePerKm}/km = ₹${(currentBreakdown.minPackageCost ?? currentBreakdown.kmCost ?? 0).toLocaleString('en-IN')}`,
+            ...(currentBreakdown.driverBata > 0 ? [`• Driver Bata (1 Day) = ₹${currentBreakdown.driverBata.toLocaleString('en-IN')}`] : []),
+            ...(hasVerifiedToll ? [`• Tolls (${currentBreakdown.tollResult.plazaCount} Plazas) = ₹${currentBreakdown.includedToll.toLocaleString('en-IN')}`] : []),
+            ...(currentBreakdown.isInterstate && currentBreakdown.statePermit > 0 ? [`• State Entry Permit (${currentBreakdown.stateCode}) = ₹${currentBreakdown.statePermit.toLocaleString('en-IN')}`] : []),
           ].join('\n')
-        : `• Transfer Fare: ₹${(currentBreakdown.kmCost || totalFareNum).toLocaleString('en-IN')}`;
+        : `• Transfer Fare = ₹${(currentBreakdown.kmCost || totalFareNum).toLocaleString('en-IN')}`;
       const airportExtrasLine = hasVerifiedToll
         ? '+ Airport Parking as per actual'
         : '+ Toll & Airport Parking as per actual';
@@ -1887,10 +1932,9 @@ Ref: ${cleanRef}`;
     const minPackageKm = currentBreakdown.minPackageKm || billedKm;
     const remainingKm = currentBreakdown.remainingKm || 0;
     const minPackageCost = currentBreakdown.minPackageCost ?? kmCost;
-    const remainingKmCost = currentBreakdown.remainingKmCost ?? 0;
     const baseFareLines = remainingKm > 0
-      ? `• Minimum Package (${Math.round(minPackageKm)} km @ ₹${ratePerKm}/km): ₹${minPackageCost.toLocaleString('en-IN')}\n• Remaining Distance (${Math.round(remainingKm)} km @ ₹${ratePerKm}/km): ₹${remainingKmCost.toLocaleString('en-IN')}`
-      : `• Minimum Package (${Math.round(minPackageKm)} km @ ₹${ratePerKm}/km): ₹${minPackageCost.toLocaleString('en-IN')}`;
+      ? `• ${Math.round(billedKm)} km × ₹${ratePerKm}/km = ₹${kmCost.toLocaleString('en-IN')}`
+      : `• Minimum ${Math.round(minPackageKm)} km × ₹${ratePerKm}/km = ₹${minPackageCost.toLocaleString('en-IN')}`;
 
     return `Hi Kalidass Travels, please check cab availability:
 
@@ -1915,7 +1959,7 @@ ${baseFareLines}
 Ref: ${cleanRef}`;
   };
 
-  const handleCalculateClick = () => {
+  const handleCalculateClick = async () => {
     const now = new Date();
 
     // Validate required fields before proceeding
@@ -1996,6 +2040,35 @@ Ref: ${cleanRef}`;
       if (new Date(pickupDateTime).getTime() < now.getTime() - 5 * 60 * 1000) {
         setValidationError('Pickup date & time cannot be in the past');
         return;
+      }
+    }
+
+    // Ensure live route distance is resolved before showing fare results for any South India location
+    if (activeTab === 'airport' && !resolvedAirportDistance?.oneWayKm && airportDropAddress.trim()) {
+      setIsResolvingRoute(true);
+      try {
+        const res = await resolveExactRouteDistance({
+          originText: 'Chennai Airport (MAA)',
+          destText: airportDropAddress.trim(),
+          originCoords: MAA_AIRPORT_COORDS,
+          destCoords: airportCoords,
+        });
+        if (res) setResolvedAirportDistance(res);
+      } finally {
+        setIsResolvingRoute(false);
+      }
+    } else if (activeTab === 'outstation' && !resolvedRouteDistance?.oneWayKm && outstationDrop.trim()) {
+      setIsResolvingRoute(true);
+      try {
+        const res = await resolveExactRouteDistance({
+          originText: outstationPickup || 'Chennai',
+          destText: outstationDrop.trim(),
+          originCoords,
+          destCoords,
+        });
+        if (res) setResolvedRouteDistance(res);
+      } finally {
+        setIsResolvingRoute(false);
       }
     }
 
@@ -2509,6 +2582,8 @@ Ref: ${cleanRef}`;
                     onFocus={handleInputFocus}
                     onChange={(e) => {
                       setAirportDropAddress(e.target.value);
+                      setAirportCoords(null);
+                      setResolvedAirportDistance({ oneWayKm: null, plazas: [], verified: false, source: 'none' });
                       if (validationError) setValidationError('');
                     }}
                     placeholder="Enter hotel / area / destination city"
@@ -2538,6 +2613,8 @@ Ref: ${cleanRef}`;
                           type="button"
                           onClick={() => {
                             setAirportDropAddress(area);
+                            setAirportCoords(null);
+                            setResolvedAirportDistance({ oneWayKm: null, plazas: [], verified: false, source: 'none' });
                             if (validationError) setValidationError('');
                           }}
                           className={`shrink-0 min-h-[30px] px-2.5 py-1 text-[11px] sm:text-xs rounded-m3-full border transition-all duration-150 cursor-pointer active:scale-95 inline-flex items-center justify-center whitespace-nowrap focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none ${
@@ -2629,9 +2706,10 @@ Ref: ${cleanRef}`;
               type="button"
               id={activeTab === 'airport' ? 'get-flat-fare-btn' : (engineId !== 'fare-calculator' ? `${engineId}-btn` : (serviceSlug ? 'btn-calculate-fare' : 'view-fare-btn'))}
               onClick={handleCalculateClick}
-              className="w-full min-h-[50px] sm:min-h-[52px] px-6 rounded-m3-full font-bold text-sm sm:text-base tracking-wide transition-all flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white shadow-m3-1 hover:shadow-m3-2 cursor-pointer"
+              disabled={isResolvingRoute}
+              className="w-full min-h-[50px] sm:min-h-[52px] px-6 rounded-m3-full font-bold text-sm sm:text-base tracking-wide transition-all flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] disabled:opacity-70 text-white shadow-m3-1 hover:shadow-m3-2 cursor-pointer"
             >
-              <span>{ctaText || (effectiveLockDestination ? 'Check Fare & Book Cab →' : 'View Instant Fare & Book →')}</span>
+              <span>{isResolvingRoute ? 'Calculating Route Distance...' : (ctaText || (effectiveLockDestination ? 'Check Fare & Book Cab →' : 'View Instant Fare & Book →'))}</span>
             </button>
             <p className="text-xs text-m3-on-surface-variant dark:text-slate-400">
               No phone number required to check fare • Instant online quote
@@ -2854,26 +2932,16 @@ Ref: ${cleanRef}`;
               <div className="p-3.5 rounded-m3-lg border border-m3-outline-variant/80 dark:border-m3-outline-variant/60 space-y-2 bg-white dark:bg-m3-surface-container-low shadow-m3-0">
                 <div className="space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-gray-300">
                   {activeTab !== 'local' && currentBreakdown.ratePerKm && currentBreakdown.minPackageKm ? (
-                    <>
-                      <div className="flex justify-between items-center py-0.5">
-                        <span className="font-medium text-slate-800 dark:text-gray-200">
-                          Minimum Package ({Math.round(currentBreakdown.minPackageKm)} km @ ₹{currentBreakdown.ratePerKm}/km)
-                        </span>
-                        <span className="font-bold text-slate-900 dark:text-white font-mono">
-                          ₹{(currentBreakdown.minPackageCost ?? currentBreakdown.kmCost)?.toLocaleString('en-IN')}
-                        </span>
-                      </div>
-                      {currentBreakdown.remainingKm > 0 && (
-                        <div className="flex justify-between items-center py-0.5">
-                          <span className="font-medium text-slate-800 dark:text-gray-200">
-                            Remaining Distance ({Math.round(currentBreakdown.remainingKm)} km @ ₹{currentBreakdown.ratePerKm}/km)
-                          </span>
-                          <span className="font-bold text-slate-900 dark:text-white font-mono">
-                            ₹{(currentBreakdown.remainingKmCost || 0).toLocaleString('en-IN')}
-                          </span>
-                        </div>
-                      )}
-                    </>
+                    <div className="flex justify-between items-center py-0.5">
+                      <span className="font-medium text-slate-800 dark:text-gray-200">
+                        {currentBreakdown.remainingKm > 0
+                          ? `Cab Fare (${Math.round(currentBreakdown.billedKm)} km × ₹${currentBreakdown.ratePerKm}/km)`
+                          : `Minimum Package (${Math.round(currentBreakdown.minPackageKm)} km × ₹${currentBreakdown.ratePerKm}/km)`}
+                      </span>
+                      <span className="font-bold text-slate-900 dark:text-white font-mono">
+                        ₹{(currentBreakdown.remainingKm > 0 ? currentBreakdown.kmCost : (currentBreakdown.minPackageCost ?? currentBreakdown.kmCost))?.toLocaleString('en-IN')}
+                      </span>
+                    </div>
                   ) : (
                     <div className="flex justify-between items-center py-0.5">
                       <span className="font-medium text-slate-800 dark:text-gray-200">
@@ -3122,22 +3190,16 @@ Ref: ${cleanRef}`;
               <div className="p-3.5 rounded-m3-lg border border-m3-outline-variant/80 dark:border-m3-outline-variant/60 space-y-2 bg-white dark:bg-m3-surface-container-low shadow-m3-0">
                 <div className="space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-gray-300">
                   {currentBreakdown.minPackageKm ? (
-                    <>
-                      <div className="flex justify-between items-center py-0.5">
-                        <span>Minimum Package ({Math.round(currentBreakdown.minPackageKm)} km @ ₹{currentBreakdown.ratePerKm || 14}/km)</span>
-                        <span className="font-bold text-slate-900 dark:text-white">
-                          ₹{(currentBreakdown.minPackageCost ?? currentBreakdown.kmCost)?.toLocaleString('en-IN')}
-                        </span>
-                      </div>
-                      {currentBreakdown.remainingKm > 0 && (
-                        <div className="flex justify-between items-center py-0.5">
-                          <span>Remaining Distance ({Math.round(currentBreakdown.remainingKm)} km @ ₹{currentBreakdown.ratePerKm || 14}/km)</span>
-                          <span className="font-bold text-slate-900 dark:text-white">
-                            ₹{(currentBreakdown.remainingKmCost || 0).toLocaleString('en-IN')}
-                          </span>
-                        </div>
-                      )}
-                    </>
+                    <div className="flex justify-between items-center py-0.5">
+                      <span>
+                        {currentBreakdown.remainingKm > 0
+                          ? `Cab Fare (${Math.round(currentBreakdown.billedKm)} km × ₹${currentBreakdown.ratePerKm || 14}/km)`
+                          : `Minimum Package (${Math.round(currentBreakdown.minPackageKm)} km × ₹${currentBreakdown.ratePerKm || 14}/km)`}
+                      </span>
+                      <span className="font-bold text-slate-900 dark:text-white">
+                        ₹{(currentBreakdown.remainingKm > 0 ? currentBreakdown.kmCost : (currentBreakdown.minPackageCost ?? currentBreakdown.kmCost))?.toLocaleString('en-IN')}
+                      </span>
+                    </div>
                   ) : (
                     <div className="flex justify-between items-center py-0.5">
                       <span>Base Fare ({currentBreakdown.billedKm ? `${Math.round(currentBreakdown.billedKm)} km @ ₹${currentBreakdown.ratePerKm || 14}/km` : 'Hire'})</span>
