@@ -32,6 +32,7 @@ export default function PasteQuoteModal({
   const [manifestStatus, setManifestStatus] = useState('Confirmed');
   const [notes, setNotes] = useState('');
   const [quoteRef, setQuoteRef] = useState('');
+  const [extraTerms, setExtraTerms] = useState({});
   const [formError, setFormError] = useState('');
 
   // Reset form every time modal opens so previous customer data never leaks
@@ -52,6 +53,7 @@ export default function PasteQuoteModal({
     setManifestStatus('Confirmed');
     setNotes('');
     setQuoteRef('');
+    setExtraTerms({});
     setFormError('');
   }, [isOpen]);
 
@@ -60,7 +62,8 @@ export default function PasteQuoteModal({
   const applyParsedText = (text) => {
     setRawText(text);
     if (!text.trim()) return;
-    const p = parseWhatsAppBookingText(text);
+    const res = parseWhatsAppBookingText(text);
+    const p = res?.parsed || res || {};
     if (p.customerName) setCustomerName(p.customerName);
     if (p.phone) setPhone(p.phone);
     if (p.pickupDate) setPickupDate(p.pickupDate);
@@ -71,9 +74,17 @@ export default function PasteQuoteModal({
     if (p.pickupLocation) setPickupLocation(p.pickupLocation);
     if (p.dropLocation) setDropLocation(p.dropLocation);
     if (p.agreedRate) setAgreedRate(String(p.agreedRate));
-    if (p.advance !== undefined && p.advance !== '') setAdvance(String(p.advance));
+    const advVal = p.advance ?? p.suggestedAdvance;
+    if (advVal !== undefined && advVal !== '') setAdvance(String(advVal));
     if (p.quoteRef) setQuoteRef(p.quoteRef);
     if (p.notes) setNotes(p.notes);
+    setExtraTerms({
+      ...(p.includedKm ? { includedKm: p.includedKm } : {}),
+      ...(p.extraKmRate ? { extraKmRate: p.extraKmRate } : {}),
+      ...(p.tollPolicy ? { tollPolicy: p.tollPolicy } : {}),
+      ...(p.driverBata ? { driverBata: p.driverBata } : {}),
+      ...(p.dayPlan ? { dayPlan: p.dayPlan } : {})
+    });
   };
 
   const handlePasteFromClipboard = async () => {
@@ -126,6 +137,7 @@ export default function PasteQuoteModal({
       balance: Math.max(0, fareNum - advNum),
       manifestStatus,
       commissionPct: '',
+      ...extraTerms,
       notes: notes.trim(),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
