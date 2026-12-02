@@ -707,17 +707,23 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
   const bataPerDay = vConfig.driver_bata || 500;
 
   let billedKm = 0;
+  let minPackageKm = 0;
+  let remainingKm = 0;
   let kmCost = 0;
   let totalBata = 0;
 
   if (isRound) {
     const pkgKm = computeRoundTripPackageKm(dest.oneWayKm || matchedRouteDest?.oneWayKm || 0, effectiveMinDailyKm, days);
+    minPackageKm = pkgKm.minPackageKm;
     billedKm = Math.max(pkgKm.billedKm, pkgKm.suggestedRoundTripKm || dest.roundTripKm || 0);
+    remainingKm = Math.max(0, billedKm - minPackageKm);
     kmCost = billedKm * ratePerKm;
     totalBata = days * bataPerDay;
   } else {
     const minDropKm = vConfig.min_drop_km || (vehicle.category === 'tempo' || vehicle.category === 'coach' ? 250 : 130);
+    minPackageKm = minDropKm;
     billedKm = Math.max(dest.oneWayKm, minDropKm);
+    remainingKm = Math.max(0, billedKm - minPackageKm);
     kmCost = billedKm * ratePerKm;
     totalBata = bataPerDay;
   }
@@ -742,9 +748,14 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
   const totalFare = baseSubtotal + gstAmount;
   const netBalance = totalFare - advance;
 
+  const minPackageCost = minPackageKm * ratePerKm;
+  const remainingKmCost = remainingKm * ratePerKm;
   const lineItems: LineItem[] = [
-    { label: `${vehicle.fullName} (${Math.round(billedKm)} km @ ₹${ratePerKm}/km)`, amount: `₹${kmCost.toLocaleString('en-IN')}` }
+    { label: `Minimum Package (${Math.round(minPackageKm)} km @ ₹${ratePerKm}/km)`, amount: `₹${minPackageCost.toLocaleString('en-IN')}` }
   ];
+  if (remainingKm > 0) {
+    lineItems.push({ label: `Remaining Distance (${Math.round(remainingKm)} km @ ₹${ratePerKm}/km)`, amount: `₹${remainingKmCost.toLocaleString('en-IN')}` });
+  }
   if (totalBata > 0) {
     lineItems.push({ label: `Driver Bata (${days} Day${days > 1 ? 's' : ''})`, amount: `₹${totalBata.toLocaleString('en-IN')}` });
   }

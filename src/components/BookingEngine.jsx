@@ -1374,8 +1374,12 @@ export default function BookingEngine({
           minDailyKm,
           outstationDays
         );
+        const minPackageKm = pkgKm.minPackageKm;
         const billedKm = Math.max(pkgKm.billedKm, resolvedDestination.roundTripKm || 0);
-        const kmCost = billedKm * ratePerKm;
+        const remainingKm = Math.max(0, billedKm - minPackageKm);
+        const minPackageCost = minPackageKm * ratePerKm;
+        const remainingKmCost = remainingKm * ratePerKm;
+        const kmCost = minPackageCost + remainingKmCost;
         const totalBata = outstationDays * bataPerDay;
         const tollResult = calculateExactRouteToll({
           plazas: resolvedRouteDistance?.plazas,
@@ -1405,6 +1409,10 @@ export default function BookingEngine({
 
         return {
           billedKm,
+          minPackageKm,
+          remainingKm,
+          minPackageCost,
+          remainingKmCost,
           ratePerKm,
           extraKmRate: ratePerKm,
           kmCost,
@@ -1435,8 +1443,12 @@ export default function BookingEngine({
         // One-Way Drop
         const minDropKm = vConfig.min_drop_km || (vehicleMeta.category === 'tempo' ? 250 : 130);
         const estimatedKm = resolvedDestination.oneWayKm || minDropKm;
+        const minPackageKm = minDropKm;
         const billedKm = Math.max(estimatedKm, minDropKm);
-        const kmCost = billedKm * ratePerKm;
+        const remainingKm = Math.max(0, billedKm - minPackageKm);
+        const minPackageCost = minPackageKm * ratePerKm;
+        const remainingKmCost = remainingKm * ratePerKm;
+        const kmCost = minPackageCost + remainingKmCost;
         const totalBata = bataPerDay;
         const tollResult = calculateExactRouteToll({
           plazas: resolvedRouteDistance?.plazas,
@@ -1465,6 +1477,10 @@ export default function BookingEngine({
 
         return {
           billedKm,
+          minPackageKm,
+          remainingKm,
+          minPackageCost,
+          remainingKmCost,
           ratePerKm,
           extraKmRate: ratePerKm,
           kmCost,
@@ -1530,15 +1546,28 @@ export default function BookingEngine({
       if (matchedOutstation) {
         const dest = KNOWN_DESTINATIONS[matchedOutstation];
         const minDropKm = vConfig.min_drop_km || (vehicleMeta.category === 'tempo' ? 250 : 130);
+        const minPackageKm = minDropKm;
         const billedKm = Math.max(dest.oneWayKm, minDropKm);
+        const remainingKm = Math.max(0, billedKm - minPackageKm);
         const ratePerKm = vConfig.one_way_rate || 16;
-        const kmCost = billedKm * ratePerKm;
+        const minPackageCost = minPackageKm * ratePerKm;
+        const remainingKmCost = remainingKm * ratePerKm;
+        const kmCost = minPackageCost + remainingKmCost;
         const driverBata = vConfig.driver_bata || 500;
+        const tollResult = calculateExactRouteToll({
+          destinationText: airportDropAddress || dest.name,
+          originText: 'Chennai',
+          vehicleNameOrId: vKey,
+          tripType: 'oneway',
+          durationHours: 12,
+          days: 1,
+        });
+        const includedToll = tollResult.verified ? tollResult.exactToll : 0;
         const isInterstate = Boolean(dest.stateCode && dest.stateCode !== 'TN');
         const vehicleCategory = vehicleMeta.category || 'sedan';
         const statePermit = isInterstate ? (tariffConfig.state_permits?.[dest.stateCode]?.rates?.[vehicleCategory] || 0) : 0;
-        const baseSubtotal = kmCost + driverBata + statePermit;
-        const taxableAmount = kmCost + driverBata;
+        const baseSubtotal = kmCost + driverBata + statePermit + includedToll;
+        const taxableAmount = kmCost + driverBata + includedToll;
         const gstAmount = needGst ? Math.round(taxableAmount * 0.05) : 0;
         const totalFare = baseSubtotal + gstAmount;
 
@@ -1548,10 +1577,16 @@ export default function BookingEngine({
 
         return {
           billedKm,
+          minPackageKm,
+          remainingKm,
+          minPackageCost,
+          remainingKmCost,
           ratePerKm,
           extraKmRate: ratePerKm,
           kmCost,
           driverBata,
+          includedToll,
+          tollResult,
           isInterstate,
           stateCode: dest.stateCode,
           statePermit,
@@ -1782,6 +1817,22 @@ Ref: ${cleanRef}`;
     if (isAirport) {
       const pickupTime = formattedPickupDate || 'As requested';
       const routeText = currentBreakdown.routeSummary || 'Airport Transfer';
+      const isOutstationAirport = Boolean(currentBreakdown.ratePerKm);
+      const hasVerifiedToll = Boolean(currentBreakdown.tollResult?.verified && currentBreakdown.includedToll > 0);
+      const airportFareLines = isOutstationAirport
+        ? [
+            `• Minimum Package (${Math.round(currentBreakdown.minPackageKm || currentBreakdown.billedKm)} km @ ₹${currentBreakdown.ratePerKm}/km): ₹${(currentBreakdown.minPackageCost ?? currentBreakdown.kmCost ?? 0).toLocaleString('en-IN')}`,
+            ...(currentBreakdown.remainingKm > 0
+              ? [`• Remaining Distance (${Math.round(currentBreakdown.remainingKm)} km @ ₹${currentBreakdown.ratePerKm}/km): ₹${(currentBreakdown.remainingKmCost || 0).toLocaleString('en-IN')}`]
+              : []),
+            ...(currentBreakdown.driverBata > 0 ? [`• Driver Bata (1 Day): ₹${currentBreakdown.driverBata.toLocaleString('en-IN')}`] : []),
+            ...(hasVerifiedToll ? [`• Tolls (${currentBreakdown.tollResult.plazaCount} Plazas): ₹${currentBreakdown.includedToll.toLocaleString('en-IN')}`] : []),
+            ...(currentBreakdown.isInterstate && currentBreakdown.statePermit > 0 ? [`• State Entry Permit (${currentBreakdown.stateCode}): ₹${currentBreakdown.statePermit.toLocaleString('en-IN')}`] : []),
+          ].join('\n')
+        : `• Transfer Fare: ₹${(currentBreakdown.kmCost || totalFareNum).toLocaleString('en-IN')}`;
+      const airportExtrasLine = hasVerifiedToll
+        ? '+ Airport Parking as per actual'
+        : '+ Toll & Airport Parking as per actual';
 
       return `Hi Kalidass Travels, please check cab availability:
 
@@ -1790,10 +1841,10 @@ Ref: ${cleanRef}`;
 • Cab: ${selectedVehicle.name} AC
 
 *Rate Summary*
-• Transfer Fare: ₹${(currentBreakdown.kmCost || totalFareNum).toLocaleString('en-IN')}${gstLine}${gstinLine}
+${airportFareLines}${gstLine}${gstinLine}
 
 *Estimated Total: ${fareFormatted}*
-+ Toll & Airport Parking as per actual
+${airportExtrasLine}
 
 • Advance: ${advanceAmount} (on confirm)
 • Balance: ${balanceAmount} (at trip end)
@@ -1833,6 +1884,14 @@ Ref: ${cleanRef}`;
       : '';
     const extraLabel = tollVerified ? 'Parking' : 'Toll & Parking';
 
+    const minPackageKm = currentBreakdown.minPackageKm || billedKm;
+    const remainingKm = currentBreakdown.remainingKm || 0;
+    const minPackageCost = currentBreakdown.minPackageCost ?? kmCost;
+    const remainingKmCost = currentBreakdown.remainingKmCost ?? 0;
+    const baseFareLines = remainingKm > 0
+      ? `• Minimum Package (${Math.round(minPackageKm)} km @ ₹${ratePerKm}/km): ₹${minPackageCost.toLocaleString('en-IN')}\n• Remaining Distance (${Math.round(remainingKm)} km @ ₹${ratePerKm}/km): ₹${remainingKmCost.toLocaleString('en-IN')}`
+      : `• Minimum Package (${Math.round(minPackageKm)} km @ ₹${ratePerKm}/km): ₹${minPackageCost.toLocaleString('en-IN')}`;
+
     return `Hi Kalidass Travels, please check cab availability:
 
 *${currentBreakdown.routeSummary || 'Outstation Trip'}*
@@ -1841,7 +1900,7 @@ ${tripModeStr}
 • Cab: ${selectedVehicle.name} AC
 
 *Rate Summary*
-• Base Fare (${billedKm} km @ ₹${ratePerKm}/km): ₹${kmCost.toLocaleString('en-IN')}
+${baseFareLines}
 • Driver Bata (${isRound ? `${outstationDays} Day${outstationDays > 1 ? 's' : ''}` : '1 Day'}): ₹${driverBata.toLocaleString('en-IN')}${tollBillingLine}${permitLine}${hillLine}${gstLine}${gstinLine}
 
 *Estimated Total: ${fareFormatted}*
@@ -2686,10 +2745,10 @@ Ref: ${cleanRef}`;
           </div>
 
           {/* CONDITIONAL LAYOUT:
-              1. AIRPORT TAXI & LOCAL RENTALS: Clean Modern Layout (Uber / Grab standard — Zero Duplicate Invoice)
-              2. OUTSTATION TRIPS (Multi-Day / Round-Trip / Cross-Border): Classic Transparent Layout (Compact Switcher, Complete Bill Receipt, Payment Rules)
+              1. CITY AIRPORT & LOCAL RENTALS: Clean Modern Layout (Uber / Grab standard — Zero Duplicate Invoice)
+              2. OUTSTATION TRIPS (Including Airport Outstation Transfers): Classic Transparent Layout (Compact Switcher, Complete Bill Receipt, Payment Rules)
           */}
-          {(activeTab === 'airport' || activeTab === 'local') ? (
+          {(activeTab === 'local' || (activeTab === 'airport' && !currentBreakdown.ratePerKm)) ? (
             /* ───────────────────────────────────────────────────────────
                LAYOUT 1: AIRPORT & LOCAL RENTALS (Clean Modern Standard)
                ─────────────────────────────────────────────────────────── */
@@ -2791,22 +2850,91 @@ Ref: ${cleanRef}`;
                 </div>
               </div>
 
-              {/* Local Package Rate Breakdown Card */}
+              {/* Local / Airport Rate Breakdown Card */}
               <div className="p-3.5 rounded-m3-lg border border-m3-outline-variant/80 dark:border-m3-outline-variant/60 space-y-2 bg-white dark:bg-m3-surface-container-low shadow-m3-0">
                 <div className="space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-gray-300">
-                  <div className="flex justify-between items-center py-0.5">
-                    <span className="font-medium text-slate-800 dark:text-gray-200">
-                      {selectedVehicle.name} ({currentBreakdown.packageHours} Hrs / {currentBreakdown.billedKm} Km Package)
-                    </span>
-                    <span className="font-bold text-slate-900 dark:text-white">
-                      ₹{currentBreakdown.kmCost?.toLocaleString('en-IN')}
-                    </span>
-                  </div>
+                  {activeTab !== 'local' && currentBreakdown.ratePerKm && currentBreakdown.minPackageKm ? (
+                    <>
+                      <div className="flex justify-between items-center py-0.5">
+                        <span className="font-medium text-slate-800 dark:text-gray-200">
+                          Minimum Package ({Math.round(currentBreakdown.minPackageKm)} km @ ₹{currentBreakdown.ratePerKm}/km)
+                        </span>
+                        <span className="font-bold text-slate-900 dark:text-white font-mono">
+                          ₹{(currentBreakdown.minPackageCost ?? currentBreakdown.kmCost)?.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                      {currentBreakdown.remainingKm > 0 && (
+                        <div className="flex justify-between items-center py-0.5">
+                          <span className="font-medium text-slate-800 dark:text-gray-200">
+                            Remaining Distance ({Math.round(currentBreakdown.remainingKm)} km @ ₹{currentBreakdown.ratePerKm}/km)
+                          </span>
+                          <span className="font-bold text-slate-900 dark:text-white font-mono">
+                            ₹{(currentBreakdown.remainingKmCost || 0).toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="flex justify-between items-center py-0.5">
+                      <span className="font-medium text-slate-800 dark:text-gray-200">
+                        {activeTab === 'local'
+                          ? `${selectedVehicle.name} (${currentBreakdown.packageHours} Hrs / ${currentBreakdown.billedKm} Km Package)`
+                          : currentBreakdown.ratePerKm
+                            ? `Cab Hire (${Math.round(currentBreakdown.billedKm)} km @ ₹${currentBreakdown.ratePerKm}/km)`
+                            : `${selectedVehicle.name} (${currentBreakdown.tripTypeTag} • Up to ${currentBreakdown.billedKm} Km)`}
+                      </span>
+                      <span className="font-bold text-slate-900 dark:text-white font-mono">
+                        ₹{currentBreakdown.kmCost?.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  )}
+
+                  {currentBreakdown.driverBata > 0 && (
+                    <div className="flex justify-between items-center py-0.5">
+                      <span>Driver Bata (1 Day)</span>
+                      <span className="font-bold text-slate-900 dark:text-white font-mono">
+                        ₹{currentBreakdown.driverBata?.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  )}
+
+                  {currentBreakdown.tollResult?.verified && currentBreakdown.includedToll > 0 && (
+                    <div className="flex justify-between items-center py-0.5">
+                      <span>Tolls ({currentBreakdown.tollResult.plazaCount} Plazas)</span>
+                      <span className="font-bold text-slate-900 dark:text-white font-mono">
+                        ₹{currentBreakdown.includedToll?.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  )}
+
+                  {currentBreakdown.isInterstate && currentBreakdown.statePermit > 0 && (
+                    <div className="flex justify-between items-center py-0.5">
+                      <span>State Entry Permit ({currentBreakdown.stateCode})</span>
+                      <span className="font-bold text-slate-900 dark:text-white font-mono">
+                        ₹{currentBreakdown.statePermit?.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  )}
+
+                  {currentBreakdown.ratePerKm && (
+                    <>
+                      {!(currentBreakdown.tollResult?.verified && currentBreakdown.includedToll > 0) && (
+                        <div className="flex justify-between items-center py-0.5 text-slate-600 dark:text-gray-400">
+                          <span>Tolls</span>
+                          <span className="font-semibold">Extra</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between items-center py-0.5 text-slate-600 dark:text-gray-400">
+                        <span>Parking</span>
+                        <span className="font-semibold">Extra</span>
+                      </div>
+                    </>
+                  )}
 
                   {needGst && currentBreakdown.gstAmount > 0 && (
                     <div className="flex justify-between items-center py-0.5 text-blue-700 dark:text-blue-400 font-medium">
                       <span>GST Tax (5% ITC Invoice)</span>
-                      <span className="font-bold">
+                      <span className="font-bold font-mono">
                         +₹{currentBreakdown.gstAmount?.toLocaleString('en-IN')}
                       </span>
                     </div>
@@ -2993,16 +3121,35 @@ Ref: ${cleanRef}`;
               {/* STEP 2: Bill Receipt (Outstation multi-day / per-km math) */}
               <div className="p-3.5 rounded-m3-lg border border-m3-outline-variant/80 dark:border-m3-outline-variant/60 space-y-2 bg-white dark:bg-m3-surface-container-low shadow-m3-0">
                 <div className="space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-gray-300">
-                  <div className="flex justify-between items-center py-0.5">
-                    <span>Base Fare ({currentBreakdown.billedKm ? `${Math.round(currentBreakdown.billedKm)} km @ ₹${currentBreakdown.ratePerKm || 14}/km` : 'Hire'})</span>
-                    <span className="font-bold text-slate-900 dark:text-white">
-                      ₹{currentBreakdown.kmCost?.toLocaleString('en-IN')}
-                    </span>
-                  </div>
+                  {currentBreakdown.minPackageKm ? (
+                    <>
+                      <div className="flex justify-between items-center py-0.5">
+                        <span>Minimum Package ({Math.round(currentBreakdown.minPackageKm)} km @ ₹{currentBreakdown.ratePerKm || 14}/km)</span>
+                        <span className="font-bold text-slate-900 dark:text-white">
+                          ₹{(currentBreakdown.minPackageCost ?? currentBreakdown.kmCost)?.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                      {currentBreakdown.remainingKm > 0 && (
+                        <div className="flex justify-between items-center py-0.5">
+                          <span>Remaining Distance ({Math.round(currentBreakdown.remainingKm)} km @ ₹{currentBreakdown.ratePerKm || 14}/km)</span>
+                          <span className="font-bold text-slate-900 dark:text-white">
+                            ₹{(currentBreakdown.remainingKmCost || 0).toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="flex justify-between items-center py-0.5">
+                      <span>Base Fare ({currentBreakdown.billedKm ? `${Math.round(currentBreakdown.billedKm)} km @ ₹${currentBreakdown.ratePerKm || 14}/km` : 'Hire'})</span>
+                      <span className="font-bold text-slate-900 dark:text-white">
+                        ₹{currentBreakdown.kmCost?.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  )}
 
                   {currentBreakdown.driverBata > 0 && (
                     <div className="flex justify-between items-center py-0.5">
-                      <span>Driver Bata ({outstationTripType === 'round' ? `${outstationDays} Day${outstationDays > 1 ? 's' : ''}` : '1 Day'})</span>
+                      <span>Driver Bata ({activeTab === 'outstation' && outstationTripType === 'round' ? `${outstationDays} Day${outstationDays > 1 ? 's' : ''}` : '1 Day'})</span>
                       <span className="font-bold text-slate-900 dark:text-white">
                         ₹{currentBreakdown.driverBata?.toLocaleString('en-IN')}
                       </span>

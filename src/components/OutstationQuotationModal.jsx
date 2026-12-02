@@ -484,9 +484,12 @@ export default function OutstationQuotationModal() {
       const pkgKm = computeRoundTripPackageKm(effDistance, vehicle.minKm || 250, days || 1);
       const actualRoundTripKm = pkgKm.highwayRoundTripKm;
       const chargeableKm = pkgKm.billedKm;
+      const remainingKm = pkgKm.remainingKm ?? Math.max(0, chargeableKm - minKm);
+      const minPackageCost = minKm * rate;
+      const remainingKmCost = remainingKm * rate;
       const freeBufferKm = Math.max(0, chargeableKm - actualRoundTripKm);
       const bataTotal = (days || 1) * bata;
-      const kmCost = chargeableKm * rate;
+      const kmCost = minPackageCost + remainingKmCost;
       const extras = estimateRoadExtras(pickup, drop, effDistance, days, true, vehicle.key || vehicle.name);
       const durationHours = (date && returnDate)
         ? Math.max(1, (new Date(returnDate).getTime() - new Date(date).getTime()) / (1000 * 60 * 60))
@@ -505,6 +508,10 @@ export default function OutstationQuotationModal() {
 
       bObj = {
         base_km: minKm,
+        min_package_km: minKm,
+        remaining_km: remainingKm,
+        min_package_cost: minPackageCost,
+        remaining_km_cost: remainingKmCost,
         actual_km: actualRoundTripKm,
         chargeable_km: chargeableKm,
         free_buffer_km: freeBufferKm,
@@ -527,7 +534,10 @@ export default function OutstationQuotationModal() {
       const vehStr = `${vehicle.key || ''} ${vehicle.vehicle || ''} ${vehicle.shortName || ''}`;
       const minDropKm = vehStr.includes('Tempo') || vehStr.includes('Urbania') ? 250 : 130;
       const chargeableKm = Math.max(minDropKm, effDistance);
-      const kmCost = chargeableKm * rate;
+      const remainingKm = Math.max(0, chargeableKm - minDropKm);
+      const minPackageCost = minDropKm * rate;
+      const remainingKmCost = remainingKm * rate;
+      const kmCost = minPackageCost + remainingKmCost;
       const extras = estimateRoadExtras(pickup, drop, effDistance, 1, false, vehicle.key || vehicle.name);
       const tollInfo = calculateExactRouteToll({
         destinationText: drop,
@@ -543,6 +553,10 @@ export default function OutstationQuotationModal() {
 
       bObj = {
         base_km: minDropKm,
+        min_package_km: minDropKm,
+        remaining_km: remainingKm,
+        min_package_cost: minPackageCost,
+        remaining_km_cost: remainingKmCost,
         actual_km: effDistance,
         chargeable_km: chargeableKm,
         free_buffer_km: Math.max(0, chargeableKm - effDistance),
@@ -562,7 +576,7 @@ export default function OutstationQuotationModal() {
       };
     }
 
-    setEstimate(Math.round(totalCost / 10) * 10);
+    setEstimate(Math.round(totalCost));
     setBreakdown(bObj);
   }, [distance, tripType, vehicle, days, drop, pickup]);
 
@@ -1331,10 +1345,25 @@ Please save my quote & confirm live cab availability.` + omMapsBlock;
                   {showBreakdown && (
                     <div className="pt-2 pb-1 space-y-2 text-xs border-t border-slate-200/60 animate-in fade-in duration-150">
                       <div className="space-y-1.5 text-m3-on-surface-variant">
-                        <div className="flex justify-between items-center py-0.5">
-                          <span>Cab Hire ({breakdown?.chargeable_km && breakdown?.rate_per_km ? `${breakdown.chargeable_km} km @ ₹${breakdown.rate_per_km}/km` : vehicle.name}):</span>
-                          <span className="font-bold text-m3-on-surface">₹{(breakdown?.km_cost || estimate).toLocaleString('en-IN')}</span>
-                        </div>
+                        {breakdown?.min_package_km && breakdown?.rate_per_km ? (
+                          <>
+                            <div className="flex justify-between items-center py-0.5">
+                              <span>Minimum Package ({Math.round(breakdown.min_package_km)} km @ ₹{breakdown.rate_per_km}/km):</span>
+                              <span className="font-bold text-m3-on-surface">₹{(breakdown.min_package_cost ?? breakdown.km_cost ?? estimate).toLocaleString('en-IN')}</span>
+                            </div>
+                            {breakdown.remaining_km > 0 && (
+                              <div className="flex justify-between items-center py-0.5">
+                                <span>Remaining Distance ({Math.round(breakdown.remaining_km)} km @ ₹{breakdown.rate_per_km}/km):</span>
+                                <span className="font-bold text-m3-on-surface">₹{(breakdown.remaining_km_cost || 0).toLocaleString('en-IN')}</span>
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <div className="flex justify-between items-center py-0.5">
+                            <span>Cab Hire ({breakdown?.chargeable_km && breakdown?.rate_per_km ? `${breakdown.chargeable_km} km @ ₹${breakdown.rate_per_km}/km` : vehicle.name}):</span>
+                            <span className="font-bold text-m3-on-surface">₹{(breakdown?.km_cost || estimate).toLocaleString('en-IN')}</span>
+                          </div>
+                        )}
                         {breakdown?.driver_bata > 0 && (
                           <div className="flex justify-between items-center py-0.5">
                             <span>Driver Allowance ({days} {days > 1 ? 'Days' : 'Day'}):</span>

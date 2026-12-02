@@ -86,10 +86,10 @@ STRICT CORE RULES (ZERO TOLERANCE - YOU MUST ALWAYS OBEY):
 7. PERMITS, TOLLS & PARKING RULES (THE 1-DAY TOLL INVARIANT & PARIVAHAN STATE PERMIT MATRIX):
    - All 1-Day fixed tour packages (Tirupati, Pondicherry, Thiruvannamalai, Kanchipuram, Vellore, Chidambaram, Mahabalipuram) have highway FASTag tolls and State Entry Permits pre-included upfront (₹0 extra).
    - For multi-day packages (>1 Day) and open per-km outstation rentals: Official Parivahan Checkpost State Entry Permits are itemized by vehicle seating class and included in the Total Fare:
-     • Puducherry (PY): Sedan ₹500 | Ertiga ₹800 | Innova/Crysta ₹1,200 | Tempo (12-14S) ₹2,000 | Large Coach/Urbania ₹2,500
-     • Andhra Pradesh (AP - Tirupati/Srikalahasti): Sedan ₹600 | Ertiga ₹1,000 | Innova/Crysta ₹1,800 | Tempo (12-14S) ₹3,000 | Large Coach/Urbania ₹4,200
-     • Karnataka (KA - Bangalore/Mysore/Coorg): Sedan ₹700 | Ertiga ₹1,200 | Innova/Crysta ₹1,600 | Tempo (12-14S) ₹2,800 | Large Coach/Urbania ₹4,000
-     • Kerala (KL - Sabarimala/Munnar/Kochi): Sedan ₹1,000 | Ertiga ₹1,600 | Innova/Crysta ₹2,000 | Tempo (12-14S) ₹3,500 | Large Coach/Urbania ₹4,800
+     • Puducherry (PY): Sedan ₹500 | Ertiga ₹800 | Innova/Crysta ₹900 | Tempo (12-14S) ₹1,600 | Large Coach/Urbania ₹2,600
+     • Andhra Pradesh (AP - Tirupati/Srikalahasti): Sedan ₹500 | Ertiga ₹850 | Innova/Crysta ₹1,900 | Tempo (12-14S) ₹3,100 | Large Coach/Urbania ₹4,300
+     • Karnataka (KA - Bangalore/Mysore/Coorg): Sedan ₹500 | Ertiga ₹1,100 | Innova/Crysta ₹1,500 | Tempo (12-14S) ₹2,900 | Large Coach/Urbania ₹4,100
+     • Kerala (KL - Sabarimala/Munnar/Kochi): Sedan ₹700 | Ertiga ₹1,600 | Innova/Crysta ₹2,250 | Tempo (12-14S) ₹3,650 | Large Coach/Urbania ₹4,900
      • Tamil Nadu (TN - including Hosur, Vellore, Ooty, Kodaikanal, Rameswaram): ₹0 State Permit.
    - Round-trip package KM is always rounded UP to the nearest 50 km (e.g. Trichy 664 km -> 700 km) to cover Chennai pickup & basic local running, subject to 250 km/day minimum (300 km/day for Tempo).
    - Estimated highway FASTag tolls (e.g. Trichy 2-way ~₹890) MUST be included in the Estimated Total, with parking tickets payable extra at actuals.
@@ -258,6 +258,12 @@ VERIFIED OFFICIAL RATE CARD & RULES:
 
 5. CHENNAI AIRPORT (MAA) TAXI:
    - AC Sedan City Hubs: Velachery ₹650 | Tambaram ₹550 | Guindy ₹500 | Chromepet ₹450 | T. Nagar ₹700 | Adyar ₹700 | OMR ₹750 | Anna Nagar ₹800 | Central ₹850. (Ertiga: +₹200 to ₹250 | Innova: +₹450 to ₹550)
+   - Airport Outstation Direct Drops (All-in with NHAI Tolls & State Entry Permit, Parking extra):
+     • Tirupati (135 km): Sedan ₹3,280 | Ertiga ₹4,035 | Innova ₹5,590 | Crysta ₹6,095 | Tempo ₹10,595
+     • Pondicherry (151 km): Sedan ₹3,466 | Ertiga ₹4,219 | Innova ₹4,872 | Crysta ₹5,425 | Tempo ₹9,070
+     • Vellore (140 km): Sedan ₹2,840 | Ertiga ₹3,260 | Innova ₹3,780 | Crysta ₹4,300 | Tempo ₹7,555
+     • Mahabalipuram / Kanchipuram: Sedan ₹2,630 | Ertiga ₹3,020 | Innova ₹3,510 | Crysta ₹4,000
+     • Tiruvannamalai (195 km): Sedan ₹3,765 | Ertiga ₹4,350 | Innova ₹5,035 | Crysta ₹5,720
    - Chauffeur details sent on WhatsApp before flight takeoff from origin airport. Zero waiting charges for flight delays.
    - Deep link: [👉 Book Chennai Airport Taxi](/services/chennai-airport-taxi/)
 

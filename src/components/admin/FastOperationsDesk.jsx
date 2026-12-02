@@ -80,7 +80,32 @@ const PIN_REMEMBER_UNTIL_KEY = 'kt_admin_pin_verified_until';
 const PIN_REMEMBER_DAYS = 30;
 const GOOGLE_SHEET_URL_KEY = 'kt_admin_google_sheet_webhook_v1';
 const LOCAL_BACKUP_KEY = 'kt_admin_offline_trips_backup_v2';
+const DELETED_TRIP_IDS_KEY = 'kt_admin_deleted_trip_ids_v1';
 const DRIVERS_STORAGE_KEY = 'kt_admin_drivers_roster_v2';
+
+function loadDeletedTripIds() {
+  if (typeof window === 'undefined' || !window.localStorage) return [];
+  try {
+    const raw = localStorage.getItem(DELETED_TRIP_IDS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.map(x => String(x).trim().replace(/^#/, '').toLowerCase()).filter(Boolean) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function markTripDeletedLocally(id) {
+  if (typeof window === 'undefined' || !window.localStorage || !id) return;
+  const norm = String(id).trim().replace(/^#/, '').toLowerCase();
+  if (!norm) return;
+  try {
+    const existing = loadDeletedTripIds();
+    if (!existing.includes(norm)) {
+      const next = [norm, ...existing].slice(0, 200);
+      localStorage.setItem(DELETED_TRIP_IDS_KEY, JSON.stringify(next));
+    }
+  } catch (_) {}
+}
 const LEGACY_STORAGE_KEYS = ['kt_admin_offline_trips_backup_v1', 'kt_admin_drivers_roster_v1'];
 const GOOGLE_REVIEW_URL = 'https://share.google/1IOq41QwMkhDJvrLY';
 const DRIVER_LANGUAGES = ['Tamil', 'English', 'Telugu', 'Kannada', 'Malayalam', 'Hindi'];
@@ -211,10 +236,11 @@ function deleteRowById(sheet, id) {
   if (rows.length <= 1) return;
   var idIndex = rows[0].indexOf("id");
   if (idIndex < 0) idIndex = 0;
-  for (var i = 1; i < rows.length; i++) {
-    if (String(rows[i][idIndex]) === String(id)) {
+  var target = String(id || "").trim().replace(/^#/, "");
+  for (var i = rows.length - 1; i >= 1; i--) {
+    var cell = String(rows[i][idIndex] || "").trim().replace(/^#/, "");
+    if (cell === target) {
       sheet.deleteRow(i + 1);
-      break;
     }
   }
 }
@@ -530,6 +556,7 @@ export default function FastOperationsDesk() {
           return s;
         };
 
+        const deletedIds = new Set(loadDeletedTripIds());
         const formatted = data.trips.map((row, idx) => {
           const agreed = Number(row.agreedRate) || 0;
           const adv = Number(row.advance) || 0;
@@ -557,7 +584,15 @@ export default function FastOperationsDesk() {
             createdAt: row.createdAt || new Date().toISOString(),
             updatedAt: row.updatedAt || new Date().toISOString()
           });
-        }).filter(trip => !isAutoWebsiteLead(trip)).reverse();
+        }).filter(trip => {
+          if (isAutoWebsiteLead(trip)) return false;
+          const normId = String(trip.id || '').trim().replace(/^#/, '').toLowerCase();
+          if (normId && deletedIds.has(normId)) {
+            deleteTripFromGoogleSheet(trip.id);
+            return false;
+          }
+          return true;
+        }).reverse();
         // Merge safely with local backup so newer local edits (by updatedAt) are never overwritten by stale Sheet rows
         setTrips(prev => {
           let localList = Array.isArray(prev) ? prev : [];
@@ -1788,7 +1823,8 @@ Warm regards,
 
   const handleDeleteTrip = (id) => {
     if (window.confirm('Are you sure you want to delete this trip record?')) {
-      const updatedList = trips.filter(t => t.id !== id);
+      markTripDeletedLocally(id);
+      const updatedList = trips.filter(t => String(t.id) !== String(id));
       setTrips(updatedList);
       if (editingTrip?.id === id) setEditingTrip(null);
       deleteTripFromGoogleSheet(id);

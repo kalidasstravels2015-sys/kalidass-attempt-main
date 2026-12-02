@@ -31,12 +31,12 @@ for (const slug of ['mahabalipuram-ecr-temple-route', 'kanchipuram-temple-trip']
 // 2. Verify Telangana (TS) permit on Hyderabad
 const hyd = computeOutstationRoundTripEstimate({ destinationText: 'hyderabad', vehicleKey: 'sedan', tariffConfig: tc });
 assertEq('hyderabad statePermit', hyd.statePermit, 500);
-assertEq('hyderabad totalFare', hyd.totalFare, 20860);
+assertEq('hyderabad totalFare', hyd.totalFare, 20300);
 
 // 3. Verify Rameswaram 2-day alignment
 const ram = computeOutstationRoundTripEstimate({ destinationText: 'rameswaram', vehicleKey: 'sedan', tariffConfig: tc });
 assertEq('rameswaram days', ram.days, 2);
-assertEq('rameswaram totalFare', ram.totalFare, 18530);
+assertEq('rameswaram totalFare', ram.totalFare, 18082);
 
 // 4. Verify chatgpt-product-catalog.csv has no stale Kanchipuram 3500 (if present locally)
 const csvPath = path.join(root, 'chatgpt-product-catalog.csv');

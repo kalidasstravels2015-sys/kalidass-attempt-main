@@ -618,74 +618,74 @@
       "pondicherry": {
         "distance": 151,
         "duration": "2.5–3 hrs",
-        "sedan": 2820,
-        "ertiga": 3370,
-        "innova": 3370,
-        "crysta": 4480,
-        "tempo": 8050
+        "sedan": 3466,
+        "ertiga": 4219,
+        "innova": 4872,
+        "crysta": 5425,
+        "tempo": 9070
       },
       "puducherry": {
         "distance": 151,
         "duration": "2.5–3 hrs",
-        "sedan": 2820,
-        "ertiga": 3370,
-        "innova": 3370,
-        "crysta": 4480,
-        "tempo": 8050
+        "sedan": 3466,
+        "ertiga": 4219,
+        "innova": 4872,
+        "crysta": 5425,
+        "tempo": 9070
       },
       "auroville": {
         "distance": 148,
         "duration": "2.5–3 hrs",
-        "sedan": 2820,
-        "ertiga": 3370,
-        "innova": 3370,
-        "crysta": 4480,
-        "tempo": 8050
+        "sedan": 3466,
+        "ertiga": 4219,
+        "innova": 4872,
+        "crysta": 5425,
+        "tempo": 9070
       },
       "vellore": {
         "distance": 140,
         "duration": "2.5–3 hrs",
-        "sedan": 2600,
-        "ertiga": 3120,
-        "innova": 3120,
-        "crysta": 4150,
-        "tempo": 7450
+        "sedan": 2840,
+        "ertiga": 3260,
+        "innova": 3780,
+        "crysta": 4300,
+        "tempo": 7555
       },
       "tirupati": {
         "distance": 135,
         "duration": "3–3.5 hrs",
-        "sedan": 2560,
-        "ertiga": 3070,
-        "innova": 3070,
-        "crysta": 4080,
-        "tempo": 7250
+        "sedan": 3280,
+        "ertiga": 4035,
+        "innova": 5590,
+        "crysta": 6095,
+        "tempo": 10595
       },
       "tirumala": {
         "distance": 155,
         "duration": "3.5–4 hrs",
-        "sedan": 2860,
-        "ertiga": 3370,
-        "innova": 3370,
-        "crysta": 4480,
-        "tempo": 7850
+        "sedan": 3600,
+        "ertiga": 4415,
+        "innova": 6030,
+        "crysta": 6595,
+        "tempo": 10595
       },
       "mahabalipuram": {
         "distance": 55,
         "duration": "50–60 mins",
-        "sedan": 1650,
-        "ertiga": 2400,
-        "innova": 2400,
-        "crysta": 2950,
-        "tempo": 4200
+        "sedan": 2630,
+        "ertiga": 3020,
+        "innova": 3510,
+        "crysta": 4000,
+        "tempo": 7470
       },
       "mamallapuram": {
         "distance": 55,
         "duration": "50–60 mins",
-        "sedan": 1650,
-        "ertiga": 2400,
-        "innova": 2400,
-        "crysta": 2950,
-        "tempo": 4200
+        "sedan": 2630,
+        "ertiga": 3020,
+        "innova": 3510,
+        "crysta": 4000,
+        "tempo": 7470
       },
       "sriperumbudur": {
         "distance": 42,
@@ -699,29 +699,29 @@
       "kanchipuram": {
         "distance": 75,
         "duration": "1.5–1.8 hrs",
-        "sedan": 2100,
-        "ertiga": 2650,
-        "innova": 2650,
-        "crysta": 3400,
-        "tempo": 5200
+        "sedan": 2630,
+        "ertiga": 3020,
+        "innova": 3510,
+        "crysta": 4000,
+        "tempo": 7470
       },
       "tiruvannamalai": {
         "distance": 195,
         "duration": "3.5–4 hrs",
-        "sedan": 3600,
+        "sedan": 3765,
         "ertiga": 4350,
-        "innova": 4350,
-        "crysta": 5800,
-        "tempo": 9800
+        "innova": 5035,
+        "crysta": 5720,
+        "tempo": 7535
       },
       "thiruvannamalai": {
         "distance": 195,
         "duration": "3.5–4 hrs",
-        "sedan": 3600,
+        "sedan": 3765,
         "ertiga": 4350,
-        "innova": 4350,
-        "crysta": 5800,
-        "tempo": 9800
+        "innova": 5035,
+        "crysta": 5720,
+        "tempo": 7535
       }
     }
   },

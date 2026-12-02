@@ -1,0 +1,1063 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  LayoutGrid,
+  Users,
+  Settings,
+  RefreshCw,
+  Lock,
+  Plus,
+  Search,
+  Trash2,
+  Phone,
+  CheckCircle2,
+  ClipboardPaste
+} from 'lucide-react';
+import ContactPickerControl from '../ContactPickerControl.jsx';
+import PasteQuoteModal from './PasteQuoteModal.jsx';
+import AssignDriverModal from './AssignDriverModal.jsx';
+import TripCard from './TripCard.jsx';
+import EditTripModal from './EditTripModal.jsx';
+import CompleteTripModal from './CompleteTripModal.jsx';
+import {
+  PIN_KEY,
+  PIN_REMEMBER_UNTIL_KEY,
+  PIN_REMEMBER_DAYS,
+  GOOGLE_SHEET_URL_KEY,
+  LOCAL_TRIPS_KEY,
+  DELETED_TRIP_IDS_KEY,
+  DRIVERS_STORAGE_KEY,
+  DELETED_DRIVER_IDS_KEY,
+  GOOGLE_REVIEW_URL,
+  DEFAULT_GOOGLE_SHEET_URL,
+  SYNC_OUTBOX_KEY,
+  sanitizeSheetUrl,
+  normalizeIdKey,
+  loadJsonArray,
+  saveJsonArray,
+  loadDeletedIds,
+  markDeletedId,
+  computeManualSettlement,
+  decodeRemoteTrips,
+  decodeRemoteDrivers,
+  mergeTripsByTimestamp,
+  postWithOutbox,
+  flushOutbox,
+  buildSheetTripPayload
+} from './dispatchStore.js';
+import {
+  getTodayIsoIST,
+  isTripActiveOnDate,
+  normalizeManifestStatus,
+  parseTripPickupTimestampIST,
+  buildWhatsAppUrl,
+  buildCustomerConfirmationWA,
+  buildEnhancedDriverDutySlipWA,
+  buildFollowUpReminderWA
+} from '../../../utils/adminBookingHelper.js';
+import { loadImportedContacts, buildUnifiedContactsList } from '../../../utils/contactBookHelper.js';
+import {
+  ALL_STANDARDIZED_MODELS,
+  formatIndianPlateNumber,
+  normalizeVehicleCategory
+} from '../../../data/chennaiFleetStandards.js';
+
+export default function CleanOperationsDesk() {
+  const [isUnlocked, setIsUnlocked] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      const until = Number(window.localStorage?.getItem(PIN_REMEMBER_UNTIL_KEY) || 0);
+      if (until > Date.now()) return true;
+      if (window.sessionStorage?.getItem(PIN_KEY) === 'true') return true;
+    } catch (_) {}
+    return false;
+  });
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState(false);
+
+  const [activeTab, setActiveTab] = useState('dispatch'); // 'dispatch' | 'drivers' | 'settings'
+  const [mobileStage, setMobileStage] = useState('Confirmed'); // 'Quotation' | 'Confirmed' | 'On Trip' | 'Completed'
+  const [dateFilter, setDateFilter] = useState('all'); // 'all' | 'today' | 'tomorrow' | 'needs_cab'
+  const [hideClosed, setHideClosed] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const [googleSheetUrl, setGoogleSheetUrl] = useState(() => {
+    if (typeof window === 'undefined') return DEFAULT_GOOGLE_SHEET_URL;
+    return sanitizeSheetUrl(localStorage.getItem(GOOGLE_SHEET_URL_KEY));
+  });
+  const [sheetInputUrl, setSheetInputUrl] = useState(googleSheetUrl);
+  const [syncStatus, setSyncStatus] = useState('idle'); // 'idle' | 'syncing' | 'synced' | 'error'
+  const [syncMessage, setSyncMessage] = useState('');
+
+  const [trips, setTrips] = useState(() => {
+    const deletedSet = new Set(loadDeletedIds(DELETED_TRIP_IDS_KEY));
+    return loadJsonArray(LOCAL_TRIPS_KEY).filter((t) => !deletedSet.has(normalizeIdKey(t?.id)));
+  });
+
+  const [drivers, setDrivers] = useState(() => {
+    const deletedSet = new Set(loadDeletedIds(DELETED_DRIVER_IDS_KEY));
+    return loadJsonArray(DRIVERS_STORAGE_KEY).filter((d) => !deletedSet.has(normalizeIdKey(d?.id)));
+  });
+
+  const [importedContacts, setImportedContacts] = useState(() => loadImportedContacts());
+
+  const [showPasteModal, setShowPasteModal] = useState(false);
+  const [assigningTrip, setAssigningTrip] = useState(null);
+  const [editingTrip, setEditingTrip] = useState(null);
+  const [completingTrip, setCompletingTrip] = useState(null);
+  const [postAssignTrip, setPostAssignTrip] = useState(null);
+  const [confirmingQuoteTrip, setConfirmingQuoteTrip] = useState(null);
+  const [confirmAdvInput, setConfirmAdvInput] = useState('');
+  const [confirmFareInput, setConfirmFareInput] = useState('');
+
+  // Quick Add Driver in Drivers Tab
+  const [newDrvName, setNewDrvName] = useState('');
+  const [newDrvPhone, setNewDrvPhone] = useState('');
+  const [newDrvVehicle, setNewDrvVehicle] = useState('Swift Dzire');
+  const [newDrvPlate, setNewDrvPlate] = useState('');
+
+  const [toast, setToast] = useState(null);
+  const showToast = (msg, type = 'success') => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 3200);
+  };
+
+  // Persist locally on every state change
+  useEffect(() => {
+    saveJsonArray(LOCAL_TRIPS_KEY, trips);
+  }, [trips]);
+
+  useEffect(() => {
+    saveJsonArray(DRIVERS_STORAGE_KEY, drivers);
+  }, [drivers]);
+
+  const savedContacts = useMemo(
+    () => buildUnifiedContactsList(trips, drivers, importedContacts),
+    [trips, drivers, importedContacts]
+  );
+
+  // Safe background sync from Google Sheet (respects tombstones + newer local edits)
+  const syncFromSheet = async (urlOverride = null) => {
+    const url = sanitizeSheetUrl(urlOverride || googleSheetUrl);
+    if (!url || !url.startsWith('https://script.google.com/')) return;
+    setSyncStatus('syncing');
+    try {
+      await flushOutbox(url);
+      const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`);
+      const data = await res.json();
+      if (data && Array.isArray(data.trips)) {
+        const deletedTripsSet = new Set(loadDeletedIds(DELETED_TRIP_IDS_KEY));
+        data.trips.forEach((row) => {
+          if (row?.id && deletedTripsSet.has(normalizeIdKey(row.id))) {
+            postWithOutbox(url, { action: 'DELETE_TRIP', id: row.id });
+          }
+        });
+        const remoteTrips = decodeRemoteTrips(data.trips, deletedTripsSet);
+        setTrips((prev) =>
+          mergeTripsByTimestamp(remoteTrips, prev, deletedTripsSet, (newerLocal) => {
+            postWithOutbox(url, buildSheetTripPayload(newerLocal));
+          })
+        );
+      }
+      if (data && Array.isArray(data.drivers)) {
+        const deletedDrvSet = new Set(loadDeletedIds(DELETED_DRIVER_IDS_KEY));
+        const remoteDrivers = decodeRemoteDrivers(data.drivers, deletedDrvSet);
+        setDrivers((prev) => {
+          const byId = new Map(remoteDrivers.map((d) => [normalizeIdKey(d.id), d]));
+          prev.forEach((d) => {
+            const k = normalizeIdKey(d.id);
+            if (!deletedDrvSet.has(k) && !byId.has(k)) byId.set(k, d);
+          });
+          return Array.from(byId.values());
+        });
+      }
+      setSyncStatus('synced');
+      setSyncMessage('Synced');
+    } catch (_) {
+      setSyncStatus('error');
+      setSyncMessage('Offline (local saved)');
+    }
+  };
+
+  useEffect(() => {
+    if (!isUnlocked) return;
+    syncFromSheet();
+    const handleOnline = () => syncFromSheet();
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, [isUnlocked]);
+
+  const handlePinSubmit = (e) => {
+    e.preventDefault();
+    if (String(pinInput).trim() === '2015') {
+      setIsUnlocked(true);
+      setPinError(false);
+      setPinInput('');
+      try {
+        window.sessionStorage?.setItem(PIN_KEY, 'true');
+        const expiry = Date.now() + PIN_REMEMBER_DAYS * 24 * 60 * 60 * 1000;
+        window.localStorage?.setItem(PIN_REMEMBER_UNTIL_KEY, String(expiry));
+      } catch (_) {}
+    } else {
+      setPinError(true);
+      setTimeout(() => setPinInput(''), 350);
+    }
+  };
+
+  const needsCabCount = useMemo(
+    () =>
+      trips.filter(
+        (t) =>
+          normalizeManifestStatus(t.manifestStatus) === 'Confirmed' &&
+          !String(t.driverName || '').trim()
+      ).length,
+    [trips]
+  );
+
+  // Filtered trips
+  const filteredTrips = useMemo(() => {
+    const todayIso = getTodayIsoIST(0);
+    const tomorrowIso = getTodayIsoIST(1);
+    const q = searchQuery.trim().toLowerCase();
+
+    return trips.filter((t) => {
+      if (dateFilter === 'today' && !isTripActiveOnDate(t, todayIso)) return false;
+      if (dateFilter === 'tomorrow' && !isTripActiveOnDate(t, tomorrowIso)) return false;
+      if (
+        dateFilter === 'needs_cab' &&
+        !(
+          normalizeManifestStatus(t.manifestStatus) === 'Confirmed' &&
+          !String(t.driverName || '').trim()
+        )
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      const hay = `${t.id || ''} ${t.customerName || ''} ${t.phone || ''} ${t.driverName || ''} ${t.driverPhone || ''} ${t.vehicleNumber || ''} ${t.pickupLocation || ''} ${t.dropLocation || ''} ${t.vehicle || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [trips, dateFilter, searchQuery]);
+
+  const byStage = useMemo(() => {
+    const map = { Quotation: [], Confirmed: [], 'On Trip': [], Completed: [] };
+    filteredTrips.forEach((t) => {
+      const s = normalizeManifestStatus(t.manifestStatus);
+      if (s === 'Completed' && hideClosed && t.commissionSettled && t.reviewSent) return;
+      (map[s] || map.Confirmed).push(t);
+    });
+    const pickupTs = (t) => parseTripPickupTimestampIST(t.pickupDate, t.pickupTime) ?? Number.MAX_SAFE_INTEGER;
+    map.Confirmed.sort((a, b) => {
+      const aMissing = !String(a.driverName || '').trim() ? 0 : 1;
+      const bMissing = !String(b.driverName || '').trim() ? 0 : 1;
+      if (aMissing !== bMissing) return aMissing - bMissing;
+      return pickupTs(a) - pickupTs(b);
+    });
+    map['On Trip'].sort((a, b) => pickupTs(a) - pickupTs(b));
+    map.Completed.sort((a, b) => {
+      const aClosed = a.commissionSettled && a.reviewSent ? 1 : 0;
+      const bClosed = b.commissionSettled && b.reviewSent ? 1 : 0;
+      return aClosed - bClosed;
+    });
+    return map;
+  }, [filteredTrips, hideClosed]);
+
+  // Actions
+  const saveTrip = (trip) => {
+    const withTs = { ...trip, updatedAt: new Date().toISOString() };
+    setTrips((prev) => {
+      const key = normalizeIdKey(withTs.id);
+      const exists = prev.some((t) => normalizeIdKey(t.id) === key);
+      const next = exists ? prev.map((t) => (normalizeIdKey(t.id) === key ? withTs : t)) : [withTs, ...prev];
+      saveJsonArray(LOCAL_TRIPS_KEY, next);
+      return next;
+    });
+    postWithOutbox(googleSheetUrl, buildSheetTripPayload(withTs));
+  };
+
+  const handleDeleteTrip = (id) => {
+    if (!window.confirm('Delete this trip permanently?')) return;
+    markDeletedId(id, DELETED_TRIP_IDS_KEY);
+    const key = normalizeIdKey(id);
+    setTrips((prev) => {
+      const next = prev.filter((t) => normalizeIdKey(t.id) !== key);
+      saveJsonArray(LOCAL_TRIPS_KEY, next);
+      return next;
+    });
+    if (editingTrip && normalizeIdKey(editingTrip.id) === key) setEditingTrip(null);
+    postWithOutbox(googleSheetUrl, { action: 'DELETE_TRIP', id });
+    showToast('Trip deleted permanently.');
+  };
+
+  const handleAssignDriver = ({ driverName, driverPhone, vehicleNumber, commissionPct }) => {
+    if (!assigningTrip) return;
+    const math = computeManualSettlement(assigningTrip, { commissionPct });
+    const pickupMs = parseTripPickupTimestampIST(assigningTrip.pickupDate, assigningTrip.pickupTime);
+    const alreadyOnTrip = normalizeManifestStatus(assigningTrip.manifestStatus) === 'On Trip';
+    const shouldStart = alreadyOnTrip || (pickupMs !== null && Date.now() >= pickupMs);
+
+    const updated = {
+      ...assigningTrip,
+      driverName,
+      driverPhone,
+      vehicleNumber,
+      commissionPct: math.pct,
+      commissionAmount: math.commissionAmt,
+      driverNetShare: math.driverNetShare,
+      settlementDirection: math.settlementDirection,
+      settlementAmount: math.settlementAmount,
+      manifestStatus: shouldStart ? 'On Trip' : 'Confirmed',
+      ...(shouldStart && !assigningTrip.startedAt ? { startedAt: new Date().toISOString() } : {}),
+      updatedAt: new Date().toISOString()
+    };
+    saveTrip(updated);
+    setAssigningTrip(null);
+    setPostAssignTrip(updated);
+    showToast(`Assigned ${driverName}${vehicleNumber ? ` (${vehicleNumber})` : ''}!`);
+  };
+
+  const handleSaveNewDriverAndAssign = ({ name, phone, vehicle, plate, commissionPct }) => {
+    const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10);
+    const cleanPlate = formatIndianPlateNumber(plate) || plate;
+    const existing = drivers.find((d) => cleanPhone && String(d.phone || '').replace(/\D/g, '').slice(-10) === cleanPhone);
+    const drvRecord = existing
+      ? {
+          ...existing,
+          name: name || existing.name,
+          vehicle: vehicle || existing.vehicle,
+          category: normalizeVehicleCategory(vehicle || existing.vehicle || 'Swift Dzire'),
+          plate: cleanPlate || existing.plate,
+          updatedAt: new Date().toISOString()
+        }
+      : {
+          id: `DRV-${Date.now()}`,
+          name,
+          phone: cleanPhone,
+          vehicle: vehicle || 'Swift Dzire',
+          category: normalizeVehicleCategory(vehicle || 'Swift Dzire'),
+          plate: cleanPlate,
+          zone: 'South & OMR',
+          languages: ['Tamil'],
+          partnerType: 'Owner-Driver',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+    setDrivers((prev) => {
+      const next = existing
+        ? prev.map((d) => (d.id === existing.id ? drvRecord : d))
+        : [drvRecord, ...prev];
+      saveJsonArray(DRIVERS_STORAGE_KEY, next);
+      return next;
+    });
+    postWithOutbox(googleSheetUrl, { action: 'SAVE_DRIVER', driver: { ...drvRecord, languages: 'Tamil' } });
+    handleAssignDriver({
+      driverName: drvRecord.name,
+      driverPhone: drvRecord.phone,
+      vehicleNumber: drvRecord.plate,
+      commissionPct
+    });
+  };
+
+  const handleStartTrip = (trip) => {
+    saveTrip({
+      ...trip,
+      manifestStatus: 'On Trip',
+      startedAt: trip.startedAt || new Date().toISOString()
+    });
+    showToast(`Trip #${trip.id} is now On Trip.`);
+  };
+
+  const handleSendDutySlip = (trip) => {
+    if (!trip.driverPhone) {
+      showToast('Add driver phone number first.', 'error');
+      setAssigningTrip(trip);
+      return;
+    }
+    const math = computeManualSettlement(trip);
+    window.open(buildWhatsAppUrl(trip.driverPhone, buildEnhancedDriverDutySlipWA(trip, math)), '_blank');
+  };
+
+  const handleSendGuestInfo = (trip) => {
+    if (!trip.phone) {
+      showToast('Customer phone missing.', 'error');
+      setEditingTrip(trip);
+      return;
+    }
+    window.open(buildWhatsAppUrl(trip.phone, buildCustomerConfirmationWA(trip)), '_blank');
+  };
+
+  const handleSendQuoteReminder = (trip) => {
+    if (!trip.phone) {
+      showToast('Customer phone missing.', 'error');
+      return;
+    }
+    window.open(buildWhatsAppUrl(trip.phone, buildFollowUpReminderWA(trip)), '_blank');
+  };
+
+  const handleTogglePaid = (trip) => {
+    const next = !trip.commissionSettled;
+    saveTrip({
+      ...trip,
+      commissionSettled: next,
+      commissionSettledAt: next ? new Date().toISOString() : ''
+    });
+    showToast(next ? 'Marked Settled ✓' : 'Marked Unpaid');
+  };
+
+  const handleSendReview = (trip) => {
+    if (!trip.phone) {
+      showToast('Customer phone missing.', 'error');
+      return;
+    }
+    const msg = `Vanakkam ${trip.customerName} Sir/Mam,\nThank you for travelling with *Kalidass Travels*!\nPlease share a quick Google Review:\n${GOOGLE_REVIEW_URL}`;
+    window.open(buildWhatsAppUrl(trip.phone, msg), '_blank');
+    saveTrip({ ...trip, reviewSent: true });
+  };
+
+  const handleConfirmQuoteSubmit = (e, assignAfter = false) => {
+    if (e) e.preventDefault();
+    if (!confirmingQuoteTrip) return;
+    const fare = Number(confirmFareInput) || 0;
+    const adv = Number(confirmAdvInput) || 0;
+    const confirmedTrip = {
+      ...confirmingQuoteTrip,
+      agreedRate: fare,
+      advance: adv,
+      balance: Math.max(0, fare - adv),
+      manifestStatus: 'Confirmed'
+    };
+    saveTrip(confirmedTrip);
+    setConfirmingQuoteTrip(null);
+    if (assignAfter) {
+      setAssigningTrip(confirmedTrip);
+    } else {
+      showToast('Confirmed & moved to Needs Driver!');
+    }
+  };
+
+  const handleAddDriverTab = (e) => {
+    e.preventDefault();
+    const cleanPhone = newDrvPhone.replace(/\D/g, '').slice(-10);
+    if (!newDrvName.trim() || cleanPhone.length < 10) {
+      showToast('Enter Name & 10-digit Phone', 'error');
+      return;
+    }
+    const drv = {
+      id: `DRV-${Date.now()}`,
+      name: newDrvName.trim(),
+      phone: cleanPhone,
+      vehicle: newDrvVehicle.trim() || 'Swift Dzire',
+      category: normalizeVehicleCategory(newDrvVehicle || 'Swift Dzire'),
+      plate: formatIndianPlateNumber(newDrvPlate) || newDrvPlate.trim().toUpperCase(),
+      zone: 'South & OMR',
+      languages: ['Tamil'],
+      partnerType: 'Owner-Driver',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    setDrivers((prev) => {
+      const next = [drv, ...prev];
+      saveJsonArray(DRIVERS_STORAGE_KEY, next);
+      return next;
+    });
+    postWithOutbox(googleSheetUrl, { action: 'SAVE_DRIVER', driver: { ...drv, languages: 'Tamil' } });
+    setNewDrvName('');
+    setNewDrvPhone('');
+    setNewDrvPlate('');
+    showToast(`Added ${drv.name} to Roster!`);
+  };
+
+  const handleDeleteDriver = (id) => {
+    if (!window.confirm('Remove this driver from roster?')) return;
+    markDeletedId(id, DELETED_DRIVER_IDS_KEY);
+    setDrivers((prev) => {
+      const next = prev.filter((d) => normalizeIdKey(d.id) !== normalizeIdKey(id));
+      saveJsonArray(DRIVERS_STORAGE_KEY, next);
+      return next;
+    });
+    postWithOutbox(googleSheetUrl, { action: 'DELETE_DRIVER', id });
+    showToast('Driver removed.');
+  };
+
+  // PIN Lock Screen
+  if (!isUnlocked) {
+    return (
+      <div className="min-h-[100dvh] bg-slate-950 flex items-center justify-center p-4">
+        <form
+          onSubmit={handlePinSubmit}
+          className="bg-white rounded-3xl p-6 max-w-xs w-full shadow-2xl space-y-4 text-center"
+        >
+          <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center mx-auto">
+            <Lock className="w-6 h-6" />
+          </div>
+          <div>
+            <h1 className="font-extrabold text-lg text-slate-900">Kalidass Ops Desk</h1>
+            <p className="text-xs text-slate-500">Enter 4-digit Admin PIN</p>
+          </div>
+          <input
+            type="password"
+            inputMode="numeric"
+            maxLength={4}
+            autoFocus
+            value={pinInput}
+            onChange={(e) => {
+              const v = e.target.value.replace(/\D/g, '').slice(0, 4);
+              setPinInput(v);
+              if (v.length === 4 && v === '2015') {
+                setIsUnlocked(true);
+                window.sessionStorage?.setItem(PIN_KEY, 'true');
+                window.localStorage?.setItem(
+                  PIN_REMEMBER_UNTIL_KEY,
+                  String(Date.now() + PIN_REMEMBER_DAYS * 86400000)
+                );
+              }
+            }}
+            placeholder="••••"
+            className={`w-full text-center text-2xl tracking-[0.5em] font-mono font-bold py-3 rounded-xl border ${
+              pinError ? 'border-red-500 bg-red-50' : 'border-slate-300 bg-slate-50'
+            }`}
+          />
+          <button
+            type="submit"
+            className="w-full min-h-[48px] bg-blue-600 text-white font-bold text-sm rounded-xl"
+          >
+            Unlock Dispatch
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  const STAGES = [
+    { id: 'Quotation', label: '1. Quotes', dot: 'bg-amber-500' },
+    { id: 'Confirmed', label: '2. Confirmed', dot: 'bg-blue-600' },
+    { id: 'On Trip', label: '3. On Trip', dot: 'bg-emerald-600' },
+    { id: 'Completed', label: '4. Pay & Review', dot: 'bg-slate-600' }
+  ];
+
+  return (
+    <div className="min-h-[100dvh] bg-slate-100 text-slate-900 pb-20 md:pb-6">
+      {/* Toast */}
+      {toast && (
+        <div
+          className={`fixed top-3 left-1/2 -translate-x-1/2 z-[100] px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold text-white ${
+            toast.type === 'error' ? 'bg-red-600' : 'bg-slate-900'
+          }`}
+        >
+          {toast.msg}
+        </div>
+      )}
+
+      {/* Top Header */}
+      <header className="sticky top-0 z-30 bg-slate-950 text-white px-3 sm:px-5 py-3 shadow-md">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="font-extrabold text-sm sm:text-base tracking-tight truncate">
+              Kalidass Dispatch
+            </span>
+            <span
+              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                syncStatus === 'syncing'
+                  ? 'bg-amber-500/20 text-amber-300'
+                  : syncStatus === 'error'
+                  ? 'bg-red-500/20 text-red-300'
+                  : 'bg-emerald-500/20 text-emerald-300'
+              }`}
+            >
+              {syncStatus === 'syncing'
+                ? 'Syncing…'
+                : (() => {
+                    const pending = loadJsonArray(SYNC_OUTBOX_KEY).length;
+                    return pending > 0 ? `Pending (${pending})` : syncMessage || 'Ready';
+                  })()}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => syncFromSheet()}
+              className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold flex items-center gap-1"
+              title="Sync with Google Sheet"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">Sync</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowPasteModal(true)}
+              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold flex items-center gap-1"
+            >
+              <ClipboardPaste className="w-3.5 h-3.5" />
+              <span>+ Paste Quote</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Desktop Nav */}
+        <div className="hidden md:flex max-w-7xl mx-auto mt-2.5 gap-2">
+          {[
+            { id: 'dispatch', label: 'Live Dispatch', icon: LayoutGrid },
+            { id: 'drivers', label: `Drivers (${drivers.length})`, icon: Users },
+            { id: 'settings', label: 'Sheet Settings', icon: Settings }
+          ].map((nav) => {
+            const Icon = nav.icon;
+            return (
+              <button
+                key={nav.id}
+                type="button"
+                onClick={() => setActiveTab(nav.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${
+                  activeTab === nav.id ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{nav.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto p-3 sm:p-5 space-y-3">
+        {activeTab === 'dispatch' && (
+          <>
+            {/* Search & IST Date Filter */}
+            <div className="flex flex-col sm:flex-row gap-2">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search name, phone, ID, driver, plate..."
+                  className="w-full min-h-[44px] pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:border-blue-500"
+                />
+              </div>
+              <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200 shrink-0 overflow-x-auto">
+                {[
+                  { id: 'all', label: 'All' },
+                  { id: 'today', label: 'Today' },
+                  { id: 'tomorrow', label: 'Tomorrow' },
+                  { id: 'needs_cab', label: `Needs Cab (${needsCabCount})` }
+                ].map((df) => (
+                  <button
+                    key={df.id}
+                    type="button"
+                    onClick={() => {
+                      setDateFilter(df.id);
+                      if (df.id === 'needs_cab') setMobileStage('Confirmed');
+                    }}
+                    className={`min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition ${
+                      dateFilter === df.id
+                        ? df.id === 'needs_cab'
+                          ? 'bg-amber-500 text-slate-950'
+                          : 'bg-blue-600 text-white'
+                        : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {df.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setHideClosed((v) => !v)}
+                  className={`min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition ${
+                    hideClosed ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {hideClosed ? 'Closed Hidden' : 'Hide Closed'}
+                </button>
+              </div>
+            </div>
+
+            {/* Mobile Stage Tabs (< md) */}
+            <div className="grid grid-cols-4 gap-1.5 md:hidden sticky top-[62px] z-20 bg-slate-100 py-1">
+              {STAGES.map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => setMobileStage(st.id)}
+                  className={`min-h-[42px] px-1.5 py-1.5 rounded-xl text-[11px] font-bold border flex flex-col items-center justify-center transition ${
+                    mobileStage === st.id
+                      ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                      : 'bg-white text-slate-700 border-slate-200'
+                  }`}
+                >
+                  <span className="truncate max-w-full">{st.label.replace(/^\d+\.\s*/, '')}</span>
+                  <span className="text-[10px] opacity-80">({byStage[st.id].length})</span>
+                </button>
+              ))}
+            </div>
+
+            {/* 4-Stage Board (Single Stage on Mobile unless Searching, 4 Columns on Desktop) */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+              {STAGES.map((st) => {
+                const list = byStage[st.id];
+                const isSearching = Boolean(searchQuery.trim());
+                const isVisibleOnMobile = isSearching ? list.length > 0 : mobileStage === st.id;
+                return (
+                  <section
+                    key={st.id}
+                    className={`${isVisibleOnMobile ? 'block' : 'hidden'} md:block space-y-2.5`}
+                  >
+                    <div className={`${isSearching ? 'flex' : 'hidden md:flex'} items-center justify-between bg-white px-3 py-2 rounded-xl border border-slate-200`}>
+                      <div className="flex items-center gap-2">
+                        <span className={`w-2.5 h-2.5 rounded-full ${st.dot}`} />
+                        <h2 className="font-bold text-xs text-slate-800 uppercase">{st.label}</h2>
+                      </div>
+                      <span className="text-xs font-mono font-bold text-slate-600">{list.length}</span>
+                    </div>
+
+                    {list.length === 0 ? (
+                      <div className="bg-white/70 border border-dashed border-slate-300 rounded-2xl p-6 text-center text-xs text-slate-500">
+                        No trips in {st.label}
+                      </div>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {list.map((trip) => (
+                          <TripCard
+                            key={trip.id}
+                            trip={trip}
+                            onConfirmAdvance={(t) => {
+                              setConfirmingQuoteTrip(t);
+                              setConfirmFareInput(String(t.agreedRate || ''));
+                              setConfirmAdvInput(String(t.advance || '500'));
+                            }}
+                            onAssignDriver={(t) => setAssigningTrip(t)}
+                            onStartTrip={handleStartTrip}
+                            onCompleteTrip={(t) => setCompletingTrip(t)}
+                            onEditTrip={(t) => setEditingTrip(t)}
+                            onSendDutySlip={handleSendDutySlip}
+                            onSendGuestInfo={handleSendGuestInfo}
+                            onSendQuoteReminder={handleSendQuoteReminder}
+                            onTogglePaid={handleTogglePaid}
+                            onSendReview={handleSendReview}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                );
+              })}
+              {searchQuery.trim() && filteredTrips.length === 0 && (
+                <div className="md:hidden bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">
+                  No trips match "{searchQuery}"
+                </div>
+              )}
+            </div>
+          </>
+        )}
+
+        {activeTab === 'drivers' && (
+          <div className="space-y-4 max-w-3xl mx-auto">
+            <form
+              onSubmit={handleAddDriverTab}
+              className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-bold text-sm text-slate-900">Add Driver to Roster</h2>
+                <ContactPickerControl
+                  contacts={savedContacts}
+                  onImportedContactsChange={setImportedContacts}
+                  showToast={showToast}
+                  defaultFilter="Phonebook"
+                  buttonLabel="Pick Phone Contact"
+                  onSelect={({ name, phone }) => {
+                    if (name) setNewDrvName(name);
+                    if (phone) setNewDrvPhone(String(phone).replace(/\D/g, '').slice(-10));
+                  }}
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input
+                  type="text"
+                  required
+                  value={newDrvName}
+                  onChange={(e) => setNewDrvName(e.target.value)}
+                  placeholder="Driver Name *"
+                  className="min-h-[44px] px-3 py-2 border border-slate-300 rounded-xl text-xs"
+                />
+                <input
+                  type="tel"
+                  required
+                  value={newDrvPhone}
+                  onChange={(e) => setNewDrvPhone(e.target.value.replace(/\D/g, '').slice(-10))}
+                  placeholder="10-Digit Mobile *"
+                  className="min-h-[44px] px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono"
+                />
+                <input
+                  type="text"
+                  list="clean-drv-models"
+                  value={newDrvVehicle}
+                  onChange={(e) => setNewDrvVehicle(e.target.value)}
+                  placeholder="Vehicle (e.g. Swift Dzire)"
+                  className="min-h-[44px] px-3 py-2 border border-slate-300 rounded-xl text-xs"
+                />
+                <datalist id="clean-drv-models">
+                  {ALL_STANDARDIZED_MODELS.map((m) => (
+                    <option key={m.model} value={m.model} />
+                  ))}
+                </datalist>
+                <input
+                  type="text"
+                  value={newDrvPlate}
+                  onChange={(e) => setNewDrvPlate(e.target.value.toUpperCase())}
+                  onBlur={(e) => setNewDrvPlate(formatIndianPlateNumber(e.target.value) || e.target.value.toUpperCase())}
+                  placeholder="Plate (TN 01 AB 1234)"
+                  className="min-h-[44px] px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono uppercase"
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full sm:w-auto min-h-[46px] px-5 py-2.5 bg-blue-600 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Save Driver</span>
+              </button>
+            </form>
+
+            <div className="space-y-2">
+              {drivers.map((d) => (
+                <div
+                  key={d.id}
+                  className="bg-white rounded-2xl border border-slate-200 p-3 flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="font-bold text-xs text-slate-900">{d.name}</span>
+                      {d.plate && (
+                        <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200">
+                          {d.plate}
+                        </span>
+                      )}
+                      <span className="text-[10px] font-semibold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">
+                        {d.vehicle}
+                      </span>
+                    </div>
+                    <div className="text-xs font-mono text-slate-500 mt-0.5">{d.phone}</div>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {d.phone && (
+                      <a
+                        href={`tel:${d.phone}`}
+                        className="min-h-[40px] min-w-[40px] bg-slate-100 rounded-xl flex items-center justify-center text-slate-700"
+                      >
+                        <Phone className="w-4 h-4" />
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteDriver(d.id)}
+                      className="min-h-[40px] min-w-[40px] bg-red-50 text-red-600 rounded-xl flex items-center justify-center"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'settings' && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 max-w-xl mx-auto space-y-3">
+            <h2 className="font-bold text-sm text-slate-900">Google Sheet Backup Webhook</h2>
+            <input
+              type="url"
+              value={sheetInputUrl}
+              onChange={(e) => setSheetInputUrl(e.target.value)}
+              className="w-full min-h-[44px] px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                const clean = sanitizeSheetUrl(sheetInputUrl);
+                setGoogleSheetUrl(clean);
+                localStorage.setItem(GOOGLE_SHEET_URL_KEY, clean);
+                syncFromSheet(clean);
+                showToast('Sheet URL saved & synced!');
+              }}
+              className="min-h-[44px] px-4 py-2 bg-blue-600 text-white font-bold text-xs rounded-xl flex items-center gap-1.5"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              <span>Save &amp; Sync Now</span>
+            </button>
+          </div>
+        )}
+      </main>
+
+      {/* Mobile Bottom Nav */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-3 pb-safe">
+        {[
+          { id: 'dispatch', label: 'Dispatch', icon: LayoutGrid },
+          { id: 'drivers', label: `Drivers (${drivers.length})`, icon: Users },
+          { id: 'settings', label: 'Settings', icon: Settings }
+        ].map((nav) => {
+          const Icon = nav.icon;
+          const active = activeTab === nav.id;
+          return (
+            <button
+              key={nav.id}
+              type="button"
+              onClick={() => setActiveTab(nav.id)}
+              className={`min-h-[54px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
+                active ? 'text-blue-600' : 'text-slate-500'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span>{nav.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Modals */}
+      <PasteQuoteModal
+        isOpen={showPasteModal}
+        onClose={() => setShowPasteModal(false)}
+        onSaveTrip={(trip) => {
+          saveTrip(trip);
+          showToast(`Saved #${trip.id}!`);
+        }}
+        savedContacts={savedContacts}
+        onImportedContactsChange={setImportedContacts}
+        showToast={showToast}
+      />
+
+      <AssignDriverModal
+        trip={assigningTrip}
+        drivers={drivers}
+        onClose={() => setAssigningTrip(null)}
+        onAssign={handleAssignDriver}
+        onSaveNewDriverAndAssign={handleSaveNewDriverAndAssign}
+        savedContacts={savedContacts}
+        onImportedContactsChange={setImportedContacts}
+        showToast={showToast}
+      />
+
+      <EditTripModal
+        trip={editingTrip}
+        onClose={() => setEditingTrip(null)}
+        onSave={(updated) => {
+          saveTrip(updated);
+          setEditingTrip(null);
+          showToast(`Updated #${updated.id}!`);
+        }}
+        onDelete={handleDeleteTrip}
+      />
+
+      <CompleteTripModal
+        trip={completingTrip}
+        onClose={() => setCompletingTrip(null)}
+        onConfirmComplete={(completed) => {
+          saveTrip(completed);
+          setCompletingTrip(null);
+          showToast(`Completed #${completed.id}!`);
+        }}
+      />
+
+      {/* Post-Assign 1-Tap WhatsApp Dispatch Sheet */}
+      {postAssignTrip && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/65 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setPostAssignTrip(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-t-3xl sm:rounded-2xl p-5 pb-safe max-w-sm w-full space-y-3 shadow-2xl"
+          >
+            <div className="w-10 h-1 bg-slate-300 rounded-full mx-auto sm:hidden" />
+            <div>
+              <h3 className="font-bold text-base text-slate-900">Driver Assigned! Send WhatsApp Now?</h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {postAssignTrip.driverName} {postAssignTrip.vehicleNumber ? `(${postAssignTrip.vehicleNumber})` : ''} → {postAssignTrip.customerName}
+              </p>
+            </div>
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => handleSendDutySlip(postAssignTrip)}
+                className="w-full min-h-[48px] bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl"
+              >
+                1. Send Duty Slip to Driver (WhatsApp)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSendGuestInfo(postAssignTrip)}
+                className="w-full min-h-[48px] bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl"
+              >
+                2. Send Driver Details to Customer (WhatsApp)
+              </button>
+              <button
+                type="button"
+                onClick={() => setPostAssignTrip(null)}
+                className="w-full min-h-[44px] bg-slate-100 text-slate-700 font-bold text-xs rounded-xl"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Quote & Advance Modal */}
+      {confirmingQuoteTrip && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/65 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setConfirmingQuoteTrip(null)}
+        >
+          <form
+            onSubmit={handleConfirmQuoteSubmit}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-t-3xl sm:rounded-2xl p-5 pb-safe max-w-sm w-full space-y-3 shadow-2xl"
+          >
+            <h3 className="font-bold text-base text-slate-900">Confirm &amp; Record Advance</h3>
+            <p className="text-xs text-slate-500">{confirmingQuoteTrip.customerName}</p>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Final Agreed Fare (₹)</label>
+              <input
+                type="number"
+                required
+                value={confirmFareInput}
+                onChange={(e) => setConfirmFareInput(e.target.value)}
+                className="w-full min-h-[44px] px-3 py-2 border border-slate-300 rounded-xl text-sm font-mono font-bold"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Advance Received (₹)</label>
+              <input
+                type="number"
+                required
+                value={confirmAdvInput}
+                onChange={(e) => setConfirmAdvInput(e.target.value)}
+                className="w-full min-h-[44px] px-3 py-2 border border-slate-300 rounded-xl text-sm font-mono font-bold"
+              />
+            </div>
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setConfirmingQuoteTrip(null)}
+                className="min-h-[44px] px-3 rounded-xl text-xs font-semibold text-slate-600"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="min-h-[46px] px-3.5 bg-slate-900 text-white font-bold text-xs rounded-xl"
+              >
+                Confirm
+              </button>
+              <button
+                type="button"
+                onClick={() => handleConfirmQuoteSubmit(null, true)}
+                className="flex-1 min-h-[46px] bg-blue-600 text-white font-bold text-xs rounded-xl"
+              >
+                Confirm &amp; Assign →
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
