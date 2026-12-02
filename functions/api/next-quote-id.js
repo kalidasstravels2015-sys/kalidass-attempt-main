@@ -1,8 +1,8 @@
 // Cloudflare Pages Function: /api/next-quote-id
 // Centralized atomic daily quotation sequence coordinator for Kalidass Travels.
-// Synchronizes with Google Sheets Trips database and maintains edge cache.
+// Synchronizes with Supabase (rd_quote_sequences) and maintains edge cache.
 
-const DEFAULT_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbzyfKwbaG83dNG3EAWf719-UWbWxWpEoBQoRoRbJsHjD-Bx8uKUfytP5Eb2RXaJfgDz/exec';
+import { supabaseRequest } from './_supabase.js';
 
 let edgeDateCode = '';
 let edgeSeq = 0;
@@ -93,42 +93,26 @@ function extractMaxSeqFromTrips(trips, dateCode) {
   return maxSeq;
 }
 
-async function fetchFromGoogleSheets(webhookUrl, dateCode, claim = false) {
-  const cleanUrl = sanitizeTripsWebhookUrl(webhookUrl);
-  if (!cleanUrl) return null;
-  const target = `${cleanUrl}?action=next_quote_id&dateCode=${dateCode}${claim ? '&claim=true' : ''}`;
-  const res = await fetch(target, {
-    method: 'GET',
-    redirect: 'follow',
-    headers: { 'Accept': 'application/json' },
-    cf: { cacheTtl: 0 }
-  });
-  if (res.ok) {
-    const text = await res.text();
-    try {
-      const data = JSON.parse(text);
-      if (data && data.success && data.quoteId) {
-        return data;
-      }
-      if (data && Array.isArray(data.trips)) {
-        const maxSheetSeq = extractMaxSeqFromTrips(data.trips, dateCode);
-        const baseSeq = Math.max(maxSheetSeq, edgeSeq);
-        const nextSeq = baseSeq + 1;
-        if (claim) {
-          edgeSeq = nextSeq;
-        }
-        return {
-          success: true,
-          currentSeq: baseSeq,
-          nextSeq,
-          quoteId: `Q-${dateCode}-${nextSeq}`,
-          claimed: claim,
-          gasOutdated: true
-        };
-      }
-    } catch (_) {}
+async function fetchFromSupabase(env, dateCode, claim = false) {
+  const res = await supabaseRequest(env, `rd_quote_sequences?date_code=eq.${encodeURIComponent(dateCode)}&select=last_seq`);
+  if (!res.ok) return null;
+  const current = Array.isArray(res.data) && res.data[0] ? Number(res.data[0].last_seq || 0) : 0;
+  const baseSeq = Math.max(current, edgeSeq);
+  const nextSeq = baseSeq + 1;
+  if (claim) {
+    await supabaseRequest(env, 'rd_quote_sequences?on_conflict=date_code', {
+      method: 'POST',
+      prefer: 'resolution=merge-duplicates,return=minimal',
+      body: { date_code: dateCode, last_seq: nextSeq, updated_at: new Date().toISOString() }
+    });
   }
-  return null;
+  return {
+    success: true,
+    currentSeq: claim ? nextSeq : baseSeq,
+    nextSeq,
+    quoteId: `Q-${dateCode}-${nextSeq}`,
+    claimed: claim
+  };
 }
 
 export async function onRequestGet({ request, env }) {
@@ -142,26 +126,25 @@ export async function onRequestGet({ request, env }) {
 
     const url = new URL(request.url);
     const claim = url.searchParams.get('claim') === 'true' || url.searchParams.get('advance') === 'true';
-    const webhookUrl = url.searchParams.get('webhook') || (env && (env.GOOGLE_SHEET_WEBHOOK_URL || env.PUBLIC_GOOGLE_SHEET_WEBHOOK_URL)) || DEFAULT_WEBHOOK_URL;
 
-    // 1. Try atomic fetch from Google Sheets
+    // 1. Try Supabase sequence table
     try {
-      const gData = await fetchFromGoogleSheets(webhookUrl, dateCode, claim);
-      if (gData && gData.quoteId) {
+      const sData = await fetchFromSupabase(env, dateCode, claim);
+      if (sData && sData.quoteId) {
         const committedSeq = claim
-          ? Number(gData.nextSeq || gData.currentSeq || 0)
-          : Number(gData.currentSeq || 0);
+          ? Number(sData.nextSeq || sData.currentSeq || 0)
+          : Number(sData.currentSeq || 0);
         if (committedSeq > edgeSeq) {
           await writeEdgeCacheSeq(dateCode, committedSeq);
         }
         return new Response(JSON.stringify({
           success: true,
           dateCode,
-          currentSeq: gData.currentSeq,
-          nextSeq: gData.nextSeq,
-          quoteId: gData.quoteId,
-          claimed: Boolean(gData.claimed ?? claim),
-          source: gData.gasOutdated ? 'EdgeCache_GASOutdated' : 'GoogleSheet'
+          currentSeq: sData.currentSeq,
+          nextSeq: sData.nextSeq,
+          quoteId: sData.quoteId,
+          claimed: Boolean(sData.claimed ?? claim),
+          source: 'Supabase'
         }), {
           status: 200,
           headers: {
@@ -171,8 +154,8 @@ export async function onRequestGet({ request, env }) {
           }
         });
       }
-    } catch (gErr) {
-      console.warn('[next-quote-id] Google sheet sync warning:', gErr.message);
+    } catch (sErr) {
+      console.warn('[next-quote-id] Supabase sync warning:', sErr.message);
     }
 
     // 2. Resilient Edge Memory Fallback (GET without claim is strictly read-only peek!)
@@ -217,7 +200,7 @@ export async function onRequestGet({ request, env }) {
   }
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ env }) {
   try {
     const dateCode = getKolkataDateCode();
     if (edgeDateCode !== dateCode) {
@@ -226,14 +209,11 @@ export async function onRequestPost({ request, env }) {
     }
     await readEdgeCacheSeq(dateCode);
 
-    const url = new URL(request.url);
-    const webhookUrl = url.searchParams.get('webhook') || (env && (env.GOOGLE_SHEET_WEBHOOK_URL || env.PUBLIC_GOOGLE_SHEET_WEBHOOK_URL)) || DEFAULT_WEBHOOK_URL;
-
-    // Advance on Google Sheets
+    // Advance on Supabase
     try {
-      const gData = await fetchFromGoogleSheets(webhookUrl, dateCode, true);
-      if (gData && gData.quoteId) {
-        const remoteSeq = Number(gData.nextSeq || gData.currentSeq || 0);
+      const sData = await fetchFromSupabase(env, dateCode, true);
+      if (sData && sData.quoteId) {
+        const remoteSeq = Number(sData.nextSeq || sData.currentSeq || 0);
         if (remoteSeq > edgeSeq) {
           await writeEdgeCacheSeq(dateCode, remoteSeq);
         }
@@ -241,9 +221,9 @@ export async function onRequestPost({ request, env }) {
           success: true,
           dateCode,
           seq: remoteSeq,
-          quoteId: gData.quoteId,
+          quoteId: sData.quoteId,
           nextQuoteId: `Q-${dateCode}-${remoteSeq + 1}`,
-          source: gData.gasOutdated ? 'EdgeCache_GASOutdated' : 'GoogleSheet'
+          source: 'Supabase'
         }), {
           status: 200,
           headers: {

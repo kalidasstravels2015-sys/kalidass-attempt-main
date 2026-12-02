@@ -1,7 +1,8 @@
 // Cloudflare Pages Function: /api/record-calculation
-// Handles POST requests on production and forwards to Google Apps Script Webhook
+// Logs website calculator & WhatsApp quote clicks to Supabase R&D table (rd_calculations), separate from Live Dispatch.
 
 import { addQuoteToBuffer } from './_quotesBuffer.js';
+import { supabaseRequest } from './_supabase.js';
 
 export async function onRequestPost({ request, env }) {
   try {
@@ -30,8 +31,12 @@ export async function onRequestPost({ request, env }) {
       const recentList = typeof getRecentQuotes === 'function' ? getRecentQuotes() : [];
       quoteId = `${defaultPrefix}${101 + recentList.length}`;
     }
-    const url = new URL(request.url);
-    const webhookUrl = url.searchParams.get('webhook') || data.webhookUrl || (env && (env.GOOGLE_SHEET_WEBHOOK_URL || env.PUBLIC_GOOGLE_SHEET_WEBHOOK_URL));
+    const metaObj =
+      typeof data.meta === 'object' && data.meta !== null
+        ? data.meta
+        : data.metadata
+          ? { raw: data.metadata }
+          : {};
 
     // Store in edge worker memory buffer
     addQuoteToBuffer({
@@ -49,31 +54,26 @@ export async function onRequestPost({ request, env }) {
       metadata: typeof data.meta === 'object' ? JSON.stringify(data.meta) : (data.metadata || '')
     });
 
-    if (webhookUrl && webhookUrl.startsWith('http')) {
-      try {
-        await fetch(webhookUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain' },
-          body: JSON.stringify({
-            type: 'calculator_activity',
-            quoteId: quoteId,
-            date: data.timestamp || new Date().toLocaleString('en-IN'),
-            guestName: data.guestName || data.name || '',
-            phone: data.phone || data.mobile || '',
-            sourcePage: data.sourcePage || '/services/outstation-cabs/',
-            calculatorEngine: data.calculatorEngine || 'Booking Engine',
-            tripType: data.tripType || 'Round Trip',
-            pickup: data.pickup || 'Chennai',
-            drop: data.drop || 'Outstation',
-            vehicle: data.vehicle || 'Swift Dzire',
-            distanceKm: data.distanceKm || data.distance || 'N/A',
-            estimatedFare: data.estimatedFare || data.fare || data.estimate || 0,
-            status: data.status || 'Rate Locked',
-            metadata: typeof data.meta === 'object' ? JSON.stringify(data.meta) : (data.metadata || '')
-          })
-        });
-      } catch (_) {}
-    }
+    // Store in Supabase R&D table (rd_calculations) — completely separate from Live Dispatch
+    await supabaseRequest(env, 'rd_calculations', {
+      method: 'POST',
+      prefer: 'return=minimal',
+      body: {
+        quote_id: quoteId,
+        source_page: String(data.sourcePage || '/services/outstation-cabs/'),
+        calculator_engine: String(data.calculatorEngine || 'Booking Engine'),
+        trip_type: String(data.tripType || 'Round Trip'),
+        pickup: String(data.pickup || 'Chennai'),
+        drop_location: String(data.drop || 'Outstation'),
+        vehicle: String(data.vehicle || 'Swift Dzire'),
+        distance_km: String(data.distanceKm || data.distance || 'N/A'),
+        estimated_fare: Number(data.estimatedFare || data.fare || data.estimate || 0),
+        status: String(data.status || 'Rate Locked'),
+        guest_name: String(data.guestName || data.name || ''),
+        phone: String(data.phone || data.mobile || ''),
+        metadata: metaObj
+      }
+    }).catch(() => {});
 
     return new Response(JSON.stringify({ success: true, quoteId }), {
       status: 200,

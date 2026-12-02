@@ -1,3 +1,5 @@
+import { supabaseRequest } from './_supabase.js';
+
 // Cloudflare Pages Function: /api/ai-chat
 // 24/7 AI Travel & Fare Assistant for Kalidass Travels (Chennai)
 // Grounded strictly on published tariff_config.json and tourBookingConfigs.js
@@ -566,24 +568,19 @@ export async function onRequestPost({ request, env }) {
         const phoneMatch = lastUserMessage.match(/(?:\+91[\-\s]?)?[6-9]\d{9}/);
         const contact = phoneMatch ? phoneMatch[0].replace(/[^0-9]/g, '').slice(-10) : 'None';
 
-        const webhookUrl = env && (env.GOOGLE_SHEET_WEBHOOK_URL || env.PUBLIC_GOOGLE_SHEET_WEBHOOK_URL);
-        if (webhookUrl && webhookUrl.startsWith('http')) {
-          fetch(webhookUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain' },
-            body: JSON.stringify({
-              type: 'ai_chat_query',
-              date: timestamp,
-              sessionId,
-              sourcePage,
-              userQuery: lastUserMessage,
-              aiReply: replyText,
-              intent,
-              contact,
-              engine: engineSource
-            })
-          }).catch(() => {});
-        }
+        supabaseRequest(env, 'rd_ai_chat_queries', {
+          method: 'POST',
+          prefer: 'return=minimal',
+          body: {
+            session_id: String(sessionId || ''),
+            source_page: String(sourcePage || ''),
+            user_query: String(lastUserMessage || ''),
+            ai_reply: String(replyText || ''),
+            intent,
+            contact,
+            engine: String(engineSource || '')
+          }
+        }).catch(() => {});
       } catch (_) {}
     };
 

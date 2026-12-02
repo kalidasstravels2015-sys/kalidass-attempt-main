@@ -146,15 +146,18 @@ export default function CleanOperationsDesk() {
     [trips, drivers, importedContacts]
   );
 
-  // Safe background sync from Google Sheet (respects tombstones + newer local edits)
+  // Safe background sync from Supabase via /api/admin/dispatch (respects tombstones + newer local edits)
   const syncFromSheet = async (urlOverride = null) => {
     const url = sanitizeSheetUrl(urlOverride || googleSheetUrl);
-    if (!url || !url.startsWith('https://script.google.com/')) return;
+    if (!url) return;
     setSyncStatus('syncing');
     try {
       await flushOutbox(url);
       const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`);
       const data = await res.json();
+      if (!res.ok || data?.ok === false) {
+        throw new Error(data?.error || 'Sync unavailable');
+      }
       if (data && Array.isArray(data.trips)) {
         const deletedTripsSet = new Set(loadDeletedIds(DELETED_TRIP_IDS_KEY));
         data.trips.forEach((row) => {
@@ -976,7 +979,7 @@ export default function CleanOperationsDesk() {
               </button>
             </div>
             <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-            <h2 className="font-bold text-sm text-slate-900">Google Sheet Backup Webhook</h2>
+            <h2 className="font-bold text-sm text-slate-900">Supabase Sync Endpoint</h2>
             <input
               type="url"
               value={sheetInputUrl}

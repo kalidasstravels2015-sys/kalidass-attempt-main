@@ -1,8 +1,9 @@
-const DEFAULT_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbzjPh0a2ju-Xv9KRFQ5gCg9s5Y4P8QR9C2rkO4nh4XYBBO5QD-tbKIXWcDav2ydgaUW/exec';
+import { supabaseRequest } from './_supabase.js';
 
 let edgeDriverSeq = 101;
 
 // Cloudflare Pages Function: /api/record-driver-lead
+// Logs driver/cab attachment leads to Supabase R&D table (rd_driver_leads).
 export async function onRequestPost({ request, env }) {
   try {
     let data = {};
@@ -18,50 +19,26 @@ export async function onRequestPost({ request, env }) {
     const leadId = data.leadId || `#KT-DRV-${edgeDriverSeq++}`;
     const timestamp = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
 
-    // Asynchronously forward to Google Apps Script Webhook backup if configured
-    let webhookUrl = data.webhookUrl || (env && (env.DRIVER_LEADS_WEBHOOK_URL || env.GOOGLE_SHEET_WEBHOOK_URL)) || DEFAULT_WEBHOOK_URL;
-    // Guard: Never post driver leads to Trips sheet
-    if (typeof webhookUrl === 'string' && webhookUrl.includes('AKfycbzyf')) {
-      webhookUrl = DEFAULT_WEBHOOK_URL;
-    }
-    let driveFolderUrl = '';
-    if (webhookUrl && webhookUrl.startsWith('http')) {
-      try {
-        const gRes = await fetch(webhookUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain' },
-          body: JSON.stringify({
-            type: 'driver_lead',
-            leadId,
-            date: timestamp,
-            name: data.name || '',
-            phone: data.phone || '',
-            category: data.category || 'Attach Car',
-            carCount: data.carCount || '1 Car',
-            cars: data.cars || '',
-            licenseType: data.licenseType || '',
-            experience: data.experience || '',
-            city: data.city || '',
-            hasDlPhoto: Boolean(data.hasDlPhoto),
-            hasRcPhoto: Boolean(data.hasRcPhoto),
-            notes: data.notes || '',
-            dlFile: data.dlFile || null,
-            rcFile: data.rcFile || null,
-            carFile: data.carFile || null
-          })
-        });
-        if (gRes.ok) {
-          try {
-            const gData = await gRes.json();
-            if (gData && gData.driveFolderUrl) {
-              driveFolderUrl = gData.driveFolderUrl;
-            }
-          } catch (_) {}
-        }
-      } catch (_) {}
-    }
+    await supabaseRequest(env, 'rd_driver_leads?on_conflict=lead_id', {
+      method: 'POST',
+      prefer: 'resolution=merge-duplicates,return=minimal',
+      body: {
+        lead_id: String(leadId),
+        name: String(data.name || ''),
+        phone: String(data.phone || ''),
+        category: String(data.category || 'Attach Car'),
+        car_count: String(data.carCount || '1 Car'),
+        cars: String(data.cars || ''),
+        license_type: String(data.licenseType || ''),
+        experience: String(data.experience || ''),
+        city: String(data.city || ''),
+        has_dl_photo: Boolean(data.hasDlPhoto),
+        has_rc_photo: Boolean(data.hasRcPhoto),
+        notes: String(data.notes || '')
+      }
+    }).catch(() => {});
 
-    return new Response(JSON.stringify({ success: true, leadId, timestamp, driveFolderUrl }), {
+    return new Response(JSON.stringify({ success: true, leadId, timestamp, driveFolderUrl: '' }), {
       status: 200,
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
@@ -79,17 +56,25 @@ export async function onRequestPost({ request, env }) {
   }
 }
 
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet({ env }) {
   try {
-    const webhookUrl = (env && (env.DRIVER_LEADS_WEBHOOK_URL || env.GOOGLE_SHEET_WEBHOOK_URL)) || DEFAULT_WEBHOOK_URL;
-    const res = await fetch(webhookUrl, {
-      method: 'GET',
-      headers: { 'Accept': 'application/json' },
-      redirect: 'follow'
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const rawLeads = data.leads || data.driverLeads || [];
+    const res = await supabaseRequest(env, 'rd_driver_leads?select=*&order=created_at.desc&limit=500');
+    if (res.ok && Array.isArray(res.data)) {
+      const rawLeads = res.data.map((r) => ({
+        leadId: r.lead_id,
+        date: r.created_at,
+        name: r.name,
+        phone: r.phone,
+        category: r.category,
+        carCount: r.car_count,
+        cars: r.cars,
+        licenseType: r.license_type,
+        experience: r.experience,
+        city: r.city,
+        hasDlPhoto: r.has_dl_photo,
+        hasRcPhoto: r.has_rc_photo,
+        notes: r.notes
+      }));
       const phoneMap = new Map();
       const testLeads = [];
       rawLeads.forEach((l) => {

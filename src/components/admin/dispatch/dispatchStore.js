@@ -22,12 +22,11 @@ export const DELETED_DRIVER_IDS_KEY = 'kt_admin_deleted_driver_ids_v1';
 export const SYNC_OUTBOX_KEY = 'kt_admin_sync_outbox_v1';
 export const GOOGLE_REVIEW_URL = 'https://share.google/1IOq41QwMkhDJvrLY';
 
-export const DEFAULT_GOOGLE_SHEET_URL =
-  'https://script.google.com/macros/s/AKfycbzyfKwbaG83dNG3EAWf719-UWbWxWpEoBQoRoRbJsHjD-Bx8uKUfytP5Eb2RXaJfgDz/exec';
+export const DEFAULT_GOOGLE_SHEET_URL = '/api/admin/dispatch';
 
 export function sanitizeSheetUrl(rawUrl) {
   const clean = String(rawUrl || '').trim();
-  if (!clean || clean.includes('AKfycbzjPh0a2ju')) return DEFAULT_GOOGLE_SHEET_URL;
+  if (!clean || clean.includes('script.google.com')) return DEFAULT_GOOGLE_SHEET_URL;
   return clean;
 }
 
@@ -263,14 +262,16 @@ export function mergeTripsByTimestamp(remoteTrips, localTrips, deletedSet, onReP
 }
 
 export async function postToSheet(sheetUrl, payload) {
-  if (!sheetUrl || !sheetUrl.startsWith('https://script.google.com/')) return false;
+  const target = sanitizeSheetUrl(sheetUrl);
+  if (!target) return false;
   try {
-    await fetch(sheetUrl, {
+    const isLocalApi = target.startsWith('/');
+    const res = await fetch(target, {
       method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      headers: { 'Content-Type': isLocalApi ? 'application/json' : 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload)
     });
-    return true;
+    return res.ok;
   } catch (_) {
     return false;
   }
