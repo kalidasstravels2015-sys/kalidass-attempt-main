@@ -36,12 +36,34 @@ export function isAutoWebsiteLead(trip) {
   const status = normalizeManifestStatus(trip.manifestStatus);
   const hasDriver = Boolean(String(trip.driverName || '').trim() || String(trip.vehicleNumber || '').trim());
   if (hasDriver || status === 'On Trip' || status === 'Completed') return false;
+
   const src = String(trip.source || '').trim().toLowerCase();
   const id = String(trip.id || '').trim().toUpperCase();
-  const note = String(trip.notes || '').trim().toLowerCase();
+  const name = String(trip.customerName || '').trim().toLowerCase();
+  const notes = String(trip.notes || '').trim().toLowerCase();
+  const cat = String(trip.tripCategory || '').trim().toLowerCase();
+  const phone = String(trip.phone || '').trim();
+
   if (src === 'website_booking_engine' || src === 'website_lead') return true;
   if (id.startsWith('KT-WB-') || id.startsWith('KT-QT-')) return true;
-  if (note.includes('auto-logged from website') || note.includes('website booking engine')) return true;
+  if (
+    name === 'website whatsapp lead' ||
+    name === 'direct whatsapp guest' ||
+    name === 'acting driver whatsapp lead' ||
+    name === 'vehicle relocation whatsapp lead'
+  ) {
+    return true;
+  }
+  if (
+    notes.startsWith('website whatsapp click:') ||
+    notes === 'booked via website whatsapp engine' ||
+    notes === 'booked via website whatsapp' ||
+    notes.includes('auto-logged from website') ||
+    notes.includes('website booking engine')
+  ) {
+    return true;
+  }
+  if (cat === 'website lead' && !phone) return true;
   return false;
 }
 
@@ -216,7 +238,7 @@ export function mergeTripsByTimestamp(remoteTrips, localTrips, deletedSet, onReP
       .map((t) => [normalizeIdKey(t.id), t])
   );
   const merged = remoteTrips
-    .filter((t) => !deletedSet.has(normalizeIdKey(t.id)))
+    .filter((t) => !isAutoWebsiteLead(t) && !deletedSet.has(normalizeIdKey(t.id)))
     .map((remoteTrip) => {
     const key = normalizeIdKey(remoteTrip.id);
     const localTrip = localById.get(key);
@@ -233,7 +255,7 @@ export function mergeTripsByTimestamp(remoteTrips, localTrips, deletedSet, onReP
   const remoteKeys = new Set(remoteTrips.map((t) => normalizeIdKey(t.id)));
   const recentLocalOnly = (localTrips || []).filter((t) => {
     const key = normalizeIdKey(t.id);
-    if (!key || deletedSet.has(key) || remoteKeys.has(key)) return false;
+    if (!key || isAutoWebsiteLead(t) || deletedSet.has(key) || remoteKeys.has(key)) return false;
     const ts = Date.parse(t.updatedAt || t.createdAt || 0) || 0;
     return Date.now() - ts < 15 * 60 * 1000;
   });

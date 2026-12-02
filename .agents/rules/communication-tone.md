@@ -72,6 +72,31 @@
      Call: +91 89395 39211
      ```
    - Adjust `Advance now` to `₹2,000` for Tempo Traveller / Force Urbania / Mini Bus per Section 6, and include `<State> Permit` under `*BILLING*` if interstate.
+   - **Local / City Sightseeing Package Variant** (when trip is an hourly local package, e.g., 8h/80km or 10h/100km):
+     ```text
+     *KALIDASS TRAVELS*
+     <Pickup> ➔ <Sightseeing / Route> ➔ <Drop>
+     Date & Time: <Day, DD MMM, HH:MM AM/PM> to <HH:MM AM/PM>
+     Vehicle: <Vehicle Name> AC (<Seats> Seater)
+     Driver: Tamil-speaking driver (if requested)
+
+     *PLAN*
+     • <Time>: <Stop 1>
+     • <Time>: <Stop 2>
+
+     *BILLING (<H> HRS / <K> KM PACKAGE)*
+     • Cab Hire (<H> Hrs / <K> Km) = ₹<PkgFare>
+     • Airport Entry & City Parking = ₹<Parking> (or Extra at actuals)
+     *Total Cab Fare: ₹<Total>*
+
+     *Over-limit (Only if > <H> Hrs or <K> Km):*
+     • Extra hr: ₹<ExtraHr>/hr | Extra km: ₹<ExtraKm>/km
+
+     *To Confirm:*
+     • Advance now: ₹500 (scan the QR scanner attached below)
+     • Balance to driver: ₹<Balance>
+     Call: +91 89395 39211
+     ```
 
 10. **Canonical WhatsApp Duty Slip & Booking Confirmation Formats**:
    - **Driver Duty Slip (`*KALIDASS TRAVELS — DUTY SLIP*`)**:

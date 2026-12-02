@@ -543,20 +543,45 @@ const callUrl = `tel:${phone}`;
 
       <!-- Main Input Bar Form (Modern Auto-Expanding Chat Box) -->
       <form id="ai-chat-form" class="flex flex-col rounded-2xl bg-slate-100 dark:bg-[#1E1F20] border border-slate-200 dark:border-white/15 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all p-2 shadow-xs">
+        <!-- Staged Attachment Preview Strip (PDFs & Images) -->
+        <div id="ai-attachment-preview-strip" class="hidden flex-wrap items-center gap-1.5 px-1 pb-2 mb-1 border-b border-slate-200/70 dark:border-white/10"></div>
+
+        <input
+          type="file"
+          id="ai-file-input"
+          accept="image/*,application/pdf,.pdf,.png,.jpg,.jpeg,.webp"
+          multiple
+          class="hidden"
+          aria-label="Attach PDF or image"
+        />
+
         <label for="ai-user-input" class="sr-only">Ask Gemini or plan your trip</label>
         <textarea
           id="ai-user-input"
           rows="1"
-          placeholder="Type destinations, stops, or travel questions..."
+          placeholder="Ask anything, or attach a PDF / image..."
           class="w-full px-2 py-1 bg-transparent text-slate-900 dark:text-white placeholder:text-slate-400 text-xs sm:text-sm focus:outline-none resize-none min-h-[38px] max-h-[140px] leading-relaxed block"
           autocomplete="off"
-          required
         ></textarea>
 
         <!-- Bottom Toolbar inside chat input card -->
         <div class="flex items-center justify-between pt-1 gap-1.5 border-t border-slate-200/50 dark:border-white/5 mt-1">
-          <!-- Left: Bullet Formatting + Language Picker + Shortcut hint -->
+          <!-- Left: Attach PDF/Image + Bullet Formatting + Language Picker + Shortcut hint -->
           <div class="flex items-center gap-1.5 min-w-0">
+            <!-- Attach PDF or Image Button -->
+            <button
+              type="button"
+              id="ai-attach-btn"
+              class="px-2 py-1 rounded-full bg-white dark:bg-[#2A2B30] hover:bg-blue-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 text-[10px] font-semibold flex items-center gap-1 transition-all border border-slate-200 dark:border-white/10 shadow-2xs cursor-pointer active:scale-95 shrink-0"
+              title="Attach PDF itinerary, ticket, or image"
+              aria-label="Attach PDF or image"
+            >
+              <svg class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+              </svg>
+              <span>Attach</span>
+            </button>
+
             <!-- Bullet Point Helper Button -->
             <button
               type="button"
@@ -707,6 +732,19 @@ const callUrl = `tel:${phone}`;
         </div>
       </div>
     </div>
+    <!-- Drag & Drop File Overlay -->
+    <div
+      id="ai-drop-overlay"
+      class="hidden absolute inset-0 z-50 bg-blue-600/15 dark:bg-blue-500/20 backdrop-blur-xs border-2 border-dashed border-blue-500 rounded-t-3xl sm:rounded-l-3xl flex flex-col items-center justify-center p-6 text-center pointer-events-none"
+    >
+      <div class="w-14 h-14 rounded-2xl bg-white dark:bg-[#1E1F20] shadow-lg flex items-center justify-center mb-3 text-blue-600 dark:text-blue-400">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+        </svg>
+      </div>
+      <div class="text-sm font-bold text-slate-900 dark:text-white">Drop PDF or Image here</div>
+      <div class="text-xs text-slate-600 dark:text-slate-300 mt-1">Tickets, itineraries, route screenshots or temple lists</div>
+    </div>
   </div>
 </div>
 
@@ -719,6 +757,10 @@ const callUrl = `tel:${phone}`;
     const chatForm = document.getElementById('ai-chat-form');
     const userInput = document.getElementById('ai-user-input');
     const bulletBtn = document.getElementById('ai-bullet-btn');
+    const attachBtn = document.getElementById('ai-attach-btn');
+    const fileInput = document.getElementById('ai-file-input');
+    const previewStrip = document.getElementById('ai-attachment-preview-strip');
+    const dropOverlay = document.getElementById('ai-drop-overlay');
     const chatThread = document.getElementById('ai-chat-thread');
     const welcomeHero = document.getElementById('ai-welcome-hero');
     const sendBtn = document.getElementById('ai-send-btn');
@@ -961,24 +1003,88 @@ const callUrl = `tel:${phone}`;
       { code: 'vi-VN', name: 'Vietnamese', native: 'Tiếng Việt', flag: '🇻🇳', group: 'Global' }
     ];
 
-    const CHAT_STORAGE_KEY = 'kt_ai_chat_history_v1';
+    const CHAT_STORAGE_KEY = 'kt_ai_chat_history_v2';
+    const LEGACY_CHAT_STORAGE_KEY = 'kt_ai_chat_history_v1';
+    const MEMORY_STORAGE_KEY = 'kt_ai_customer_memory_v1';
     let chatHistory = [];
+    let pendingAttachments = [];
     let isRequestInProgress = false;
+
+    function loadCustomerMemory() {
+      try {
+        const raw = localStorage.getItem(MEMORY_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function updateCustomerMemoryFromText(text) {
+      if (!text) return;
+      try {
+        const mem = loadCustomerMemory();
+        const lower = text.toLowerCase();
+
+        if (/\bcrysta\b/i.test(lower)) mem.preferredVehicle = 'Innova Crysta';
+        else if (/\binnova\b/i.test(lower)) mem.preferredVehicle = 'Toyota Innova';
+        else if (/\bertiga\b/i.test(lower)) mem.preferredVehicle = 'Maruti Ertiga';
+        else if (/\burbania\b/i.test(lower)) mem.preferredVehicle = 'Force Urbania';
+        else if (/\btempo\b|\btraveller\b/i.test(lower)) mem.preferredVehicle = 'Tempo Traveller';
+        else if (/\bsedan\b|\bdzire\b|\betios\b/i.test(lower)) mem.preferredVehicle = 'Sedan (Dzire/Etios)';
+
+        const paxMatch = lower.match(/(\d{1,2})\s*(?:pax|passengers|people|persons|members|adults)/i);
+        if (paxMatch) mem.passengerCount = parseInt(paxMatch[1], 10);
+
+        const destKeywords = ['tirupati', 'pondicherry', 'munnar', 'ooty', 'kodaikanal', 'coorg', 'navagraha', 'kumbakonam', 'rameswaram', 'rameshwaram', 'madurai', 'trichy', 'bangalore', 'vellore', 'thiruvannamalai', 'velankanni', 'sabarimala', 'kanchipuram', 'mahabalipuram', 'mysore'];
+        for (const d of destKeywords) {
+          if (lower.includes(d)) {
+            mem.lastDestination = d.charAt(0).toUpperCase() + d.slice(1);
+            break;
+          }
+        }
+
+        const areaKeywords = ['velachery', 'tambaram', 'medavakkam', 'anna nagar', 't nagar', 'adyar', 'omr', 'sholinganallur', 'porur', 'guindy', 'airport', 'chromepet', 'pallavaram', 'mylapore', 'egmore', 'central', 'koyambedu'];
+        for (const a of areaKeywords) {
+          if (lower.includes(a)) {
+            mem.pickupArea = a.replace(/\b\w/g, (c) => c.toUpperCase());
+            break;
+          }
+        }
+
+        mem.updatedAt = new Date().toISOString();
+        localStorage.setItem(MEMORY_STORAGE_KEY, JSON.stringify(mem));
+      } catch (_) {}
+    }
 
     function saveChatHistory() {
       try {
-        sessionStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(chatHistory.slice(-20)));
+        // Strip heavy base64 data before saving to localStorage so quota is never exceeded
+        const compact = chatHistory.slice(-40).map((m) => ({
+          role: m.role,
+          content: m.content,
+          followups: m.followups,
+          attachments: Array.isArray(m.attachments)
+            ? m.attachments.map((a) => ({ name: a.name, mimeType: a.mimeType, size: a.size }))
+            : undefined
+        }));
+        localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(compact));
       } catch (_) {}
     }
 
     function restoreChatHistory() {
       try {
-        const raw = sessionStorage.getItem(CHAT_STORAGE_KEY);
+        let raw = localStorage.getItem(CHAT_STORAGE_KEY);
+        if (!raw) {
+          raw = sessionStorage.getItem(LEGACY_CHAT_STORAGE_KEY);
+          if (raw) {
+            localStorage.setItem(CHAT_STORAGE_KEY, raw);
+          }
+        }
         if (!raw) return;
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          chatHistory = parsed.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && m.content);
-          chatHistory.forEach((m) => appendMessage(m.role, m.content));
+          chatHistory = parsed.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && (m.content || (m.attachments && m.attachments.length > 0)));
+          chatHistory.forEach((m) => appendMessage(m.role, m.content, { attachments: m.attachments, followups: m.followups }));
         }
       } catch (_) {}
     }
@@ -1116,7 +1222,12 @@ const callUrl = `tel:${phone}`;
         stopListening(false);
       }
       chatHistory = [];
-      try { sessionStorage.removeItem(CHAT_STORAGE_KEY); } catch (_) {}
+      pendingAttachments = [];
+      renderAttachmentPreviews();
+      try {
+        localStorage.removeItem(CHAT_STORAGE_KEY);
+        sessionStorage.removeItem(LEGACY_CHAT_STORAGE_KEY);
+      } catch (_) {}
       const messages = chatThread?.querySelectorAll('.ai-chat-bubble-row');
       messages?.forEach(m => m.remove());
       welcomeHero?.classList.remove('hidden');
@@ -1921,12 +2032,14 @@ const callUrl = `tel:${phone}`;
       return parsed;
     }
 
-    function appendMessage(role, content) {
+    function appendMessage(role, content, extra = {}) {
       if (!chatThread) return;
 
       welcomeHero?.classList.add('hidden');
 
       const isUser = role === 'user';
+      const attachments = Array.isArray(extra?.attachments) ? extra.attachments : [];
+      const followups = Array.isArray(extra?.followups) ? extra.followups : [];
       const msgDiv = document.createElement('div');
       msgDiv.className = `ai-chat-bubble-row ${isUser ? 'flex items-start justify-end gap-2 max-w-[85%] ml-auto' : 'flex items-start gap-3 w-full'}`;
 
@@ -1975,12 +2088,48 @@ const callUrl = `tel:${phone}`;
       }
 
       if (isUser) {
-        msgDiv.innerHTML = `<div class="bg-blue-600 text-white px-3.5 py-2.5 rounded-2xl rounded-tr-xs shadow-xs text-sm font-medium break-words leading-normal"><div class="ai-msg-content whitespace-pre-wrap">${escapeHtml(content.trim())}</div></div>`;
+        let userAttachHtml = '';
+        if (attachments.length > 0) {
+          userAttachHtml = `<div class="flex flex-wrap gap-1.5 mb-1.5">` + attachments.map((att) => {
+            if (att.mimeType && att.mimeType.startsWith('image/') && att.data) {
+              return `<img src="data:${escapeHtml(att.mimeType)};base64,${att.data}" alt="${escapeHtml(att.name)}" class="w-16 h-16 object-cover rounded-lg border border-white/30 shadow-xs" />`;
+            }
+            const isPdf = att.mimeType === 'application/pdf' || (att.name && att.name.toLowerCase().endsWith('.pdf'));
+            return `<div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white/15 border border-white/25 text-[11px] font-semibold text-white max-w-[200px]">
+              <span>${isPdf ? '📄' : '🖼️'}</span>
+              <span class="truncate">${escapeHtml(att.name || 'Attachment')}</span>
+            </div>`;
+          }).join('') + `</div>`;
+        }
+        const textHtml = content && content.trim()
+          ? `<div class="ai-msg-content whitespace-pre-wrap">${escapeHtml(content.trim())}</div>`
+          : '';
+        msgDiv.innerHTML = `<div class="bg-blue-600 text-white px-3.5 py-2.5 rounded-2xl rounded-tr-xs shadow-xs text-sm font-medium break-words leading-normal">${userAttachHtml}${textHtml}</div>`;
       } else {
+        let followupsHtml = '';
+        if (followups.length > 0) {
+          followupsHtml = `
+            <div class="pt-2 border-t border-slate-100 dark:border-white/5 mt-2">
+              <div class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1.5">Quick Follow-ups</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${followups.map((f) => `
+                  <button
+                    type="button"
+                    class="ai-followup-chip px-2.5 py-1 rounded-full bg-slate-100 dark:bg-white/10 hover:bg-blue-50 dark:hover:bg-blue-950/40 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 border border-slate-200/70 dark:border-white/10 hover:border-blue-300 transition-all cursor-pointer active:scale-95 text-left"
+                    data-followup="${escapeHtml(f)}"
+                  >
+                    ${escapeHtml(f)}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }
         msgDiv.innerHTML = `
           ${avatar}
           <div class="flex-1 bg-white dark:bg-[#1E1F20] p-4 rounded-2xl rounded-tl-xs border border-slate-200/80 dark:border-white/10 shadow-xs text-slate-800 dark:text-[#E3E3E3] space-y-2 leading-relaxed text-sm">
             <div class="ai-msg-content">${formatMarkdown(content)}</div>
+            ${followupsHtml}
             ${actionHtml}
           </div>
         `;
@@ -1990,6 +2139,14 @@ const callUrl = `tel:${phone}`;
       copyBtn?.addEventListener('click', () => {
         navigator.clipboard.writeText(content).then(() => {
           showVoiceToast('📋 Copied to clipboard!');
+        });
+      });
+
+      const followupBtns = msgDiv.querySelectorAll('.ai-followup-chip');
+      followupBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const q = btn.getAttribute('data-followup');
+          if (q) handleUserSubmit(q);
         });
       });
 
@@ -2112,8 +2269,144 @@ const callUrl = `tel:${phone}`;
       }
     }
 
+    function renderAttachmentPreviews() {
+      if (!previewStrip) return;
+      if (pendingAttachments.length === 0) {
+        previewStrip.innerHTML = '';
+        previewStrip.classList.add('hidden');
+        previewStrip.classList.remove('flex');
+        return;
+      }
+      previewStrip.classList.remove('hidden');
+      previewStrip.classList.add('flex');
+      previewStrip.innerHTML = pendingAttachments.map((att, idx) => {
+        const isImg = att.mimeType && att.mimeType.startsWith('image/');
+        const sizeKb = Math.max(1, Math.round((att.size || 0) / 1024));
+        return `
+          <div class="relative group inline-flex items-center gap-1.5 pl-1.5 pr-6 py-1 rounded-xl bg-white dark:bg-[#2A2B30] border border-slate-200 dark:border-white/10 shadow-2xs max-w-[180px]">
+            ${isImg
+              ? `<img src="data:${escapeHtml(att.mimeType)};base64,${att.data}" alt="${escapeHtml(att.name)}" class="w-7 h-7 rounded-md object-cover shrink-0" />`
+              : `<span class="w-7 h-7 rounded-md bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 flex items-center justify-center text-xs font-bold shrink-0">PDF</span>`
+            }
+            <div class="min-w-0">
+              <div class="text-[11px] font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(att.name)}</div>
+              <div class="text-[9px] text-slate-400">${sizeKb} KB</div>
+            </div>
+            <button
+              type="button"
+              class="ai-remove-att-btn absolute right-1 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-slate-200 dark:bg-white/15 hover:bg-red-500 hover:text-white text-slate-600 dark:text-slate-300 flex items-center justify-center text-[10px] leading-none cursor-pointer transition-colors"
+              data-att-idx="${idx}"
+              aria-label="Remove attachment"
+            >
+              ×
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      previewStrip.querySelectorAll('.ai-remove-att-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = parseInt(btn.getAttribute('data-att-idx') || '-1', 10);
+          if (i >= 0) {
+            pendingAttachments.splice(i, 1);
+            renderAttachmentPreviews();
+          }
+        });
+      });
+    }
+
+    function readFilesIntoPending(fileList) {
+      if (!fileList || fileList.length === 0) return;
+      const files = Array.from(fileList);
+      for (const file of files) {
+        if (pendingAttachments.length >= 4) {
+          showVoiceToast('📎 Maximum 4 files per message');
+          break;
+        }
+        const isAllowed = file.type.startsWith('image/') || file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+        if (!isAllowed) {
+          showVoiceToast('⚠️ Please attach PDF or image files (PNG, JPG, WEBP)');
+          continue;
+        }
+        if (file.size > 10 * 1024 * 1024) {
+          showVoiceToast(`⚠️ ${file.name} is over 10 MB`);
+          continue;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result || '');
+          const base64 = result.includes(',') ? result.split(',')[1] : result;
+          const mimeType = file.type || (/\.pdf$/i.test(file.name) ? 'application/pdf' : 'image/png');
+          pendingAttachments.push({
+            name: file.name || 'attachment',
+            mimeType,
+            data: base64,
+            size: file.size
+          });
+          renderAttachmentPreviews();
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    attachBtn?.addEventListener('click', () => {
+      fileInput?.click();
+    });
+
+    fileInput?.addEventListener('change', (e) => {
+      const target = e.target;
+      if (target && target.files) {
+        readFilesIntoPending(target.files);
+        target.value = '';
+      }
+    });
+
+    userInput?.addEventListener('paste', (e) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      const pastedFiles = [];
+      for (const item of items) {
+        if (item.kind === 'file') {
+          const f = item.getAsFile();
+          if (f) pastedFiles.push(f);
+        }
+      }
+      if (pastedFiles.length > 0) {
+        e.preventDefault();
+        readFilesIntoPending(pastedFiles);
+        showVoiceToast('📎 Attached file from clipboard');
+      }
+    });
+
+    if (modalBox && dropOverlay) {
+      let dragDepth = 0;
+      modalBox.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragDepth++;
+        dropOverlay.classList.remove('hidden');
+      });
+      modalBox.addEventListener('dragover', (e) => {
+        e.preventDefault();
+      });
+      modalBox.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) dropOverlay.classList.add('hidden');
+      });
+      modalBox.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        dropOverlay.classList.add('hidden');
+        if (e.dataTransfer?.files && e.dataTransfer.files.length > 0) {
+          readFilesIntoPending(e.dataTransfer.files);
+        }
+      });
+    }
+
     async function handleUserSubmit(text) {
-      if (!text || isRequestInProgress) return;
+      const cleanText = (text || '').trim();
+      const attachmentsToSend = pendingAttachments.slice();
+      if ((!cleanText && attachmentsToSend.length === 0) || isRequestInProgress) return;
       if (isListening) {
         stopListening(false);
       }
@@ -2124,9 +2417,20 @@ const callUrl = `tel:${phone}`;
         userInput?.blur();
       }
 
-      appendMessage('user', text);
-      chatHistory.push({ role: 'user', content: text });
+      const displayPrompt = cleanText || 'Please analyze the attached file(s) and suggest the best cab plan & fare.';
+      updateCustomerMemoryFromText(cleanText);
+
+      appendMessage('user', cleanText, { attachments: attachmentsToSend });
+      chatHistory.push({
+        role: 'user',
+        content: displayPrompt,
+        attachments: attachmentsToSend.length > 0 ? attachmentsToSend : undefined
+      });
       saveChatHistory();
+
+      pendingAttachments = [];
+      renderAttachmentPreviews();
+
       if (userInput) {
         userInput.value = '';
         userInput.style.height = '38px';
@@ -2138,8 +2442,10 @@ const callUrl = `tel:${phone}`;
       const sessionId = getChatSessionId();
       const sourcePage = window.location.pathname || '/';
       const pageContext = window.__KT_CURRENT_CALCULATION || null;
+      const customerMemory = loadCustomerMemory();
 
       let reply = '';
+      let followups = [];
       try {
         const response = await fetch('/api/ai-chat', {
           method: 'POST',
@@ -2148,7 +2454,8 @@ const callUrl = `tel:${phone}`;
             messages: chatHistory,
             sessionId,
             sourcePage,
-            pageContext
+            pageContext,
+            customerMemory
           }),
         });
 
@@ -2157,17 +2464,21 @@ const callUrl = `tel:${phone}`;
           if (data && data.reply) {
             reply = data.reply;
           }
+          if (data && Array.isArray(data.followups)) {
+            followups = data.followups;
+          }
         }
       } catch (_) {}
 
       if (!reply) {
         await new Promise((r) => setTimeout(r, 200));
         reply = getLocalTariffReply(chatHistory, pageContext);
+        followups = ['Compare Sedan vs Ertiga', 'Check 2-day package', 'Confirm on WhatsApp'];
       }
 
       removeTypingIndicator();
-      appendMessage('assistant', reply);
-      chatHistory.push({ role: 'assistant', content: reply });
+      appendMessage('assistant', reply, { followups });
+      chatHistory.push({ role: 'assistant', content: reply, followups });
       saveChatHistory();
 
       const wantsToOpen = /(?:open|launch|navigate|go to|take me|calculate.*page|set.*calculate)/i.test(text);
@@ -2260,8 +2571,8 @@ const callUrl = `tel:${phone}`;
 
     chatForm?.addEventListener('submit', (e) => {
       e.preventDefault();
-      const query = userInput?.value.trim();
-      if (query) {
+      const query = userInput?.value.trim() || '';
+      if (query || pendingAttachments.length > 0) {
         handleUserSubmit(query);
       }
     });

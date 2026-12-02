@@ -9,9 +9,17 @@ import siteContent from '../data/siteContent.json' with { type: 'json' };
 import tnBusFares from '../data/tnBusFares.json' with { type: 'json' };
 import tripsData from '../data/trips.json' with { type: 'json' };
 
+export interface ChatAttachment {
+  name: string;
+  mimeType: string;
+  data?: string;
+  size?: number;
+}
+
 export interface ChatMessage {
   role: 'user' | 'assistant' | 'model' | 'system';
   content: string;
+  attachments?: ChatAttachment[];
 }
 
 export interface ConversationState {
@@ -493,10 +501,29 @@ export function processAiConciergeQuery(messages: ChatMessage[], pageContext?: a
     return { reply: getHelpMenu('en'), source: 'autonomous_engine' };
   }
 
-  const lastUserMessage = [...messages].reverse().find((m) => m.role === 'user')?.content || '';
+  const lastUserObj = [...messages].reverse().find((m) => m.role === 'user');
+  const lastUserMessage = lastUserObj?.content || '';
+  const lastAttachments = lastUserObj?.attachments || [];
   const state = parseConversationState(messages, pageContext);
   const qLower = lastUserMessage.toLowerCase();
   const isTa = state.language === 'ta';
+
+  // If user uploaded attachments without specific text that matches a route, acknowledge them warmly
+  if (lastAttachments.length > 0 && (!qLower.trim() || qLower.includes('attach') || qLower.includes('pdf') || qLower.includes('image') || qLower.includes('analyze'))) {
+    const fileNames = lastAttachments.map((a) => `📎 **${a.name}**`).join(', ');
+    const waUrl = generateWhatsAppLink(`Hi Kalidass Travels, I have a travel file (${lastAttachments.map((a) => a.name).join(', ')}) and would like a cab quote.`);
+    return {
+      reply:
+        `Thanks for sharing ${fileNames}! 🙌\n\n` +
+        `Tell me your **pickup point, destination, travel dates, and group size** (or tap an option below), and I'll calculate the exact fare right away.\n\n` +
+        `• **Sedan (4+1):** ₹14/km (Min 250 km/day, ₹500 bata/day)\n` +
+        `• **Ertiga (6+1):** ₹17/km (Min 250 km/day, ₹500 bata/day)\n` +
+        `• **Innova Crysta (7+1):** ₹22/km (Min 250 km/day, ₹700 bata/day)\n\n` +
+        `[👉 Send directly on WhatsApp](${waUrl})`,
+      source: 'autonomous_engine',
+      meta: { type: 'attachment_ack', files: lastAttachments.map((a) => a.name) }
+    };
+  }
 
   // ─── 1. POLICY, TRUST, ADVANCE & CANCELLATION INQUIRIES ─────────────────────────
   if (

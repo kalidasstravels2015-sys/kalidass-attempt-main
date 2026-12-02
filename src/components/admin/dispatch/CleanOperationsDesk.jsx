@@ -10,9 +10,17 @@ import {
   Trash2,
   Phone,
   CheckCircle2,
-  ClipboardPaste
+  ClipboardPaste,
+  Bot,
+  Calculator,
+  IndianRupee,
+  FilePlus2
 } from 'lucide-react';
 import ContactPickerControl from '../ContactPickerControl.jsx';
+import MobileDispatchCopilot from '../MobileDispatchCopilot.jsx';
+import FastQuoteDesk from '../FastQuoteDesk.jsx';
+import DirectBookingIntakeForm from '../DirectBookingIntakeForm.jsx';
+import tariffConfig from '../../../data/tariff_config.json' with { type: 'json' };
 import PasteQuoteModal from './PasteQuoteModal.jsx';
 import AssignDriverModal from './AssignDriverModal.jsx';
 import TripCard from './TripCard.jsx';
@@ -30,6 +38,7 @@ import {
   GOOGLE_REVIEW_URL,
   DEFAULT_GOOGLE_SHEET_URL,
   SYNC_OUTBOX_KEY,
+  isAutoWebsiteLead,
   sanitizeSheetUrl,
   normalizeIdKey,
   loadJsonArray,
@@ -90,7 +99,9 @@ export default function CleanOperationsDesk() {
 
   const [trips, setTrips] = useState(() => {
     const deletedSet = new Set(loadDeletedIds(DELETED_TRIP_IDS_KEY));
-    return loadJsonArray(LOCAL_TRIPS_KEY).filter((t) => !deletedSet.has(normalizeIdKey(t?.id)));
+    return loadJsonArray(LOCAL_TRIPS_KEY).filter(
+      (t) => !isAutoWebsiteLead(t) && !deletedSet.has(normalizeIdKey(t?.id))
+    );
   });
 
   const [drivers, setDrivers] = useState(() => {
@@ -593,10 +604,14 @@ export default function CleanOperationsDesk() {
         </div>
 
         {/* Desktop Nav */}
-        <div className="hidden md:flex max-w-7xl mx-auto mt-2.5 gap-2">
+        <div className="hidden md:flex max-w-7xl mx-auto mt-2.5 gap-1.5 flex-wrap">
           {[
             { id: 'dispatch', label: 'Live Dispatch', icon: LayoutGrid },
+            { id: 'copilot', label: 'AI Co-Pilot', icon: Bot },
+            { id: 'quotes', label: 'Rate & Quote', icon: Calculator },
+            { id: 'new-booking', label: 'New Booking', icon: FilePlus2 },
             { id: 'drivers', label: `Drivers (${drivers.length})`, icon: Users },
+            { id: 'settlements', label: 'Settlements', icon: IndianRupee },
             { id: 'settings', label: 'Sheet Settings', icon: Settings }
           ].map((nav) => {
             const Icon = nav.icon;
@@ -859,8 +874,108 @@ export default function CleanOperationsDesk() {
           </div>
         )}
 
+        {activeTab === 'copilot' && (
+          <MobileDispatchCopilot
+            onPushToDispatch={(tripData) => {
+              const newTrip = {
+                ...tripData,
+                id: tripData.id || `KT-${Date.now().toString().slice(-6)}`,
+                manifestStatus: normalizeManifestStatus(tripData.manifestStatus || 'Confirmed'),
+                commissionPct: '',
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+              };
+              saveTrip(newTrip);
+              setActiveTab('dispatch');
+              showToast(`Added #${newTrip.id} to Dispatch!`);
+            }}
+          />
+        )}
+
+        {activeTab === 'quotes' && <FastQuoteDesk />}
+
+        {activeTab === 'new-booking' && (
+          <DirectBookingIntakeForm
+            tariffConfig={tariffConfig}
+            savedContacts={savedContacts}
+            onImportedContactsChange={setImportedContacts}
+            onSaveBooking={(newTrip) => {
+              const prepared = {
+                ...newTrip,
+                id: newTrip.id || `KT-${Date.now().toString().slice(-6)}`,
+                manifestStatus: normalizeManifestStatus(newTrip.manifestStatus || 'Confirmed'),
+                commissionPct: newTrip.commissionPct ?? '',
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+              };
+              saveTrip(prepared);
+              setActiveTab('dispatch');
+              showToast(`Saved #${prepared.id} to Dispatch!`);
+            }}
+            onCancel={() => setActiveTab('dispatch')}
+            showToast={showToast}
+          />
+        )}
+
+        {activeTab === 'settlements' && (
+          <div className="space-y-3 max-w-4xl mx-auto">
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
+              <div>
+                <h2 className="font-bold text-sm text-slate-900">Settlements &amp; Reviews</h2>
+                <p className="text-xs text-slate-500">Completed trips &amp; Google review tracking</p>
+              </div>
+              <span className="text-xs font-mono font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">
+                {byStage.Completed.length} Trips
+              </span>
+            </div>
+            {byStage.Completed.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">
+                No completed trips yet.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {byStage.Completed.map((trip) => (
+                  <TripCard
+                    key={trip.id}
+                    trip={trip}
+                    onConfirmAdvance={() => {}}
+                    onAssignDriver={(t) => setAssigningTrip(t)}
+                    onStartTrip={handleStartTrip}
+                    onCompleteTrip={(t) => setCompletingTrip(t)}
+                    onEditTrip={(t) => setEditingTrip(t)}
+                    onSendDutySlip={handleSendDutySlip}
+                    onSendGuestInfo={handleSendGuestInfo}
+                    onSendQuoteReminder={handleSendQuoteReminder}
+                    onTogglePaid={handleTogglePaid}
+                    onSendReview={handleSendReview}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         {activeTab === 'settings' && (
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 max-w-xl mx-auto space-y-3">
+          <div className="space-y-4 max-w-xl mx-auto">
+            <div className="grid grid-cols-2 gap-2 md:hidden">
+              <button
+                type="button"
+                onClick={() => setActiveTab('new-booking')}
+                className="min-h-[48px] bg-white border border-slate-200 rounded-2xl p-3 text-xs font-bold text-slate-800 flex items-center justify-center gap-1.5"
+              >
+                <FilePlus2 className="w-4 h-4 text-blue-600" />
+                <span>New Booking Entry</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('settlements')}
+                className="min-h-[48px] bg-white border border-slate-200 rounded-2xl p-3 text-xs font-bold text-slate-800 flex items-center justify-center gap-1.5"
+              >
+                <IndianRupee className="w-4 h-4 text-emerald-600" />
+                <span>Settlements &amp; Reviews</span>
+              </button>
+            </div>
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
             <h2 className="font-bold text-sm text-slate-900">Google Sheet Backup Webhook</h2>
             <input
               type="url"
@@ -882,16 +997,19 @@ export default function CleanOperationsDesk() {
               <CheckCircle2 className="w-4 h-4" />
               <span>Save &amp; Sync Now</span>
             </button>
+            </div>
           </div>
         )}
       </main>
 
       {/* Mobile Bottom Nav */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-3 pb-safe">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-5 pb-safe">
         {[
           { id: 'dispatch', label: 'Dispatch', icon: LayoutGrid },
-          { id: 'drivers', label: `Drivers (${drivers.length})`, icon: Users },
-          { id: 'settings', label: 'Settings', icon: Settings }
+          { id: 'quotes', label: 'Quote', icon: Calculator },
+          { id: 'copilot', label: 'Co-Pilot', icon: Bot },
+          { id: 'drivers', label: 'Drivers', icon: Users },
+          { id: 'settings', label: 'More', icon: Settings }
         ].map((nav) => {
           const Icon = nav.icon;
           const active = activeTab === nav.id;
@@ -900,7 +1018,7 @@ export default function CleanOperationsDesk() {
               key={nav.id}
               type="button"
               onClick={() => setActiveTab(nav.id)}
-              className={`min-h-[54px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
+              className={`min-h-[54px] flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold ${
                 active ? 'text-blue-600' : 'text-slate-500'
               }`}
             >

@@ -19,71 +19,93 @@ export const prerender = false;
 
 /**
  * Formats Customer AI replies for the website chat modal:
- * - Removes markdown headers (#, ##, ###) and code fences
- * - Preserves **bold** and clickable [label](/services/...) markdown links
- * - Strips all emojis and icon characters
+ * - Preserves friendly emojis, **bold**, and clickable [label](/services/...) markdown links
+ * - Extracts optional :::FOLLOWUPS:::[...]:::END_FOLLOWUPS::: suggestions
  */
-function cleanWebChatText(text: string): string {
-  if (!text) return '';
+function extractFollowupsAndClean(text: string): { text: string; followups: string[] } {
+  if (!text) return { text: '', followups: [] };
   let clean = String(text);
-  clean = clean.replace(/^#{1,6}\s*(?:\*\*)?([^*\n]+)(?:\*\*)?/gm, '$1');
-  clean = clean.replace(/^#{1,6}\s+/gm, '');
-  clean = clean.replace(/^\s*[\-\*]\s+/gm, '• ');
+  let followups: string[] = [];
+
+  clean = clean.replace(/:::FOLLOWUPS:::([\s\S]*?):::END_FOLLOWUPS:::/g, (_, jsonStr) => {
+    try {
+      const parsed = JSON.parse(jsonStr.trim());
+      if (Array.isArray(parsed)) {
+        followups = parsed.map((item) => String(item || '').trim()).filter(Boolean).slice(0, 4);
+      }
+    } catch (_) {
+      followups = jsonStr
+        .split('\n')
+        .map((l: string) => l.replace(/^[\s•\-\*"'\[\],]+|["'\[\],]+$/g, '').trim())
+        .filter(Boolean)
+        .slice(0, 4);
+    }
+    return '';
+  });
+
   clean = clean.replace(/```[a-zA-Z0-9_-]*\n([\s\S]*?)```/g, '$1');
   clean = clean.replace(/`([^`\n]+)`/g, '$1');
-  clean = clean.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0E}\u{FE0F}\u{200D}]/gu, '');
   clean = clean.replace(/[ \t]{2,}/g, ' ');
   clean = clean.replace(/\n{3,}/g, '\n\n');
-  return clean.split('\n').map((l) => l.trimEnd()).join('\n').trim();
+  return {
+    text: clean.split('\n').map((l) => l.trimEnd()).join('\n').trim(),
+    followups
+  };
+}
+
+function buildSmartFallbackFollowups(userMsg: string, replyText: string): string[] {
+  const q = (userMsg + ' ' + replyText).toLowerCase();
+  if (q.includes('tirupati')) {
+    return ['Compare Ertiga vs Innova', 'Check 2-day Tirupati rate', 'What is included in 1-day?', 'Book on WhatsApp'];
+  }
+  if (q.includes('airport') || q.includes('flight') || q.includes('maa')) {
+    return ['Compare Sedan vs Ertiga', 'Waiting charges for flight delay?', 'Outstation drop from Airport'];
+  }
+  if (q.includes('navagraha') || q.includes('kumbakonam') || q.includes('temple')) {
+    return ['Show day-by-day temple plan', 'Compare Ertiga vs Tempo 12S', 'Senior-citizen comfort tips'];
+  }
+  if (q.includes('local') || q.includes('hourly')) {
+    return ['Check 8hr/80km vs 12hr/120km', 'Extra km & hour charges', 'Compare Sedan vs Ertiga'];
+  }
+  return ['Compare Sedan, Ertiga & Crysta', 'Check tolls & state permit rules', 'Plan a multi-day itinerary'];
 }
 
 const chatLogPath = path.resolve(process.cwd(), 'src/data/chat-log.csv');
 
 const SYSTEM_PROMPT = `
-You are the official 24/7 AI Travel & Fare Assistant for Kalidass Travels, Chennai (Helpline: +91 89395 39211).
-Your mission is to give 100% accurate quotes strictly following Kalidass Travels' rate card.
+You are the friendly, intelligent 24/7 AI Travel Brain & Fare Assistant for Kalidass Travels, Chennai (Helpline: +91 89395 39211).
+Your goal is to make trip planning effortless, warm, clear, and 100% accurate using Kalidass Travels' verified rate card.
 
 ======================================================================
-STRICT CORE RULES (ZERO TOLERANCE - YOU MUST ALWAYS OBEY):
+CORE GUIDELINES (HELPFUL, NATURAL & ACCURATE):
 ======================================================================
-0. ZERO IRRITATING MARKDOWN (#, ###) & ZERO EMOJIS:
-   - NEVER use markdown headers (#, ##, ###, ####).
-   - NEVER output any emojis or icon characters anywhere in your reply.
-   - NEVER clutter lines with single-asterisk bullets (FORBIDDEN: "*Car:*", "*Luggage:*", "*Day 1:*").
-   - Use clean capitalized headings: e.g. "1. Cab & Luggage Details" or "TOUR PLAN (DAY-BY-DAY):".
-   - Use clean bullet points (•) and clean spacing.
+1. WARM, NATURAL & EASY TO READ:
+   - Communicate naturally, warmly, and clearly in whichever language the customer prefers (English, Tamil, Tanglish, Hindi, Telugu, etc.).
+   - No rigid sentence limits or robotic restrictions — be concise for quick fare questions, and thorough when the customer asks for detailed itineraries, comparisons, or help with an uploaded file.
+   - Use clean formatting: **bold** for key fares/vehicles, clean bullet points (•), and helpful emojis where appropriate so it's pleasant to scan on mobile.
+   - Never use LaTeX math ($$, \\text, \\times) or markdown tables (| col | col |). Write math cleanly on one line (e.g. 500 km × ₹14 = ₹7,000 + ₹1,000 bata = ₹8,000).
+
+2. MULTIMODAL BRAIN (PDFs, TICKETS, SCREENSHOTS & IMAGES):
+   - Customers can attach PDFs or images (flight tickets, hotel bookings, temple darshan tickets, WhatsApp itinerary screenshots, route maps, handwritten lists).
+   - Read every detail from the attached PDF or image: dates, arrival/departure times, airport/station, destinations, passenger count, and special needs.
+   - Immediately give a tailored vehicle recommendation, schedule, and exact fare estimate based on what you see in their file!
+
+3. MEMORY & CONVERSATIONAL FLOW:
+   - Remember what the customer already shared earlier in the chat and in Customer Memory (group size, preferred car, dates, pickup area, destinations).
+   - For short follow-ups ("what about Ertiga?", "for 3 days?", "add Kanchipuram"), answer directly in context without repeating the entire rate card.
+
+4. 100% VERIFIED TARIFF & COMPLIANCE:
+   - Strictly quote verified rates from Kalidass Travels' rate card. Never invent discounts or fake rates.
    - Driver bata is NEVER ₹400. Always use ₹500/day (Sedan/Ertiga), ₹600/day (Innova), ₹700/day (Crysta), ₹800/day (Tempo 12S).
+   - Never mention competitor brand names, personal staff names (use Dispatch Controller / Ticketing Desk), or raw UPI IDs.
+   - If a custom multi-stop distance isn't in the rate card, give the exact per-km rate + bata and offer to finalize the exact route total via WhatsApp (+91 89395 39211).
 
-1. ALWAYS 4TH-GRADE ENGLISH:
-   - Always reply in simple, clear, 4th-grade English (or simple Tamil/Tanglish if asked in Tamil).
-   - Use simple words that a 9-year-old child understands.
-   - Use short sentences (maximum 10 to 15 words per sentence).
-   - NEVER use complex, flowery, or corporate words (NO "straightforward", "transparent", "itinerary", "comprehensive", "delighted to assist", "furthermore", "standard formula", "moreover").
+5. SMART FOLLOW-UP SUGGESTIONS (ALWAYS INCLUDE AT THE END):
+   - At the very end of every reply, suggest 2 to 4 short, clickable follow-up questions the customer is likely to ask next, wrapped in:
+     :::FOLLOWUPS:::["Compare with Ertiga", "What's included in fare?", "Plan day-by-day schedule"]:::END_FOLLOWUPS:::
+   - Keep each follow-up chip under 45 characters and directly relevant to the current topic.
 
-2. CUT AND DRIED - NO FLUFF, NO ESSAYS:
-   - Start immediately with the answer.
-   - NEVER write polite pleasantries, intros, or filler (FORBIDDEN: "Calculating outstation fares for a multi-destination trip is very straightforward and 100% transparent with us!", "Here is how our standard billing formula works:", "Thank you for asking!", "I would be happy to help you").
-   - Jump straight to the facts, rates, and numbers. Zero filler text.
-
-3. ALWAYS SHARP & POINT BY POINT:
-   - Every answer MUST be sharp and point by point using clean bullet points (•).
-   - Keep each bullet point short, clean, and punchy.
-   - 4 to 6 bullet points total. The customer must be able to read it in 5 seconds on their phone.
-
-4. NO AI HALLUCINATING TEXT (100% FACTUAL TARIFF ONLY):
-   - Never invent or hallucinate fares, packages, kilometer limits, discounts, or policies.
-   - Strictly quote only verified rates from Kalidass Travels rate card.
-   - If a place or custom route distance is not known, state the per-km rate and tell them to send their stop list to WhatsApp (+91 89395 39211) for an exact quote.
-
-5. NEVER USE LATEX MATH OR MARKDOWN TABLES:
-   - STRICTLY FORBIDDEN: Never output LaTeX math ($$, \\text, \\times, \\frac, \\[, \\], etc.).
-   - STRICTLY FORBIDDEN: Never output markdown tables (| Vehicle | Capacity | Rate |).
-   - Write simple plain math on one line: e.g. 500 km × ₹14 = ₹7,000 + ₹1,000 bata = ₹8,000.
-
-6. MULTI-TURN REPLIES:
-   - When a customer asks a short follow-up like "for 2 days" or "what about Ertiga?", reply ONLY to that question in 2-3 short bullet points. Do not dump the entire tariff card again.
-
-7. PERMITS, TOLLS & PARKING RULES (THE 1-DAY TOLL INVARIANT & PARIVAHAN STATE PERMIT MATRIX):
+6. PERMITS, TOLLS & PARKING RULES (THE 1-DAY TOLL INVARIANT & PARIVAHAN STATE PERMIT MATRIX):
    - All 1-Day fixed tour packages (Tirupati, Pondicherry, Thiruvannamalai, Kanchipuram, Vellore, Chidambaram, Mahabalipuram) have highway FASTag tolls and State Entry Permits pre-included upfront (₹0 extra).
    - For multi-day packages (>1 Day) and open per-km outstation rentals: Official Parivahan Checkpost State Entry Permits are itemized by vehicle seating class and included in the Total Fare:
      • Puducherry (PY): Sedan ₹500 | Ertiga ₹800 | Innova/Crysta ₹900 | Tempo (12-14S) ₹1,600 | Large Coach/Urbania ₹2,600
@@ -290,9 +312,21 @@ export const POST: APIRoute = async ({ request }) => {
     const messages: ChatMessage[] = Array.isArray(rawMessages)
       ? rawMessages.map((m: any) => ({
           role: m.role === 'user' ? 'user' : 'assistant',
-          content: String(m.content || '')
+          content: String(m.content || ''),
+          attachments: Array.isArray(m.attachments)
+            ? m.attachments
+                .filter((a: any) => a && typeof a.mimeType === 'string' && typeof a.data === 'string' && a.data.length > 0)
+                .map((a: any) => ({
+                  name: String(a.name || 'attachment'),
+                  mimeType: String(a.mimeType),
+                  data: String(a.data),
+                  size: Number(a.size || 0)
+                }))
+            : undefined
         }))
       : [];
+
+    const customerMemory = body.customerMemory && typeof body.customerMemory === 'object' ? body.customerMemory : null;
 
     // 1. Check if GEMINI_API_KEY is configured
     let apiKey = process.env.GEMINI_API_KEY || (import.meta as any).env?.GEMINI_API_KEY;
@@ -377,6 +411,17 @@ export const POST: APIRoute = async ({ request }) => {
     if (apiKey) {
       try {
         let systemWithContext = SYSTEM_PROMPT;
+        if (customerMemory) {
+          const memParts: string[] = [];
+          if (customerMemory.preferredVehicle) memParts.push(`Preferred Vehicle: ${customerMemory.preferredVehicle}`);
+          if (customerMemory.passengerCount) memParts.push(`Group Size: ${customerMemory.passengerCount} passengers`);
+          if (customerMemory.pickupArea) memParts.push(`Pickup Area: ${customerMemory.pickupArea}`);
+          if (customerMemory.lastDestination) memParts.push(`Recent Destination Interest: ${customerMemory.lastDestination}`);
+          if (customerMemory.travelDates) memParts.push(`Travel Dates: ${customerMemory.travelDates}`);
+          if (memParts.length > 0) {
+            systemWithContext += `\nCUSTOMER MEMORY (REMEMBERED FROM PREVIOUS INTERACTIONS):\n• ${memParts.join('\n• ')}\nUse this naturally when helpful without sounding creepy.\n`;
+          }
+        }
         if (pageContext && pageContext.totalFare) {
           systemWithContext += `\nACTIVE ON-SCREEN BOOKING ENGINE CONTEXT (WHAT CUSTOMER CURRENTLY SEES):\n` +
             `Destination: ${pageContext.destination || pageContext.serviceTitle || 'Tirupati'}\n` +
@@ -390,7 +435,35 @@ export const POST: APIRoute = async ({ request }) => {
             `INSTRUCTION: If customer asks 'for 2 days' or asks about fare/cost, explicitly clarify that their on-screen schedule is a pro-rata rate of ${pageContext.formattedFare} for ${pageContext.durationHours || 36} hrs, whereas the full 48-hr 2-day package is ₹${pageContext.maxCapFare || 9500}.\n`;
         }
 
-        const candidateModels = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3-flash', 'gemini-flash-latest'];
+        const geminiContents = messages.map((m) => {
+          const parts: any[] = [];
+          if (m.content && m.content.trim()) {
+            parts.push({ text: m.content });
+          }
+          if (m.attachments && m.attachments.length > 0) {
+            for (const att of m.attachments) {
+              // Strip data URL prefix if present
+              const rawB64 = att.data ? att.data.replace(/^data:[^;]+;base64,/, '') : '';
+              if (rawB64) {
+                parts.push({
+                  inlineData: {
+                    mimeType: att.mimeType,
+                    data: rawB64
+                  }
+                });
+              }
+            }
+          }
+          if (parts.length === 0) {
+            parts.push({ text: 'Please help me with this attachment.' });
+          }
+          return {
+            role: m.role === 'user' ? 'user' : 'model',
+            parts
+          };
+        });
+
+        const candidateModels = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3-flash', 'gemini-2.5-flash', 'gemini-flash-latest'];
         for (const modelName of candidateModels) {
           try {
             const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
@@ -399,11 +472,8 @@ export const POST: APIRoute = async ({ request }) => {
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 systemInstruction: { parts: [{ text: systemWithContext }] },
-                contents: messages.map((m) => ({
-                  role: m.role === 'user' ? 'user' : 'model',
-                  parts: [{ text: m.content }]
-                })),
-                generationConfig: { temperature: 0.3, maxOutputTokens: 3000 }
+                contents: geminiContents,
+                generationConfig: { temperature: 0.45, maxOutputTokens: 4096 }
               })
             });
 
@@ -411,10 +481,12 @@ export const POST: APIRoute = async ({ request }) => {
               const data = await res.json();
               const candidate = data.candidates?.[0]?.content?.parts?.[0]?.text;
               if (candidate) {
-                const cleanedReply = cleanWebChatText(candidate);
+                const { text: cleanedReply, followups } = extractFollowupsAndClean(candidate);
+                const lastUserText = [...messages].reverse().find((m) => m.role === 'user')?.content || '';
+                const finalFollowups = followups.length > 0 ? followups : buildSmartFallbackFollowups(lastUserText, cleanedReply);
                 recordChatQuery(cleanedReply, 'gemini_' + modelName);
                 return new Response(
-                  JSON.stringify({ success: true, reply: cleanedReply, source: 'gemini', model: modelName }),
+                  JSON.stringify({ success: true, reply: cleanedReply, followups: finalFollowups, source: 'gemini', model: modelName }),
                   {
                     status: 200,
                     headers: { 'Content-Type': 'application/json; charset=utf-8' }
@@ -429,10 +501,12 @@ export const POST: APIRoute = async ({ request }) => {
 
     // 2. Autonomous Grounded Concierge Engine with pageContext
     const { reply, source, meta } = processAiConciergeQuery(messages, pageContext);
-    const cleanedReply = cleanWebChatText(reply);
+    const { text: cleanedReply, followups } = extractFollowupsAndClean(reply);
+    const lastUserText = [...messages].reverse().find((m) => m.role === 'user')?.content || '';
+    const finalFollowups = followups.length > 0 ? followups : buildSmartFallbackFollowups(lastUserText, cleanedReply);
     recordChatQuery(cleanedReply, source || 'concierge_engine');
     return new Response(
-      JSON.stringify({ success: true, reply: cleanedReply, source, meta }),
+      JSON.stringify({ success: true, reply: cleanedReply, followups: finalFollowups, source, meta }),
       {
         status: 200,
         headers: { 'Content-Type': 'application/json; charset=utf-8' }
