@@ -17,7 +17,7 @@ function assertEq(label, actual, expected) {
 // 1. Verify Mahabalipuram (200km cars / 300km tempo) & Kanchipuram (250km cars / 300km tempo)
 const shortTourExpectations = [
   { slug: 'mahabalipuram-ecr-temple-route', expectedKm: 200, expectedSedan: 3375, expectedTempo: 8255 },
-  { slug: 'kanchipuram-temple-trip', expectedKm: 250, expectedSedan: 4075, expectedTempo: 8255 },
+  { slug: 'kanchipuram-temple-trip', expectedKm: 250, expectedSedan: 4155, expectedTempo: 8380 },
 ];
 for (const { slug, expectedKm, expectedSedan, expectedTempo } of shortTourExpectations) {
   const s = sd.find((x) => x.slug === slug);
@@ -46,8 +46,8 @@ assertEq('rameswaram totalFare', ram.totalFare, 18082);
 const csvPath = path.join(root, 'chatgpt-product-catalog.csv');
 if (fs.existsSync(csvPath)) {
   const csv = fs.readFileSync(csvPath, 'utf8');
-  if (csv.includes('KT-TOUR-KANCHIPURAM-TEMPLE-TRIP-DZIRE-1D') && !csv.includes('4075.00 INR')) {
-    console.error('MISMATCH [chatgpt-product-catalog.csv]: Kanchipuram 1D Dzire not updated to 4075.00 INR');
+  if (csv.includes('KT-TOUR-KANCHIPURAM-TEMPLE-TRIP-DZIRE-1D') && !csv.includes('4155.00 INR')) {
+    console.error('MISMATCH [chatgpt-product-catalog.csv]: Kanchipuram 1D Dzire not updated to 4155.00 INR');
     failures++;
   }
 }

@@ -305,8 +305,8 @@ export const TOUR_CONFIGS = {
         capacity: 4,
         luggage: '2 Bags',
         tag: 'Best Value',
-        rates: { 1: 4075, 2: 8000, 3: 12000 },
-        vehicleHire: { 1: 3575, 2: 7000, 3: 10500 },
+        rates: { 1: 4155, 2: 8000, 3: 12000 },
+        vehicleHire: { 1: 3655, 2: 7000, 3: 10500 },
         driverBata: { 1: 500, 2: 1000, 3: 1500 },
         extraHourRate: 150
       },
@@ -317,8 +317,8 @@ export const TOUR_CONFIGS = {
         capacity: 6,
         luggage: '3 Bags',
         tag: 'Family Favorite',
-        rates: { 1: 4825, 2: 9500, 3: 14250 },
-        vehicleHire: { 1: 4325, 2: 8500, 3: 12750 },
+        rates: { 1: 4905, 2: 9500, 3: 14250 },
+        vehicleHire: { 1: 4405, 2: 8500, 3: 12750 },
         driverBata: { 1: 500, 2: 1000, 3: 1500 },
         extraHourRate: 200
       },
@@ -329,8 +329,8 @@ export const TOUR_CONFIGS = {
         capacity: 7,
         luggage: '4 Bags',
         tag: 'Elders Choice',
-        rates: { 1: 5675, 2: 11200, 3: 16800 },
-        vehicleHire: { 1: 5075, 2: 10000, 3: 15000 },
+        rates: { 1: 5755, 2: 11200, 3: 16800 },
+        vehicleHire: { 1: 5155, 2: 10000, 3: 15000 },
         driverBata: { 1: 600, 2: 1200, 3: 1800 },
         extraHourRate: 250
       },
@@ -341,8 +341,8 @@ export const TOUR_CONFIGS = {
         capacity: 7,
         luggage: '4 Bags',
         tag: 'VIP Luxury',
-        rates: { 1: 6275, 2: 12400, 3: 18600 },
-        vehicleHire: { 1: 5575, 2: 11000, 3: 16500 },
+        rates: { 1: 6355, 2: 12400, 3: 18600 },
+        vehicleHire: { 1: 5655, 2: 11000, 3: 16500 },
         driverBata: { 1: 700, 2: 1400, 3: 2100 },
         extraHourRate: 350
       },
@@ -353,8 +353,8 @@ export const TOUR_CONFIGS = {
         capacity: 12,
         luggage: '8 Bags',
         tag: 'Group Darshan',
-        rates: { 1: 8255, 2: 16000, 3: 24000 },
-        vehicleHire: { 1: 7455, 2: 14400, 3: 21600 },
+        rates: { 1: 8380, 2: 16000, 3: 24000 },
+        vehicleHire: { 1: 7580, 2: 14400, 3: 21600 },
         driverBata: { 1: 800, 2: 1600, 3: 2400 },
         extraHourRate: 400
       }

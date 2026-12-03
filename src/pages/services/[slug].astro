@@ -477,18 +477,18 @@ const getPackageStayRates = (slug: string, vehicleName: string, basePriceNum: nu
 
   if (slug === 'kanchipuram-temple-trip') {
     if (v.includes('tempo') || v.includes('traveller')) {
-      return { 1: 8255, 2: 16000, 3: 24000 };
+      return { 1: 8380, 2: 16000, 3: 24000 };
     }
     if (v.includes('crysta')) {
-      return { 1: 6275, 2: 12400, 3: 18600 };
+      return { 1: 6355, 2: 12400, 3: 18600 };
     }
     if (v.includes('innova')) {
-      return { 1: 5675, 2: 11200, 3: 16800 };
+      return { 1: 5755, 2: 11200, 3: 16800 };
     }
     if (v.includes('ertiga') || v.includes('xl6')) {
-      return { 1: 4825, 2: 9500, 3: 14250 };
+      return { 1: 4905, 2: 9500, 3: 14250 };
     }
-    return { 1: basePriceNum || 4075, 2: 8000, 3: 12000 };
+    return { 1: basePriceNum || 4155, 2: 8000, 3: 12000 };
   }
 
   if (slug === 'navagraha-tour') {
@@ -1970,7 +1970,7 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
                     : isThiruvannamalai
                     ? "Doorstep Chennai to Thiruvannamalai round-trip private cab rental with verified chauffeur. Flat rates from ₹6,500 (Sedan), 14 km Pournami Girivalam car standby, NH tolls & driver bata included."
                     : isKanchipuram
-                    ? "Doorstep Chennai to Kanchipuram round-trip private cab rental with verified chauffeur. Flat rates from ₹3,500 (Sedan) covering Kamakshi Amman darshan, silk weaver shopping wait & NH 48 tolls."
+                    ? "Doorstep Chennai to Kanchipuram round-trip private cab rental with verified chauffeur. Flat rates from ₹4,155 (Sedan) covering 250 km, Kamakshi Amman darshan, silk weaver shopping wait & NH 48 tolls."
                     : isNavagraha
                     ? "Doorstep Chennai to Kumbakonam 9 Navagraha temples round-trip cab rental with verified chauffeur. Flat rates from ₹12,000 (Sedan) covering ~750 km 2-day parikrama route with zero surge pricing."
                     : isRameswaram
@@ -2147,7 +2147,7 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
                   : isThiruvannamalai
                   ? "Doorstep Chennai to Thiruvannamalai round-trip private cab rental with verified chauffeur. Flat rates from ₹6,500 (Sedan), 14 km Pournami Girivalam car standby, NH tolls & driver bata included."
                   : isKanchipuram
-                  ? "Doorstep Chennai to Kanchipuram round-trip private cab rental with verified chauffeur. Flat rates from ₹3,500 (Sedan) covering Kamakshi Amman darshan, silk weaver shopping wait & NH 48 tolls."
+                  ? "Doorstep Chennai to Kanchipuram round-trip private cab rental with verified chauffeur. Flat rates from ₹4,155 (Sedan) covering 250 km, Kamakshi Amman darshan, silk weaver shopping wait & NH 48 tolls."
                   : isNavagraha
                   ? "Doorstep Chennai to Kumbakonam 9 Navagraha temples round-trip cab rental with verified chauffeur. Flat rates from ₹12,000 (Sedan) covering ~750 km 2-day parikrama route with zero surge pricing."
                   : isRameswaram
