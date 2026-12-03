@@ -153,6 +153,7 @@ const tourImages = {
   "tirupati-package": "/images/temple/tirupati-balaji.webp",
   "thiruvannamalai-girivalam-trip": "/images/temple/thiruvannamalai-girivalam.webp",
   "rameswaram-2-days": "/images/temple/rameswaram.webp",
+  "tiruchendur-temple-tour": "/images/temple/tiruchendur-murugan.webp",
   "navagraha-tour": "/images/temple/navagraha.webp",
   "kanchipuram-temple-trip": "/images/temple/kanchipuram-temple.webp",
   "chidambaram-temple-trip": "/images/temple/chidambaram-natarajar-temple.webp",
@@ -163,8 +164,39 @@ const tourImages = {
   "one-day-chennai-city-tour": "/images/temple/chennai-city.webp",
   "driver-car-for-weddings": "/images/services/corporate.webp",
   "chennai-airport-taxi-transfers": "/images/services/airport-transfer.webp",
+  "chennai-to-yelagiri-hills": "/images/hero/coimbatore.webp",
   "yelagiri-hills-weekend": "/images/hero/coimbatore.webp",
   "yercaud-hills-weekend": "/images/hero/coimbatore.webp",
+  "chennai-to-velankanni": "/images/temple/velankanni.webp",
+  "chennai-to-munnar": "/images/hero/munnar.webp",
+  "chennai-to-coorg": "/images/hero/coorg.webp",
+  "chennai-to-srikalahasti": "/images/temple/srikalahasti.webp",
+  "chennai-to-kanipakam": "/images/temple/kanipakam.webp",
+  "chennai-to-palani": "/images/temple/palani.webp",
+  "chennai-to-hogenakkal": "/images/hero/hogenakkal.webp",
+  "chennai-to-kolli-hills": "/images/hero/kolli-hills.webp",
+  "chennai-to-valparai": "/images/hero/valparai.webp",
+  "chennai-to-pollachi": "/images/hero/pollachi.webp",
+  "chennai-to-courtallam": "/images/hero/courtallam.webp",
+  "chennai-to-wayanad": "/images/hero/wayanad.webp",
+  "chennai-to-thekkady": "/images/hero/munnar.webp",
+  "chennai-to-alleppey": "/images/hero/alleppey.webp",
+  "chennai-to-kanyakumari": "/images/hero/kanyakumari.webp",
+  "chennai-to-thanjavur": "/images/hero/airavatesvara.webp",
+  "chennai-to-karaikudi": "/images/hero/madurai.webp",
+  "chennai-to-coimbatore": "/images/hero/coimbatore.webp",
+  "chennai-to-salem": "/images/hero/outstation-highway.webp",
+  "chennai-to-erode": "/images/hero/outstation-highway.webp",
+  "chennai-to-tirunelveli": "/images/hero/kanyakumari.webp",
+  "chennai-to-kochi": "/images/hero/alleppey.webp",
+  "chennai-to-vijayawada": "/images/hero/outstation-highway.webp",
+  "chennai-to-hyderabad": "/images/hero/outstation-highway.webp",
+  "chennai-to-nellore": "/images/hero/outstation-highway.webp",
+  "chennai-to-ooty-taxi": "/images/hero/munnar.webp",
+  "chennai-to-kodaikanal-taxi": "/images/hero/valparai.webp",
+  "chennai-to-mysore-taxi": "/images/hero/coorg.webp",
+  "chennai-to-trichy-taxi": "/images/hero/airavatesvara.webp",
+  "chennai-to-madurai-taxi": "/images/hero/madurai.webp",
 };
 
 const categoryImages = {
@@ -329,7 +361,9 @@ async function main() {
 
   console.log(`Generating ${allSlugs.length} OG images...`);
   fs.mkdirSync('public/og', { recursive: true });
-  fs.mkdirSync('dist/og', { recursive: true });
+  if (fs.existsSync('dist')) {
+    fs.mkdirSync('dist/og', { recursive: true });
+  }
 
   for (const slug of allSlugs) {
     const service = serviceDetails.find(s => s.slug === slug);
@@ -438,22 +472,11 @@ async function main() {
         background-color: #0C111D;
       ">
         ${imageBuffer ? `<img src="${imageBuffer}" style="position:absolute;top:0;left:0;width:1200px;height:630px;object-fit:cover;" />` : ""}
-        
-        <!-- Soft Top Vignette for Top Bar Readability -->
-        <div style="display:flex;position:absolute;top:0;left:0;width:1200px;height:180px;background:linear-gradient(to bottom, rgba(5,8,18,0.72) 0%, rgba(5,8,18,0.2) 65%, transparent 100%);"></div>
 
-        <!-- Top Bar: Prominent Logo & Verified Rating -->
-        <div style="display:flex;flex-direction:row;position:absolute;top:0;left:0;width:1200px;padding:42px 48px;justify-content:space-between;align-items:center;">
-          <!-- Large Kalidass Travels Logo Pill -->
+        <!-- Prominent Kalidass Travels Logo Pill (No text overlays) -->
+        <div style="display:flex;flex-direction:row;position:absolute;top:0;left:0;width:1200px;padding:40px 44px;align-items:center;">
           <div style="display:flex;align-items:center;background-color:rgba(255,255,255,0.96);padding:14px 28px;border-radius:9999px;box-shadow:0 8px 24px rgba(0,0,0,0.38);border:1px solid rgba(255,255,255,0.6);">
             ${logoBase64 ? `<img src="${logoBase64}" style="height:52px;object-fit:contain;" />` : `<span style="color:#0B132B;font-size:26px;font-weight:800;">Kalidass Travels</span>`}
-          </div>
-
-          <!-- Large Rating Badge -->
-          <div style="display:flex;flex-direction:row;align-items:center;background-color:rgba(10,14,26,0.86);border:1.5px solid rgba(255,255,255,0.25);padding:14px 26px;border-radius:9999px;box-shadow:0 8px 24px rgba(0,0,0,0.4);">
-            ${starSvg}
-            <span style="color:#FBBF24;font-size:24px;font-weight:800;margin-right:10px;">4.9</span>
-            <span style="color:#FFFFFF;font-size:18px;font-weight:700;letter-spacing:0.2px;">1,500+ Verified Trips</span>
           </div>
         </div>
       </div>
@@ -471,7 +494,9 @@ async function main() {
 
     const jpeg = await sharp(Buffer.from(svg)).jpeg({ quality: 90 }).toBuffer();
     fs.writeFileSync(`public/og/${slug}.jpg`, jpeg);
-    fs.writeFileSync(`dist/og/${slug}.jpg`, jpeg);
+    if (fs.existsSync('dist/og')) {
+      fs.writeFileSync(`dist/og/${slug}.jpg`, jpeg);
+    }
     process.stdout.write(`✓ ${slug}.jpg (${(jpeg.length / 1024).toFixed(1)} KB)\n`);
   }
 

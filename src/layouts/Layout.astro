@@ -20,6 +20,7 @@ import FloatingActions from "../components/FloatingActions.astro";
 import { getPageWhatsAppMessage } from "../utils/whatsapp";
 import BookingEnquiryModal from "../components/BookingEnquiryModal.astro";
 import AiFareAssistantModal from "../components/AiFareAssistantModal.astro";
+import SiteSearchModal from "../components/SiteSearchModal.jsx";
 import ExitIntentModal from "../components/ExitIntentModal.astro";
 import GeminiIcon from "../components/GeminiIcon.astro";
 import AndroidPhoneIcon from "../components/AndroidPhoneIcon.astro";
@@ -38,6 +39,59 @@ const rawSchemaPrice = (dest: string, vehicle = "sedan") => {
   const est = schemaEst(dest, vehicle);
   return est ? String(est.totalFare) : "0";
 };
+
+const templeNavItems = [
+  { href: "/services/tirupati-package/", name: "Tirupati Balaji Darshan", badge: "₹6,000", desc: "Same-day return • AP permit & tolls included" },
+  { href: "/services/kanchipuram-temple-trip/", name: "Kanchipuram One Day Tour", badge: "₹3,500", desc: "Kamakshi Amman, Ekambareswarar & Silk weavers" },
+  { href: "/services/thiruvannamalai-girivalam-trip/", name: "Thiruvannamalai Girivalam", badge: "₹6,500", desc: "Pournami special • Arunachaleswarar darshan" },
+  { href: "/services/sabarimala-trip/", name: "Sabarimala Yatra", badge: "3 Days", desc: "Mandala Season • Kerala permit & Nilakkal drop" },
+  { href: "/services/navagraha-tour/", name: "Kumbakonam 9 Navagraha", badge: "2 Days", desc: "Complete 9-temple Navagraha pilgrimage circuit" },
+  { href: "/services/rameswaram-2-days/", name: "Rameswaram & Dhanushkodi", badge: "2 Days", desc: "Ramanathaswamy Temple • 22 Theertham holy bath" },
+  { href: "/services/tiruchendur-temple-tour/", name: "Tiruchendur Murugan", badge: "2–3 Days", desc: "Flat seashore temple • Nava Tirupathi circuit" },
+  { href: "/services/chidambaram-temple-trip/", name: "Chidambaram Natarajar", badge: "1 Day", desc: "Thillai Natarajar, Pichavaram & Vaitheeswaran Koil" },
+  { href: "/services/vellore-golden-temple/", name: "Vellore Golden Temple", badge: "1 Day", desc: "Sripuram Mahalakshmi & Jalakandeswarar Temple" },
+  { href: "/services/madurai-meenakshi-temple-tour/", name: "Madurai Meenakshi Amman", badge: "2–3 Days", desc: "Meenakshi Amman, Thiruparankundram & Alagar Koil" },
+  { href: "/services/chennai-to-thirukadaiyur/", name: "Thirukadaiyur Temple", badge: "1–2 Days", desc: "Abirami Amman • 60th & 80th birthday pooja" },
+  { href: "/services/chennai-to-velankanni/", name: "Velankanni Basilica", badge: "1–2 Days", desc: "Our Lady of Good Health • Coastal ECR shrine" },
+  { href: "/services/chennai-to-srikalahasti/", name: "Srikalahasti Rahu-Ketu", badge: "1 Day", desc: "Rahu-Ketu Sarpa Dosha Pooja • Vayu Lingam" },
+  { href: "/services/chennai-to-kanipakam/", name: "Kanipakam Vinayaka", badge: "1 Day", desc: "Varasiddhi Vinayaka Swamy • Chittoor darshan" },
+  { href: "/services/chennai-to-palani/", name: "Palani Murugan Temple", badge: "2 Days", desc: "Dhandayuthapani Swamy • 3rd Arupadai Veedu" },
+];
+
+const weekendNavItems = [
+  { href: "/services/pondicherry-one-day-trip/", name: "Pondicherry & Auroville", badge: "1–2 Days", desc: "Promenade Beach, French Quarter & Auroville" },
+  { href: "/services/mahabalipuram-ecr-temple-route/", name: "Mahabalipuram & ECR Coast", badge: "1 Day", desc: "Shore Temple, Five Rathas & beachside halts" },
+  { href: "/services/chennai-to-yelagiri-hills/", name: "Yelagiri Hills Weekend", badge: "2 Days", desc: "Closest hill retreat • Boating lake & 14 hairpins" },
+  { href: "/services/yercaud-hills-weekend/", name: "Yercaud Hill Station", badge: "2–3 Days", desc: "Emerald lake, Lady's Seat & coffee estates" },
+  { href: "/services/one-day-chennai-city-tour/", name: "Chennai City Sightseeing", badge: "1 Day", desc: "Marina Beach, Santhome & Kapaleeshwarar" },
+  { href: "/services/chennai-to-bangalore-taxi/", name: "Chennai to Bangalore Taxi", badge: "From ₹14/km", desc: "NH 48 Expressway • One-way drops & round-trips" },
+  { href: "/services/chennai-to-munnar/", name: "Munnar Tea Hills", badge: "3 Days", desc: "Bodimettu Ghat, Eravikulam & tea estates" },
+  { href: "/services/chennai-to-coorg/", name: "Coorg (Madikeri)", badge: "3 Days", desc: "Abbey Falls, Raja's Seat & Golden Temple" },
+  { href: "/services/chennai-to-ooty-taxi/", name: "Ooty Nilgiris Hills", badge: "3 Days", desc: "Botanical Garden, Ooty Lake & Doddabetta" },
+  { href: "/services/chennai-to-kodaikanal-taxi/", name: "Kodaikanal Hill Station", badge: "3 Days", desc: "Kodai Lake, Coaker's Walk & Pillar Rocks" },
+  { href: "/services/chennai-to-mysore-taxi/", name: "Mysore Royal Heritage", badge: "3 Days", desc: "Mysore Palace, Chamundi Hills & Brindavan" },
+  { href: "/services/chennai-to-hogenakkal/", name: "Hogenakkal Waterfalls", badge: "1–2 Days", desc: "Coracle boat ride & Cauvery river falls" },
+  { href: "/services/chennai-to-kolli-hills/", name: "Kolli Hills (70 Hairpins)", badge: "2 Days", desc: "Agaya Gangai Falls & Arapaleeswarar Temple" },
+  { href: "/services/chennai-to-valparai/", name: "Valparai Anamalai Hills", badge: "3 Days", desc: "40 hairpin bends, Aliyar Dam & tea estates" },
+  { href: "/services/chennai-to-pollachi/", name: "Pollachi & Topslip", badge: "2–3 Days", desc: "Anamalai Tiger Reserve & Monkey Falls" },
+  { href: "/services/chennai-to-wayanad/", name: "Wayanad Hills (Kerala)", badge: "3 Days", desc: "Edakkal Caves, Banasura Sagar & waterfalls" },
+  { href: "/services/chennai-to-thekkady/", name: "Thekkady Periyar", badge: "3 Days", desc: "Periyar Wildlife Sanctuary & spice gardens" },
+  { href: "/services/chennai-to-alleppey/", name: "Alleppey Backwaters", badge: "4 Days", desc: "Houseboat backwaters & Alappuzha Beach" },
+  { href: "/services/chennai-to-courtallam/", name: "Courtallam Waterfalls", badge: "3 Days", desc: "Main Falls, Five Falls & Old Courtallam" },
+  { href: "/services/chennai-to-kanyakumari/", name: "Kanyakumari & Vivekananda", badge: "3 Days", desc: "Triveni Sangam sunrise & Thiruvalluvar Statue" },
+  { href: "/services/chennai-to-thanjavur/", name: "Thanjavur Big Temple", badge: "2 Days", desc: "Brihadeeswarar Temple & Thanjavur Palace" },
+  { href: "/services/chennai-to-karaikudi/", name: "Karaikudi Chettinad", badge: "2 Days", desc: "Athangudi tiles, heritage mansions & cuisine" },
+  { href: "/services/chennai-to-coimbatore/", name: "Coimbatore & Isha Yoga", badge: "2 Days", desc: "Adiyogi Isha Yoga Center & Marudhamalai" },
+  { href: "/services/chennai-to-trichy-taxi/", name: "Trichy Srirangam", badge: "2 Days", desc: "Ranganathaswamy Temple & Rockfort Ucchi Pillayar" },
+  { href: "/services/chennai-to-madurai-taxi/", name: "Chennai to Madurai Taxi", badge: "2 Days", desc: "Meenakshi Temple & Thirumalai Nayakkar Mahal" },
+  { href: "/services/chennai-to-salem/", name: "Chennai to Salem Taxi", badge: "2 Days", desc: "Yercaud foothills, 1008 Lingam & Mettur Dam" },
+  { href: "/services/chennai-to-erode/", name: "Chennai to Erode Taxi", badge: "2 Days", desc: "Bhavani Sangameswarar & Kodiveri Dam" },
+  { href: "/services/chennai-to-tirunelveli/", name: "Chennai to Tirunelveli", badge: "3 Days", desc: "Nellaiappar Temple & Halwa city gateway" },
+  { href: "/services/chennai-to-kochi/", name: "Chennai to Kochi", badge: "3–4 Days", desc: "Fort Kochi, Marine Drive & Athirappilly" },
+  { href: "/services/chennai-to-vijayawada/", name: "Chennai to Vijayawada", badge: "2 Days", desc: "Kanaka Durga Temple & Prakasam Barrage" },
+  { href: "/services/chennai-to-hyderabad/", name: "Chennai to Hyderabad", badge: "3 Days", desc: "Charminar, Ramoji Film City & Golconda Fort" },
+  { href: "/services/chennai-to-nellore/", name: "Chennai to Nellore", badge: "1 Day", desc: "NH 16 Express • Ranganatha Temple & Mypadu" },
+];
 
 const defaultTitle = "Kalidass Travels - Premium Travel Experience";
 const defaultDescription = "Premium travel and cab services across South India. Professional drivers, comfortable vehicles, affordable rates.";
@@ -1890,102 +1944,32 @@ const unifiedSchemaGraph = {
                 </svg>
               </button>
               <div
-                class="absolute left-1/2 -translate-x-1/2 top-full mt-1.5 w-[min(600px,calc(100vw-2rem))] bg-m3-surface-container-lowest rounded-m3-2xl shadow-m3-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all duration-200 transform group-hover:translate-y-0 translate-y-1 border border-m3-outline-variant/60 p-2.5 z-50"
+                class="absolute left-1/2 -translate-x-1/2 top-full mt-1.5 w-[min(600px,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto bg-m3-surface-container-lowest rounded-m3-2xl shadow-m3-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all duration-200 transform group-hover:translate-y-0 translate-y-1 border border-m3-outline-variant/60 p-2.5 z-50"
                 role="menu"
               >
                 <div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-m3-on-surface-variant flex items-center justify-between border-b border-m3-outline-variant/40 mb-1">
-                  <span>South India Temple Yatras</span>
-                  <span class="text-m3-primary font-semibold text-[10px]">Tolls &amp; Permits Included</span>
+                  <span>South India Temple Yatras ({templeNavItems.length})</span>
+                  <span class="text-m3-primary font-semibold text-[10px]">Tolls Included on 1-Day Tours</span>
                 </div>
                 <div class="grid grid-cols-2 gap-1">
-                  <a href="/services/tirupati-package/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-m3-primary-container/40 transition-colors group/item" role="menuitem">
-                    <svg class="w-4 h-4 text-m3-tertiary shrink-0 mt-0.5" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M12 2L4 7v2h16V7l-8-5zm-6 9v8h2v-8H6zm5 0v8h2v-8h-2zm5 0v8h2v-8h-2zM2 21v2h20v-2H2z"/>
-                    </svg>
-                    <div>
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Tirupati Balaji Darshan</span>
-                        <span class="px-1.5 py-0.2 rounded-full bg-m3-tertiary-container text-m3-on-tertiary-container text-[9px] font-bold">₹6,000</span>
+                  {templeNavItems.map((item) => (
+                    <a href={item.href} class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-m3-primary-container/40 transition-colors group/item" role="menuitem">
+                      <svg class="w-4 h-4 text-m3-tertiary shrink-0 mt-0.5" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2L4 7v2h16V7l-8-5zm-6 9v8h2v-8H6zm5 0v8h2v-8h-2zm5 0v8h2v-8h-2zM2 21v2h20v-2H2z"/>
+                      </svg>
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">{item.name}</span>
+                          <span class="px-1.5 py-0.2 rounded-full bg-m3-tertiary-container text-m3-on-tertiary-container text-[9px] font-bold shrink-0">{item.badge}</span>
+                        </div>
+                        <div class="text-[11px] text-m3-on-surface-variant truncate">{item.desc}</div>
                       </div>
-                      <div class="text-[11px] text-m3-on-surface-variant">Same-day return • AP permit &amp; tolls included</div>
-                    </div>
-                  </a>
-                  <a href="/services/kanchipuram-temple-trip/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-m3-primary-container/40 transition-colors group/item" role="menuitem">
-                    <svg class="w-4 h-4 text-m3-tertiary shrink-0 mt-0.5" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M12 2L4 7v2h16V7l-8-5zm-6 9v8h2v-8H6zm5 0v8h2v-8h-2zm5 0v8h2v-8h-2zM2 21v2h20v-2H2z"/>
-                    </svg>
-                    <div>
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Kanchipuram One Day Tour</span>
-                        <span class="px-1.5 py-0.2 rounded-full bg-m3-tertiary-container text-m3-on-tertiary-container text-[9px] font-bold">₹3,500</span>
-                      </div>
-                      <div class="text-[11px] text-m3-on-surface-variant">Kamakshi Amman, Ekambareswarar &amp; Silk weavers</div>
-                    </div>
-                  </a>
-                  <a href="/services/sabarimala-trip/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-m3-primary-container/40 transition-colors group/item" role="menuitem">
-                    <svg class="w-4 h-4 text-m3-tertiary shrink-0 mt-0.5" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M12 2L4 7v2h16V7l-8-5zm-6 9v8h2v-8H6zm5 0v8h2v-8h-2zm5 0v8h2v-8h-2zM2 21v2h20v-2H2z"/>
-                    </svg>
-                    <div>
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Sabarimala / Sabarimalai Yatra</span>
-                        <span class="px-1.5 py-0.2 rounded-full bg-m3-tertiary-container text-m3-on-tertiary-container text-[9px] font-bold">3 Days</span>
-                      </div>
-                      <div class="text-[11px] text-m3-on-surface-variant">Mandala Season cab &amp; taxi • Kerala permit &amp; Nilakkal drop</div>
-                    </div>
-                  </a>
-                  <a href="/services/thiruvannamalai-girivalam-trip/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-m3-primary-container/40 transition-colors group/item" role="menuitem">
-                    <svg class="w-4 h-4 text-m3-tertiary shrink-0 mt-0.5" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M12 2L4 7v2h16V7l-8-5zm-6 9v8h2v-8H6zm5 0v8h2v-8h-2zm5 0v8h2v-8h-2zM2 21v2h20v-2H2z"/>
-                    </svg>
-                    <div>
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Thiruvannamalai Girivalam</span>
-                        <span class="px-1.5 py-0.2 rounded-full bg-m3-tertiary-container text-m3-on-tertiary-container text-[9px] font-bold">₹6,500</span>
-                      </div>
-                      <div class="text-[11px] text-m3-on-surface-variant">Pournami special • Arunachaleswarar darshan</div>
-                    </div>
-                  </a>
-                  <a href="/services/rameswaram-2-days/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-m3-primary-container/40 transition-colors group/item" role="menuitem">
-                    <svg class="w-4 h-4 text-m3-tertiary shrink-0 mt-0.5" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M12 2L4 7v2h16V7l-8-5zm-6 9v8h2v-8H6zm5 0v8h2v-8h-2zm5 0v8h2v-8h-2zM2 21v2h20v-2H2z"/>
-                    </svg>
-                    <div>
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Rameswaram &amp; Dhanushkodi</span>
-                        <span class="px-1.5 py-0.2 rounded-full bg-m3-tertiary-container text-m3-on-tertiary-container text-[9px] font-bold">2 Days</span>
-                      </div>
-                      <div class="text-[11px] text-m3-on-surface-variant">Ramanathaswamy Temple • 22 Theertham holy bath</div>
-                    </div>
-                  </a>
-                  <a href="/services/tiruchendur-temple-tour/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-m3-primary-container/40 transition-colors group/item" role="menuitem">
-                    <svg class="w-4 h-4 text-m3-tertiary shrink-0 mt-0.5" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M12 2L4 7v2h16V7l-8-5zm-6 9v8h2v-8H6zm5 0v8h2v-8h-2zm5 0v8h2v-8h-2zM2 21v2h20v-2H2z"/>
-                    </svg>
-                    <div>
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Tiruchendur Murugan</span>
-                        <span class="px-1.5 py-0.2 rounded-full bg-m3-tertiary-container text-m3-on-tertiary-container text-[9px] font-bold">2–3 Days</span>
-                      </div>
-                      <div class="text-[11px] text-m3-on-surface-variant">Flat seashore temple • Senior-friendly &amp; Nava Tirupathi</div>
-                    </div>
-                  </a>
-                  <a href="/services/chennai-to-velankanni/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-m3-primary-container/40 transition-colors group/item" role="menuitem">
-                    <svg class="w-4 h-4 text-m3-tertiary shrink-0 mt-0.5" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M12 2L4 7v2h16V7l-8-5zm-6 9v8h2v-8H6zm5 0v8h2v-8h-2zm5 0v8h2v-8h-2zM2 21v2h20v-2H2z"/>
-                    </svg>
-                    <div>
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Velankanni Basilica</span>
-                        <span class="px-1.5 py-0.2 rounded-full bg-m3-tertiary-container text-m3-on-tertiary-container text-[9px] font-bold">1–2 Days</span>
-                      </div>
-                      <div class="text-[11px] text-m3-on-surface-variant">Our Lady of Good Health • Coastal ECR shrine</div>
-                    </div>
-                  </a>
+                    </a>
+                  ))}
                 </div>
                 <div class="pt-1.5 mt-1 border-t border-m3-outline-variant/40">
                   <a href="/services/tours/temple-tours/" class="flex items-center justify-between px-3 py-1.5 rounded-m3-lg text-xs font-bold text-m3-primary hover:bg-m3-primary/10 transition-colors" role="menuitem">
-                    <span>View All Temple Tours</span>
+                    <span>View All {templeNavItems.length} Temple Tours</span>
                     <span class="text-xs font-bold">&rarr;</span>
                   </a>
                 </div>
@@ -2014,120 +1998,32 @@ const unifiedSchemaGraph = {
                 </svg>
               </button>
               <div
-                class="absolute left-1/2 -translate-x-1/2 top-full mt-1.5 w-[min(600px,calc(100vw-2rem))] bg-m3-surface-container-lowest rounded-m3-2xl shadow-m3-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all duration-200 transform group-hover:translate-y-0 translate-y-1 border border-m3-outline-variant/60 p-2.5 z-50"
+                class="absolute left-1/2 -translate-x-1/2 top-full mt-1.5 w-[min(600px,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto bg-m3-surface-container-lowest rounded-m3-2xl shadow-m3-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all duration-200 transform group-hover:translate-y-0 translate-y-1 border border-m3-outline-variant/60 p-2.5 z-50"
                 role="menu"
               >
                 <div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-m3-on-surface-variant flex items-center justify-between border-b border-m3-outline-variant/40 mb-1">
-                  <span>Holiday &amp; Weekend Getaways from Chennai</span>
+                  <span>Holiday &amp; Weekend Getaways ({weekendNavItems.length})</span>
                   <span class="text-emerald-600 dark:text-emerald-400 font-semibold text-[10px]">Beaches &amp; Hill Stations</span>
                 </div>
                 <div class="grid grid-cols-2 gap-1">
-                  <a href="/services/pondicherry-one-day-trip/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-emerald-500/10 transition-colors group/item" role="menuitem">
-                    <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
-                    </svg>
-                    <div>
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Pondicherry &amp; Auroville</span>
-                        <span class="px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold">1–2 Days</span>
+                  {weekendNavItems.map((item) => (
+                    <a href={item.href} class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-emerald-500/10 transition-colors group/item" role="menuitem">
+                      <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
+                      </svg>
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">{item.name}</span>
+                          <span class="px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold shrink-0">{item.badge}</span>
+                        </div>
+                        <div class="text-[11px] text-m3-on-surface-variant truncate">{item.desc}</div>
                       </div>
-                      <div class="text-[11px] text-m3-on-surface-variant">Promenade Beach, French Quarter &amp; Auroville</div>
-                    </div>
-                  </a>
-                  <a href="/services/mahabalipuram-ecr-temple-route/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-emerald-500/10 transition-colors group/item" role="menuitem">
-                    <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <circle cx="12" cy="12" r="10"/>
-                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/>
-                      <path d="M2 12h20"/>
-                    </svg>
-                    <div>
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Mahabalipuram &amp; ECR Coast</span>
-                        <span class="px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold">1 Day</span>
-                      </div>
-                      <div class="text-[11px] text-m3-on-surface-variant">Shore Temple, Five Rathas &amp; beachside halts</div>
-                    </div>
-                  </a>
-                  <a href="/services/chennai-to-yelagiri-hills/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-emerald-500/10 transition-colors group/item" role="menuitem">
-                    <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
-                    </svg>
-                    <div>
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Yelagiri Hills Weekend</span>
-                        <span class="px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold">2 Days</span>
-                      </div>
-                      <div class="text-[11px] text-m3-on-surface-variant">Closest hill retreat • Boating lake &amp; 14 hairpins</div>
-                    </div>
-                  </a>
-                  <a href="/services/yercaud-hills-weekend/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-emerald-500/10 transition-colors group/item" role="menuitem">
-                    <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
-                    </svg>
-                    <div>
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Yercaud Hill Station</span>
-                        <span class="px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold">2–3 Days</span>
-                      </div>
-                      <div class="text-[11px] text-m3-on-surface-variant">Emerald lake, Lady's Seat &amp; coffee estates</div>
-                    </div>
-                  </a>
-                  <a href="/services/chennai-to-munnar/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-emerald-500/10 transition-colors group/item" role="menuitem">
-                    <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
-                    </svg>
-                    <div>
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Munnar Tea Hills</span>
-                        <span class="px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold">3 Days</span>
-                      </div>
-                      <div class="text-[11px] text-m3-on-surface-variant">Bodimettu Ghat, Eravikulam &amp; tea estates</div>
-                    </div>
-                  </a>
-                  <a href="/services/chennai-to-coorg/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-emerald-500/10 transition-colors group/item" role="menuitem">
-                    <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
-                    </svg>
-                    <div>
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Coorg (Madikeri)</span>
-                        <span class="px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold">3 Days</span>
-                      </div>
-                      <div class="text-[11px] text-m3-on-surface-variant">Abbey Falls, Raja's Seat &amp; Golden Temple</div>
-                    </div>
-                  </a>
-                  <a href="/services/one-day-chennai-city-tour/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-emerald-500/10 transition-colors group/item" role="menuitem">
-                    <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <rect width="16" height="20" x="4" y="2" rx="2"/>
-                      <path d="M9 22v-4h6v4"/>
-                      <path d="M8 6h.01M16 6h.01M8 10h.01M16 10h.01M8 14h.01M16 14h.01"/>
-                    </svg>
-                    <div>
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Chennai City Sightseeing</span>
-                        <span class="px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold">1 Day</span>
-                      </div>
-                      <div class="text-[11px] text-m3-on-surface-variant">Marina Beach, Santhome, Kapaleeshwarar &amp; shopping</div>
-                    </div>
-                  </a>
-                  <a href="/services/chennai-to-bangalore-taxi/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-emerald-500/10 transition-colors group/item" role="menuitem">
-                    <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.5 2.8C2 10.9 2 11.1 2 11.3V16c0 .6.4 1 1 1h2"/>
-                      <circle cx="7" cy="17" r="2"/>
-                      <circle cx="17" cy="17" r="2"/>
-                    </svg>
-                    <div>
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Chennai to Bangalore Taxi</span>
-                        <span class="px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold">From ₹14/km</span>
-                      </div>
-                      <div class="text-[11px] text-m3-on-surface-variant">NH 48 Expressway • One-way drops &amp; round-trips</div>
-                    </div>
-                  </a>
+                    </a>
+                  ))}
                 </div>
                 <div class="pt-1.5 mt-1 border-t border-m3-outline-variant/40">
                   <a href="/services/tours/weekend-packages/" class="flex items-center justify-between px-3 py-1.5 rounded-m3-lg text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 transition-colors" role="menuitem">
-                    <span>View All Weekend &amp; Holiday Getaways</span>
+                    <span>View All {weekendNavItems.length} Weekend &amp; Holiday Getaways</span>
                     <span class="text-xs font-bold">&rarr;</span>
                   </a>
                 </div>
@@ -2183,6 +2079,22 @@ const unifiedSchemaGraph = {
 
           <!-- M3 Desktop Action Button & Mobile Hamburger -->
           <div class="flex items-center gap-1.5 sm:gap-2 xl:gap-2.5 shrink-0">
+            <!-- M3 Desktop Search & Browse All Destinations Pill -->
+            <button
+              id="desktop-search-btn"
+              type="button"
+              onclick="window.openSiteSearch?.()"
+              class="hidden lg:inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high text-m3-on-surface-variant hover:text-m3-on-surface border border-m3-outline-variant/60 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary cursor-pointer whitespace-nowrap shrink-0"
+              aria-label="Search & Browse All Destinations (Ctrl+K)"
+              title="Search & Browse all 44+ destinations, tours & cabs"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/>
+                <path d="m21 21-4.3-4.3"/>
+              </svg>
+              <span>Search</span>
+            </button>
+
             <!-- M3 Desktop AI Fare Assistant Pill (Chat & Voice) -->
             <button
               id="desktop-ai-btn"
@@ -2195,6 +2107,21 @@ const unifiedSchemaGraph = {
               <GeminiIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Ask AI</span>
               <kbd class="hidden 2xl:inline-block px-1.5 py-0.5 text-[10px] font-semibold bg-m3-surface-container-lowest text-m3-on-surface-variant rounded border border-m3-outline-variant/50">Ctrl K</kbd>
+            </button>
+
+            <!-- M3 Mobile Search & Browse Destinations Button -->
+            <button
+              id="mobile-search-btn"
+              type="button"
+              onclick="window.openSiteSearch?.()"
+              class="lg:hidden text-m3-on-surface hover:bg-m3-surface-container p-2.5 rounded-m3-full min-h-[48px] min-w-[48px] flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary cursor-pointer"
+              aria-label="Search destinations, tours & cabs"
+              title="Search & Browse all destinations"
+            >
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/>
+                <path d="m21 21-4.3-4.3"/>
+              </svg>
             </button>
 
             <!-- M3 Mobile AI Fare Assistant Icon Button -->
@@ -2291,9 +2218,11 @@ const unifiedSchemaGraph = {
 
     <style is:global>
       #main-navbar.nav-compact #desktop-nav-links,
+      #main-navbar.nav-compact #desktop-search-btn,
       #main-navbar.nav-compact #desktop-ai-btn {
         display: none !important;
       }
+      #main-navbar.nav-compact #mobile-search-btn,
       #main-navbar.nav-compact #mobile-ai-btn,
       #main-navbar.nav-compact #mobile-menu-btn {
         display: flex !important;
@@ -2384,6 +2313,19 @@ const unifiedSchemaGraph = {
     <!-- M3 Navigation List Items (Optimized for initial screen fit without scrolling) -->
     <div class="p-2.5 sm:p-3 space-y-1.5 flex-grow flex flex-col justify-between overflow-y-auto">
       <div class="space-y-1.5">
+        <!-- Quick Search & Browse All Destinations -->
+        <button
+          type="button"
+          onclick="window.openSiteSearch?.()"
+          class="flex items-center gap-2.5 w-full px-3 py-2.5 min-h-[44px] rounded-m3-lg bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/50 text-left text-xs text-m3-on-surface-variant transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
+        >
+          <svg class="w-4 h-4 text-m3-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/>
+            <path d="m21 21-4.3-4.3"/>
+          </svg>
+          <span class="font-medium truncate">Search Kodaikanal, Ooty, Tirupati...</span>
+        </button>
+
         <!-- 1. Cabs & Rentals Submenu -->
         <div class="rounded-m3-lg overflow-hidden bg-m3-surface-container-low/90 border border-m3-outline-variant/30 p-1">
           <button
@@ -2437,14 +2379,13 @@ const unifiedSchemaGraph = {
             </svg>
           </button>
           <div id="tours-submenu" class="hidden mt-0.5 space-y-0.5 pl-5 pr-1 pb-1">
-            <a href="/services/tirupati-package/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Tirupati Balaji Darshan (₹6,000)</a>
-            <a href="/services/kanchipuram-temple-trip/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Kanchipuram One Day Tour (₹3,500)</a>
-            <a href="/services/sabarimala-trip/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Sabarimala Yatra (3 Days)</a>
-            <a href="/services/thiruvannamalai-girivalam-trip/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Thiruvannamalai Girivalam (₹6,500)</a>
-            <a href="/services/rameswaram-2-days/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Rameswaram &amp; Dhanushkodi (2 Days)</a>
-            <a href="/services/tiruchendur-temple-tour/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Tiruchendur Murugan (2–3 Days)</a>
-            <a href="/services/chennai-to-velankanni/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Velankanni Basilica (1–2 Days)</a>
-            <a href="/services/tours/temple-tours/" class="block px-2 py-2.5 min-h-[44px] flex items-center rounded-m3-xs text-[12px] font-bold text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">View All Temple Tours &rarr;</a>
+            {templeNavItems.map((item) => (
+              <a href={item.href} class="block px-2 py-2 min-h-[40px] flex items-center justify-between gap-2 rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">
+                <span class="truncate">{item.name}</span>
+                <span class="text-[10px] font-semibold text-m3-on-surface-variant/80 shrink-0">({item.badge})</span>
+              </a>
+            ))}
+            <a href="/services/tours/temple-tours/" class="block px-2 py-2.5 min-h-[44px] flex items-center rounded-m3-xs text-[12px] font-bold text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">View All {templeNavItems.length} Temple Tours &rarr;</a>
           </div>
         </div>
 
@@ -2471,15 +2412,13 @@ const unifiedSchemaGraph = {
             </svg>
           </button>
           <div id="weekend-submenu" class="hidden mt-0.5 space-y-0.5 pl-5 pr-1 pb-1">
-            <a href="/services/pondicherry-one-day-trip/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Pondicherry &amp; Auroville (1–2 Days)</a>
-            <a href="/services/mahabalipuram-ecr-temple-route/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Mahabalipuram &amp; ECR Coast (1 Day)</a>
-            <a href="/services/chennai-to-yelagiri-hills/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Yelagiri Hills Weekend (2 Days)</a>
-            <a href="/services/yercaud-hills-weekend/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Yercaud Hill Station (2–3 Days)</a>
-            <a href="/services/chennai-to-munnar/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Munnar Tea Hills (3 Days)</a>
-            <a href="/services/chennai-to-coorg/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Coorg Coffee Hills (3 Days)</a>
-            <a href="/services/one-day-chennai-city-tour/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Chennai City Sightseeing (1 Day)</a>
-            <a href="/services/chennai-to-bangalore-taxi/" class="block px-2 py-2 min-h-[40px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Chennai to Bangalore Taxi</a>
-            <a href="/services/tours/weekend-packages/" class="block px-2 py-2.5 min-h-[44px] flex items-center rounded-m3-xs text-[12px] font-bold text-emerald-700 dark:text-emerald-400 hover:bg-m3-surface-container-lowest transition-colors">View All Weekend Getaways &rarr;</a>
+            {weekendNavItems.map((item) => (
+              <a href={item.href} class="block px-2 py-2 min-h-[40px] flex items-center justify-between gap-2 rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">
+                <span class="truncate">{item.name}</span>
+                <span class="text-[10px] font-semibold text-m3-on-surface-variant/80 shrink-0">({item.badge})</span>
+              </a>
+            ))}
+            <a href="/services/tours/weekend-packages/" class="block px-2 py-2.5 min-h-[44px] flex items-center rounded-m3-xs text-[12px] font-bold text-emerald-700 dark:text-emerald-400 hover:bg-m3-surface-container-lowest transition-colors">View All {weekendNavItems.length} Weekend Getaways &rarr;</a>
           </div>
         </div>
 
@@ -2680,6 +2619,8 @@ const unifiedSchemaGraph = {
               <li><a href="/services/tirupati-package/" class="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary-fixed rounded-xs">Chennai to Tirupati Cab</a></li>
               <li><a href="/services/chennai-to-bangalore-taxi/" class="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary-fixed rounded-xs">Chennai to Bangalore Taxi</a></li>
               <li><a href="/services/pondicherry-one-day-trip/" class="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary-fixed rounded-xs">Chennai to Pondicherry</a></li>
+              <li><a href="/services/chennai-to-kodaikanal-taxi/" class="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary-fixed rounded-xs">Chennai to Kodaikanal</a></li>
+              <li><a href="/services/tours/weekend-packages/" class="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary-fixed rounded-xs">Weekend &amp; Hill Tours</a></li>
               <li><a href="/services/tours/temple-tours/" class="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary-fixed rounded-xs">Temple Tours</a></li>
             </ul>
           </nav>
@@ -2710,6 +2651,9 @@ const unifiedSchemaGraph = {
 
   <!-- AI Fare Assistant Modal (Gemini) — Global -->
   <AiFareAssistantModal />
+
+  <!-- Global Site Search & Browse Modal -->
+  <SiteSearchModal client:idle />
 
   <!-- Exit Intent & Back-Button Intercept Modal -->
   <ExitIntentModal />
@@ -2861,6 +2805,19 @@ const unifiedSchemaGraph = {
         };
       }
       window.openTripPlanModal = window.openAiFareModal;
+      if (!window.openSiteSearch) {
+        window.openSiteSearch = function (query) {
+          var closeBtn = document.getElementById('close-menu-btn');
+          var drawer = document.getElementById('mobile-menu-drawer');
+          if (closeBtn && drawer && !drawer.classList.contains('translate-x-full')) {
+            closeBtn.click();
+          }
+          window.__pendingSiteSearchOpen = true;
+          window.dispatchEvent(new CustomEvent('open-site-search', {
+            detail: typeof query === 'string' ? { query: query } : undefined
+          }));
+        };
+      }
     })();
   </script>
 

@@ -20,7 +20,7 @@ const routeCache = new Map<string, RouteResult>();
 const geocodeCache = new Map<string, Coords | null>();
 
 const PLAZAS = nhaiTollData?.plazas || [];
-const MATCH_RADIUS_METERS = 450;
+const MATCH_RADIUS_METERS = 650;
 
 /**
  * Returns approximate distance in meters from point P to segment AB using
@@ -131,23 +131,14 @@ async function geocodePlace(query: string): Promise<Coords | null> {
   return null;
 }
 
-export const GET: APIRoute = async ({ url }) => {
-  const originLatParam = Number(url.searchParams.get('originLat'));
-  const originLngParam = Number(url.searchParams.get('originLng'));
-  const destLatParam = Number(url.searchParams.get('destLat'));
-  const destLngParam = Number(url.searchParams.get('destLng'));
-  const originText = (url.searchParams.get('originText') || 'Chennai').trim();
-  const destText = (url.searchParams.get('destText') || '').trim();
-
-  let origin: Coords | null =
-    Number.isFinite(originLatParam) && Number.isFinite(originLngParam) && originLatParam !== 0
-      ? { lat: originLatParam, lng: originLngParam }
-      : null;
-
-  let dest: Coords | null =
-    Number.isFinite(destLatParam) && Number.isFinite(destLngParam) && destLatParam !== 0
-      ? { lat: destLatParam, lng: destLngParam }
-      : null;
+export async function resolveRouteServerSide(
+  originText = 'Chennai',
+  destText = '',
+  originCoords: Coords | null = null,
+  destCoords: Coords | null = null
+): Promise<RouteResult> {
+  let origin: Coords | null = originCoords;
+  let dest: Coords | null = destCoords;
 
   if (!origin && originText) {
     origin = await geocodePlace(originText);
@@ -157,25 +148,17 @@ export const GET: APIRoute = async ({ url }) => {
   }
 
   if (!origin || !dest) {
-    return new Response(
-      JSON.stringify({ oneWayKm: 0, plazas: [], verified: false, source: 'unresolved' }),
-      { status: 200, headers: { 'Content-Type': 'application/json' } }
-    );
+    return { oneWayKm: 0, durationMinutes: 0, plazas: [], verified: false, source: 'unresolved' };
   }
 
   const cacheKey = `${origin.lat.toFixed(3)},${origin.lng.toFixed(3)}|${dest.lat.toFixed(3)},${dest.lng.toFixed(3)}`;
   const cached = routeCache.get(cacheKey);
-  if (cached) {
-    return new Response(JSON.stringify(cached), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' },
-    });
-  }
+  if (cached) return cached;
 
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 4000);
-    const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson`;
+    const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson&alternatives=true`;
     const osrmRes = await fetch(osrmUrl, { signal: controller.signal });
     clearTimeout(timer);
 
@@ -187,33 +170,70 @@ export const GET: APIRoute = async ({ url }) => {
           geometry?: { coordinates?: number[][] };
         }>;
       };
-      const route = osrmData?.routes?.[0];
-      if (route && Number(route.distance) > 0) {
-        const oneWayKm = Math.round(Number(route.distance) / 1000);
-        const durationMinutes = Math.round(Number(route.duration || 0) / 60);
-        const coords = route.geometry?.coordinates || [];
-        const plazas = matchPlazasAlongRoute(coords);
+      const candidates = (osrmData?.routes || []).filter((r) => Number(r?.distance) > 0);
+      if (candidates.length > 0) {
+        const evaluated = candidates.map((candidate) => {
+          const coords = candidate.geometry?.coordinates || [];
+          const plazas = matchPlazasAlongRoute(coords);
+          const tollScore = plazas.reduce(
+            (sum, p) => sum + (Number(p?.rates?.lcv?.single) || Number(p?.rates?.car?.single) || 0),
+            0
+          );
+          return {
+            plazas,
+            tollScore,
+            duration: Number(candidate.duration || Infinity),
+            distance: Number(candidate.distance || Infinity),
+          };
+        });
 
+        evaluated.sort((a, b) => {
+          if (b.tollScore !== a.tollScore) return b.tollScore - a.tollScore;
+          if (b.plazas.length !== a.plazas.length) return b.plazas.length - a.plazas.length;
+          return a.duration - b.duration;
+        });
+
+        const best = evaluated[0];
         const result: RouteResult = {
-          oneWayKm,
-          durationMinutes,
-          plazas,
-          verified: plazas.length > 0,
+          oneWayKm: Math.round(best.distance / 1000),
+          durationMinutes: Math.round(best.duration / 60),
+          plazas: best.plazas,
+          verified: best.plazas.length > 0,
           source: 'osrm',
         };
         routeCache.set(cacheKey, result);
-        return new Response(JSON.stringify(result), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' },
-        });
+        return result;
       }
     }
   } catch {
     // Fall through to unresolved response
   }
 
-  return new Response(
-    JSON.stringify({ oneWayKm: 0, plazas: [], verified: false, source: 'fallback' }),
-    { status: 200, headers: { 'Content-Type': 'application/json' } }
-  );
+  return { oneWayKm: 0, durationMinutes: 0, plazas: [], verified: false, source: 'fallback' };
+}
+
+export const GET: APIRoute = async ({ url }) => {
+  const originLatParam = Number(url.searchParams.get('originLat'));
+  const originLngParam = Number(url.searchParams.get('originLng'));
+  const destLatParam = Number(url.searchParams.get('destLat'));
+  const destLngParam = Number(url.searchParams.get('destLng'));
+  const originText = (url.searchParams.get('originText') || 'Chennai').trim();
+  const destText = (url.searchParams.get('destText') || '').trim();
+
+  const origin: Coords | null =
+    Number.isFinite(originLatParam) && Number.isFinite(originLngParam) && originLatParam !== 0
+      ? { lat: originLatParam, lng: originLngParam }
+      : null;
+
+  const dest: Coords | null =
+    Number.isFinite(destLatParam) && Number.isFinite(destLngParam) && destLatParam !== 0
+      ? { lat: destLatParam, lng: destLngParam }
+      : null;
+
+  const result = await resolveRouteServerSide(originText, destText, origin, dest);
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (result.oneWayKm > 0) {
+    headers['Cache-Control'] = 'public, max-age=3600';
+  }
+  return new Response(JSON.stringify(result), { status: 200, headers });
 };

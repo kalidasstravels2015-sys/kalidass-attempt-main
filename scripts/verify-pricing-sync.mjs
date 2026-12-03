@@ -31,7 +31,7 @@ for (const slug of ['mahabalipuram-ecr-temple-route', 'kanchipuram-temple-trip']
 // 2. Verify Telangana (TS) permit on Hyderabad
 const hyd = computeOutstationRoundTripEstimate({ destinationText: 'hyderabad', vehicleKey: 'sedan', tariffConfig: tc });
 assertEq('hyderabad statePermit', hyd.statePermit, 500);
-assertEq('hyderabad totalFare', hyd.totalFare, 20300);
+assertEq('hyderabad totalFare', hyd.totalFare, 21750);
 
 // 3. Verify Rameswaram 2-day alignment
 const ram = computeOutstationRoundTripEstimate({ destinationText: 'rameswaram', vehicleKey: 'sedan', tariffConfig: tc });

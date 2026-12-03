@@ -1,0 +1,25 @@
+---
+// R&D / Site Activity Console: Isolated read-only view for website calculations & button clicks
+import RndActivityPage from '../../components/admin/RndActivityPage.jsx';
+
+const title = "Kalidass Travels — R&D & Site Activity";
+---
+
+<!doctype html>
+<html lang="en" class="h-full bg-slate-100 text-slate-900 antialiased">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="theme-color" content="#0F172A" />
+    <link rel="icon" type="image/png" href="/images/favicon.png" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body class="min-h-full bg-slate-100 text-slate-900 font-sans">
+    <RndActivityPage client:load />
+  </body>
+</html>

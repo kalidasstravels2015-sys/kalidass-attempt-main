@@ -115,7 +115,7 @@
       "lng": 79.7799,
       "rates": {
         "car": { "single": 70, "return24h": 105 },
-        "lcv": { "single": 110, "return24h": 165 },
+        "lcv": { "single": 120, "return24h": 180 },
         "bus": { "single": 235, "return24h": 350 }
       }
     },
@@ -128,7 +128,7 @@
       "lng": 79.5381,
       "rates": {
         "car": { "single": 105, "return24h": 160 },
-        "lcv": { "single": 185, "return24h": 275 },
+        "lcv": { "single": 190, "return24h": 290 },
         "bus": { "single": 370, "return24h": 555 }
       }
     },
@@ -167,7 +167,7 @@
       "lng": 78.7441,
       "rates": {
         "car": { "single": 55, "return24h": 85 },
-        "lcv": { "single": 95, "return24h": 145 },
+        "lcv": { "single": 125, "return24h": 190 },
         "bus": { "single": 195, "return24h": 290 }
       }
     },
@@ -429,6 +429,292 @@
         "car": { "single": 95, "return24h": 145 },
         "lcv": { "single": 155, "return24h": 235 },
         "bus": { "single": 325, "return24h": 490 }
+      }
+    },
+    {
+      "id": "ponnambalapatti",
+      "name": "Ponnambalapatti",
+      "highway": "NH-83",
+      "state": "Tamil Nadu",
+      "lat": 10.5364,
+      "lng": 78.2555,
+      "rates": {
+        "car": { "single": 125, "return24h": 190 },
+        "lcv": { "single": 220, "return24h": 330 },
+        "bus": { "single": 460, "return24h": 690 }
+      }
+    },
+    {
+      "id": "vanagaram",
+      "name": "Vanagaram (Chennai Bypass)",
+      "highway": "Chennai Bypass / NH-48",
+      "state": "Tamil Nadu",
+      "lat": 13.0524,
+      "lng": 80.1624,
+      "rates": {
+        "car": { "single": 55, "return24h": 80 },
+        "lcv": { "single": 85, "return24h": 125 },
+        "bus": { "single": 180, "return24h": 265 }
+      }
+    },
+    {
+      "id": "surapattu",
+      "name": "Surapattu (Chennai Bypass)",
+      "highway": "Chennai Bypass / NH-16",
+      "state": "Tamil Nadu",
+      "lat": 13.1366,
+      "lng": 80.1818,
+      "rates": {
+        "car": { "single": 75, "return24h": 115 },
+        "lcv": { "single": 125, "return24h": 190 },
+        "bus": { "single": 260, "return24h": 395 }
+      }
+    },
+    {
+      "id": "nathakkarai",
+      "name": "Nathakkarai",
+      "highway": "NH-79",
+      "state": "Tamil Nadu",
+      "lat": 11.5926,
+      "lng": 78.7808,
+      "rates": {
+        "car": { "single": 65, "return24h": 100 },
+        "lcv": { "single": 115, "return24h": 175 },
+        "bus": { "single": 230, "return24h": 350 }
+      }
+    },
+    {
+      "id": "mettupatti",
+      "name": "Mettupatti",
+      "highway": "NH-79",
+      "state": "Tamil Nadu",
+      "lat": 11.6676,
+      "lng": 78.3117,
+      "rates": {
+        "car": { "single": 65, "return24h": 95 },
+        "lcv": { "single": 115, "return24h": 170 },
+        "bus": { "single": 225, "return24h": 340 }
+      }
+    },
+    {
+      "id": "omalur",
+      "name": "Omalur (Kottagoundampatti)",
+      "highway": "NH-44",
+      "state": "Tamil Nadu",
+      "lat": 11.7203,
+      "lng": 78.0734,
+      "rates": {
+        "car": { "single": 95, "return24h": 140 },
+        "lcv": { "single": 165, "return24h": 250 },
+        "bus": { "single": 330, "return24h": 495 }
+      }
+    },
+    {
+      "id": "manavasi",
+      "name": "Manavasi",
+      "highway": "NH-81",
+      "state": "Tamil Nadu",
+      "lat": 10.9309,
+      "lng": 78.2153,
+      "rates": {
+        "car": { "single": 55, "return24h": 85 },
+        "lcv": { "single": 100, "return24h": 150 },
+        "bus": { "single": 205, "return24h": 310 }
+      }
+    },
+    {
+      "id": "velanchettiyur",
+      "name": "Velanchettiyur",
+      "highway": "NH-44",
+      "state": "Tamil Nadu",
+      "lat": 10.1943,
+      "lng": 77.9094,
+      "rates": {
+        "car": { "single": 115, "return24h": 170 },
+        "lcv": { "single": 195, "return24h": 295 },
+        "bus": { "single": 395, "return24h": 590 }
+      }
+    },
+    {
+      "id": "valavanthankottai",
+      "name": "Valavanthankottai (Sengipatti)",
+      "highway": "NH-83",
+      "state": "Tamil Nadu",
+      "lat": 10.7138,
+      "lng": 78.9542,
+      "rates": {
+        "car": { "single": 95, "return24h": 140 },
+        "lcv": { "single": 150, "return24h": 225 },
+        "bus": { "single": 315, "return24h": 470 }
+      }
+    },
+    {
+      "id": "kaniminike",
+      "name": "Kaniminike (Bengaluru–Mysuru Expy)",
+      "highway": "NH-275",
+      "state": "Karnataka",
+      "lat": 12.8858,
+      "lng": 77.4567,
+      "rates": {
+        "car": { "single": 185, "return24h": 275 },
+        "lcv": { "single": 295, "return24h": 445 },
+        "bus": { "single": 620, "return24h": 930 }
+      }
+    },
+    {
+      "id": "sheshagirihalli",
+      "name": "Sheshagirihalli (Bengaluru–Mysuru Expy)",
+      "highway": "NH-275",
+      "state": "Karnataka",
+      "lat": 12.7486,
+      "lng": 77.3195,
+      "rates": {
+        "car": { "single": 185, "return24h": 275 },
+        "lcv": { "single": 295, "return24h": 445 },
+        "bus": { "single": 620, "return24h": 930 }
+      }
+    },
+    {
+      "id": "ganangur",
+      "name": "Ganangur (Srirangapatna / Mysuru)",
+      "highway": "NH-275",
+      "state": "Karnataka",
+      "lat": 12.4041,
+      "lng": 76.7094,
+      "rates": {
+        "car": { "single": 175, "return24h": 265 },
+        "lcv": { "single": 280, "return24h": 420 },
+        "bus": { "single": 590, "return24h": 885 }
+      }
+    },
+    {
+      "id": "devanahalli",
+      "name": "Devanahalli / Sadahalli (Airport NH-44)",
+      "highway": "NH-44",
+      "state": "Karnataka",
+      "lat": 13.2145,
+      "lng": 77.6328,
+      "rates": {
+        "car": { "single": 115, "return24h": 170 },
+        "lcv": { "single": 185, "return24h": 280 },
+        "bus": { "single": 390, "return24h": 585 }
+      }
+    },
+    {
+      "id": "bagepalli",
+      "name": "Bagepalli (Karnataka–AP Border)",
+      "highway": "NH-44",
+      "state": "Karnataka",
+      "lat": 13.7845,
+      "lng": 77.7916,
+      "rates": {
+        "car": { "single": 120, "return24h": 180 },
+        "lcv": { "single": 195, "return24h": 295 },
+        "bus": { "single": 405, "return24h": 610 }
+      }
+    },
+    {
+      "id": "paliyekkara",
+      "name": "Paliyekkara (Thrissur)",
+      "highway": "NH-544",
+      "state": "Kerala",
+      "lat": 10.4227,
+      "lng": 76.2564,
+      "rates": {
+        "car": { "single": 100, "return24h": 145 },
+        "lcv": { "single": 170, "return24h": 255 },
+        "bus": { "single": 345, "return24h": 515 }
+      }
+    },
+    {
+      "id": "kumbalam",
+      "name": "Kumbalam (Kochi Bypass)",
+      "highway": "NH-66",
+      "state": "Kerala",
+      "lat": 9.9038,
+      "lng": 76.3081,
+      "rates": {
+        "car": { "single": 50, "return24h": 70 },
+        "lcv": { "single": 75, "return24h": 115 },
+        "bus": { "single": 160, "return24h": 240 }
+      }
+    },
+    {
+      "id": "tangutur",
+      "name": "Tangutur (Ongole)",
+      "highway": "NH-16",
+      "state": "Andhra Pradesh",
+      "lat": 15.3672,
+      "lng": 80.0468,
+      "rates": {
+        "car": { "single": 105, "return24h": 160 },
+        "lcv": { "single": 165, "return24h": 250 },
+        "bus": { "single": 345, "return24h": 515 }
+      }
+    },
+    {
+      "id": "bolapalli",
+      "name": "Bolapalli (Chilakaluripet)",
+      "highway": "NH-16",
+      "state": "Andhra Pradesh",
+      "lat": 16.0598,
+      "lng": 80.1325,
+      "rates": {
+        "car": { "single": 190, "return24h": 280 },
+        "lcv": { "single": 305, "return24h": 460 },
+        "bus": { "single": 640, "return24h": 960 }
+      }
+    },
+    {
+      "id": "kaza",
+      "name": "Kaza (Guntur–Vijayawada)",
+      "highway": "NH-16",
+      "state": "Andhra Pradesh",
+      "lat": 16.3822,
+      "lng": 80.5563,
+      "rates": {
+        "car": { "single": 125, "return24h": 190 },
+        "lcv": { "single": 185, "return24h": 280 },
+        "bus": { "single": 385, "return24h": 580 }
+      }
+    },
+    {
+      "id": "chillakallu",
+      "name": "Chillakallu",
+      "highway": "NH-65",
+      "state": "Andhra Pradesh",
+      "lat": 16.9241,
+      "lng": 80.1376,
+      "rates": {
+        "car": { "single": 105, "return24h": 155 },
+        "lcv": { "single": 165, "return24h": 250 },
+        "bus": { "single": 350, "return24h": 520 }
+      }
+    },
+    {
+      "id": "korlapahad",
+      "name": "Korlapahad (Suryapet)",
+      "highway": "NH-65",
+      "state": "Telangana",
+      "lat": 17.1636,
+      "lng": 79.4069,
+      "rates": {
+        "car": { "single": 120, "return24h": 180 },
+        "lcv": { "single": 195, "return24h": 295 },
+        "bus": { "single": 410, "return24h": 615 }
+      }
+    },
+    {
+      "id": "panthangi",
+      "name": "Panthangi (Choutuppal)",
+      "highway": "NH-65",
+      "state": "Telangana",
+      "lat": 17.2435,
+      "lng": 79.0185,
+      "rates": {
+        "car": { "single": 80, "return24h": 115 },
+        "lcv": { "single": 125, "return24h": 190 },
+        "bus": { "single": 265, "return24h": 395 }
       }
     }
   ]

@@ -581,35 +581,16 @@ const faqSchema = {
           Hassle-free pilgrimage yatras from Chennai to South India's sacred shrines. Clean AC cabs, courteous satvik drivers, and all highway FASTag tolls paid upfront.
         </p>
 
-        <!-- Destination Highlights Row -->
+        <!-- Destination Highlights Row (All 15 Temple Tours) -->
         <div class="flex flex-wrap items-center justify-center gap-2 mb-6 text-xs">
-          <a href="/services/tirupati-package/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Tirupati Balaji
-          </a>
-          <a href="/services/thiruvannamalai-girivalam-trip/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Thiruvannamalai Girivalam
-          </a>
-          <a href="/services/kanchipuram-temple-trip/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Kanchipuram Temples
-          </a>
-          <a href="/services/navagraha-tour/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Kumbakonam Navagraha
-          </a>
-          <a href="/services/rameswaram-2-days/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Rameswaram &amp; Dhanushkodi
-          </a>
-          <a href="/services/tiruchendur-temple-tour/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Tiruchendur Murugan
-          </a>
-          <a href="/services/chennai-to-velankanni/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Velankanni Basilica
-          </a>
-          <a href="/services/chennai-to-srikalahasti/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Srikalahasti
-          </a>
-          <a href="/services/chennai-to-palani/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Palani Murugan
-          </a>
+          {tourPackages.map((pkg) => (
+            <a
+              href={`/services/${tourPackageSlugs[pkg.id] || pkg.id}/`}
+              class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs"
+            >
+              {pkg.name.replace("Chennai to ", "").replace(" Temple Yatra", "").replace(" Pilgrimage", "").replace(" Tour", "").replace(" Darshan", "").replace(" Yatra", "")}
+            </a>
+          ))}
         </div>
 
         <!-- Visual Hero Showcase Banner -->
@@ -670,7 +651,7 @@ const faqSchema = {
         
         <div class="text-center max-w-2xl mx-auto mb-8">
           <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-m3-full bg-m3-surface-container text-m3-on-surface text-xs font-bold uppercase tracking-wider mb-2 border border-m3-outline-variant">
-            <span>Verified Pilgrimage Packages</span>
+            <span>All {tourPackages.length} Verified Pilgrimage Packages</span>
           </div>
           <h2 class="text-xl sm:text-2xl md:text-3xl font-extrabold text-m3-on-surface tracking-tight font-heading">
             Chennai to Temple Cab Rates • <span class="text-m3-primary">Transparent Pricing</span>

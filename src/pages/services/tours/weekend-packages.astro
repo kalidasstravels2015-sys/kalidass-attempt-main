@@ -754,44 +754,16 @@ const itemListSchema = {
           All coastal beaches, hill stations, and intercity destinations from Chennai in one place—with private AC cabs, verified chauffeurs, and transparent per-km billing. Looking for pilgrimage circuits? <a href="/services/tours/temple-tours/" class="text-m3-primary font-semibold underline">Browse Temple Tours &rarr;</a>
         </p>
 
-        <!-- Destination Quick Chips -->
+        <!-- Destination Quick Chips (All 32 Weekend & Outstation Trips) -->
         <div class="flex flex-wrap items-center justify-center gap-2 mb-6 text-xs">
-          <a href="/services/pondicherry-one-day-trip/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Pondicherry (From {estFare('pondicherry')})
-          </a>
-          <a href="/services/mahabalipuram-ecr-temple-route/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Mahabalipuram ECR (From {estFare('mahabalipuram')})
-          </a>
-          <a href="/services/chennai-to-yelagiri-hills/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Yelagiri Hills (From {estFare('yelagiri')})
-          </a>
-          <a href="/services/yercaud-hills-weekend/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Yercaud Retreat (From {estFare('yercaud')})
-          </a>
-          <a href="/services/one-day-chennai-city-tour/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Chennai Sightseeing (From ₹3,000)
-          </a>
-          <a href="/services/chennai-to-bangalore-taxi/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Bangalore (From {estFare('bangalore')})
-          </a>
-          <a href="/services/chennai-to-munnar/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Munnar Hills (From {estFare('munnar')})
-          </a>
-          <a href="/services/chennai-to-coorg/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Coorg Madikeri (From {estFare('coorg')})
-          </a>
-          <a href="/services/chennai-to-ooty-taxi/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Ooty (From {estFare('ooty')})
-          </a>
-          <a href="/services/chennai-to-kodaikanal-taxi/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Kodaikanal (From {estFare('kodaikanal')})
-          </a>
-          <a href="/services/chennai-to-kanyakumari/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Kanyakumari (From {estFare('kanyakumari')})
-          </a>
-          <a href="/services/chennai-to-wayanad/" class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs">
-            Wayanad (From {estFare('wayanad')})
-          </a>
+          {weekendPackages.map((pkg) => (
+            <a
+              href={`/services/${pkg.slug}/`}
+              class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high border border-m3-outline-variant/60 font-semibold text-m3-on-surface transition-colors shadow-2xs"
+            >
+              {pkg.name.replace("Chennai to ", "").replace(" Weekend Getaway", "").replace(" Weekend Retreat", "").replace(" Weekend Tour", "").replace(" Weekend (Kerala)", "").replace(" Weekend", "").replace(" Cab Package", "").replace(" Taxi", "")} ({pkg.rates[0]?.price})
+            </a>
+          ))}
         </div>
 
         <!-- Visual Hero Showcase Banner -->
@@ -851,7 +823,7 @@ const itemListSchema = {
       <section id="weekend-packages" class="my-10 md:my-14 scroll-mt-40">
         <div class="text-center max-w-2xl mx-auto mb-8">
           <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-m3-full bg-m3-surface-container text-m3-on-surface text-xs font-bold uppercase tracking-wider mb-2 border border-m3-outline-variant">
-            <span>Verified Getaway Packages</span>
+            <span>All {weekendPackages.length} Verified Getaway &amp; Outstation Packages</span>
           </div>
           <h2 class="text-xl sm:text-2xl md:text-3xl font-extrabold text-m3-on-surface tracking-tight font-heading">
             Weekend Getaway Rates • <span class="text-m3-primary">Transparent Pricing</span>

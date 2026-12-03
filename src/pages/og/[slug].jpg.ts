@@ -519,14 +519,8 @@ export const GET: APIRoute = async ({ params }) => {
   const heroMtimeMs = existsSync(heroPath) ? statSync(heroPath).mtimeMs : 0;
   const cacheKey = createHash("sha256")
     .update(JSON.stringify({
-      v: 2,
+      v: 3,
       slug,
-      title,
-      category,
-      route,
-      startingPrice,
-      priceSub,
-      includes,
       heroImage,
       heroMtimeMs,
     }))
@@ -551,7 +545,7 @@ export const GET: APIRoute = async ({ params }) => {
     getLogoBase64(),
   ]);
 
-  // ── Card HTML — Full-Bleed Photo Layout (transparent overlay when hero exists)
+  // ── Card HTML — Plain Photo + Visible Logo Only (No text overlays)
   const htmlString = `
     <div style="
       display: flex;
@@ -562,105 +556,14 @@ export const GET: APIRoute = async ({ params }) => {
       font-family: 'Plus Jakarta Sans';
       background-color: ${heroBuffer ? "transparent" : "#0C111D"};
     ">
-
-      <!-- Top fade: ensure header elements are readable -->
-      <div style="display:flex;position:absolute;top:0;left:0;width:1200px;height:280px;background:linear-gradient(to bottom, rgba(5,8,18,0.92) 0%, rgba(5,8,18,0.55) 55%, transparent 100%);"></div>
-
-      <!-- Bottom fade: main content area -->
-      <div style="display:flex;position:absolute;bottom:0;left:0;width:1200px;height:460px;background:linear-gradient(to top, rgba(5,8,18,0.98) 0%, rgba(5,8,18,0.92) 40%, rgba(5,8,18,0.65) 70%, transparent 100%);"></div>
-
-      <!-- Subtle left vignette for photo-heavy images -->
-      <div style="display:flex;position:absolute;top:0;left:0;width:200px;height:630px;background:linear-gradient(to right, rgba(5,8,18,0.5) 0%, transparent 100%);"></div>
-
-      <!-- ── CONTENT LAYER ── -->
-      <div style="display:flex;flex-direction:column;justify-content:space-between;position:absolute;top:0;left:0;width:1200px;height:630px;padding:38px 52px 36px 52px;">
-
-        <!-- TOP ROW: Logo + Trust Badge -->
-        <div style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;">
-          <!-- Logo pill -->
-          <div style="display:flex;align-items:center;background-color:rgba(255,255,255,0.95);padding:8px 20px;border-radius:9999px;box-shadow:0 2px 12px rgba(0,0,0,0.4);">
-            ${logoBase64
-              ? `<img src="${logoBase64}" style="height:30px;object-fit:contain;" />`
-              : `<span style="color:#000;font-size:18px;font-weight:800;">Kalidass Travels</span>`
-            }
-          </div>
-
-          <!-- Rating badge -->
-          <div style="display:flex;flex-direction:row;align-items:center;background-color:rgba(10,14,26,0.75);border:1px solid rgba(255,255,255,0.2);padding:8px 18px;border-radius:9999px;backdrop-filter:blur(4px);">
-            ${starSvg}
-            <span style="color:#FBBF24;font-size:16px;font-weight:800;margin-right:8px;">4.8</span>
-            <span style="color:#CBD5E1;font-size:14px;font-weight:600;">Google Maps • 16 Reviews</span>
-          </div>
-        </div>
-
-        <!-- BOTTOM BLOCK: All main content -->
-        <div style="display:flex;flex-direction:column;">
-
-          <!-- Route line -->
-          <div style="display:flex;flex-direction:row;align-items:center;margin-bottom:12px;">
-            ${routeSvg(accent.primary)}
-            <span style="color:${accent.primary};font-size:14px;font-weight:700;letter-spacing:0.3px;">${route}</span>
-          </div>
-
-          <!-- Category chip -->
-          <div style="display:flex;flex-direction:row;align-items:center;margin-bottom:16px;">
-            <div style="display:flex;flex-direction:row;align-items:center;background-color:${accent.chipBg};border:1px solid ${accent.chipBorder};padding:5px 14px;border-radius:9999px;">
-              <div style="display:flex;width:8px;height:8px;border-radius:4px;background-color:${accent.primary};margin-right:8px;"></div>
-              <span style="color:${accent.chipText};font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:1.2px;">
-                ${category.toUpperCase()}
-              </span>
-            </div>
-          </div>
-
-          <!-- Service title -->
-          <div style="display:flex;font-size:${title.length > 65 ? "34px" : "40px"};font-weight:800;color:#FFFFFF;line-height:1.18;letter-spacing:-0.5px;margin-bottom:22px;max-width:950px;text-shadow:0 2px 8px rgba(0,0,0,0.6);">
-            ${title}
-          </div>
-
-          <!-- Includes bullets row -->
-          <div style="display:flex;flex-direction:row;flex-wrap:wrap;margin-bottom:24px;gap:10px;">
-            ${includes.map((inc) => `
-              <div style="display:flex;flex-direction:row;align-items:center;background-color:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);padding:8px 14px;border-radius:10px;backdrop-filter:blur(2px);">
-                ${checkSvg(accent.primary)}
-                <span style="color:#E2E8F0;font-size:14px;font-weight:600;">${inc}</span>
-              </div>
-            `).join("")}
-          </div>
-
-          <!-- Price + Domain row -->
-          <div style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;border-top:1px solid rgba(255,255,255,0.12);padding-top:18px;">
-
-            <!-- Price block -->
-            <div style="display:flex;flex-direction:row;align-items:center;">
-              <div style="display:flex;flex-direction:column;background-color:${accent.priceBg};border:1.5px solid ${accent.priceBorder};padding:10px 20px;border-radius:14px;margin-right:16px;">
-                <span style="color:#94A3B8;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:3px;">All-Inclusive Fare</span>
-                <div style="display:flex;flex-direction:row;align-items:baseline;">
-                  <span style="color:${accent.primary};font-size:34px;font-weight:800;line-height:1;margin-right:8px;">${startingPrice}</span>
-                  <span style="color:#CBD5E1;font-size:13px;font-weight:600;">${priceSub}</span>
-                </div>
-              </div>
-
-              <!-- On-time guarantee chip -->
-              <div style="display:flex;flex-direction:column;justify-content:center;background-color:rgba(16,185,129,0.12);border:1.5px solid rgba(16,185,129,0.3);padding:10px 18px;border-radius:14px;">
-                <div style="display:flex;flex-direction:row;align-items:center;margin-bottom:3px;">
-                  <div style="display:flex;width:8px;height:8px;border-radius:4px;background-color:#10B981;margin-right:7px;"></div>
-                  <span style="color:#A7F3D0;font-size:13px;font-weight:800;">Guaranteed On-Time</span>
-                </div>
-                <span style="color:#6EE7B7;font-size:12px;font-weight:600;">Zero Surge • 24/7 Support</span>
-              </div>
-            </div>
-
-            <!-- Domain + phone -->
-            <div style="display:flex;flex-direction:column;align-items:flex-end;">
-              <span style="color:#F8FAFC;font-size:18px;font-weight:800;letter-spacing:-0.2px;">kalidasstravels.in</span>
-              <span style="color:#94A3B8;font-size:14px;font-weight:600;margin-top:3px;">+91 89395 39211</span>
-            </div>
-          </div>
+      <div style="display:flex;flex-direction:row;position:absolute;top:0;left:0;width:1200px;padding:40px 44px;align-items:center;">
+        <div style="display:flex;align-items:center;background-color:rgba(255,255,255,0.96);padding:14px 28px;border-radius:9999px;box-shadow:0 8px 24px rgba(0,0,0,0.38);border:1px solid rgba(255,255,255,0.6);">
+          ${logoBase64
+            ? `<img src="${logoBase64}" style="height:52px;object-fit:contain;" />`
+            : `<span style="color:#0B132B;font-size:26px;font-weight:800;">Kalidass Travels</span>`
+          }
         </div>
       </div>
-
-      <!-- Category accent bottom bar -->
-      <div style="display:flex;position:absolute;bottom:0;left:0;width:1200px;height:5px;background:linear-gradient(90deg, ${accent.primary} 0%, ${accent.primary}99 50%, rgba(255,255,255,0.05) 100%);"></div>
     </div>
   `;
 

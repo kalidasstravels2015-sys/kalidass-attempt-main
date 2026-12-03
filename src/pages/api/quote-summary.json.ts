@@ -1,5 +1,7 @@
 import type { APIRoute } from 'astro';
 import { calculateQuote, type QuoteRequest } from '../../utils/bookingFareCalculator';
+import { isChennaiOrigin, matchKnownDestination } from '../../utils/routeDistanceAndToll';
+import { resolveRouteServerSide } from './route-distance';
 
 export const prerender = false; // Dynamic serverless endpoint
 
@@ -30,6 +32,15 @@ export const GET: APIRoute = async ({ url }) => {
     driverType,
     corporatePkg
   };
+
+  if (service === 'outstation' && (!isChennaiOrigin(pickup) || !matchKnownDestination(dest))) {
+    const resolved = await resolveRouteServerSide(pickup, dest);
+    if (resolved.oneWayKm > 0) {
+      quoteReq.oneWayKm = resolved.oneWayKm;
+      quoteReq.plazas = resolved.plazas;
+      quoteReq.verifiedPlazas = resolved.verified;
+    }
+  }
 
   const result = calculateQuote(quoteReq);
 

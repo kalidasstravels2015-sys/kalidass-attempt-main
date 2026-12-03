@@ -23,6 +23,9 @@ export interface QuoteRequest {
   driverType?: 'city_4hr' | 'city_8hr' | 'outstation' | 'oneway_drop';
   corporatePkg?: string;
   needGst?: boolean;
+  plazas?: any[];
+  verifiedPlazas?: boolean;
+  oneWayKm?: number;
 }
 
 export interface LineItem {
@@ -686,7 +689,20 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
   let dest = KNOWN_DESTINATIONS[destInput];
   if (!dest) {
     const matchedKey = Object.keys(KNOWN_DESTINATIONS).find(k => destInput.includes(k) || k.includes(destInput));
-    dest = matchedKey ? KNOWN_DESTINATIONS[matchedKey] : KNOWN_DESTINATIONS['pondicherry'];
+    if (matchedKey) {
+      dest = KNOWN_DESTINATIONS[matchedKey];
+    } else if (req.oneWayKm && Number(req.oneWayKm) > 0) {
+      const km = Math.round(Number(req.oneWayKm));
+      const inferredDays = Math.max(1, Math.ceil(km / 260));
+      dest = {
+        name: req.dest || req.destination || 'Outstation Destination',
+        oneWayKm: km,
+        roundTripKm: km * 2,
+        defaultDays: inferredDays,
+      };
+    } else {
+      dest = KNOWN_DESTINATIONS['pondicherry'];
+    }
   }
 
   const rawDays = req.days;
@@ -733,6 +749,8 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
   const statePermit = isInterstate ? ((tariffConfig as any).state_permits?.[stateCode]?.rates?.[vehicle.category] || 0) : 0;
 
   const tollResult = calculateExactRouteToll({
+    plazas: (req.plazas || null) as any,
+    verified: Boolean(req.verifiedPlazas ?? (Array.isArray(req.plazas) && req.plazas.length > 0)),
     destinationText: destInput || dest.name,
     originText: req.pickup || 'Chennai',
     vehicleNameOrId: vehicle.key,
