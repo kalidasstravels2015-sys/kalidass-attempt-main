@@ -15,7 +15,7 @@ const ENGINE_VEHICLE_MAP = {
   '17-seater': { configKey: '17-Seater Executive Force Tempo', category: 'coach' },
   urbania: { configKey: 'Force Urbania', category: 'coach' },
   '20-seater': { configKey: '20-Seater Grand Force Tempo', category: 'coach' },
-  '26-seater': { configKey: '26-Seater Mini Bus', category: 'coach' },
+  '26-seater': { configKey: '26-Seater Mini Bus / Force Tempo', category: 'coach' },
 };
 
 /**

@@ -101,7 +101,7 @@ VERIFIED RATE CARD:
      1 Day: Sedan ₹6,500 | Ertiga ₹7,900 | Innova ₹9,300
      2 Days: Sedan ₹8,900 | Ertiga ₹10,900 | Innova ₹12,900
    - Kanchipuram Temple & Silk Weavers Tour:
-     1 Day: Sedan ₹3,800 | Ertiga ₹4,800 | Innova ₹5,800
+     1 Day: Sedan ₹4,075 | Ertiga ₹4,825 | Innova ₹5,675 | Crysta ₹6,275 | Tempo ₹8,255
    - Kumbakonam Navagraha (9 Planetary Temples):
      2 Days: Sedan ₹14,500 | Ertiga ₹18,500 | Innova ₹22,500
      3 Days: Sedan ₹19,500 | Ertiga ₹24,500 | Innova ₹29,500
@@ -437,11 +437,11 @@ function deterministicFallback(userText, pageContext) {
   if (query.includes('kanchipuram') || query.includes('kanchi') || query.includes('kancheepuram') || query.includes('kanchee') || query.includes('kanchepuram') || query.includes('kanjipuram') || query.includes('kanji') || query.includes('kanhipuram') || query.includes('காஞ்சி') || query.includes('kamakshi') || query.includes('ekambareswarar')) {
     return {
       reply: `Here are our official **Chennai ⇄ Kanchipuram 1-Day Temple Tour** rates:\n\n` +
-        `• **Swift Dzire / Toyota Etios (4 Seats):** ₹3,500\n` +
-        `• **Maruti Ertiga / XL6 (6 Seats):** ₹4,500\n` +
-        `• **Toyota Innova (7 Seats):** ₹5,500\n` +
-        `• **Toyota Innova Crysta (7 Seats):** ₹6,800\n` +
-        `• **12-Seater Tempo Traveller:** ₹8,500\n\n` +
+        `• **Swift Dzire / Toyota Etios (4 Seats):** ₹4,075\n` +
+        `• **Maruti Ertiga / XL6 (6 Seats):** ₹4,825\n` +
+        `• **Toyota Innova (7 Seats):** ₹5,675\n` +
+        `• **Toyota Innova Crysta (7 Seats):** ₹6,275\n` +
+        `• **12-Seater Tempo Traveller:** ₹8,255\n\n` +
         `✅ **What is Included:** Dedicated AC cab for entire day, fuel, Chennai doorstep pickup & return drop, highway FASTag tolls, driver bata, and waiting at temples & silk saree weaver centers (Kamakshi Amman, Ekambareswarar, Varadharaja Perumal, Kailasanathar).\n` +
         `🛡️ **Policy:** Nominal ₹500 advance to confirm & lock cab (100% deducted from your bill). Remaining balance paid post-trip!\n\n` +
         `[👉 Open Kanchipuram 1-Day Tour Page & Live Calculator](/services/kanchipuram-temple-trip/)`,

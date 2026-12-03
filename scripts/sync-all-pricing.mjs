@@ -99,8 +99,8 @@ for (const s of serviceDetails) {
       s.overview = `Full-day Chennai to Mahabalipuram round-trip cab via ECR (200 km package). Covers Shore Temple, Five Rathas, Arjuna's Penance, Krishna's Butter Ball, and Kovalam Beach. All-inclusive Sedan estimate starts at ${fmt(sedanEst.totalFare)} (base fare, tolls & driver bata included).`;
       s.metaDescription = `One-day Chennai to Mahabalipuram cab tour via ECR (200 km). Covers Shore Temple, Five Rathas & Kovalam Beach. All-inclusive AC Sedan from ${fmt(sedanEst.totalFare)}.`;
     } else if (s.slug === 'kanchipuram-temple-trip') {
-      s.overview = `One-day Chennai to Kanchipuram round-trip cab service (200 km package). Covers Kailasanathar, Ekambareswarar, Kamakshi Amman, and Varadharaja Perumal temples, plus silk saree shopping. All-inclusive Sedan estimate starts at ${fmt(sedanEst.totalFare)}.`;
-      s.metaDescription = `Chennai to Kanchipuram one-day temple tour cab (200 km). Covers Ekambareswarar, Kamakshi Amman & silk weaving centers. AC Sedan from ${fmt(sedanEst.totalFare)}.`;
+      s.overview = `One-day Chennai to Kanchipuram round-trip cab service (250 km package). Covers Kailasanathar, Ekambareswarar, Kamakshi Amman, and Varadharaja Perumal temples, plus silk saree shopping. All-inclusive Sedan estimate starts at ${fmt(sedanEst.totalFare)}.`;
+      s.metaDescription = `Chennai to Kanchipuram one-day temple tour cab (250 km). Covers Ekambareswarar, Kamakshi Amman & silk weaving centers. AC Sedan from ${fmt(sedanEst.totalFare)}.`;
     } else if (s.slug === 'rameswaram-2-days') {
       s.duration = `2 Days / 1 Night (${sedanEst.billedKm.toLocaleString('en-IN')} km Round Trip)`;
     }
@@ -174,7 +174,7 @@ if (fs.existsSync(llmsFullPath)) {
     [/(- Pricing: )Ertiga ₹26,500 \| Innova ₹29,500 \| Innova Crysta ₹34,500 \| Tempo ₹42,000[^\n]*/g, `$1Ertiga ${fmt(getEst('sabarimala', 'ertiga', 3).totalFare)} | Innova ${fmt(getEst('sabarimala', 'innova', 3).totalFare)} | Innova Crysta ${fmt(getEst('sabarimala', 'crysta', 3).totalFare)} | Tempo ${fmt(getEst('sabarimala', 'tempo', 3).totalFare)} (All-inclusive 3-day estimate with Kerala permit, tolls & bata).`],
     [/(- Pricing: )Sedan ₹18,500 \| Ertiga ₹22,500 \| Innova ₹25,000 \| Innova Crysta ₹30,000 \| Tempo ₹35,000[^\n]*/g, `$1${pkgSummaryLine('rameswaram', 2)} (All-inclusive 2-day estimate with tolls & driver bata).`],
     [/(- Pricing: )2-Day Express: Sedan ₹19,500[^\n]*/g, `$12-Day Estimate: ${pkgSummaryLine('tiruchendur', 2)} (All-inclusive with tolls & driver bata).`],
-    [/(- Pricing: )Sedan ₹3,500 \| Ertiga ₹4,500 \| Innova ₹5,500 \| Innova Crysta ₹6,800 \| Tempo ₹8,500[^\n]*/g, `$1${pkgSummaryLine('kanchipuram', 1)} (200 km cars / 300 km Tempo, all-inclusive with tolls & driver bata).`],
+    [/(- Pricing: )Sedan ₹(?:3,500|3,375) \| Ertiga ₹(?:4,500|3,975) \| Innova ₹(?:5,500|4,675) \| Innova Crysta ₹(?:6,800|5,175) \| Tempo ₹(?:8,500|8,255)[^\n]*/g, `$1${pkgSummaryLine('kanchipuram', 1)} (250 km cars / 300 km Tempo, all-inclusive with tolls & driver bata).`],
     [/(- Pricing: )Sedan ₹7,400 \| Ertiga ₹9,200 \| Innova ₹11,000 \| Innova Crysta ₹13,500 \| Tempo ₹16,500[^\n]*/g, `$1${pkgSummaryLine('chidambaram', 1)} (All-inclusive 1-day estimate with tolls & driver bata).`],
     [/(- Pricing: )Sedan ₹4,800 \| Ertiga ₹6,000 \| Innova ₹7,200 \| Innova Crysta ₹8,800 \| Tempo ₹10,500[^\n]*/g, `$1${pkgSummaryLine('vellore', 1)} (All-inclusive 1-day estimate with tolls & driver bata).`],
     [/(- Pricing: )Sedan from ₹3,500 \| SUV from ₹4,500 \| Innova from ₹5,500[^\n]*/g, `$1${pkgSummaryLine('mahabalipuram', 1)} (200 km cars / 300 km Tempo, all-inclusive with tolls & driver bata).`],
@@ -190,7 +190,7 @@ for (const rel of ['public/llms.txt', 'public/.well-known/llms.txt']) {
   const p = path.join(root, rel);
   if (!fs.existsSync(p)) continue;
   let txt = fs.readFileSync(p, 'utf8');
-  txt = txt.replace(/Kanchipuram[^.\n]*₹3,500/g, `Kanchipuram Temple Tour (200 km, all-inclusive from ${fmt(getEst('kanchipuram', 'sedan', 1).totalFare)})`);
+  txt = txt.replace(/Kanchipuram[^\n]*₹(?:3,500|3,375)[^\n]*/g, `Kanchipuram Temple Tour (250 km, all-inclusive from ${fmt(getEst('kanchipuram', 'sedan', 1).totalFare)}).`);
   txt = txt.replace(/Mahabalipuram[^.\n]*₹3,500/g, `Mahabalipuram ECR Tour (200 km, all-inclusive from ${fmt(getEst('mahabalipuram', 'sedan', 1).totalFare)})`);
   fs.writeFileSync(p, txt, 'utf8');
   console.log(`Synced ${rel}`);

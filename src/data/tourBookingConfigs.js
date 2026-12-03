@@ -282,12 +282,12 @@ export const TOUR_CONFIGS = {
     subtitle: 'Round trip private AC cab package • Fixed transparent tariff & zero hidden charges',
     destination: {
       name: 'Kanchipuram & Silk Weavers',
-      roundTripKm: 150,
+      roundTripKm: 250,
       editable: false
     },
     minRealisticHours: 8,
     recommendedHours: 10,
-    advisoryText: 'Chennai to Kanchipuram round trip covers ~150 km (~3 hrs driving + Kailasanathar, Ekambareswarar, Kamakshi Amman, Varadharaja Perumal & Silk saree weaver visits). Recommended window is 8–10 hours.',
+    advisoryText: 'Chennai to Kanchipuram 1-day package covers up to 250 km (300 km for Tempo) including Kailasanathar, Ekambareswarar, Kamakshi Amman, Varadharaja Perumal & Silk saree weaver visits. Recommended window is 8–10 hours.',
     inclusions: {
       standard: 'Covers NH 48 Tolls + Weaver Waiting + Driver Bata',
       multiDay: 'Covers Cab, Weaver Waiting & Halting Bata • Tolls Extra'
@@ -305,9 +305,9 @@ export const TOUR_CONFIGS = {
         capacity: 4,
         luggage: '2 Bags',
         tag: 'Best Value',
-        rates: { 1: 3500, 2: 5200, 3: 7000 },
-        vehicleHire: { 1: 2800, 2: 4200, 3: 5700 },
-        driverBata: { 1: 700, 2: 1000, 3: 1300 },
+        rates: { 1: 4075, 2: 8000, 3: 12000 },
+        vehicleHire: { 1: 3575, 2: 7000, 3: 10500 },
+        driverBata: { 1: 500, 2: 1000, 3: 1500 },
         extraHourRate: 150
       },
       {
@@ -317,9 +317,9 @@ export const TOUR_CONFIGS = {
         capacity: 6,
         luggage: '3 Bags',
         tag: 'Family Favorite',
-        rates: { 1: 4500, 2: 6600, 3: 8800 },
-        vehicleHire: { 1: 3700, 2: 5400, 3: 7300 },
-        driverBata: { 1: 800, 2: 1200, 3: 1500 },
+        rates: { 1: 4825, 2: 9500, 3: 14250 },
+        vehicleHire: { 1: 4325, 2: 8500, 3: 12750 },
+        driverBata: { 1: 500, 2: 1000, 3: 1500 },
         extraHourRate: 200
       },
       {
@@ -329,10 +329,10 @@ export const TOUR_CONFIGS = {
         capacity: 7,
         luggage: '4 Bags',
         tag: 'Elders Choice',
-        rates: { 1: 5500, 2: 8000, 3: 10600 },
-        vehicleHire: { 1: 4600, 2: 6700, 3: 9000 },
-        driverBata: { 1: 900, 2: 1300, 3: 1600 },
-        extraHourRate: 200
+        rates: { 1: 5675, 2: 11200, 3: 16800 },
+        vehicleHire: { 1: 5075, 2: 10000, 3: 15000 },
+        driverBata: { 1: 600, 2: 1200, 3: 1800 },
+        extraHourRate: 250
       },
       {
         id: 'crysta',
@@ -341,10 +341,10 @@ export const TOUR_CONFIGS = {
         capacity: 7,
         luggage: '4 Bags',
         tag: 'VIP Luxury',
-        rates: { 1: 6800, 2: 9800, 3: 12900 },
-        vehicleHire: { 1: 5700, 2: 8300, 3: 11000 },
-        driverBata: { 1: 1100, 2: 1500, 3: 1900 },
-        extraHourRate: 250
+        rates: { 1: 6275, 2: 12400, 3: 18600 },
+        vehicleHire: { 1: 5575, 2: 11000, 3: 16500 },
+        driverBata: { 1: 700, 2: 1400, 3: 2100 },
+        extraHourRate: 350
       },
       {
         id: 'tempo12',
@@ -353,10 +353,10 @@ export const TOUR_CONFIGS = {
         capacity: 12,
         luggage: '8 Bags',
         tag: 'Group Darshan',
-        rates: { 1: 8500, 2: 12200, 3: 16000 },
-        vehicleHire: { 1: 7100, 2: 10300, 3: 13600 },
-        driverBata: { 1: 1400, 2: 1900, 3: 2400 },
-        extraHourRate: 300
+        rates: { 1: 8255, 2: 16000, 3: 24000 },
+        vehicleHire: { 1: 7455, 2: 14400, 3: 21600 },
+        driverBata: { 1: 800, 2: 1600, 3: 2400 },
+        extraHourRate: 400
       }
     ]
   },

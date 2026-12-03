@@ -477,18 +477,18 @@ const getPackageStayRates = (slug: string, vehicleName: string, basePriceNum: nu
 
   if (slug === 'kanchipuram-temple-trip') {
     if (v.includes('tempo') || v.includes('traveller')) {
-      return { 1: 8500, 2: 16000, 3: 22500 };
+      return { 1: 8255, 2: 16000, 3: 24000 };
     }
     if (v.includes('crysta')) {
-      return { 1: 6800, 2: 13500, 3: 19000 };
+      return { 1: 6275, 2: 12400, 3: 18600 };
     }
     if (v.includes('innova')) {
-      return { 1: 5500, 2: 11000, 3: 15500 };
+      return { 1: 5675, 2: 11200, 3: 16800 };
     }
     if (v.includes('ertiga') || v.includes('xl6')) {
-      return { 1: 4500, 2: 9800, 3: 14000 };
+      return { 1: 4825, 2: 9500, 3: 14250 };
     }
-    return { 1: basePriceNum || 3500, 2: 8000, 3: 11500 };
+    return { 1: basePriceNum || 4075, 2: 8000, 3: 12000 };
   }
 
   if (slug === 'navagraha-tour') {

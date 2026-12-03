@@ -14,15 +14,19 @@ function assertEq(label, actual, expected) {
   }
 }
 
-// 1. Verify Mahabalipuram & Kanchipuram 200km cars / 300km tempo
-for (const slug of ['mahabalipuram-ecr-temple-route', 'kanchipuram-temple-trip']) {
+// 1. Verify Mahabalipuram (200km cars / 300km tempo) & Kanchipuram (250km cars / 300km tempo)
+const shortTourExpectations = [
+  { slug: 'mahabalipuram-ecr-temple-route', expectedKm: 200, expectedSedan: 3375, expectedTempo: 8255 },
+  { slug: 'kanchipuram-temple-trip', expectedKm: 250, expectedSedan: 4075, expectedTempo: 8255 },
+];
+for (const { slug, expectedKm, expectedSedan, expectedTempo } of shortTourExpectations) {
   const s = sd.find((x) => x.slug === slug);
   const estSedan = computeOutstationRoundTripEstimate({ destinationText: slug.replace(/-/g, ' '), vehicleKey: 'sedan', tariffConfig: tc });
   const estTempo = computeOutstationRoundTripEstimate({ destinationText: slug.replace(/-/g, ' '), vehicleKey: 'tempo', tariffConfig: tc });
-  assertEq(`${slug} sedan km`, estSedan.billedKm, 200);
-  assertEq(`${slug} sedan fare`, estSedan.totalFare, 3375);
+  assertEq(`${slug} sedan km`, estSedan.billedKm, expectedKm);
+  assertEq(`${slug} sedan fare`, estSedan.totalFare, expectedSedan);
   assertEq(`${slug} tempo km`, estTempo.billedKm, 300);
-  assertEq(`${slug} tempo fare`, estTempo.totalFare, 8255);
+  assertEq(`${slug} tempo fare`, estTempo.totalFare, expectedTempo);
   const sedanRow = s.tariff.rows.find((r) => /sedan|dzire/i.test(r[0]));
   const jsonPrice = parseInt((sedanRow[2] || '').replace(/[^0-9]/g, ''), 10);
   assertEq(`${slug} JSON sedan`, jsonPrice, estSedan.totalFare);
@@ -38,12 +42,12 @@ const ram = computeOutstationRoundTripEstimate({ destinationText: 'rameswaram', 
 assertEq('rameswaram days', ram.days, 2);
 assertEq('rameswaram totalFare', ram.totalFare, 18082);
 
-// 4. Verify chatgpt-product-catalog.csv has no stale Kanchipuram 3500 (if present locally)
+// 4. Verify chatgpt-product-catalog.csv has updated Kanchipuram 4075 (if present locally)
 const csvPath = path.join(root, 'chatgpt-product-catalog.csv');
 if (fs.existsSync(csvPath)) {
   const csv = fs.readFileSync(csvPath, 'utf8');
-  if (csv.includes('KT-TOUR-KANCHIPURAM-TEMPLE-TRIP-DZIRE-1D') && !csv.includes('3375.00 INR')) {
-    console.error('MISMATCH [chatgpt-product-catalog.csv]: Kanchipuram 1D Dzire not updated to 3375.00 INR');
+  if (csv.includes('KT-TOUR-KANCHIPURAM-TEMPLE-TRIP-DZIRE-1D') && !csv.includes('4075.00 INR')) {
+    console.error('MISMATCH [chatgpt-product-catalog.csv]: Kanchipuram 1D Dzire not updated to 4075.00 INR');
     failures++;
   }
 }
