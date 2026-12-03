@@ -20,7 +20,7 @@ const ENGINE_VEHICLE_MAP = {
 
 /**
  * Resolves the effective minimum daily km for an outstation round-trip.
- * Short 1-day destinations like Mahabalipuram/Kanchipuram use 200 km for cars,
+ * Standard car/SUV outstation trips use 250 km/day (unless overridden by destMinDailyKm),
  * while Tempo Travellers and Coaches always retain their 300 km minimum.
  */
 export function getEffectiveOutstationMinDailyKm({

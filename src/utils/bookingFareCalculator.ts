@@ -798,7 +798,8 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
     'Free cancellation up to 6 hours before pickup'
   ];
 
-  const tripSummaryTitle = isRound ? `Chennai ⇄ ${dest.name}` : `Chennai ➔ ${dest.name}`;
+  const originLabel = (req.pickup || 'Chennai').trim() || 'Chennai';
+  const tripSummaryTitle = isRound ? `${originLabel} ⇄ ${dest.name}` : `${originLabel} ➔ ${dest.name}`;
   const tripTypeSubtitle = isRound ? `Round Trip (${days} Day${days > 1 ? 's' : ''}) • ~${billedKm} km` : `One-Way Drop • ~${billedKm} km`;
 
   const restaurantBill = [

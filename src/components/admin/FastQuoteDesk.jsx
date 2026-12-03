@@ -192,6 +192,9 @@ export default function FastQuoteDesk() {
     }
   };
 
+  const [resolvedPlazas, setResolvedPlazas] = useState([]);
+  const [resolvedTollVerified, setResolvedTollVerified] = useState(false);
+
   // Auto-resolve exact one-way distance when pickup or destination changes (zero paid API calls)
   useEffect(() => {
     const dest = String(destination || '').trim();
@@ -204,6 +207,8 @@ export default function FastQuoteDesk() {
       });
       if (!cancelled && res?.oneWayKm > 0) {
         setDistanceKmOneWay(res.oneWayKm);
+        setResolvedPlazas(Array.isArray(res.plazas) ? res.plazas : []);
+        setResolvedTollVerified(Boolean(res.verified));
       }
     }, 350);
     return () => {
@@ -241,6 +246,8 @@ export default function FastQuoteDesk() {
     const hillInfo = getHillChargeForRoute(destination, vKey);
     const hillChargeEst = hillInfo.hillCharge || 0;
     const tollEstimate = estimateRouteToll({
+      plazas: resolvedPlazas,
+      verified: resolvedTollVerified,
       destinationText: destination,
       originText: pickup || 'Chennai',
       oneWayKm: distanceKmOneWay,

@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import nhaiTollData from '../../data/nhaiTollPlazas.json';
-import { evaluateOsrmCandidates } from '../../utils/routeDistanceAndToll.js';
+import { evaluateOsrmCandidates, detectHillFromRouteCoords } from '../../utils/routeDistanceAndToll.js';
 
 export const prerender = false;
 
@@ -28,6 +28,10 @@ interface RouteResult {
   routeLabel?: string;
   crossesStates?: string[];
   entryCheckpost?: string | null;
+  destCoords?: Coords | null;
+  isHillStation?: boolean;
+  hillElevationM?: number | null;
+  hillClimbM?: number | null;
   alternatives?: RouteAlternative[];
 }
 
@@ -80,7 +84,11 @@ export async function resolveRouteServerSide(
   let dest: Coords | null = destCoords;
 
   if (!origin && originText) {
-    origin = await geocodePlace(originText);
+    if (/chennai|maa|tambaram|velachery|adyar|anna nagar|t\.?\s*nagar|omr|ecr|porur|guindy/i.test(originText)) {
+      origin = { lat: 13.0827, lng: 80.2707 };
+    } else {
+      origin = await geocodePlace(originText);
+    }
   }
   if (!dest && destText) {
     dest = await geocodePlace(destText);
@@ -109,10 +117,13 @@ export async function resolveRouteServerSide(
           geometry?: { coordinates?: number[][] };
         }>;
       };
-      const result = evaluateOsrmCandidates(osrmData?.routes || []) as RouteResult | null;
+      const result = evaluateOsrmCandidates(osrmData?.routes || []) as (RouteResult & { bestCoordinates?: number[][] }) | null;
       if (result) {
-        routeCache.set(cacheKey, result);
-        return result;
+        const hillMeta = await detectHillFromRouteCoords(result.bestCoordinates);
+        const { bestCoordinates: _omit, ...cleanResult } = result;
+        const enriched: RouteResult = { ...cleanResult, ...hillMeta, destCoords: dest };
+        routeCache.set(cacheKey, enriched);
+        return enriched;
       }
     }
   } catch {

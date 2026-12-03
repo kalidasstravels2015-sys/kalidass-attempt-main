@@ -33,10 +33,12 @@ import {
   resolveExactRouteDistance,
   calculateExactRouteToll,
   matchKnownDestination,
-  resolveEffectivePermitState
+  resolveEffectivePermitState,
+  isChennaiOrigin
 } from '../utils/routeDistanceAndToll';
 import { getEffectiveOutstationMinDailyKm } from '../utils/outstationFareHelper';
 import { getHillChargeForRoute, detectDestinationStateCode } from '../utils/masterTariff';
+import { buildBookingRateSummarySchema } from '../utils/bookingRateSchema';
 
 // Local Chennai localities to prevent mistaken outstation bookings inside Chennai
 const CHENNAI_LOCAL_KEYWORDS = [
@@ -1142,6 +1144,65 @@ export default function BookingEngine({
   const [airportCoords, setAirportCoords] = useState(null);
   const [resolvedRouteDistance, setResolvedRouteDistance] = useState({ oneWayKm: null, source: 'none' });
   const [selectedRouteIndex, setSelectedRouteIndex] = useState(0);
+  const [showTollBreakdown, setShowTollBreakdown] = useState(false);
+
+  const renderVerifiedTollRow = (showReturnRule = false) => {
+    const tollResult = currentBreakdown?.tollResult;
+    if (!tollResult?.verified || !(currentBreakdown?.includedToll > 0)) return null;
+    const labelText = showReturnRule
+      ? `Tolls (${tollResult.plazaCount} ${tollResult.plazaCount === 1 ? 'Plaza' : 'Plazas'} • ${tollResult.returnRule})`
+      : `Tolls (${tollResult.plazaCount} ${tollResult.plazaCount === 1 ? 'Plaza' : 'Plazas'})`;
+
+    return (
+      <div
+        className="py-0.5"
+        itemProp="priceSpecification"
+        itemScope
+        itemType="https://schema.org/UnitPriceSpecification"
+      >
+        <meta itemProp="priceCurrency" content="INR" />
+        <meta itemProp="price" content={String(currentBreakdown.includedToll)} />
+        <button
+          type="button"
+          onClick={() => setShowTollBreakdown((prev) => !prev)}
+          aria-expanded={showTollBreakdown}
+          className="w-full flex justify-between items-center text-left group cursor-pointer rounded hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors"
+          title="Click to view toll plazas and pricing breakdown"
+        >
+          <span itemProp="name" className="inline-flex items-center gap-1 underline decoration-dotted underline-offset-4 decoration-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400">
+            {labelText}
+            <span className="text-[10px] text-blue-600 dark:text-blue-400 font-semibold">
+              {showTollBreakdown ? '▲' : '▼'}
+            </span>
+          </span>
+          <span className={`font-bold text-slate-900 dark:text-white ${showReturnRule ? '' : 'font-mono'}`}>
+            ₹{currentBreakdown.includedToll?.toLocaleString('en-IN')}
+          </span>
+        </button>
+        {showTollBreakdown && Array.isArray(tollResult.plazaBreakdown) && tollResult.plazaBreakdown.length > 0 && (
+          <div className="mt-1.5 rounded-lg border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/60 dark:bg-slate-800/80 px-2.5 py-2 text-[11px] space-y-1.5">
+            <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-blue-800 dark:text-blue-300">
+              <span>{tollResult.tollClassLabel}</span>
+              <span>{tollResult.returnRule}</span>
+            </div>
+            {tollResult.plazaBreakdown.map((plaza, idx) => (
+              <div key={plaza.id || idx} className="flex items-start justify-between gap-2 border-t border-blue-200/50 dark:border-slate-700/60 pt-1">
+                <div>
+                  <div className="font-semibold text-slate-800 dark:text-slate-100">{plaza.name}</div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                    {plaza.highway} • Single ₹{plaza.single} • 24h Return ₹{plaza.return24h}
+                  </div>
+                </div>
+                <span className="font-bold font-mono text-slate-900 dark:text-white shrink-0">
+                  ₹{plaza.applied?.toLocaleString('en-IN')}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
   const [resolvedAirportDistance, setResolvedAirportDistance] = useState({ oneWayKm: null, plazas: [], verified: false, source: 'none' });
   const [isResolvingRoute, setIsResolvingRoute] = useState(false);
 
@@ -1156,6 +1217,7 @@ export default function BookingEngine({
     }
 
     let cancelled = false;
+    const currentKey = `${(outstationPickup || 'Chennai').trim().toLowerCase()}|${drop.toLowerCase()}`;
     const timer = setTimeout(async () => {
       const result = await resolveExactRouteDistance({
         originText: outstationPickup || 'Chennai',
@@ -1164,7 +1226,7 @@ export default function BookingEngine({
         destCoords,
       });
       if (!cancelled && result) {
-        setResolvedRouteDistance(result);
+        setResolvedRouteDistance({ ...result, resolvedForKey: currentKey });
         setSelectedRouteIndex(0);
       }
     }, 350);
@@ -1193,6 +1255,7 @@ export default function BookingEngine({
       });
       if (!cancelled && result) {
         setResolvedAirportDistance(result);
+        setSelectedRouteIndex(0);
       }
     }, 350);
 
@@ -1201,6 +1264,14 @@ export default function BookingEngine({
       clearTimeout(timer);
     };
   }, [activeTab, airportDropAddress, airportCoords]);
+
+  const effectiveAirportDistance = useMemo(() => {
+    const alts = resolvedAirportDistance?.alternatives;
+    if (Array.isArray(alts) && alts[selectedRouteIndex]) {
+      return { ...resolvedAirportDistance, ...alts[selectedRouteIndex] };
+    }
+    return resolvedAirportDistance;
+  }, [resolvedAirportDistance, selectedRouteIndex]);
 
   const effectiveRouteDistance = useMemo(() => {
     const alts = resolvedRouteDistance?.alternatives;
@@ -1212,7 +1283,8 @@ export default function BookingEngine({
 
   // Resolve current destination object
   const resolvedDestination = useMemo(() => {
-    const matched = matchKnownDestination(outstationDrop || '');
+    const chennaiOrigin = isChennaiOrigin(outstationPickup);
+    const matched = chennaiOrigin ? matchKnownDestination(outstationDrop || '') : null;
     const liveOneWayKm = effectiveRouteDistance?.oneWayKm;
 
     if (matched) {
@@ -1241,11 +1313,12 @@ export default function BookingEngine({
       defaultDays: outstationDays,
       corridor: null,
     };
-  }, [outstationDrop, outstationDays, shortenPlaceName, effectiveRouteDistance]);
+  }, [outstationPickup, outstationDrop, outstationDays, shortenPlaceName, effectiveRouteDistance]);
 
-  // Check if drop location entered for outstation is actually within Chennai
+  // Check if drop location entered for outstation is actually within Chennai (only when pickup is also in Chennai)
   const isDropInChennai = useMemo(() => {
     if (!outstationDrop || activeTab !== 'outstation') return false;
+    if (!isChennaiOrigin(outstationPickup)) return false;
     const raw = outstationDrop.toLowerCase().trim();
     for (const key of Object.keys(KNOWN_DESTINATIONS)) {
       if (raw.includes(key)) return false;
@@ -1274,11 +1347,13 @@ export default function BookingEngine({
     const raw = (destination || '').toLowerCase().trim();
     let destMinDays = initialDays ? Number(initialDays) : 1;
     let foundDest = null;
-    for (const [key, dest] of Object.entries(KNOWN_DESTINATIONS)) {
-      if (raw.includes(key)) {
-        destMinDays = Math.max(destMinDays, dest.defaultDays || 1);
-        foundDest = dest;
-        break;
+    if (isChennaiOrigin(outstationPickup)) {
+      for (const [key, dest] of Object.entries(KNOWN_DESTINATIONS)) {
+        if (raw.includes(key)) {
+          destMinDays = Math.max(destMinDays, dest.defaultDays || 1);
+          foundDest = dest;
+          break;
+        }
       }
     }
 
@@ -1433,7 +1508,13 @@ export default function BookingEngine({
         const isInterstate = Boolean(stateCode && stateCode !== 'TN');
         const vehicleCategory = vehicleMeta.category || 'sedan';
         const statePermit = isInterstate ? (tariffConfig.state_permits?.[stateCode]?.rates?.[vehicleCategory] || 0) : 0;
-        const hillInfo = getHillChargeForRoute(outstationDrop || resolvedDestination.name, vKey);
+        const hillInfo = getHillChargeForRoute(
+          outstationDrop || resolvedDestination.name,
+          vKey,
+          null,
+          destCoords || effectiveRouteDistance?.destCoords || null,
+          effectiveRouteDistance
+        );
         const hillCharge = hillInfo.hillCharge || 0;
         const baseSubtotal = kmCost + totalBata + statePermit + includedToll + hillCharge;
         const taxableAmount = kmCost + totalBata + includedToll + hillCharge;
@@ -1504,7 +1585,13 @@ export default function BookingEngine({
         const isInterstate = Boolean(stateCode && stateCode !== 'TN');
         const vehicleCategory = vehicleMeta.category || 'sedan';
         const statePermit = isInterstate ? (tariffConfig.state_permits?.[stateCode]?.rates?.[vehicleCategory] || 0) : 0;
-        const hillInfo = getHillChargeForRoute(outstationDrop || resolvedDestination.name, vKey);
+        const hillInfo = getHillChargeForRoute(
+          outstationDrop || resolvedDestination.name,
+          vKey,
+          null,
+          destCoords || effectiveRouteDistance?.destCoords || null,
+          effectiveRouteDistance
+        );
         const hillCharge = hillInfo.hillCharge || 0;
         const baseSubtotal = kmCost + totalBata + statePermit + includedToll + hillCharge;
         const taxableAmount = kmCost + totalBata + includedToll + hillCharge;
@@ -1585,11 +1672,11 @@ export default function BookingEngine({
       const rawDest = (airportDropAddress || '').toLowerCase();
       const matchedOutstationKey = Object.keys(KNOWN_DESTINATIONS).find(k => rawDest.includes(k));
       const matchedOutstation = matchedOutstationKey ? KNOWN_DESTINATIONS[matchedOutstationKey] : null;
-      const liveOneWayKm = Number(resolvedAirportDistance?.oneWayKm) || 0;
+      const liveOneWayKm = Number(effectiveAirportDistance?.oneWayKm) || 0;
       const isOutstationAirport = (liveOneWayKm > 50) || Boolean(matchedOutstation);
 
       if (isOutstationAirport) {
-        const effectiveOneWayKm = (liveOneWayKm > 0 && resolvedAirportDistance?.source !== 'known')
+        const effectiveOneWayKm = (liveOneWayKm > 0 && effectiveAirportDistance?.source !== 'known')
           ? liveOneWayKm
           : (matchedOutstation?.oneWayKm || liveOneWayKm);
         const minDropKm = vConfig.min_drop_km || (vehicleMeta.category === 'tempo' ? 250 : 130);
@@ -1603,8 +1690,8 @@ export default function BookingEngine({
         const kmCost = minPackageCost + remainingKmCost;
         const driverBata = vConfig.driver_bata || 500;
         const tollResult = calculateExactRouteToll({
-          plazas: resolvedAirportDistance?.plazas,
-          verified: resolvedAirportDistance?.verified,
+          plazas: effectiveAirportDistance?.plazas,
+          verified: effectiveAirportDistance?.verified,
           destinationText: airportDropAddress || matchedOutstation?.name || '',
           originText: 'Chennai',
           vehicleNameOrId: vKey,
@@ -1614,11 +1701,17 @@ export default function BookingEngine({
         });
         const includedToll = tollResult.verified ? tollResult.exactToll : 0;
         const baseStateCode = matchedOutstation?.stateCode || detectDestinationStateCode(airportDropAddress || '', tariffConfig);
-        const stateCode = resolveEffectivePermitState(baseStateCode, resolvedAirportDistance);
+        const stateCode = resolveEffectivePermitState(baseStateCode, effectiveAirportDistance);
         const isInterstate = Boolean(stateCode && stateCode !== 'TN');
         const vehicleCategory = vehicleMeta.category || 'sedan';
         const statePermit = isInterstate ? (tariffConfig.state_permits?.[stateCode]?.rates?.[vehicleCategory] || 0) : 0;
-        const hillInfo = getHillChargeForRoute(airportDropAddress || matchedOutstation?.name || '', vKey);
+        const hillInfo = getHillChargeForRoute(
+          airportDropAddress || matchedOutstation?.name || '',
+          vKey,
+          null,
+          airportCoords || effectiveAirportDistance?.destCoords || null,
+          effectiveAirportDistance
+        );
         const hillCharge = hillInfo.hillCharge || 0;
         const baseSubtotal = kmCost + driverBata + statePermit + includedToll + hillCharge;
         const taxableAmount = kmCost + driverBata + includedToll + hillCharge;
@@ -1647,6 +1740,9 @@ export default function BookingEngine({
           isInterstate,
           stateCode,
           statePermit,
+          routeLabel: effectiveAirportDistance?.routeLabel || null,
+          entryCheckpost: effectiveAirportDistance?.entryCheckpost || null,
+          routeAlternatives: effectiveAirportDistance?.alternatives || [],
           baseSubtotal,
           taxableAmount,
           gstAmount,
@@ -1736,6 +1832,7 @@ export default function BookingEngine({
     outstationDays,
     resolvedDestination,
     effectiveRouteDistance,
+    effectiveAirportDistance,
     resolvedAirportDistance,
     localPackageKey,
     airportDirection,
@@ -2076,18 +2173,24 @@ Ref: ${cleanRef}`;
       } finally {
         setIsResolvingRoute(false);
       }
-    } else if (activeTab === 'outstation' && !resolvedRouteDistance?.oneWayKm && outstationDrop.trim()) {
-      setIsResolvingRoute(true);
-      try {
-        const res = await resolveExactRouteDistance({
-          originText: outstationPickup || 'Chennai',
-          destText: outstationDrop.trim(),
-          originCoords,
-          destCoords,
-        });
-        if (res) setResolvedRouteDistance(res);
-      } finally {
-        setIsResolvingRoute(false);
+    } else if (activeTab === 'outstation' && outstationDrop.trim()) {
+      const currentRouteKey = `${(outstationPickup || 'Chennai').trim().toLowerCase()}|${outstationDrop.trim().toLowerCase()}`;
+      if (!resolvedRouteDistance?.oneWayKm || resolvedRouteDistance?.resolvedForKey !== currentRouteKey) {
+        setIsResolvingRoute(true);
+        try {
+          const res = await resolveExactRouteDistance({
+            originText: outstationPickup || 'Chennai',
+            destText: outstationDrop.trim(),
+            originCoords,
+            destCoords,
+          });
+          if (res) {
+            setResolvedRouteDistance({ ...res, resolvedForKey: currentRouteKey });
+            setSelectedRouteIndex(0);
+          }
+        } finally {
+          setIsResolvingRoute(false);
+        }
       }
     }
 
@@ -2151,11 +2254,20 @@ Ref: ${cleanRef}`;
   );
 
   const paymentRulesBox = (
-    <div className="p-3 rounded-m3-lg bg-slate-50/70 dark:bg-m3-surface-container-low border border-m3-outline-variant/60 text-[11px] sm:text-xs space-y-1">
+    <div
+      className="p-3 rounded-m3-lg bg-slate-50/70 dark:bg-m3-surface-container-low border border-m3-outline-variant/60 text-[11px] sm:text-xs space-y-1"
+      itemProp="priceSpecification"
+      itemScope
+      itemType="https://schema.org/UnitPriceSpecification"
+    >
+      <meta itemProp="name" content="Booking Confirmation Advance" />
+      <meta itemProp="priceCurrency" content="INR" />
+      <meta itemProp="price" content={String(currentBreakdown.advance || 0)} />
+      <meta itemProp="priceType" content="https://schema.org/DownPayment" />
       <div className="font-bold text-slate-800 dark:text-gray-200 uppercase tracking-wider text-[10px]">
         Booking &amp; Payment
       </div>
-      <div className="space-y-0.5 text-slate-700 dark:text-gray-300">
+      <div className="space-y-0.5 text-slate-700 dark:text-gray-300" itemProp="description">
         <div className="text-emerald-700 dark:text-emerald-400 font-semibold">
           • Zero advance to check availability.
         </div>
@@ -2246,7 +2358,7 @@ Ref: ${cleanRef}`;
               <div>
                 <label htmlFor="pickup-input" className="flex items-center gap-1.5 text-xs font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
                   <MapPin className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Pickup Location in Chennai</span>
+                  <span>Pickup Location</span>
                 </label>
                 <div className="relative flex items-center">
                   <input
@@ -2257,8 +2369,11 @@ Ref: ${cleanRef}`;
                     autoComplete="off"
                     value={outstationPickup}
                     onFocus={handleInputFocus}
-                    onChange={(e) => setOutstationPickup(e.target.value)}
-                    placeholder={pickupPlaceholder || "e.g. T. Nagar, Central, Airport, OMR"}
+                    onChange={(e) => {
+                      setOriginCoords(null);
+                      setOutstationPickup(e.target.value);
+                    }}
+                    placeholder={pickupPlaceholder || "e.g. Chennai, Bangalore, Madurai, Coimbatore"}
                     className="w-full pl-3.5 pr-20 min-h-[48px] sm:min-h-[50px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border border-m3-outline-variant/80 dark:border-m3-outline-variant/60 rounded-m3-sm text-m3-on-surface dark:text-white placeholder-slate-400 focus:outline-none focus:border-2 focus:border-blue-600 focus:bg-white dark:focus:bg-m3-surface transition-all"
                   />
                   <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center">
@@ -2266,6 +2381,7 @@ Ref: ${cleanRef}`;
                       <button
                         type="button"
                         onClick={() => {
+                          setOriginCoords(null);
                           setOutstationPickup('');
                           pickupInputRef.current?.focus();
                         }}
@@ -2298,8 +2414,11 @@ Ref: ${cleanRef}`;
                       autoComplete="off"
                       value={outstationDrop}
                       onFocus={handleInputFocus}
-                      onChange={(e) => handleDestinationSelect(e.target.value)}
-                      placeholder={dropPlaceholder || "e.g. Pondicherry, Tirupati, Bangalore"}
+                      onChange={(e) => {
+                        setDestCoords(null);
+                        handleDestinationSelect(e.target.value);
+                      }}
+                      placeholder={dropPlaceholder || "e.g. Pondicherry, Tirupati, Bangalore, Madurai"}
                       className={`w-full pl-3.5 pr-20 min-h-[48px] sm:min-h-[50px] text-xs sm:text-sm border rounded-m3-sm font-medium transition-all ${
                         validationError && !outstationDrop.trim()
                           ? 'border-2 border-red-500 ring-2 ring-red-400/40 bg-red-50/40 dark:bg-red-950/30 focus:border-red-600 bg-m3-surface-container-low'
@@ -2313,6 +2432,7 @@ Ref: ${cleanRef}`;
                         <button
                           type="button"
                           onClick={() => {
+                            setDestCoords(null);
                             setOutstationDrop('');
                             dropInputRef.current?.focus();
                           }}
@@ -2755,12 +2875,43 @@ Ref: ${cleanRef}`;
       {/* ─────────────────────────────────────────────────────────────
           MODE B: THE RATE SUMMARY CARD (Approved, Preserved, In-place)
           ───────────────────────────────────────────────────────────── */}
-      {viewMode === 'results' && (
+      {viewMode === 'results' && (() => {
+        const pageUrl = typeof window !== 'undefined' ? window.location.href : 'https://kalidasstravels.in/';
+        const rateSummarySchema = buildBookingRateSummarySchema({
+          breakdown: currentBreakdown,
+          vehicle: selectedVehicle,
+          activeTab,
+          outstationTripType,
+          outstationDays,
+          needGst,
+          pageUrl,
+        });
+        return (
         <div 
           ref={summaryCardRef}
           id="fare-result-summary-card" 
           className="bg-white dark:bg-m3-surface p-4 sm:p-6 space-y-3.5 animate-fadeIn transition-opacity duration-200 ease-out"
+          itemScope
+          itemType="https://schema.org/Offer"
         >
+          {rateSummarySchema && (
+            <script
+              type="application/ld+json"
+              data-schema="booking-rate-summary"
+              dangerouslySetInnerHTML={{ __html: JSON.stringify(rateSummarySchema) }}
+            />
+          )}
+          <meta itemProp="priceCurrency" content="INR" />
+          <meta itemProp="price" content={String(currentBreakdown.totalFare)} />
+          <link itemProp="availability" href="https://schema.org/InStock" />
+          <div itemProp="seller" itemScope itemType="https://schema.org/LocalBusiness" className="hidden">
+            <meta itemProp="name" content="Kalidass Travels" />
+            <meta itemProp="url" content="https://kalidasstravels.in" />
+          </div>
+          <div itemProp="itemOffered" itemScope itemType="https://schema.org/TaxiService" className="hidden">
+            <meta itemProp="name" content={`${selectedVehicle.name} (${selectedVehicle.seats} Seats) — ${currentBreakdown.routeSummary || 'Cab Transfer'}`} />
+            <meta itemProp="serviceType" content={activeTab === 'airport' ? 'Airport Transfer Taxi' : activeTab === 'local' ? 'Local Hourly Cab Rental' : 'Outstation Cab Service'} />
+          </div>
           {/* Formatted Trip Summary Box with [ Edit ] Button */}
           <div className="p-3 rounded-m3-lg bg-slate-50 dark:bg-m3-surface-container-low border border-m3-outline-variant/70 dark:border-m3-outline-variant/50">
             <div className="flex items-start justify-between gap-2.5">
@@ -2949,8 +3100,16 @@ Ref: ${cleanRef}`;
               <div className="p-3.5 rounded-m3-lg border border-m3-outline-variant/80 dark:border-m3-outline-variant/60 space-y-2 bg-white dark:bg-m3-surface-container-low shadow-m3-0">
                 <div className="space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-gray-300">
                   {activeTab !== 'local' && currentBreakdown.ratePerKm && currentBreakdown.minPackageKm ? (
-                    <div className="flex justify-between items-center py-0.5">
-                      <span className="font-medium text-slate-800 dark:text-gray-200">
+                    <div
+                      className="flex justify-between items-center py-0.5"
+                      itemProp="priceSpecification"
+                      itemScope
+                      itemType="https://schema.org/UnitPriceSpecification"
+                    >
+                      <meta itemProp="priceCurrency" content="INR" />
+                      <meta itemProp="price" content={String(currentBreakdown.remainingKm > 0 ? currentBreakdown.kmCost : (currentBreakdown.minPackageCost ?? currentBreakdown.kmCost))} />
+                      <meta itemProp="unitCode" content="KMT" />
+                      <span itemProp="name" className="font-medium text-slate-800 dark:text-gray-200">
                         {currentBreakdown.remainingKm > 0
                           ? `Cab Fare (${Math.round(currentBreakdown.billedKm)} km × ₹${currentBreakdown.ratePerKm}/km)`
                           : `Minimum Package (${Math.round(currentBreakdown.minPackageKm)} km × ₹${currentBreakdown.ratePerKm}/km)`}
@@ -2960,8 +3119,16 @@ Ref: ${cleanRef}`;
                       </span>
                     </div>
                   ) : (
-                    <div className="flex justify-between items-center py-0.5">
-                      <span className="font-medium text-slate-800 dark:text-gray-200">
+                    <div
+                      className="flex justify-between items-center py-0.5"
+                      itemProp="priceSpecification"
+                      itemScope
+                      itemType="https://schema.org/UnitPriceSpecification"
+                    >
+                      <meta itemProp="priceCurrency" content="INR" />
+                      <meta itemProp="price" content={String(currentBreakdown.kmCost || 0)} />
+                      <meta itemProp="unitCode" content={activeTab === 'local' ? 'HUR' : 'KMT'} />
+                      <span itemProp="name" className="font-medium text-slate-800 dark:text-gray-200">
                         {activeTab === 'local'
                           ? `${selectedVehicle.name} (${currentBreakdown.packageHours} Hrs / ${currentBreakdown.billedKm} Km Package)`
                           : currentBreakdown.ratePerKm
@@ -2975,26 +3142,34 @@ Ref: ${cleanRef}`;
                   )}
 
                   {currentBreakdown.driverBata > 0 && (
-                    <div className="flex justify-between items-center py-0.5">
-                      <span>Driver Bata (1 Day)</span>
+                    <div
+                      className="flex justify-between items-center py-0.5"
+                      itemProp="priceSpecification"
+                      itemScope
+                      itemType="https://schema.org/UnitPriceSpecification"
+                    >
+                      <meta itemProp="priceCurrency" content="INR" />
+                      <meta itemProp="price" content={String(currentBreakdown.driverBata)} />
+                      <meta itemProp="unitCode" content="DAY" />
+                      <span itemProp="name">Driver Bata (1 Day)</span>
                       <span className="font-bold text-slate-900 dark:text-white font-mono">
                         ₹{currentBreakdown.driverBata?.toLocaleString('en-IN')}
                       </span>
                     </div>
                   )}
 
-                  {currentBreakdown.tollResult?.verified && currentBreakdown.includedToll > 0 && (
-                    <div className="flex justify-between items-center py-0.5">
-                      <span>Tolls ({currentBreakdown.tollResult.plazaCount} Plazas)</span>
-                      <span className="font-bold text-slate-900 dark:text-white font-mono">
-                        ₹{currentBreakdown.includedToll?.toLocaleString('en-IN')}
-                      </span>
-                    </div>
-                  )}
+                  {renderVerifiedTollRow(false)}
 
                   {currentBreakdown.isInterstate && currentBreakdown.statePermit > 0 && (
-                    <div className="flex justify-between items-center py-0.5">
-                      <span>State Entry Permit ({currentBreakdown.stateCode})</span>
+                    <div
+                      className="flex justify-between items-center py-0.5"
+                      itemProp="priceSpecification"
+                      itemScope
+                      itemType="https://schema.org/UnitPriceSpecification"
+                    >
+                      <meta itemProp="priceCurrency" content="INR" />
+                      <meta itemProp="price" content={String(currentBreakdown.statePermit)} />
+                      <span itemProp="name">State Entry Permit ({currentBreakdown.stateCode})</span>
                       <span className="font-bold text-slate-900 dark:text-white font-mono">
                         ₹{currentBreakdown.statePermit?.toLocaleString('en-IN')}
                       </span>
@@ -3017,8 +3192,15 @@ Ref: ${cleanRef}`;
                   )}
 
                   {needGst && currentBreakdown.gstAmount > 0 && (
-                    <div className="flex justify-between items-center py-0.5 text-blue-700 dark:text-blue-400 font-medium">
-                      <span>GST Tax (5% ITC Invoice)</span>
+                    <div
+                      className="flex justify-between items-center py-0.5 text-blue-700 dark:text-blue-400 font-medium"
+                      itemProp="priceSpecification"
+                      itemScope
+                      itemType="https://schema.org/UnitPriceSpecification"
+                    >
+                      <meta itemProp="priceCurrency" content="INR" />
+                      <meta itemProp="price" content={String(currentBreakdown.gstAmount)} />
+                      <span itemProp="name">GST Tax (5% ITC Invoice)</span>
                       <span className="font-bold font-mono">
                         +₹{currentBreakdown.gstAmount?.toLocaleString('en-IN')}
                       </span>
@@ -3085,8 +3267,20 @@ Ref: ${cleanRef}`;
                   Over-limit Rates (Only if you exceed package)
                 </div>
                 <div className="space-y-0.5 text-slate-700 dark:text-gray-300">
-                  <div>• Extra Distance: ₹{currentBreakdown.extraKmRate || 15} / km</div>
-                  <div>• Extra Time: ₹{currentBreakdown.extraHrRate || 150} / hr</div>
+                  <div itemProp="priceSpecification" itemScope itemType="https://schema.org/UnitPriceSpecification">
+                    <meta itemProp="name" content="Over-limit Extra Distance Rate" />
+                    <meta itemProp="priceCurrency" content="INR" />
+                    <meta itemProp="price" content={String(currentBreakdown.extraKmRate || 15)} />
+                    <meta itemProp="unitCode" content="KMT" />
+                    • Extra Distance: ₹{currentBreakdown.extraKmRate || 15} / km
+                  </div>
+                  <div itemProp="priceSpecification" itemScope itemType="https://schema.org/UnitPriceSpecification">
+                    <meta itemProp="name" content="Over-limit Extra Time Rate" />
+                    <meta itemProp="priceCurrency" content="INR" />
+                    <meta itemProp="price" content={String(currentBreakdown.extraHrRate || 150)} />
+                    <meta itemProp="unitCode" content="HUR" />
+                    • Extra Time: ₹{currentBreakdown.extraHrRate || 150} / hr
+                  </div>
                 </div>
               </div>
 
@@ -3207,8 +3401,16 @@ Ref: ${cleanRef}`;
               <div className="p-3.5 rounded-m3-lg border border-m3-outline-variant/80 dark:border-m3-outline-variant/60 space-y-2 bg-white dark:bg-m3-surface-container-low shadow-m3-0">
                 <div className="space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-gray-300">
                   {currentBreakdown.minPackageKm ? (
-                    <div className="flex justify-between items-center py-0.5">
-                      <span>
+                    <div
+                      className="flex justify-between items-center py-0.5"
+                      itemProp="priceSpecification"
+                      itemScope
+                      itemType="https://schema.org/UnitPriceSpecification"
+                    >
+                      <meta itemProp="priceCurrency" content="INR" />
+                      <meta itemProp="price" content={String(currentBreakdown.remainingKm > 0 ? currentBreakdown.kmCost : (currentBreakdown.minPackageCost ?? currentBreakdown.kmCost))} />
+                      <meta itemProp="unitCode" content="KMT" />
+                      <span itemProp="name">
                         {currentBreakdown.remainingKm > 0
                           ? `Cab Fare (${Math.round(currentBreakdown.billedKm)} km × ₹${currentBreakdown.ratePerKm || 14}/km)`
                           : `Minimum Package (${Math.round(currentBreakdown.minPackageKm)} km × ₹${currentBreakdown.ratePerKm || 14}/km)`}
@@ -3218,8 +3420,16 @@ Ref: ${cleanRef}`;
                       </span>
                     </div>
                   ) : (
-                    <div className="flex justify-between items-center py-0.5">
-                      <span>Base Fare ({currentBreakdown.billedKm ? `${Math.round(currentBreakdown.billedKm)} km @ ₹${currentBreakdown.ratePerKm || 14}/km` : 'Hire'})</span>
+                    <div
+                      className="flex justify-between items-center py-0.5"
+                      itemProp="priceSpecification"
+                      itemScope
+                      itemType="https://schema.org/UnitPriceSpecification"
+                    >
+                      <meta itemProp="priceCurrency" content="INR" />
+                      <meta itemProp="price" content={String(currentBreakdown.kmCost || 0)} />
+                      <meta itemProp="unitCode" content="KMT" />
+                      <span itemProp="name">Base Fare ({currentBreakdown.billedKm ? `${Math.round(currentBreakdown.billedKm)} km @ ₹${currentBreakdown.ratePerKm || 14}/km` : 'Hire'})</span>
                       <span className="font-bold text-slate-900 dark:text-white">
                         ₹{currentBreakdown.kmCost?.toLocaleString('en-IN')}
                       </span>
@@ -3227,26 +3437,43 @@ Ref: ${cleanRef}`;
                   )}
 
                   {currentBreakdown.driverBata > 0 && (
-                    <div className="flex justify-between items-center py-0.5">
-                      <span>Driver Bata ({activeTab === 'outstation' && outstationTripType === 'round' ? `${outstationDays} Day${outstationDays > 1 ? 's' : ''}` : '1 Day'})</span>
+                    <div
+                      className="flex justify-between items-center py-0.5"
+                      itemProp="priceSpecification"
+                      itemScope
+                      itemType="https://schema.org/UnitPriceSpecification"
+                    >
+                      <meta itemProp="priceCurrency" content="INR" />
+                      <meta itemProp="price" content={String(currentBreakdown.driverBata)} />
+                      <meta itemProp="unitCode" content="DAY" />
+                      <span itemProp="name">Driver Bata ({activeTab === 'outstation' && outstationTripType === 'round' ? `${outstationDays} Day${outstationDays > 1 ? 's' : ''}` : '1 Day'})</span>
                       <span className="font-bold text-slate-900 dark:text-white">
                         ₹{currentBreakdown.driverBata?.toLocaleString('en-IN')}
                       </span>
                     </div>
                   )}
 
-                  {currentBreakdown.tollResult?.verified && currentBreakdown.includedToll > 0 && (
+                  {currentBreakdown.tollResult?.verified && currentBreakdown.includedToll > 0 ? (
+                    renderVerifiedTollRow(true)
+                  ) : (activeTab === 'outstation' || Boolean(currentBreakdown.ratePerKm)) && (
                     <div className="flex justify-between items-center py-0.5">
-                      <span>Tolls ({currentBreakdown.tollResult.plazaCount} Plazas)</span>
-                      <span className="font-bold text-slate-900 dark:text-white">
-                        ₹{currentBreakdown.includedToll?.toLocaleString('en-IN')}
+                      <span>Tolls (FASTag)</span>
+                      <span className="font-medium text-slate-600 dark:text-slate-300">
+                        Extra as per actual
                       </span>
                     </div>
                   )}
 
                   {currentBreakdown.isInterstate && currentBreakdown.statePermit > 0 && (
-                    <div className="flex justify-between items-center py-0.5">
-                      <span>State Entry Tax ({currentBreakdown.stateCode})</span>
+                    <div
+                      className="flex justify-between items-center py-0.5"
+                      itemProp="priceSpecification"
+                      itemScope
+                      itemType="https://schema.org/UnitPriceSpecification"
+                    >
+                      <meta itemProp="priceCurrency" content="INR" />
+                      <meta itemProp="price" content={String(currentBreakdown.statePermit)} />
+                      <span itemProp="name">State Entry Tax ({currentBreakdown.stateCode})</span>
                       <span className="font-bold text-slate-900 dark:text-white">
                         ₹{currentBreakdown.statePermit?.toLocaleString('en-IN')}
                       </span>
@@ -3288,7 +3515,9 @@ Ref: ${cleanRef}`;
                                     {isSelected ? '● ' : '○ '}{alt.routeLabel} ({alt.oneWayKm} km • {alt.plazaCount} plazas)
                                   </span>
                                   <span className="font-medium">
-                                    {alt.entryCheckpost ? `PY Permit: ${alt.entryCheckpost}` : 'No PY Permit'}
+                                    {alt.entryCheckpost
+                                      ? `${(alt.crossesStates || []).filter((s) => s !== 'TN').join('/') || 'Border'} Checkpost: ${alt.entryCheckpost}`
+                                      : 'Same-State Route'}
                                   </span>
                                 </button>
                               );
@@ -3300,8 +3529,15 @@ Ref: ${cleanRef}`;
                   )}
 
                   {currentBreakdown.hillCharge > 0 && (
-                    <div className="flex justify-between items-center py-0.5">
-                      <span>Hill / Ghat Charges</span>
+                    <div
+                      className="flex justify-between items-center py-0.5"
+                      itemProp="priceSpecification"
+                      itemScope
+                      itemType="https://schema.org/UnitPriceSpecification"
+                    >
+                      <meta itemProp="priceCurrency" content="INR" />
+                      <meta itemProp="price" content={String(currentBreakdown.hillCharge)} />
+                      <span itemProp="name">Hill / Ghat Charges</span>
                       <span className="font-bold text-slate-900 dark:text-white">
                         ₹{currentBreakdown.hillCharge?.toLocaleString('en-IN')}
                       </span>
@@ -3315,8 +3551,15 @@ Ref: ${cleanRef}`;
                   )}
 
                   {needGst && currentBreakdown.gstAmount > 0 && (
-                    <div className="flex justify-between items-center py-0.5 text-blue-700 dark:text-blue-400 font-medium">
-                      <span>GST Tax (5% ITC Invoice)</span>
+                    <div
+                      className="flex justify-between items-center py-0.5 text-blue-700 dark:text-blue-400 font-medium"
+                      itemProp="priceSpecification"
+                      itemScope
+                      itemType="https://schema.org/UnitPriceSpecification"
+                    >
+                      <meta itemProp="priceCurrency" content="INR" />
+                      <meta itemProp="price" content={String(currentBreakdown.gstAmount)} />
+                      <span itemProp="name">GST Tax (5% ITC Invoice)</span>
                       <span className="font-bold">
                         +₹{currentBreakdown.gstAmount?.toLocaleString('en-IN')}
                       </span>
@@ -3382,7 +3625,13 @@ Ref: ${cleanRef}`;
                   Over-limit Rates (Beyond {currentBreakdown.billedKm ? `${Math.round(currentBreakdown.billedKm)} km` : 'Package'})
                 </div>
                 <div className="space-y-0.5 text-slate-700 dark:text-gray-300">
-                  <div>• Extra Distance: ₹{currentBreakdown.extraKmRate || 14} / km</div>
+                  <div itemProp="priceSpecification" itemScope itemType="https://schema.org/UnitPriceSpecification">
+                    <meta itemProp="name" content="Over-limit Extra Distance Rate" />
+                    <meta itemProp="priceCurrency" content="INR" />
+                    <meta itemProp="price" content={String(currentBreakdown.extraKmRate || 14)} />
+                    <meta itemProp="unitCode" content="KMT" />
+                    • Extra Distance: ₹{currentBreakdown.extraKmRate || 14} / km
+                  </div>
                 </div>
               </div>
 
@@ -3410,7 +3659,8 @@ Ref: ${cleanRef}`;
             </>
           )}
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

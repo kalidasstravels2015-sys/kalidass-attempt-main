@@ -282,6 +282,8 @@ export default function DirectBookingIntakeForm({
 
   // Auto-resolve exact outstation km & indicative FASTag toll when pickup/drop changes
   const [resolvedOneWayKm, setResolvedOneWayKm] = useState(0);
+  const [resolvedPlazas, setResolvedPlazas] = useState([]);
+  const [resolvedTollVerified, setResolvedTollVerified] = useState(false);
   useEffect(() => {
     const isOutstation = tripCategory === 'Outstation Round Trip' || tripCategory === 'Outstation One-Way Drop';
     const drop = String(dropLocation || '').trim();
@@ -298,6 +300,8 @@ export default function DirectBookingIntakeForm({
       });
       if (cancelled || !res?.oneWayKm) return;
       setResolvedOneWayKm(res.oneWayKm);
+      setResolvedPlazas(Array.isArray(res.plazas) ? res.plazas : []);
+      setResolvedTollVerified(Boolean(res.verified));
 
       const v = tariffConfig?.vehicles?.[vehicle] || {};
       if (tripCategory === 'Outstation Round Trip') {
@@ -323,13 +327,16 @@ export default function DirectBookingIntakeForm({
       ? resolvedOneWayKm
       : (tripCategory === 'Outstation Round Trip' ? Math.round((Number(includedKm) || 250) / 2) : Number(includedKm) || 130);
     return estimateRouteToll({
+      plazas: resolvedPlazas,
+      verified: resolvedTollVerified,
+      originText: pickupLocation || 'Chennai',
       destinationText: dropLocation,
       oneWayKm: oneWay,
       vehicleNameOrId: vehicle,
       tripType: tripCategory === 'Outstation Round Trip' ? 'round' : 'oneway',
       days: computedDays || 1,
     });
-  }, [tripCategory, resolvedOneWayKm, includedKm, dropLocation, vehicle, computedDays]);
+  }, [tripCategory, resolvedOneWayKm, resolvedPlazas, resolvedTollVerified, includedKm, pickupLocation, dropLocation, vehicle, computedDays]);
 
   // Multi-Day Custom Itinerary row helpers
   const updateDayRow = (idx, field, value) => {

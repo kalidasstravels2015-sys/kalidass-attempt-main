@@ -716,6 +716,32 @@
         "lcv": { "single": 125, "return24h": 190 },
         "bus": { "single": 265, "return24h": 395 }
       }
+    },
+    {
+      "id": "kolappancheri-orr",
+      "name": "Kolappancheri (Chennai ORR)",
+      "highway": "Chennai ORR (TNRDC)",
+      "state": "Tamil Nadu",
+      "lat": 13.0656,
+      "lng": 80.0744,
+      "rates": {
+        "car": { "single": 25, "return24h": 35 },
+        "lcv": { "single": 40, "return24h": 60 },
+        "bus": { "single": 80, "return24h": 120 }
+      }
+    },
+    {
+      "id": "varadharajapuram-orr",
+      "name": "Varadharajapuram (Chennai ORR)",
+      "highway": "Chennai ORR (TNRDC)",
+      "state": "Tamil Nadu",
+      "lat": 12.9301,
+      "lng": 80.0802,
+      "rates": {
+        "car": { "single": 60, "return24h": 90 },
+        "lcv": { "single": 95, "return24h": 145 },
+        "bus": { "single": 195, "return24h": 295 }
+      }
     }
   ]
 }

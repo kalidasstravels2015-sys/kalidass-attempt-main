@@ -401,6 +401,7 @@ export default function OutstationQuotationModal() {
   const [days, setDays] = useState(1);
 
   const [distance, setDistance] = useState(null);
+  const [resolvedRouteInfo, setResolvedRouteInfo] = useState(null);
   const [duration, setDuration] = useState(null);
   const [estimate, setEstimate] = useState(0);
   const [breakdown, setBreakdown] = useState(null);
@@ -495,6 +496,8 @@ export default function OutstationQuotationModal() {
         ? Math.max(1, (new Date(returnDate).getTime() - new Date(date).getTime()) / (1000 * 60 * 60))
         : (days || 1) * 24;
       const tollInfo = calculateExactRouteToll({
+        plazas: resolvedRouteInfo?.plazas,
+        verified: resolvedRouteInfo?.verified,
         destinationText: drop,
         originText: pickup || 'Chennai',
         vehicleNameOrId: vehicle.key || vehicle.name,
@@ -540,6 +543,8 @@ export default function OutstationQuotationModal() {
       const kmCost = minPackageCost + remainingKmCost;
       const extras = estimateRoadExtras(pickup, drop, effDistance, 1, false, vehicle.key || vehicle.name);
       const tollInfo = calculateExactRouteToll({
+        plazas: resolvedRouteInfo?.plazas,
+        verified: resolvedRouteInfo?.verified,
         destinationText: drop,
         originText: pickup || 'Chennai',
         vehicleNameOrId: vehicle.key || vehicle.name,
@@ -578,7 +583,7 @@ export default function OutstationQuotationModal() {
 
     setEstimate(Math.round(totalCost));
     setBreakdown(bObj);
-  }, [distance, tripType, vehicle, days, drop, pickup]);
+  }, [distance, tripType, vehicle, days, drop, pickup, resolvedRouteInfo]);
 
   const applyResolvedDistance = (distKm, durStr) => {
     setDistance(distKm);
@@ -608,6 +613,7 @@ export default function OutstationQuotationModal() {
     try {
       const exact = await resolveExactRouteDistance({ originText: o, destText: d });
       if (exact && exact.oneWayKm > 0) {
+        setResolvedRouteInfo(exact);
         const estHrs = exact.durationMinutes
           ? `${Math.max(1, Math.round(exact.durationMinutes / 60))} hrs`
           : `${Math.max(1, Math.round(exact.oneWayKm / 50))} hrs (Est)`;
@@ -615,6 +621,8 @@ export default function OutstationQuotationModal() {
         return;
       }
     } catch (_) {}
+
+    setResolvedRouteInfo(null);
 
     const known = findKnownDistance(o, d);
     if (known) {

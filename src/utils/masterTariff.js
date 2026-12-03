@@ -212,22 +212,89 @@ export function getStatePermitForRoute(
   };
 }
 
+const HILL_STATION_ZONES = [
+  // Tamil Nadu Hill Stations & Ghat Sections
+  { label: 'yelagiri', lat: 12.585, lng: 78.640, radiusMeters: 5500 },
+  { label: 'yercaud', lat: 11.7753, lng: 78.2093, radiusMeters: 7500 },
+  { label: 'kolli hills', lat: 11.2485, lng: 78.3387, radiusMeters: 9000 },
+  { label: 'javadi hills', lat: 12.584, lng: 78.887, radiusMeters: 12000 },
+  { label: 'kalrayan hills', lat: 11.833, lng: 78.633, radiusMeters: 12000 },
+  { label: 'pachamalai', lat: 11.333, lng: 78.633, radiusMeters: 10000 },
+  { label: 'ooty', lat: 11.4102, lng: 76.6950, radiusMeters: 13000 },
+  { label: 'coonoor', lat: 11.3530, lng: 76.7959, radiusMeters: 6500 },
+  { label: 'kotagiri', lat: 11.4218, lng: 76.8617, radiusMeters: 7000 },
+  { label: 'masinagudi', lat: 11.5720, lng: 76.6440, radiusMeters: 7000 },
+  { label: 'gudalur', lat: 11.5030, lng: 76.4910, radiusMeters: 8000 },
+  { label: 'avalanche', lat: 11.3000, lng: 76.5900, radiusMeters: 8000 },
+  { label: 'kodaikanal', lat: 10.2381, lng: 77.4892, radiusMeters: 10000 },
+  { label: 'mannavanur', lat: 10.2300, lng: 77.3800, radiusMeters: 9000 },
+  { label: 'valparai', lat: 10.3270, lng: 76.9554, radiusMeters: 9000 },
+  { label: 'topslip', lat: 10.4720, lng: 76.8420, radiusMeters: 7000 },
+  { label: 'sirumalai', lat: 10.1972, lng: 77.9972, radiusMeters: 6000 },
+  { label: 'megamalai', lat: 9.6989, lng: 77.3965, radiusMeters: 8000 },
+  { label: 'kurangani', lat: 10.0770, lng: 77.2530, radiusMeters: 6000 },
+  { label: 'bodimettu', lat: 10.0170, lng: 77.2480, radiusMeters: 5000 },
+  { label: 'kolukkumalai', lat: 10.0800, lng: 77.2180, radiusMeters: 6000 },
+  { label: 'manjolai', lat: 8.5550, lng: 77.3670, radiusMeters: 7000 },
+  // Interstate South India Hill Stations (KL / KA / AP)
+  { label: 'munnar', lat: 10.0889, lng: 77.0595, radiusMeters: 10000 },
+  { label: 'thekkady', lat: 9.6031, lng: 77.1615, radiusMeters: 6000 },
+  { label: 'vagamon', lat: 9.6862, lng: 76.9052, radiusMeters: 6500 },
+  { label: 'wayanad', lat: 11.6085, lng: 76.0836, radiusMeters: 18000 },
+  { label: 'coorg', lat: 12.4244, lng: 75.7382, radiusMeters: 15000 },
+  { label: 'chikmagalur', lat: 13.3161, lng: 75.7720, radiusMeters: 12000 },
+  { label: 'nandi hills', lat: 13.3702, lng: 77.6835, radiusMeters: 4000 },
+  { label: 'horsley hills', lat: 13.6524, lng: 78.4000, radiusMeters: 4000 }
+];
+
+function haversineDistanceMeters(lat1, lng1, lat2, lng2) {
+  const R = 6371000;
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 /**
  * Detects whether a destination/route includes a ghat hill station and returns
  * the one-time flat hill surcharge for the vehicle category plus AC policy.
+ * Priority:
+ * 1. Live DEM elevation + climb physics (`routeMeta.isHillStation`) — works for any Plus Code, resort, or unnamed hill.
+ * 2. Coordinate geofence (`coords`) fallback.
+ * 3. Keyword matching (`routeText`) fallback.
  */
 export function getHillChargeForRoute(
   routeText = '',
   vehicleNameOrId = 'Swift Dzire',
-  tariffOverride = null
+  tariffOverride = null,
+  coords = null,
+  routeMeta = null
 ) {
   const master = tariffOverride || getMasterTariff();
   const hillConfig = master.hill_charges || baseTariffConfig.hill_charges || {};
   const keywords = Array.isArray(hillConfig.keywords) ? hillConfig.keywords : [];
   const normalized = String(routeText || '').toLowerCase().trim();
-  const matchedHill = normalized
-    ? keywords.find((kw) => normalized.includes(String(kw).toLowerCase())) || null
+  let matchedHill = routeMeta?.isHillStation
+    ? `ghat (${routeMeta.hillElevationM ?? ''}m)`
     : null;
+
+  if (!matchedHill && normalized) {
+    matchedHill = keywords.find((kw) => normalized.includes(String(kw).toLowerCase())) || null;
+  }
+
+  if (!matchedHill && coords && Number.isFinite(Number(coords.lat)) && Number.isFinite(Number(coords.lng))) {
+    const cLat = Number(coords.lat);
+    const cLng = Number(coords.lng);
+    const zone = HILL_STATION_ZONES.find(
+      (z) => haversineDistanceMeters(cLat, cLng, z.lat, z.lng) <= z.radiusMeters
+    );
+    if (zone) {
+      matchedHill = zone.label;
+    }
+  }
 
   if (!matchedHill) {
     return {
