@@ -113,7 +113,7 @@ export function detectDestinationStateCode(routeTextOrCode = '', tariffOverride 
   if (!raw) return 'TN';
 
   const upper = raw.toUpperCase();
-  if (['TN', 'PY', 'AP', 'KA', 'KL'].includes(upper)) {
+  if (['TN', 'PY', 'AP', 'KA', 'KL', 'TS'].includes(upper)) {
     return upper;
   }
 
@@ -162,6 +162,8 @@ export function getStatePermitForRoute(
   let customTariff = tariffOverride;
   let is1DayFixedTourPackage = false;
 
+  let days = 1;
+
   if (arg1 && typeof arg1 === 'object' && !Array.isArray(arg1)) {
     routeTextOrStateCode = arg1.stateCode || arg1.destinationText || arg1.routeText || '';
     vName = arg1.vehicleIdOrName || arg1.vehicleNameOrId || arg1.vehicle || 'Swift Dzire';
@@ -169,6 +171,7 @@ export function getStatePermitForRoute(
     distKm = arg1.distanceKm || 0;
     customTariff = arg1.tariff || arg1.tariffOverride || null;
     is1DayFixedTourPackage = Boolean(arg1.is1DayFixedTourPackage);
+    days = Math.max(1, Number(arg1.days) || 1);
   }
 
   const master = customTariff || getMasterTariff();
@@ -177,7 +180,8 @@ export function getStatePermitForRoute(
   const stateEntry = permits[stateCode] || permits.TN;
   const vehicleCategory = getVehiclePermitCategory(vName);
 
-  const rawPermitCost = Number(stateEntry?.rates?.[vehicleCategory] ?? 0);
+  const permitDetails = getStatePermitBreakdown(stateCode, vehicleCategory, days, master);
+  const rawPermitCost = permitDetails.statePermit;
   const permitCost = is1DayFixedTourPackage ? 0 : rawPermitCost;
   const totalKm = roundTrip ? (Number(distKm) || 0) * 2 : (Number(distKm) || 0);
 
@@ -207,8 +211,53 @@ export function getStatePermitForRoute(
     tollsEst,
     authority: stateEntry?.authority || '',
     statutoryBasis: stateEntry?.statutoryBasis || '',
-    validity: stateEntry?.validity || '7 Days Short-Term Entry Tax',
-    portalUrl: stateEntry?.portalUrl || 'https://checkpost.parivahan.gov.in/'
+    validity: stateEntry?.validity || (permitDetails.taxMode === 'DAYS' ? '1 Day Entry Tax (Per Day)' : '7 Days Short-Term Entry Tax'),
+    portalUrl: stateEntry?.portalUrl || 'https://checkpost.parivahan.gov.in/',
+    permitBreakdown: permitDetails
+  };
+}
+
+/**
+ * Computes itemized Parivahan CheckPost state border tax and multiplier (DAYS vs WEEKLY slab).
+ */
+export function getStatePermitBreakdown(
+  stateCode = 'TN',
+  vehicleCategoryOrName = 'sedan',
+  days = 1,
+  tariffOverride = null
+) {
+  const code = String(stateCode || 'TN').toUpperCase().trim();
+  if (!code || code === 'TN') {
+    return { stateCode: 'TN', statePermit: 0, unitRate: 0, multiplier: 1, taxMode: 'NONE', validityDays: 0, breakdown: null };
+  }
+  const master = tariffOverride || getMasterTariff();
+  const permits = master.state_permits || baseTariffConfig.state_permits;
+  const stateEntry = permits?.[code];
+  if (!stateEntry) {
+    return { stateCode: code, statePermit: 0, unitRate: 0, multiplier: 1, taxMode: 'WEEKLY', validityDays: 7, breakdown: null };
+  }
+  const cat = ['sedan', 'suv', 'muv', 'tempo', 'coach'].includes(vehicleCategoryOrName)
+    ? vehicleCategoryOrName
+    : getVehiclePermitCategory(vehicleCategoryOrName);
+  const unitRate = Number(stateEntry.rates?.[cat] ?? 0);
+  const bd = stateEntry.breakdowns?.[cat] || null;
+  const taxMode = bd?.taxMode || stateEntry.taxMode || 'WEEKLY';
+  const validityDays = Number(bd?.validityDays || stateEntry.validityDays || (taxMode === 'DAYS' ? 1 : 7));
+  const safeDays = Math.max(1, Number(days) || 1);
+  const multiplier = taxMode === 'DAYS' ? safeDays : Math.max(1, Math.ceil(safeDays / Math.max(1, validityDays)));
+
+  return {
+    stateCode: code,
+    stateName: stateEntry.stateName || code,
+    vehicleCategory: cat,
+    unitRate,
+    multiplier,
+    statePermit: unitRate * multiplier,
+    taxMode,
+    validityDays,
+    authority: stateEntry.authority || 'Parivahan CheckPost',
+    statutoryBasis: stateEntry.statutoryBasis || '',
+    breakdown: bd
   };
 }
 

@@ -413,12 +413,36 @@
       "authority": "Transport Department, Govt. of Puducherry (Gorimedu / Kalapet / Kanniakoil Checkpost)",
       "statutoryBasis": "Puducherry MV Taxation Act — Parivahan Checkpost e-Permit (MV Tax + Service Charge + Permit Fee)",
       "portalUrl": "https://transport.py.gov.in/",
+      "taxMode": "DAYS",
+      "validityDays": 1,
       "rates": {
-        "sedan": 500,
+        "sedan": 380,
         "suv": 800,
         "muv": 900,
         "tempo": 1030,
         "coach": 2600
+      },
+      "breakdowns": {
+        "sedan": {
+          "taxMode": "DAYS",
+          "validityDays": 1,
+          "mvTax": 250,
+          "serviceCharge": 30,
+          "permitFee": 100,
+          "otherTax": 0,
+          "total": 380,
+          "verified": true
+        },
+        "tempo": {
+          "taxMode": "DAYS",
+          "validityDays": 1,
+          "mvTax": 900,
+          "serviceCharge": 30,
+          "permitFee": 100,
+          "otherTax": 0,
+          "total": 1030,
+          "verified": true
+        }
       },
       "tolls_est": {
         "one_way": 130,
@@ -441,12 +465,27 @@
       "authority": "AP Transport Dept (e-Pragathi / Parivahan Checkpost)",
       "statutoryBasis": "AP MV Taxation Act Sec 4(4) — 7-Day Short-Term License (Parivahan Checkpost e-Receipt)",
       "portalUrl": "https://aptransport.org/",
+      "taxMode": "WEEKLY",
+      "validityDays": 7,
       "rates": {
-        "sedan": 500,
+        "sedan": 370,
         "suv": 850,
         "muv": 1900,
         "tempo": 3100,
         "coach": 4300
+      },
+      "breakdowns": {
+        "sedan": {
+          "taxMode": "WEEKLY",
+          "validityDays": 7,
+          "mvTax": 50,
+          "serviceCharge": 100,
+          "permitFee": 200,
+          "otherTax": 20,
+          "otherLabel": "Tax Token Fee",
+          "total": 370,
+          "verified": true
+        }
       },
       "tolls_est": {
         "one_way": 220,
@@ -495,12 +534,29 @@
       "authority": "Karnataka Transport Dept (Attibele / Kolar Checkpost)",
       "statutoryBasis": "Karnataka MV Taxation Act 1957 Sec 3(2) Schedule Part B (≤7 Days Short-Term Permit)",
       "portalUrl": "https://transport.karnataka.gov.in/",
+      "taxMode": "WEEKLY",
+      "validityDays": 7,
       "rates": {
-        "sedan": 500,
+        "sedan": 347,
         "suv": 1100,
         "muv": 1500,
         "tempo": 2900,
         "coach": 4100
+      },
+      "breakdowns": {
+        "sedan": {
+          "taxMode": "WEEKLY",
+          "validityDays": 7,
+          "mvTax": 40,
+          "serviceCharge": 0,
+          "permitFee": 300,
+          "permitLabel": "Permit Fee ₹200 + Endorsement ₹100",
+          "otherTax": 7,
+          "otherLabel": "Cess ₹4 + Infra ₹1 + Addl Cess ₹2",
+          "total": 347,
+          "monthlyTotal": 638,
+          "verified": true
+        }
       },
       "tolls_est": {
         "one_way": 250,

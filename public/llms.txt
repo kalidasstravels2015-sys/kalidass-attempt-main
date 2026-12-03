@@ -257,7 +257,11 @@ Example for Innova Crysta 4 Hours: `https://kalidasstravels.in/services/local-ho
 | **Group Coach** | Tempo Traveller 12-26 | 12-26 Seats | ₹24 / km | ₹26 / km | ₹800 / day | 300 km |
 
 - Minimum Daily Outstation Distance: 250 km/day (300 km/day for Tempo Traveller / Force Urbania).
-- Tolls, Parking & Interstate Permits: Billed at actual government receipt values for open outstation & multi-day trips; pre-included on 1-day tour packages.
+- Tolls, Parking & Interstate Permits: Verified NHAI FASTag plaza tolls and Parivahan CheckPost state border taxes are itemized transparently in quotes; pre-included on 1-day fixed tour packages.
+- Verified Parivahan CheckPost State Border Tax Breakdowns (Tamil Nadu Registered Commercial Fleet):
+  - **Puducherry (PY — `DAYS` Mode, Per Day):** Sedan ₹380/day (MV Tax ₹250 + Service Charge ₹30 + Permit Fee ₹100) | 14-Seater Tempo ₹1,030/day (MV Tax ₹900 + Service Charge ₹30 + Permit Fee ₹100)
+  - **Andhra Pradesh (AP — `WEEKLY` 7-Day Slab):** Sedan ₹370 (MV Tax ₹50 + Service Charge ₹100 + Permit Fee ₹200 + Tax Token Fee ₹20)
+  - **Karnataka (KA — `WEEKLY` 7-Day Slab, Attibele):** Sedan ₹347 (MV Tax ₹40 + Permit Fee ₹200 + Permit Endorsement ₹100 + Cess ₹4 + Infra Cess ₹1 + Additional Cess ₹2; Monthly ₹638)
 - Driver Batta: Included in all local hourly packages and 1-day fixed tour packages; billed per calendar day for open outstation trips.
 
 ---

@@ -6,6 +6,7 @@ import {
   calculateExactRouteToll,
 } from './routeDistanceAndToll';
 import { getEffectiveOutstationMinDailyKm } from './outstationFareHelper';
+import { getStatePermitBreakdown } from './masterTariff';
 
 export interface QuoteRequest {
   service?: 'outstation' | 'local' | 'airport' | 'acting-drivers' | 'corporate' | string;
@@ -383,7 +384,7 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
       const driverBata = vConfig.driver_bata || 500;
       const stateCode = dest.stateCode;
       const isInterstate = Boolean(stateCode && stateCode !== 'TN');
-      const statePermit = isInterstate ? ((tariffConfig as any).state_permits?.[stateCode]?.rates?.[vehicle.category] || 0) : 0;
+      const statePermit = isInterstate ? getStatePermitBreakdown(stateCode, vehicle.category, 1, tariffConfig).statePermit : 0;
       const baseSubtotal = kmCost + driverBata + statePermit;
       const taxableAmount = kmCost + driverBata;
       const gstAmount = needGst ? Math.round(taxableAmount * 0.05) : 0;
@@ -746,7 +747,7 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
 
   const stateCode = dest.stateCode;
   const isInterstate = Boolean(stateCode && stateCode !== 'TN');
-  const statePermit = isInterstate ? ((tariffConfig as any).state_permits?.[stateCode]?.rates?.[vehicle.category] || 0) : 0;
+  const statePermit = isInterstate ? getStatePermitBreakdown(stateCode, vehicle.category, isRound ? days : 1, tariffConfig).statePermit : 0;
 
   const tollResult = calculateExactRouteToll({
     plazas: (req.plazas || null) as any,

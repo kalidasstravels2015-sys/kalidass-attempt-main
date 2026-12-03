@@ -3,6 +3,7 @@ import {
   computeRoundTripPackageKm,
   calculateExactRouteToll,
 } from './routeDistanceAndToll.js';
+import { getStatePermitBreakdown } from './masterTariff.js';
 
 const ENGINE_VEHICLE_MAP = {
   sedan: { configKey: 'Swift Dzire', category: 'sedan' },
@@ -82,9 +83,10 @@ export function computeOutstationRoundTripEstimate({
   const includedToll = tollResult.verified ? tollResult.exactToll : 0;
 
   const isInterstate = Boolean(dest.stateCode && dest.stateCode !== 'TN');
-  const statePermit = isInterstate
-    ? tariffConfig.state_permits?.[dest.stateCode]?.rates?.[vehicleCategory] || 0
-    : 0;
+  const permitDetails = isInterstate
+    ? getStatePermitBreakdown(dest.stateCode, vehicleCategory, effectiveDays, tariffConfig)
+    : null;
+  const statePermit = permitDetails?.statePermit || 0;
 
   const totalFare = kmCost + driverBata + statePermit + includedToll;
 

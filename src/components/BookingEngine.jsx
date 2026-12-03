@@ -37,7 +37,7 @@ import {
   isChennaiOrigin
 } from '../utils/routeDistanceAndToll';
 import { getEffectiveOutstationMinDailyKm } from '../utils/outstationFareHelper';
-import { getHillChargeForRoute, detectDestinationStateCode } from '../utils/masterTariff';
+import { getHillChargeForRoute, detectDestinationStateCode, getStatePermitBreakdown } from '../utils/masterTariff';
 import { buildBookingRateSummarySchema } from '../utils/bookingRateSchema';
 
 // Local Chennai localities to prevent mistaken outstation bookings inside Chennai
@@ -1145,6 +1145,77 @@ export default function BookingEngine({
   const [resolvedRouteDistance, setResolvedRouteDistance] = useState({ oneWayKm: null, source: 'none' });
   const [selectedRouteIndex, setSelectedRouteIndex] = useState(0);
   const [showTollBreakdown, setShowTollBreakdown] = useState(false);
+  const [showPermitBreakdown, setShowPermitBreakdown] = useState(false);
+
+  const renderStatePermitRow = () => {
+    if (!currentBreakdown?.isInterstate || !(currentBreakdown?.statePermit > 0)) return null;
+    const pb = currentBreakdown.permitBreakdown;
+    const bd = pb?.breakdown;
+    const taxModeLabel = pb?.taxMode === 'DAYS'
+      ? `Daily × ${pb.multiplier} Day${pb.multiplier > 1 ? 's' : ''}`
+      : `${pb?.validityDays || 7}-Day Weekly Slab${pb?.multiplier > 1 ? ` × ${pb.multiplier}` : ''}`;
+
+    return (
+      <div
+        className="py-0.5"
+        itemProp="priceSpecification"
+        itemScope
+        itemType="https://schema.org/UnitPriceSpecification"
+      >
+        <meta itemProp="priceCurrency" content="INR" />
+        <meta itemProp="price" content={String(currentBreakdown.statePermit)} />
+        <button
+          type="button"
+          onClick={() => setShowPermitBreakdown((prev) => !prev)}
+          aria-expanded={showPermitBreakdown}
+          className="w-full flex justify-between items-center text-left group cursor-pointer rounded hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors"
+          title="Click to see why this state border tax rate applies"
+        >
+          <span itemProp="name" className="inline-flex items-center gap-1.5 underline decoration-dotted underline-offset-4 decoration-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400">
+            <span>State Entry Tax ({currentBreakdown.stateCode})</span>
+            <span className="text-[10px] font-semibold text-blue-600 dark:text-blue-400">
+              {bd?.verified ? 'Why?' : ''} {showPermitBreakdown ? '▲' : '▼'}
+            </span>
+          </span>
+          <span className="font-bold text-slate-900 dark:text-white">
+            ₹{currentBreakdown.statePermit?.toLocaleString('en-IN')}
+          </span>
+        </button>
+        {showPermitBreakdown && pb && (
+          <div className="mt-1.5 rounded-lg border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/60 dark:bg-slate-800/80 px-2.5 py-2 text-[11px] space-y-1">
+            <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-blue-800 dark:text-blue-300">
+              <span>{bd?.verified ? 'Verified Parivahan CheckPost' : 'Parivahan CheckPost Estimate'}</span>
+              <span>{taxModeLabel}</span>
+            </div>
+            {bd ? (
+              <div className="space-y-0.5 border-t border-blue-200/50 dark:border-slate-700/60 pt-1 text-slate-700 dark:text-slate-200">
+                <div className="flex justify-between"><span>MV Tax</span><span className="font-mono">₹{bd.mvTax}</span></div>
+                {bd.serviceCharge > 0 && (
+                  <div className="flex justify-between"><span>Service / User Charge</span><span className="font-mono">₹{bd.serviceCharge}</span></div>
+                )}
+                {bd.permitFee > 0 && (
+                  <div className="flex justify-between"><span>{bd.permitLabel || 'Permit Fee'}</span><span className="font-mono">₹{bd.permitFee}</span></div>
+                )}
+                {bd.otherTax > 0 && (
+                  <div className="flex justify-between"><span>{bd.otherLabel || 'Cess / Token Fee'}</span><span className="font-mono">₹{bd.otherTax}</span></div>
+                )}
+                {pb.multiplier > 1 && (
+                  <div className="flex justify-between font-semibold border-t border-blue-200/50 dark:border-slate-700/60 pt-0.5">
+                    <span>₹{pb.unitRate} × {pb.multiplier} {pb.taxMode === 'DAYS' ? 'days' : 'slabs'}</span>
+                    <span className="font-mono">₹{pb.statePermit}</span>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="text-[10px] text-slate-600 dark:text-slate-300 border-t border-blue-200/50 dark:border-slate-700/60 pt-1">
+                {pb.statutoryBasis || pb.authority}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   const renderVerifiedTollRow = (showReturnRule = false) => {
     const tollResult = currentBreakdown?.tollResult;
@@ -1507,7 +1578,8 @@ export default function BookingEngine({
         const stateCode = resolveEffectivePermitState(resolvedDestination.stateCode, effectiveRouteDistance);
         const isInterstate = Boolean(stateCode && stateCode !== 'TN');
         const vehicleCategory = vehicleMeta.category || 'sedan';
-        const statePermit = isInterstate ? (tariffConfig.state_permits?.[stateCode]?.rates?.[vehicleCategory] || 0) : 0;
+        const permitBreakdown = isInterstate ? getStatePermitBreakdown(stateCode, vehicleCategory, outstationTripType === 'round' ? outstationDays : 1, tariffConfig) : null;
+        const statePermit = permitBreakdown?.statePermit || 0;
         const hillInfo = getHillChargeForRoute(
           outstationDrop || resolvedDestination.name,
           vKey,
@@ -1539,6 +1611,7 @@ export default function BookingEngine({
           isInterstate,
           stateCode,
           statePermit,
+          permitBreakdown,
           routeLabel: effectiveRouteDistance?.routeLabel || null,
           entryCheckpost: effectiveRouteDistance?.entryCheckpost || null,
           routeAlternatives: effectiveRouteDistance?.alternatives || [],
@@ -1584,7 +1657,8 @@ export default function BookingEngine({
         const stateCode = resolveEffectivePermitState(resolvedDestination.stateCode, effectiveRouteDistance);
         const isInterstate = Boolean(stateCode && stateCode !== 'TN');
         const vehicleCategory = vehicleMeta.category || 'sedan';
-        const statePermit = isInterstate ? (tariffConfig.state_permits?.[stateCode]?.rates?.[vehicleCategory] || 0) : 0;
+        const permitBreakdown = isInterstate ? getStatePermitBreakdown(stateCode, vehicleCategory, outstationTripType === 'round' ? outstationDays : 1, tariffConfig) : null;
+        const statePermit = permitBreakdown?.statePermit || 0;
         const hillInfo = getHillChargeForRoute(
           outstationDrop || resolvedDestination.name,
           vKey,
@@ -1616,6 +1690,7 @@ export default function BookingEngine({
           isInterstate,
           stateCode,
           statePermit,
+          permitBreakdown,
           routeLabel: effectiveRouteDistance?.routeLabel || null,
           entryCheckpost: effectiveRouteDistance?.entryCheckpost || null,
           routeAlternatives: effectiveRouteDistance?.alternatives || [],
@@ -1704,7 +1779,8 @@ export default function BookingEngine({
         const stateCode = resolveEffectivePermitState(baseStateCode, effectiveAirportDistance);
         const isInterstate = Boolean(stateCode && stateCode !== 'TN');
         const vehicleCategory = vehicleMeta.category || 'sedan';
-        const statePermit = isInterstate ? (tariffConfig.state_permits?.[stateCode]?.rates?.[vehicleCategory] || 0) : 0;
+        const permitBreakdown = isInterstate ? getStatePermitBreakdown(stateCode, vehicleCategory, 1, tariffConfig) : null;
+        const statePermit = permitBreakdown?.statePermit || 0;
         const hillInfo = getHillChargeForRoute(
           airportDropAddress || matchedOutstation?.name || '',
           vKey,
@@ -1740,6 +1816,7 @@ export default function BookingEngine({
           isInterstate,
           stateCode,
           statePermit,
+          permitBreakdown,
           routeLabel: effectiveAirportDistance?.routeLabel || null,
           entryCheckpost: effectiveAirportDistance?.entryCheckpost || null,
           routeAlternatives: effectiveAirportDistance?.alternatives || [],
@@ -3464,21 +3541,7 @@ Ref: ${cleanRef}`;
                     </div>
                   )}
 
-                  {currentBreakdown.isInterstate && currentBreakdown.statePermit > 0 && (
-                    <div
-                      className="flex justify-between items-center py-0.5"
-                      itemProp="priceSpecification"
-                      itemScope
-                      itemType="https://schema.org/UnitPriceSpecification"
-                    >
-                      <meta itemProp="priceCurrency" content="INR" />
-                      <meta itemProp="price" content={String(currentBreakdown.statePermit)} />
-                      <span itemProp="name">State Entry Tax ({currentBreakdown.stateCode})</span>
-                      <span className="font-bold text-slate-900 dark:text-white">
-                        ₹{currentBreakdown.statePermit?.toLocaleString('en-IN')}
-                      </span>
-                    </div>
-                  )}
+                  {renderStatePermitRow()}
 
                   {(currentBreakdown.routeLabel || currentBreakdown.entryCheckpost) && (
                     <div className="text-[11px] text-slate-600 dark:text-gray-300 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60 rounded-lg px-2.5 py-1.5 mt-1 space-y-1">
