@@ -58,6 +58,7 @@ import {
   isTripActiveOnDate,
   normalizeManifestStatus,
   parseTripPickupTimestampIST,
+  shouldAutoMoveToOnTrip,
   buildWhatsAppUrl,
   buildCustomerConfirmationWA,
   buildEnhancedDriverDutySlipWA,
@@ -199,6 +200,53 @@ export default function CleanOperationsDesk() {
     window.addEventListener('online', handleOnline);
     return () => window.removeEventListener('online', handleOnline);
   }, [isUnlocked]);
+
+  // Auto-move Confirmed trips with an assigned driver to On Trip at IST pickup time
+  const [nowTick, setNowTick] = useState(() => Date.now());
+
+  useEffect(() => {
+    const interval = setInterval(() => setNowTick(Date.now()), 60000);
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    if (!isUnlocked) return;
+    const dueTrips = trips.filter((t) => shouldAutoMoveToOnTrip(t, nowTick));
+    if (dueTrips.length === 0) return;
+
+    const nowIso = new Date().toISOString();
+    const dueIds = new Set(dueTrips.map((t) => normalizeIdKey(t.id)));
+    const promoted = dueTrips.map((t) => ({
+      ...t,
+      manifestStatus: 'On Trip',
+      startedAt: t.startedAt || nowIso,
+      updatedAt: nowIso
+    }));
+
+    setTrips((prev) => {
+      const next = prev.map((t) => {
+        if (!dueIds.has(normalizeIdKey(t.id))) return t;
+        return {
+          ...t,
+          manifestStatus: 'On Trip',
+          startedAt: t.startedAt || nowIso,
+          updatedAt: nowIso
+        };
+      });
+      saveJsonArray(LOCAL_TRIPS_KEY, next);
+      return next;
+    });
+
+    promoted.forEach((updated) => {
+      postWithOutbox(googleSheetUrl, buildSheetTripPayload(updated));
+    });
+
+    showToast(
+      dueTrips.length === 1
+        ? `Auto-moved #${dueTrips[0].id} (${dueTrips[0].customerName}) to 3. On Trip!`
+        : `Auto-moved ${dueTrips.length} trips to 3. On Trip!`
+    );
+  }, [isUnlocked, trips, nowTick, googleSheetUrl]);
 
   const handlePinSubmit = (e) => {
     e.preventDefault();

@@ -1501,7 +1501,8 @@ const unifiedSchemaGraph = {
             timestamp: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })
           }, payload || {}, { meta: meta });
           if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
-            navigator.sendBeacon('/api/record-calculation', JSON.stringify(body));
+            var blob = new Blob([JSON.stringify(body)], { type: 'application/json' });
+            navigator.sendBeacon('/api/record-calculation', blob);
           } else if (typeof fetch === 'function') {
             fetch('/api/record-calculation', {
               method: 'POST',
@@ -1628,6 +1629,7 @@ const unifiedSchemaGraph = {
               var cleanTitle = rawTitle.split(/[-|—]/)[0].trim() || 'Website Visitor';
               var buttonText = (link.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60);
 
+              var attr = typeof window.getKtAttribution === 'function' ? window.getKtAttribution() : {};
               var leadPayload = {
                 leadType: leadType,
                 status: isCall ? 'Call Clicked' : 'WhatsApp Clicked',
@@ -1639,7 +1641,16 @@ const unifiedSchemaGraph = {
                 vehicle: 'General Inquiry',
                 estimatedFare: 0,
                 distanceKm: 'N/A',
-                metadata: 'Button: ' + (buttonText || (isCall ? 'Call Now' : 'WhatsApp'))
+                metadata: 'Button: ' + (buttonText || (isCall ? 'Call Now' : 'WhatsApp')),
+                meta: {
+                  buttonText: buttonText || (isCall ? 'Call Now' : 'WhatsApp'),
+                  utm_source: attr.utm_source || '',
+                  utm_medium: attr.utm_medium || '',
+                  utm_campaign: attr.utm_campaign || '',
+                  utm_term: attr.utm_term || '',
+                  has_gclid: Boolean(attr.gclid || attr.wbraid || attr.gbraid),
+                  landingPage: attr.landingPage || window.location.pathname || '/'
+                }
               };
 
               var payloadStr = JSON.stringify(leadPayload);

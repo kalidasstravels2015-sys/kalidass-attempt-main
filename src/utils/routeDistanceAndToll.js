@@ -2,6 +2,200 @@ import { getVehiclePermitCategory } from './masterTariff.js';
 import nhaiTollData from '../data/nhaiTollPlazas.json' with { type: 'json' };
 
 const PLAZA_BY_ID = new Map((nhaiTollData?.plazas || []).map((p) => [p.id, p]));
+const ALL_PLAZAS = nhaiTollData?.plazas || [];
+const MATCH_RADIUS_METERS = 650;
+
+const STATE_CHECKPOST_ANCHORS = [
+  { state: 'PY', name: 'Kalapet / Kanagachettykulam (ECR)', lat: 12.0355, lng: 79.858, radiusMeters: 3000 },
+  { state: 'PY', name: 'Gorimedu (Tindivanam Rd)', lat: 11.9645, lng: 79.796, radiusMeters: 2500 },
+  { state: 'PY', name: 'Madagadipet (Villupuram Rd)', lat: 11.926, lng: 79.631, radiusMeters: 2500 },
+  { state: 'PY', name: 'Kanniyakoil / Mullodai (Cuddalore Rd)', lat: 11.8165, lng: 79.787, radiusMeters: 2500 },
+  { state: 'PY', name: 'Puducherry (Kalapet / Gorimedu)', lat: 11.935, lng: 79.83, radiusMeters: 5000 },
+  { state: 'PY', name: 'Karaikal Border', lat: 10.9254, lng: 79.838, radiusMeters: 4500 },
+  { state: 'AP', name: null, lat: 13.536, lng: 80.025, radiusMeters: 4000 },
+  { state: 'AP', name: null, lat: 13.217, lng: 79.1, radiusMeters: 6000 },
+  { state: 'KA', name: null, lat: 12.778, lng: 77.77, radiusMeters: 3500 },
+  { state: 'KL', name: null, lat: 10.838, lng: 76.846, radiusMeters: 4000 },
+];
+
+function pointToSegmentDistanceMeters(pLat, pLng, aLat, aLng, bLat, bLng) {
+  const cosLat = Math.cos((pLat * Math.PI) / 180);
+  const mPerDegLat = 111132;
+  const mPerDegLng = 111320 * cosLat;
+  const px = (pLng - aLng) * mPerDegLng;
+  const py = (pLat - aLat) * mPerDegLat;
+  const bx = (bLng - aLng) * mPerDegLng;
+  const by = (bLat - aLat) * mPerDegLat;
+  const lenSq = bx * bx + by * by;
+  const t = lenSq > 0 ? Math.max(0, Math.min(1, (px * bx + py * by) / lenSq)) : 0;
+  const dx = px - t * bx;
+  const dy = py - t * by;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+function matchPlazasAlongRoute(coordinates) {
+  if (!Array.isArray(coordinates) || coordinates.length < 2) return [];
+  const matched = [];
+  for (const plaza of ALL_PLAZAS) {
+    let minDist = Infinity;
+    let bestIdx = -1;
+    for (let i = 0; i < coordinates.length - 1; i++) {
+      const [aLng, aLat] = coordinates[i];
+      const [bLng, bLat] = coordinates[i + 1];
+      const minLat = Math.min(aLat, bLat) - 0.02;
+      const maxLat = Math.max(aLat, bLat) + 0.02;
+      const minLng = Math.min(aLng, bLng) - 0.02;
+      const maxLng = Math.max(aLng, bLng) + 0.02;
+      if (plaza.lat < minLat || plaza.lat > maxLat || plaza.lng < minLng || plaza.lng > maxLng) continue;
+      const d = pointToSegmentDistanceMeters(plaza.lat, plaza.lng, aLat, aLng, bLat, bLng);
+      if (d < minDist) {
+        minDist = d;
+        bestIdx = i;
+      }
+    }
+    if (minDist <= MATCH_RADIUS_METERS && bestIdx >= 0) {
+      matched.push({ plaza, segmentIndex: bestIdx });
+    }
+  }
+  matched.sort((a, b) => a.segmentIndex - b.segmentIndex);
+  return matched.map((m) => m.plaza);
+}
+
+function detectRouteStateAndCheckpost(coordinates) {
+  if (!Array.isArray(coordinates) || coordinates.length < 2) {
+    return { crossesStates: [], entryCheckpost: null };
+  }
+  const hits = [];
+  for (const anchor of STATE_CHECKPOST_ANCHORS) {
+    let bestIdx = -1;
+    for (let i = 0; i < coordinates.length - 1; i++) {
+      const [aLng, aLat] = coordinates[i];
+      const [bLng, bLat] = coordinates[i + 1];
+      const minLat = Math.min(aLat, bLat) - 0.06;
+      const maxLat = Math.max(aLat, bLat) + 0.06;
+      const minLng = Math.min(aLng, bLng) - 0.06;
+      const maxLng = Math.max(aLng, bLng) + 0.06;
+      if (anchor.lat < minLat || anchor.lat > maxLat || anchor.lng < minLng || anchor.lng > maxLng) continue;
+      if (pointToSegmentDistanceMeters(anchor.lat, anchor.lng, aLat, aLng, bLat, bLng) <= anchor.radiusMeters) {
+        bestIdx = i;
+        break;
+      }
+    }
+    if (bestIdx >= 0) hits.push({ state: anchor.state, name: anchor.name, segmentIndex: bestIdx });
+  }
+  hits.sort((a, b) => a.segmentIndex - b.segmentIndex);
+  const crossesStates = Array.from(new Set(hits.map((h) => h.state)));
+  const pyNamedHit =
+    hits.find((h) => h.state === 'PY' && h.name && !h.name.startsWith('Puducherry (')) ||
+    hits.find((h) => h.state === 'PY' && h.name);
+  return { crossesStates, entryCheckpost: pyNamedHit?.name || null };
+}
+
+function inferRouteLabel(plazas, entryCheckpost) {
+  const ids = new Set(plazas.map((p) => p.id));
+  if (ids.has('akkarai-ecr') || entryCheckpost?.includes('ECR')) return 'Via ECR (East Coast Road)';
+  if (ids.has('paranur') || ids.has('athur') || ids.has('vikravandi')) return 'Via NH 32 (GST / Tindivanam)';
+  if (ids.has('nemili-sriperumbudur') || ids.has('chennasamudram')) return 'Via NH 48 (Bangalore Hwy)';
+  if (ids.has('nallur') || ids.has('sullurpeta') || ids.has('pattaraiperumbudur')) return 'Via NH 16 / Tirupati Hwy';
+  if (entryCheckpost) return `Via ${entryCheckpost}`;
+  return plazas.length > 0 ? `Via ${plazas[0].name}` : 'Direct Highway Route';
+}
+
+export function evaluateOsrmCandidates(candidates = []) {
+  const valid = candidates.filter((r) => Number(r?.distance) > 0);
+  if (valid.length === 0) return null;
+
+  const evaluated = valid.map((candidate) => {
+    const coords = candidate.geometry?.coordinates || [];
+    const plazas = matchPlazasAlongRoute(coords);
+    const { crossesStates, entryCheckpost } = detectRouteStateAndCheckpost(coords);
+    const routeLabel = inferRouteLabel(plazas, entryCheckpost);
+    const tollScore = plazas.reduce(
+      (sum, p) => sum + (Number(p?.rates?.lcv?.single) || Number(p?.rates?.car?.single) || 0),
+      0
+    );
+    return {
+      plazas,
+      tollScore,
+      crossesStates,
+      entryCheckpost,
+      routeLabel,
+      duration: Number(candidate.duration || Infinity),
+      distance: Number(candidate.distance || Infinity),
+    };
+  });
+
+  evaluated.sort((a, b) => {
+    if (b.tollScore !== a.tollScore) return b.tollScore - a.tollScore;
+    if (b.plazas.length !== a.plazas.length) return b.plazas.length - a.plazas.length;
+    return a.duration - b.duration;
+  });
+
+  const best = evaluated[0];
+  return {
+    oneWayKm: Math.round(best.distance / 1000),
+    durationMinutes: Math.round(best.duration / 60),
+    plazas: best.plazas,
+    verified: best.plazas.length > 0,
+    source: 'osrm',
+    routeLabel: best.routeLabel,
+    crossesStates: best.crossesStates,
+    entryCheckpost: best.entryCheckpost,
+    alternatives: evaluated.slice(0, 3).map((ev) => ({
+      routeLabel: ev.routeLabel,
+      oneWayKm: Math.round(ev.distance / 1000),
+      durationMinutes: Math.round(ev.duration / 60),
+      plazas: ev.plazas,
+      verified: ev.plazas.length > 0,
+      plazaCount: ev.plazas.length,
+      plazaNames: ev.plazas.map((p) => p.name),
+      crossesStates: ev.crossesStates,
+      entryCheckpost: ev.entryCheckpost,
+    })),
+  };
+}
+
+async function geocodePlaceClient(query) {
+  const clean = String(query || '').trim();
+  if (!clean || typeof fetch !== 'function') return null;
+  try {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 3500) : null;
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&limit=1&q=${encodeURIComponent(clean)}`,
+      { signal: controller?.signal }
+    );
+    if (timer) clearTimeout(timer);
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (Array.isArray(data) && data[0]?.lat && data[0]?.lon) {
+      const lat = Number(data[0].lat);
+      const lng = Number(data[0].lon);
+      if (Number.isFinite(lat) && Number.isFinite(lng)) return { lat, lng };
+    }
+  } catch (_) {}
+  return null;
+}
+
+async function resolveRouteViaClientOsrm({ originText, destText, originCoords, destCoords }) {
+  if (typeof fetch !== 'function') return null;
+  const origin = originCoords || (await geocodePlaceClient(originText));
+  const dest = destCoords || (await geocodePlaceClient(destText));
+  if (!origin || !dest) return null;
+
+  try {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 5000) : null;
+    const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson&alternatives=true`;
+    const res = await fetch(osrmUrl, { signal: controller?.signal });
+    if (timer) clearTimeout(timer);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return evaluateOsrmCandidates(data?.routes || []);
+  } catch (_) {
+    return null;
+  }
+}
 
 function resolvePlazasByIds(ids) {
   if (!Array.isArray(ids)) return null;
@@ -19,9 +213,9 @@ export const KNOWN_DESTINATIONS = {
   tirumala: { name: 'Tirumala Hills', oneWayKm: 155, roundTripKm: 310, stateCode: 'AP', defaultDays: 1, corridor: 'nh16_tirupati', plazaIds: ['pattaraiperumbudur', 'sv-puram-tirupati'] },
   srikalahasti: { name: 'Srikalahasti Temple', oneWayKm: 115, roundTripKm: 230, stateCode: 'AP', defaultDays: 1, corridor: 'nh16_tirupati', plazaIds: ['nallur', 'sullurpeta'] },
   kanipakam: { name: 'Kanipakam Vinayaka', oneWayKm: 165, roundTripKm: 330, stateCode: 'AP', defaultDays: 1, corridor: 'nh48_vellore', plazaIds: ['nemili-sriperumbudur', 'chennasamudram'] },
-  pondicherry: { name: 'Pondicherry & Auroville', oneWayKm: 151, roundTripKm: 302, stateCode: 'PY', defaultDays: 1, corridor: 'ecr_coastal', plazaIds: ['akkarai-ecr'] },
-  puducherry: { name: 'Pondicherry & Auroville', oneWayKm: 151, roundTripKm: 302, stateCode: 'PY', defaultDays: 1, corridor: 'ecr_coastal', plazaIds: ['akkarai-ecr'] },
-  auroville: { name: 'Auroville & Pondicherry', oneWayKm: 145, roundTripKm: 290, stateCode: 'PY', defaultDays: 1, corridor: 'ecr_coastal', plazaIds: ['akkarai-ecr'] },
+  pondicherry: { name: 'Pondicherry & Auroville', oneWayKm: 151, roundTripKm: 302, stateCode: 'PY', crossesStates: ['PY'], entryCheckpost: 'Kalapet / Kanagachettykulam (ECR)', routeLabel: 'Via ECR (East Coast Road)', defaultDays: 1, corridor: 'ecr_coastal', plazaIds: ['akkarai-ecr'] },
+  puducherry: { name: 'Pondicherry & Auroville', oneWayKm: 151, roundTripKm: 302, stateCode: 'PY', crossesStates: ['PY'], entryCheckpost: 'Kalapet / Kanagachettykulam (ECR)', routeLabel: 'Via ECR (East Coast Road)', defaultDays: 1, corridor: 'ecr_coastal', plazaIds: ['akkarai-ecr'] },
+  auroville: { name: 'Auroville & Pondicherry', oneWayKm: 145, roundTripKm: 290, stateCode: 'PY', crossesStates: ['PY'], entryCheckpost: 'Kalapet / Kanagachettykulam (ECR)', routeLabel: 'Via ECR (East Coast Road)', defaultDays: 1, corridor: 'ecr_coastal', plazaIds: ['akkarai-ecr'] },
   thiruvannamalai: { name: 'Thiruvannamalai Girivalam', oneWayKm: 195, roundTripKm: 390, stateCode: 'TN', defaultDays: 1, corridor: 'nh32_tindivanam', plazaIds: ['paranur', 'athur'] },
   tiruvannamalai: { name: 'Thiruvannamalai Girivalam', oneWayKm: 195, roundTripKm: 390, stateCode: 'TN', defaultDays: 1, corridor: 'nh32_tindivanam', plazaIds: ['paranur', 'athur'] },
   kanchipuram: { name: 'Kanchipuram Temples', oneWayKm: 75, roundTripKm: 150, minDailyKm: 200, stateCode: 'TN', defaultDays: 1, corridor: 'nh48_kanchi', plazaIds: ['nemili-sriperumbudur'] },
@@ -46,15 +240,15 @@ export const KNOWN_DESTINATIONS = {
   'kolli hills': { name: 'Kolli Hills', oneWayKm: 375, roundTripKm: 750, stateCode: 'TN', defaultDays: 2, corridor: 'nh32_salem', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'nathakkarai', 'mettupatti'] },
 
   // Delta / Trichy / South TN
-  chidambaram: { name: 'Chidambaram Natarajar', oneWayKm: 230, roundTripKm: 460, stateCode: 'TN', defaultDays: 1, corridor: 'ecr_coastal', plazaIds: ['akkarai-ecr', 'morattandi'] },
-  thirukadaiyur: { name: 'Thirukadaiyur Temple', oneWayKm: 275, roundTripKm: 550, stateCode: 'TN', defaultDays: 1, corridor: 'ecr_coastal', plazaIds: ['akkarai-ecr', 'morattandi'] },
+  chidambaram: { name: 'Chidambaram Natarajar', oneWayKm: 230, roundTripKm: 460, stateCode: 'TN', crossesStates: ['PY'], entryCheckpost: 'Kalapet / Kanagachettykulam (ECR)', routeLabel: 'Via ECR (East Coast Road)', defaultDays: 1, corridor: 'ecr_coastal', plazaIds: ['akkarai-ecr', 'morattandi'] },
+  thirukadaiyur: { name: 'Thirukadaiyur Temple', oneWayKm: 275, roundTripKm: 550, stateCode: 'TN', crossesStates: ['PY'], entryCheckpost: 'Kalapet / Kanagachettykulam (ECR)', routeLabel: 'Via ECR (East Coast Road)', defaultDays: 1, corridor: 'ecr_coastal', plazaIds: ['akkarai-ecr', 'morattandi'] },
   kumbakonam: { name: 'Kumbakonam Navagraha', oneWayKm: 310, roundTripKm: 620, stateCode: 'TN', defaultDays: 2, corridor: 'nh32_trichy', plazaIds: ['paranur', 'athur', 'vikravandi'] },
   navagraha: { name: 'Kumbakonam Navagraha', oneWayKm: 310, roundTripKm: 620, stateCode: 'TN', defaultDays: 2, corridor: 'nh32_trichy', plazaIds: ['paranur', 'athur', 'vikravandi'] },
   thanjavur: { name: 'Thanjavur Brihadeeswarar', oneWayKm: 345, roundTripKm: 690, stateCode: 'TN', defaultDays: 2, corridor: 'nh32_trichy', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'valavanthankottai'] },
   tanjore: { name: 'Thanjavur Brihadeeswarar', oneWayKm: 345, roundTripKm: 690, stateCode: 'TN', defaultDays: 2, corridor: 'nh32_trichy', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'valavanthankottai'] },
-  velankanni: { name: 'Velankanni Shrine', oneWayKm: 340, roundTripKm: 680, stateCode: 'TN', defaultDays: 2, corridor: 'ecr_coastal', plazaIds: ['akkarai-ecr', 'morattandi'] },
-  nagapattinam: { name: 'Nagapattinam', oneWayKm: 325, roundTripKm: 650, stateCode: 'TN', defaultDays: 2, corridor: 'ecr_coastal', plazaIds: ['akkarai-ecr', 'morattandi'] },
-  karaikal: { name: 'Karaikal', oneWayKm: 305, roundTripKm: 610, stateCode: 'PY', defaultDays: 2, corridor: 'ecr_coastal', plazaIds: ['akkarai-ecr', 'morattandi'] },
+  velankanni: { name: 'Velankanni Shrine', oneWayKm: 340, roundTripKm: 680, stateCode: 'TN', crossesStates: ['PY'], entryCheckpost: 'Kalapet / Kanagachettykulam (ECR)', routeLabel: 'Via ECR (East Coast Road)', defaultDays: 2, corridor: 'ecr_coastal', plazaIds: ['akkarai-ecr', 'morattandi'] },
+  nagapattinam: { name: 'Nagapattinam', oneWayKm: 325, roundTripKm: 650, stateCode: 'TN', crossesStates: ['PY'], entryCheckpost: 'Kalapet / Kanagachettykulam (ECR)', routeLabel: 'Via ECR (East Coast Road)', defaultDays: 2, corridor: 'ecr_coastal', plazaIds: ['akkarai-ecr', 'morattandi'] },
+  karaikal: { name: 'Karaikal', oneWayKm: 305, roundTripKm: 610, stateCode: 'PY', crossesStates: ['PY'], entryCheckpost: 'Kalapet / Kanagachettykulam (ECR)', routeLabel: 'Via ECR (East Coast Road)', defaultDays: 2, corridor: 'ecr_coastal', plazaIds: ['akkarai-ecr', 'morattandi'] },
   trichy: { name: 'Trichy Srirangam', oneWayKm: 332, roundTripKm: 664, stateCode: 'TN', defaultDays: 2, corridor: 'nh32_trichy', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram'] },
   tiruchirappalli: { name: 'Trichy Srirangam', oneWayKm: 332, roundTripKm: 664, stateCode: 'TN', defaultDays: 2, corridor: 'nh32_trichy', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram'] },
   madurai: { name: 'Madurai Meenakshi', oneWayKm: 462, roundTripKm: 924, stateCode: 'TN', defaultDays: 2, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'boothakudi', 'chittampatti'] },
@@ -276,7 +470,7 @@ export function estimateRoadKmFromCoords(originCoords, destCoords) {
 
 // ── In-memory + sessionStorage cache for free routing responses ──
 const routeMemoryCache = new Map();
-const CACHE_PREFIX = 'kt_route_km_v1:';
+const CACHE_PREFIX = 'kt_route_km_v3:';
 
 function readCachedRoute(cacheKey) {
   if (routeMemoryCache.has(cacheKey)) return routeMemoryCache.get(cacheKey);
@@ -329,6 +523,10 @@ export async function resolveExactRouteDistance({
       verified: Boolean(knownPlazas),
       source: 'known',
       matchedDest: matched,
+      routeLabel: matched.routeLabel || null,
+      crossesStates: matched.crossesStates || (matched.stateCode && matched.stateCode !== 'TN' ? [matched.stateCode] : []),
+      entryCheckpost: matched.entryCheckpost || null,
+      alternatives: [],
     };
   }
 
@@ -375,13 +573,29 @@ export async function resolveExactRouteDistance({
             plazas: Array.isArray(data.plazas) ? data.plazas : [],
             verified: Boolean(data.verified),
             source: data.source || 'osrm',
+            routeLabel: data.routeLabel || null,
+            crossesStates: Array.isArray(data.crossesStates) ? data.crossesStates : [],
+            entryCheckpost: data.entryCheckpost || null,
+            alternatives: Array.isArray(data.alternatives) ? data.alternatives : [],
           };
           writeCachedRoute(coordKey, result);
           return { ...result, matchedDest: matched };
         }
       }
     } catch (_) {
-      // Fall through to coordinate/known fallback
+      // Fall through to client OSRM / coordinate fallback
+    }
+
+    // Fallback when /api/route-distance is unavailable (e.g. static preview / CDN)
+    const clientOsrm = await resolveRouteViaClientOsrm({
+      originText: cleanOrigin,
+      destText: cleanDest,
+      originCoords,
+      destCoords,
+    });
+    if (clientOsrm && Number(clientOsrm.oneWayKm) > 0) {
+      writeCachedRoute(coordKey, clientOsrm);
+      return { ...clientOsrm, matchedDest: matched };
     }
   }
 
@@ -391,10 +605,34 @@ export async function resolveExactRouteDistance({
   }
 
   if (matched) {
-    return { oneWayKm: matched.oneWayKm, source: 'known', matchedDest: matched };
+    return {
+      oneWayKm: matched.oneWayKm,
+      source: 'known',
+      matchedDest: matched,
+      routeLabel: matched.routeLabel || null,
+      crossesStates: matched.crossesStates || (matched.stateCode && matched.stateCode !== 'TN' ? [matched.stateCode] : []),
+      entryCheckpost: matched.entryCheckpost || null,
+      alternatives: [],
+    };
   }
 
   return { oneWayKm: null, source: 'fallback', matchedDest: null };
+}
+
+/**
+ * Resolves the effective interstate permit code ('PY', 'AP', 'KA', 'KL', 'TS', or 'TN')
+ * by checking both the destination's stateCode and any states crossed by the driving route.
+ */
+export function resolveEffectivePermitState(explicitStateCode = 'TN', routeDistanceResult = null) {
+  if (explicitStateCode && explicitStateCode !== 'TN') {
+    return explicitStateCode;
+  }
+  const crossed = routeDistanceResult?.crossesStates;
+  if (Array.isArray(crossed)) {
+    const nonTn = crossed.find((code) => code && code !== 'TN');
+    if (nonTn) return nonTn;
+  }
+  return explicitStateCode || 'TN';
 }
 
 // ── NHAI FASTag Vehicle-Class Toll Estimator (Zero API Billing) ──

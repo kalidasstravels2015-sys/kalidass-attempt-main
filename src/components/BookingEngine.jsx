@@ -32,7 +32,8 @@ import {
   computeRoundTripPackageKm,
   resolveExactRouteDistance,
   calculateExactRouteToll,
-  matchKnownDestination
+  matchKnownDestination,
+  resolveEffectivePermitState
 } from '../utils/routeDistanceAndToll';
 import { getEffectiveOutstationMinDailyKm } from '../utils/outstationFareHelper';
 import { getHillChargeForRoute, detectDestinationStateCode } from '../utils/masterTariff';
@@ -1140,6 +1141,7 @@ export default function BookingEngine({
   const [destCoords, setDestCoords] = useState(null);
   const [airportCoords, setAirportCoords] = useState(null);
   const [resolvedRouteDistance, setResolvedRouteDistance] = useState({ oneWayKm: null, source: 'none' });
+  const [selectedRouteIndex, setSelectedRouteIndex] = useState(0);
   const [resolvedAirportDistance, setResolvedAirportDistance] = useState({ oneWayKm: null, plazas: [], verified: false, source: 'none' });
   const [isResolvingRoute, setIsResolvingRoute] = useState(false);
 
@@ -1163,6 +1165,7 @@ export default function BookingEngine({
       });
       if (!cancelled && result) {
         setResolvedRouteDistance(result);
+        setSelectedRouteIndex(0);
       }
     }, 350);
 
@@ -1199,13 +1202,21 @@ export default function BookingEngine({
     };
   }, [activeTab, airportDropAddress, airportCoords]);
 
+  const effectiveRouteDistance = useMemo(() => {
+    const alts = resolvedRouteDistance?.alternatives;
+    if (Array.isArray(alts) && alts[selectedRouteIndex]) {
+      return { ...resolvedRouteDistance, ...alts[selectedRouteIndex] };
+    }
+    return resolvedRouteDistance;
+  }, [resolvedRouteDistance, selectedRouteIndex]);
+
   // Resolve current destination object
   const resolvedDestination = useMemo(() => {
     const matched = matchKnownDestination(outstationDrop || '');
-    const liveOneWayKm = resolvedRouteDistance?.oneWayKm;
+    const liveOneWayKm = effectiveRouteDistance?.oneWayKm;
 
     if (matched) {
-      const effectiveOneWay = liveOneWayKm && resolvedRouteDistance?.source !== 'known'
+      const effectiveOneWay = liveOneWayKm && effectiveRouteDistance?.source !== 'known'
         ? liveOneWayKm
         : matched.oneWayKm;
       const pkgKm = computeRoundTripPackageKm(effectiveOneWay, matched.minDailyKm || 250, outstationDays);
@@ -1230,7 +1241,7 @@ export default function BookingEngine({
       defaultDays: outstationDays,
       corridor: null,
     };
-  }, [outstationDrop, outstationDays, shortenPlaceName, resolvedRouteDistance]);
+  }, [outstationDrop, outstationDays, shortenPlaceName, effectiveRouteDistance]);
 
   // Check if drop location entered for outstation is actually within Chennai
   const isDropInChennai = useMemo(() => {
@@ -1407,8 +1418,8 @@ export default function BookingEngine({
         const kmCost = minPackageCost + remainingKmCost;
         const totalBata = outstationDays * bataPerDay;
         const tollResult = calculateExactRouteToll({
-          plazas: resolvedRouteDistance?.plazas,
-          verified: resolvedRouteDistance?.verified,
+          plazas: effectiveRouteDistance?.plazas,
+          verified: effectiveRouteDistance?.verified,
           destinationText: outstationDrop,
           originText: outstationPickup || 'Chennai',
           vehicleNameOrId: vKey,
@@ -1418,7 +1429,7 @@ export default function BookingEngine({
         });
         const includedToll = tollResult.verified ? tollResult.exactToll : 0;
         
-        const stateCode = resolvedDestination.stateCode;
+        const stateCode = resolveEffectivePermitState(resolvedDestination.stateCode, effectiveRouteDistance);
         const isInterstate = Boolean(stateCode && stateCode !== 'TN');
         const vehicleCategory = vehicleMeta.category || 'sedan';
         const statePermit = isInterstate ? (tariffConfig.state_permits?.[stateCode]?.rates?.[vehicleCategory] || 0) : 0;
@@ -1447,6 +1458,9 @@ export default function BookingEngine({
           isInterstate,
           stateCode,
           statePermit,
+          routeLabel: effectiveRouteDistance?.routeLabel || null,
+          entryCheckpost: effectiveRouteDistance?.entryCheckpost || null,
+          routeAlternatives: effectiveRouteDistance?.alternatives || [],
           hillCharge,
           isHillStation: hillInfo.isHillStation,
           hillAcPolicy: hillInfo.acPolicy,
@@ -1476,8 +1490,8 @@ export default function BookingEngine({
         const kmCost = minPackageCost + remainingKmCost;
         const totalBata = bataPerDay;
         const tollResult = calculateExactRouteToll({
-          plazas: resolvedRouteDistance?.plazas,
-          verified: resolvedRouteDistance?.verified,
+          plazas: effectiveRouteDistance?.plazas,
+          verified: effectiveRouteDistance?.verified,
           destinationText: outstationDrop,
           originText: outstationPickup || 'Chennai',
           vehicleNameOrId: vKey,
@@ -1486,7 +1500,7 @@ export default function BookingEngine({
           days: 1,
         });
         const includedToll = tollResult.verified ? tollResult.exactToll : 0;
-        const stateCode = resolvedDestination.stateCode;
+        const stateCode = resolveEffectivePermitState(resolvedDestination.stateCode, effectiveRouteDistance);
         const isInterstate = Boolean(stateCode && stateCode !== 'TN');
         const vehicleCategory = vehicleMeta.category || 'sedan';
         const statePermit = isInterstate ? (tariffConfig.state_permits?.[stateCode]?.rates?.[vehicleCategory] || 0) : 0;
@@ -1515,6 +1529,9 @@ export default function BookingEngine({
           isInterstate,
           stateCode,
           statePermit,
+          routeLabel: effectiveRouteDistance?.routeLabel || null,
+          entryCheckpost: effectiveRouteDistance?.entryCheckpost || null,
+          routeAlternatives: effectiveRouteDistance?.alternatives || [],
           hillCharge,
           isHillStation: hillInfo.isHillStation,
           hillAcPolicy: hillInfo.acPolicy,
@@ -1596,7 +1613,8 @@ export default function BookingEngine({
           days: 1,
         });
         const includedToll = tollResult.verified ? tollResult.exactToll : 0;
-        const stateCode = matchedOutstation?.stateCode || detectDestinationStateCode(airportDropAddress || '', tariffConfig);
+        const baseStateCode = matchedOutstation?.stateCode || detectDestinationStateCode(airportDropAddress || '', tariffConfig);
+        const stateCode = resolveEffectivePermitState(baseStateCode, resolvedAirportDistance);
         const isInterstate = Boolean(stateCode && stateCode !== 'TN');
         const vehicleCategory = vehicleMeta.category || 'sedan';
         const statePermit = isInterstate ? (tariffConfig.state_permits?.[stateCode]?.rates?.[vehicleCategory] || 0) : 0;
@@ -1717,7 +1735,7 @@ export default function BookingEngine({
     outstationTripType,
     outstationDays,
     resolvedDestination,
-    resolvedRouteDistance,
+    effectiveRouteDistance,
     resolvedAirportDistance,
     localPackageKey,
     airportDirection,
@@ -3232,6 +3250,52 @@ Ref: ${cleanRef}`;
                       <span className="font-bold text-slate-900 dark:text-white">
                         ₹{currentBreakdown.statePermit?.toLocaleString('en-IN')}
                       </span>
+                    </div>
+                  )}
+
+                  {(currentBreakdown.routeLabel || currentBreakdown.entryCheckpost) && (
+                    <div className="text-[11px] text-slate-600 dark:text-gray-300 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60 rounded-lg px-2.5 py-1.5 mt-1 space-y-1">
+                      <div className="flex flex-wrap items-center justify-between gap-1">
+                        {currentBreakdown.routeLabel && (
+                          <span className="font-medium">Route: {currentBreakdown.routeLabel}</span>
+                        )}
+                        {currentBreakdown.entryCheckpost && (
+                          <span className="font-semibold text-blue-700 dark:text-blue-300">
+                            Checkpost: {currentBreakdown.entryCheckpost}
+                          </span>
+                        )}
+                      </div>
+                      {Array.isArray(currentBreakdown.routeAlternatives) && currentBreakdown.routeAlternatives.length > 1 && (
+                        <details className="pt-0.5">
+                          <summary className="cursor-pointer font-semibold text-blue-600 dark:text-blue-400 select-none">
+                            Compare {currentBreakdown.routeAlternatives.length} available routes
+                          </summary>
+                          <div className="mt-1.5 space-y-1 border-t border-slate-200 dark:border-slate-700 pt-1.5">
+                            {currentBreakdown.routeAlternatives.map((alt, idx) => {
+                              const isSelected = idx === selectedRouteIndex;
+                              return (
+                                <button
+                                  key={idx}
+                                  type="button"
+                                  onClick={() => setSelectedRouteIndex(idx)}
+                                  className={`w-full text-left flex flex-wrap justify-between items-center gap-1 text-[10.5px] px-2 py-1 rounded transition-colors ${
+                                    isSelected
+                                      ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-900 dark:text-blue-200 font-semibold border border-blue-200 dark:border-blue-700'
+                                      : 'hover:bg-slate-100 dark:hover:bg-slate-700/50 text-slate-700 dark:text-gray-300'
+                                  }`}
+                                >
+                                  <span>
+                                    {isSelected ? '● ' : '○ '}{alt.routeLabel} ({alt.oneWayKm} km • {alt.plazaCount} plazas)
+                                  </span>
+                                  <span className="font-medium">
+                                    {alt.entryCheckpost ? `PY Permit: ${alt.entryCheckpost}` : 'No PY Permit'}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </details>
+                      )}
                     </div>
                   )}
 

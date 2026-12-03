@@ -1,32 +1,4 @@
 // Cloudflare Pages Function: /api/calculations
-// Serves live stream of calculated quotes for Website Calc Radar
+// Delegates to /api/calculations.json handler so both routes share identical Supabase + buffer logic.
 
-import { getRecentQuotes } from './_quotesBuffer.js';
-
-export async function onRequestGet() {
-  const calculations = getRecentQuotes();
-
-  return new Response(JSON.stringify({
-    success: true,
-    count: calculations.length,
-    calculations: calculations
-  }), {
-    status: 200,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Access-Control-Allow-Origin': '*',
-      'Cache-Control': 'no-store, max-age=0'
-    }
-  });
-}
-
-export async function onRequestOptions() {
-  return new Response(null, {
-    status: 204,
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type'
-    }
-  });
-}
+export { onRequestGet, onRequestOptions } from './calculations.json.js';

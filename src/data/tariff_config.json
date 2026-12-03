@@ -387,13 +387,13 @@
       "code": "PY",
       "stateName": "Puducherry (UT)",
       "authority": "Transport Department, Govt. of Puducherry (Gorimedu / Kalapet / Kanniakoil Checkpost)",
-      "statutoryBasis": "Puducherry MV Taxation Act — 7-Day Temporary Permit & Checkpost Token (₹100/seat)",
+      "statutoryBasis": "Puducherry MV Taxation Act — Parivahan Checkpost e-Permit (MV Tax + Service Charge + Permit Fee)",
       "portalUrl": "https://transport.py.gov.in/",
       "rates": {
         "sedan": 500,
         "suv": 800,
         "muv": 900,
-        "tempo": 1600,
+        "tempo": 1030,
         "coach": 2600
       },
       "tolls_est": {

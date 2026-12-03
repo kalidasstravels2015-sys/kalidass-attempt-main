@@ -1,7 +1,7 @@
 // Cloudflare Pages Function: /api/record-calculation
-// Logs website calculator & WhatsApp quote clicks to Supabase R&D table (rd_calculations), separate from Live Dispatch.
+// Logs website calculator, search, & WhatsApp/Call clicks to Supabase R&D table (rd_calculations), separate from Live Dispatch.
 
-import { addQuoteToBuffer } from './_quotesBuffer.js';
+import { addQuoteToBuffer, getRecentQuotes } from './_quotesBuffer.js';
 import { supabaseRequest } from './_supabase.js';
 
 export async function onRequestPost({ request, env }) {
@@ -17,31 +17,39 @@ export async function onRequestPost({ request, env }) {
     }
 
     const isEnquiry = data.type === 'enquiry' || data.leadType === 'enquiry';
-    const defaultPrefix = isEnquiry ? '#ENQ-' : '#QT-';
-    let incomingId = data.quoteId || (data.meta && data.meta.quoteRefId);
-    let quoteId = '';
-    if (incomingId) {
-      const match = String(incomingId).match(/(?:QT|ENQ|KT|CALC|CALL|WA)-?(\d+)/i);
-      const n = match ? parseInt(match[1], 10) : 0;
-      if (n >= 101 && n <= 500) {
-        quoteId = String(incomingId);
-      }
-    }
+    const isSearch = String(data.tripType || '').toLowerCase() === 'search' || String(data.status || '').toLowerCase().includes('search');
+    const isCall = data.leadType === 'call' || String(data.status || '').toLowerCase().includes('call');
+    const isWa = data.leadType === 'whatsapp' || String(data.status || '').toLowerCase().includes('whatsapp');
+
+    const defaultPrefix = isEnquiry ? '#ENQ-' : isSearch ? '#SRCH-' : isCall ? '#CALL-' : isWa ? '#WA-' : '#QT-';
+    const incomingId = String(data.quoteId || (data.meta && data.meta.quoteRefId) || '').trim();
+    let quoteId = incomingId;
     if (!quoteId) {
-      const recentList = typeof getRecentQuotes === 'function' ? getRecentQuotes() : [];
-      quoteId = `${defaultPrefix}${101 + recentList.length}`;
+      const recentList = getRecentQuotes();
+      quoteId = `${defaultPrefix}${101 + recentList.length}-${Date.now().toString().slice(-4)}`;
     }
+
     const metaObj =
       typeof data.meta === 'object' && data.meta !== null
-        ? data.meta
+        ? { ...data.meta }
         : data.metadata
           ? { raw: data.metadata }
           : {};
 
+    if (!metaObj.isoDate) {
+      metaObj.isoDate = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    }
+
+    const timestamp =
+      data.timestamp ||
+      new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
+
     // Store in edge worker memory buffer
     addQuoteToBuffer({
       quoteId,
-      timestamp: data.timestamp || new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+      timestamp,
+      isoDate: metaObj.isoDate,
+      createdAt: new Date().toISOString(),
       sourcePage: data.sourcePage || '/services/outstation-cabs/',
       calculatorEngine: data.calculatorEngine || 'Booking Engine',
       tripType: data.tripType || 'Round Trip',
@@ -51,11 +59,12 @@ export async function onRequestPost({ request, env }) {
       distanceKm: data.distanceKm || data.distance || 'N/A',
       estimatedFare: Number(data.estimatedFare || data.fare || data.estimate || 0),
       status: data.status || 'Rate Locked',
-      metadata: typeof data.meta === 'object' ? JSON.stringify(data.meta) : (data.metadata || '')
+      meta: metaObj,
+      metadata: JSON.stringify(metaObj)
     });
 
     // Store in Supabase R&D table (rd_calculations) — completely separate from Live Dispatch
-    await supabaseRequest(env, 'rd_calculations', {
+    const dbRes = await supabaseRequest(env, 'rd_calculations', {
       method: 'POST',
       prefer: 'return=minimal',
       body: {
@@ -73,15 +82,23 @@ export async function onRequestPost({ request, env }) {
         phone: String(data.phone || data.mobile || ''),
         metadata: metaObj
       }
-    }).catch(() => {});
-
-    return new Response(JSON.stringify({ success: true, quoteId }), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json; charset=utf-8',
-        'Access-Control-Allow-Origin': '*'
-      }
     });
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        quoteId,
+        persisted: dbRes.ok,
+        ...(dbRes.ok ? {} : { dbError: dbRes.error || `HTTP ${dbRes.status}` })
+      }),
+      {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Access-Control-Allow-Origin': '*'
+        }
+      }
+    );
   } catch (err) {
     return new Response(JSON.stringify({ success: false, error: err.message }), {
       status: 500,

@@ -35,8 +35,9 @@ export default function RndActivityPage() {
     fetch('/api/admin/sheet-config')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data?.googleSheetUrl) {
-          setGoogleSheetUrl(sanitizeSheetUrl(data.googleSheetUrl));
+        const resolvedUrl = data?.webhookUrl || data?.googleSheetUrl;
+        if (resolvedUrl) {
+          setGoogleSheetUrl(sanitizeSheetUrl(resolvedUrl));
         }
       })
       .catch(() => {});

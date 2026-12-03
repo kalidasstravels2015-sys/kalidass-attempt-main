@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import nhaiTollData from '../../data/nhaiTollPlazas.json';
+import { evaluateOsrmCandidates } from '../../utils/routeDistanceAndToll.js';
 
 export const prerender = false;
 
@@ -8,92 +9,30 @@ interface Coords {
   lng: number;
 }
 
+interface RouteAlternative {
+  routeLabel: string;
+  oneWayKm: number;
+  durationMinutes: number;
+  plazaCount: number;
+  plazaNames: string[];
+  crossesStates: string[];
+  entryCheckpost: string | null;
+}
+
 interface RouteResult {
   oneWayKm: number;
   durationMinutes: number;
   plazas: typeof nhaiTollData.plazas;
   verified: boolean;
   source: string;
+  routeLabel?: string;
+  crossesStates?: string[];
+  entryCheckpost?: string | null;
+  alternatives?: RouteAlternative[];
 }
 
 const routeCache = new Map<string, RouteResult>();
 const geocodeCache = new Map<string, Coords | null>();
-
-const PLAZAS = nhaiTollData?.plazas || [];
-const MATCH_RADIUS_METERS = 650;
-
-/**
- * Returns approximate distance in meters from point P to segment AB using
- * equirectangular projection (accurate to <1% for short distances).
- */
-function pointToSegmentDistanceMeters(
-  pLat: number,
-  pLng: number,
-  aLat: number,
-  aLng: number,
-  bLat: number,
-  bLng: number
-): number {
-  const cosLat = Math.cos((pLat * Math.PI) / 180);
-  const mPerDegLat = 111132;
-  const mPerDegLng = 111320 * cosLat;
-
-  const px = (pLng - aLng) * mPerDegLng;
-  const py = (pLat - aLat) * mPerDegLat;
-  const bx = (bLng - aLng) * mPerDegLng;
-  const by = (bLat - aLat) * mPerDegLat;
-
-  const lenSq = bx * bx + by * by;
-  let t = 0;
-  if (lenSq > 0) {
-    t = Math.max(0, Math.min(1, (px * bx + py * by) / lenSq));
-  }
-  const dx = px - t * bx;
-  const dy = py - t * by;
-  return Math.sqrt(dx * dx + dy * dy);
-}
-
-/**
- * Finds all NHAI plazas within MATCH_RADIUS_METERS of the OSRM route geometry,
- * ordered by their position along the driving path.
- */
-function matchPlazasAlongRoute(coordinates: number[][]): typeof nhaiTollData.plazas {
-  if (!Array.isArray(coordinates) || coordinates.length < 2) return [];
-
-  const matched: Array<{ plaza: (typeof PLAZAS)[number]; segmentIndex: number }> = [];
-
-  for (const plaza of PLAZAS) {
-    let minDist = Infinity;
-    let bestIdx = -1;
-
-    for (let i = 0; i < coordinates.length - 1; i++) {
-      const [aLng, aLat] = coordinates[i];
-      const [bLng, bLat] = coordinates[i + 1];
-
-      // Fast bounding-box pre-filter (~0.02 deg ≈ 2.2 km)
-      const minLat = Math.min(aLat, bLat) - 0.02;
-      const maxLat = Math.max(aLat, bLat) + 0.02;
-      const minLng = Math.min(aLng, bLng) - 0.02;
-      const maxLng = Math.max(aLng, bLng) + 0.02;
-      if (plaza.lat < minLat || plaza.lat > maxLat || plaza.lng < minLng || plaza.lng > maxLng) {
-        continue;
-      }
-
-      const d = pointToSegmentDistanceMeters(plaza.lat, plaza.lng, aLat, aLng, bLat, bLng);
-      if (d < minDist) {
-        minDist = d;
-        bestIdx = i;
-      }
-    }
-
-    if (minDist <= MATCH_RADIUS_METERS && bestIdx >= 0) {
-      matched.push({ plaza, segmentIndex: bestIdx });
-    }
-  }
-
-  matched.sort((a, b) => a.segmentIndex - b.segmentIndex);
-  return matched.map((m) => m.plaza);
-}
 
 async function geocodePlace(query: string): Promise<Coords | null> {
   const clean = query.trim();
@@ -170,37 +109,8 @@ export async function resolveRouteServerSide(
           geometry?: { coordinates?: number[][] };
         }>;
       };
-      const candidates = (osrmData?.routes || []).filter((r) => Number(r?.distance) > 0);
-      if (candidates.length > 0) {
-        const evaluated = candidates.map((candidate) => {
-          const coords = candidate.geometry?.coordinates || [];
-          const plazas = matchPlazasAlongRoute(coords);
-          const tollScore = plazas.reduce(
-            (sum, p) => sum + (Number(p?.rates?.lcv?.single) || Number(p?.rates?.car?.single) || 0),
-            0
-          );
-          return {
-            plazas,
-            tollScore,
-            duration: Number(candidate.duration || Infinity),
-            distance: Number(candidate.distance || Infinity),
-          };
-        });
-
-        evaluated.sort((a, b) => {
-          if (b.tollScore !== a.tollScore) return b.tollScore - a.tollScore;
-          if (b.plazas.length !== a.plazas.length) return b.plazas.length - a.plazas.length;
-          return a.duration - b.duration;
-        });
-
-        const best = evaluated[0];
-        const result: RouteResult = {
-          oneWayKm: Math.round(best.distance / 1000),
-          durationMinutes: Math.round(best.duration / 60),
-          plazas: best.plazas,
-          verified: best.plazas.length > 0,
-          source: 'osrm',
-        };
+      const result = evaluateOsrmCandidates(osrmData?.routes || []) as RouteResult | null;
+      if (result) {
         routeCache.set(cacheKey, result);
         return result;
       }
