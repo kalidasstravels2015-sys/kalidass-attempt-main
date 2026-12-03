@@ -48,3 +48,13 @@ Whenever any destination's `minDailyKm`, `plazaIds`, or vehicle tariff changes, 
 - Send `originLat`/`originLng` and `destLat`/`destLng` independently whenever either coordinate is known; never require both to be non-null.
 - Default Chennai text origins (`isChennaiOrigin`) to Chennai coordinates (`13.0827, 80.2707`) so client OSRM fallback never fails on Nominatim rate limits.
 - Whenever the route result schema gains new pricing/classification fields (e.g., `isHillStation`, `destCoords`), bump `CACHE_PREFIX` in `src/utils/routeDistanceAndToll.js` so stale `sessionStorage` entries cannot cause underbilling.
+
+## 9. Verified Parivahan State Permit & Border Tax Standards
+- **Zero Fabricated or Guessed Permit Rates:** Never invent, estimate, or copy unverified interstate border tax rates into `src/data/tariff_config.json`, AI system prompts, or fare calculators. Every numeric rate in `state_permits` must be verified on the official Parivahan CheckPost portal (`services.parivahan.gov.in/checkpostv4`) using a representative fleet RC number and tracked in `docs/state_permit_audit_sheet.xlsx` as the source of truth.
+- **Single Source of Truth (No Hardcoded Prompt Tables):** Never hardcode state permit rates in API/AI prompts (e.g., `src/pages/api/ai-chat.ts`) or UI copy. All calculators, WhatsApp bots, and AI endpoints must read dynamically from `tariff_config.json` (`state_permits`).
+- **State-Specific Tax Mode & Validity Modeling:**
+  - **Puducherry (`PY`):** Parivahan bills in `Tax Mode: DAYS` (1-day minimum). Multi-day trips must scale by trip days (`perDayRate × tripDays`), not as a flat 7-day fee.
+  - **Andhra Pradesh (`AP`) & Telangana (`TS`):** Use the shortest official Parivahan short-term slab (7-day Weekly) as a flat per-trip slab for trips up to 7 days.
+  - **Karnataka (`KA`) & Kerala (`KL`):** Match the shortest available Parivahan `Tax Mode` (`DAYS` vs. `WEEKLY`) per vehicle class as recorded in `docs/state_permit_audit_sheet.xlsx`.
+- **Vehicle Category Parity:** Ensure `seats` and `category` (`sedan`, `suv`, `muv`, `tempo`, `coach`) stay consistent across `tariff_config.json`, `BookingEngine.jsx`, `bookingFareCalculator.ts`, and `masterTariff.js` (e.g., verify whether `Force Urbania` is `12+1` `tempo` or `16+1` `coach` before applying permit rates).
+- **Transparent Customer Quotes:** Never default to vague *"Tolls & Permits Extra"* copy when verified NHAI TIS / TNRDC plaza tolls or Parivahan CheckPost receipts are available—always present itemized, receipt-backed amounts.
