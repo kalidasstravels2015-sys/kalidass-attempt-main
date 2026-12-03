@@ -81,44 +81,29 @@ const heroSlides = [
   </div>
 
   <div class="relative z-20 max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 w-full">
-    <!-- Mobile ONLY Centered Display Headline -->
-    <div class="block lg:hidden text-center max-w-xl mx-auto mb-3">
-      <!-- E-E-A-T Google Rating Eyebrow Badge -->
-      <div class="mb-2 sm:mb-2.5">
-        <GoogleRatingBadge variant="dark" />
-      </div>
-
-      <!-- Direct Fare-Centric Display Headline -->
-      <p
-        role="heading"
-        aria-level="1"
-        class="text-xl min-[380px]:text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-snug mb-1.5 font-heading drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]"
-      >
-        Outstation Cabs, Temple Tours &amp; Airport Transfers across South India
-      </p>
-    </div>
-
     <!-- Responsive Grid: Stacked on Mobile, 2-Column Split on Desktop -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
-      <!-- Left Column: Visible on Desktop (lg+) with Title, Trust Badges, HeroVisualCard, Phone CTA -->
-      <div class="hidden lg:flex lg:col-span-5 flex-col justify-between text-white pt-1">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-start">
+      <!-- Left Column: Single Visible H1 on Mobile & Desktop, HeroVisualCard on Desktop -->
+      <div class="lg:col-span-5 flex flex-col justify-between text-white text-center lg:text-left max-w-xl mx-auto lg:max-w-none lg:mx-0 pt-0 lg:pt-1">
         <div>
-          <div class="mb-2.5">
+          <div class="mb-2 lg:mb-2.5 flex justify-center lg:justify-start">
             <GoogleRatingBadge variant="dark" />
           </div>
-          <h1 class="text-3xl lg:text-[34px] font-extrabold text-white tracking-tight leading-[1.18] font-heading mb-3 drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]">
+          <h1 data-speakable="true" class="text-xl min-[380px]:text-2xl sm:text-3xl lg:text-[34px] font-extrabold text-white tracking-tight leading-snug lg:leading-[1.18] font-heading mb-1.5 lg:mb-3 drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]">
             Outstation Cabs, Temple Tours &amp; Airport Transfers across South India
           </h1>
-          <p class="text-xs sm:text-sm text-white/90 leading-relaxed font-normal max-w-xl drop-shadow-sm mb-3">
+          <p class="hidden lg:block text-xs sm:text-sm text-white/90 leading-relaxed font-normal max-w-xl drop-shadow-sm mb-3">
             Doorstep cab rental &amp; verified chauffeur service across Tamil Nadu, Andhra Pradesh, Karnataka &amp; Kerala. Fixed transparent fares and zero surge pricing.
           </p>
         </div>
 
-        <HeroVisualCard
-          badge="South India's Most Trusted Cab Service"
-          headline="100% Commercial Yellow-Board Fleet"
-          points={["Zero Surge Pricing", "Transparent Billing", "Verified Chauffeurs"]}
-        />
+        <div class="hidden lg:block">
+          <HeroVisualCard
+            badge="South India's Most Trusted Cab Service"
+            headline="100% Commercial Yellow-Board Fleet"
+            points={["Zero Surge Pricing", "Transparent Billing", "Verified Chauffeurs"]}
+          />
+        </div>
       </div>
 
       <!-- Right Column: Elevated Booking Engine Card (Visible on both Mobile & Desktop) -->

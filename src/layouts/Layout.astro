@@ -22,7 +22,6 @@ import BookingEnquiryModal from "../components/BookingEnquiryModal.astro";
 import AiFareAssistantModal from "../components/AiFareAssistantModal.astro";
 import SiteSearchModal from "../components/SiteSearchModal.jsx";
 import ExitIntentModal from "../components/ExitIntentModal.astro";
-import GeminiIcon from "../components/GeminiIcon.astro";
 import AndroidPhoneIcon from "../components/AndroidPhoneIcon.astro";
 import GoogleRatingBadge from "../components/GoogleRatingBadge.astro";
 import { Phone, Menu, CheckCircle2, ShieldCheck, MapPin, Mail } from "lucide-react";
@@ -876,7 +875,7 @@ const unifiedSchemaGraph = {
         font-family: 'Plus Jakarta Sans';
         font-style: normal;
         font-weight: 400 800;
-        font-display: optional;
+        font-display: swap;
         src: url('/fonts/plus-jakarta-sans-latin.woff2') format('woff2');
         unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
       }
@@ -2095,20 +2094,6 @@ const unifiedSchemaGraph = {
               <span>Search</span>
             </button>
 
-            <!-- M3 Desktop AI Fare Assistant Pill (Chat & Voice) -->
-            <button
-              id="desktop-ai-btn"
-              type="button"
-              onclick="window.openAiFareModal?.()"
-              class="hidden lg:inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high text-m3-on-surface-variant hover:text-m3-on-surface border border-m3-outline-variant/60 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary cursor-pointer whitespace-nowrap shrink-0"
-              aria-label="Open AI Fare Assistant — Chat or Speak (Ctrl+K)"
-              title="Ask AI Fare Assistant — Chat or Speak for fares, routes & tours"
-            >
-              <GeminiIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Ask AI</span>
-              <kbd class="hidden 2xl:inline-block px-1.5 py-0.5 text-[10px] font-semibold bg-m3-surface-container-lowest text-m3-on-surface-variant rounded border border-m3-outline-variant/50">Ctrl K</kbd>
-            </button>
-
             <!-- M3 Mobile Search & Browse Destinations Button -->
             <button
               id="mobile-search-btn"
@@ -2122,18 +2107,6 @@ const unifiedSchemaGraph = {
                 <circle cx="11" cy="11" r="8"/>
                 <path d="m21 21-4.3-4.3"/>
               </svg>
-            </button>
-
-            <!-- M3 Mobile AI Fare Assistant Icon Button -->
-            <button
-              id="mobile-ai-btn"
-              type="button"
-              onclick="window.openAiFareModal?.()"
-              class="lg:hidden text-m3-on-surface hover:bg-m3-surface-container p-2.5 rounded-m3-full min-h-[48px] min-w-[48px] flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary cursor-pointer"
-              aria-label="Open AI Fare Assistant — Chat or Speak"
-              title="Ask AI Fare Assistant — Chat or Speak"
-            >
-              <GeminiIcon className="w-5 h-5" aria-hidden="true" />
             </button>
 
             <!-- Desktop Executive Call CTA with Multi-Number Quick Popover -->
@@ -2218,12 +2191,10 @@ const unifiedSchemaGraph = {
 
     <style is:global>
       #main-navbar.nav-compact #desktop-nav-links,
-      #main-navbar.nav-compact #desktop-search-btn,
-      #main-navbar.nav-compact #desktop-ai-btn {
+      #main-navbar.nav-compact #desktop-search-btn {
         display: none !important;
       }
       #main-navbar.nav-compact #mobile-search-btn,
-      #main-navbar.nav-compact #mobile-ai-btn,
       #main-navbar.nav-compact #mobile-menu-btn {
         display: flex !important;
       }

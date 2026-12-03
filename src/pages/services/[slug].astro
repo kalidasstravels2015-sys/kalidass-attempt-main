@@ -18,6 +18,8 @@ import VelloreBookingEngine from '../../components/VelloreBookingEngine.jsx';
 import PondicherryBookingEngine from '../../components/PondicherryBookingEngine.jsx';
 import TiruchendurBookingEngine from '../../components/TiruchendurBookingEngine.jsx';
 import TourBookingEngine from '../../components/TourBookingEngine.jsx';
+import BookingEngine from '../../components/BookingEngine.jsx';
+import DriverFeeEstimator from '../../components/DriverFeeEstimator.jsx';
 import VehicleCard from '../../components/VehicleCard.astro';
 import GoogleRatingBadge from '../../components/GoogleRatingBadge.astro';
 import HeroVisualCard from '../../components/HeroVisualCard.astro';
@@ -200,7 +202,15 @@ const tourImages: Record<string, string> = {
   "sholinganallur-airport-taxi": "/images/services/airport-transfer.webp",
   "porur-airport-taxi": "/images/services/airport-transfer.webp",
   "chennai-to-bangalore-taxi": "/images/hero/coimbatore.webp",
-  "chennai-to-mahabalipuram-taxi": "/images/temple/mahabalipuram-ecr-temples.webp"
+  "chennai-to-mahabalipuram-taxi": "/images/temple/mahabalipuram-ecr-temples.webp",
+  "madurai-meenakshi-temple-tour": "/images/hero/madurai.webp",
+  "acting-driver-within-chennai": "/images/services/acting-drivers.webp",
+  "acting-driver-outstation-round-trip": "/images/services/acting-drivers.webp",
+  "acting-driver-outstation-one-way": "/images/services/acting-drivers.webp",
+  "monthly-car-with-driver-corporate": "/images/services/corporate.webp",
+  "employee-pickup-drop": "/images/services/corporate.webp",
+  "driver-car-for-weddings": "/images/fleet/innova-crysta.webp",
+  "local-hourly-cabs": "/images/temple/chennai-city.webp"
 };
 
 const serviceShortNames: Record<string, string> = {
@@ -1923,58 +1933,38 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
 >
   <main class="bg-m3-surface-container-low text-m3-on-surface min-h-screen pb-16 font-sans">
     
-    <!-- Hero Section: Unified Framed Visual Card on Desktop, Clean App-First Hero on Mobile -->
+    <!-- Hero Section: Unified Core 2-Column Navy Hero with Initial-View Booking Engine -->
     {heroImage ? (
       <section
         id="tour-hero"
-        class="relative overflow-hidden bg-m3-surface lg:bg-[#041E49] pt-2 pb-5 sm:pb-7 lg:pt-3 lg:pb-10 border-b border-m3-outline-variant/60 lg:border-white/10"
+        class="relative overflow-hidden bg-[#041E49] pt-2 pb-5 sm:pb-7 lg:pt-3 lg:pb-10 border-b border-white/10"
       >
         <div class="relative z-20 max-w-6xl mx-auto px-3 sm:px-6 lg:px-8">
-          <!-- Breadcrumbs (Light on mobile, Dark on desktop) -->
+          <!-- Breadcrumbs -->
           <div class="w-full -mt-0.5 mb-2 sm:mb-3">
-            <div class="block lg:hidden">
-              <Breadcrumbs items={breadcrumbItems} />
-            </div>
-            <div class="hidden lg:block">
-              <Breadcrumbs items={breadcrumbItems} variant="dark" skipSchema={true} />
-            </div>
+            <Breadcrumbs items={breadcrumbItems} variant="dark" skipSchema={true} />
           </div>
 
-          <!-- Mobile ONLY Heading + Separate Google Rating Row (Matches Hero 1) -->
-          <div class="block lg:hidden text-center max-w-xl mx-auto mb-3">
-            <p
-              role="heading"
-              aria-level="1"
-              data-speakable="true"
-              class="text-xl sm:text-2xl font-extrabold text-m3-on-surface font-heading tracking-tight leading-tight"
-            >
-              {service.title}
-            </p>
-            <div class="mt-2 flex justify-center">
-              <GoogleRatingBadge />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-start">
             
-            <!-- Left Column: Visible on Desktop (lg+) with Title, Rating, Overview, Helpline CTA -->
-            <div class="hidden lg:flex lg:col-span-5 flex-col justify-between text-white pt-1">
+            <!-- Left Column: Single Visible H1 (Mobile & Desktop) + Overview & HeroVisualCard (Desktop) -->
+            <div class="lg:col-span-5 flex flex-col justify-between text-white text-center lg:text-left max-w-xl mx-auto lg:max-w-none lg:mx-0 pt-0 lg:pt-1">
               <div>
                 <!-- Google Rating Eyebrow Badge -->
-                <div class="mb-2 sm:mb-2.5">
+                <div class="mb-2 sm:mb-2.5 flex justify-center lg:justify-start">
                   <GoogleRatingBadge variant="dark" />
                 </div>
 
                 <!-- Display Headline with High Contrast & Drop Shadow -->
                 <h1
                   data-speakable="true"
-                  class="text-xl min-[380px]:text-2xl sm:text-3xl lg:text-[32px] font-extrabold text-white tracking-tight leading-[1.18] font-heading mb-2 sm:mb-3 drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]"
+                  class="text-xl min-[380px]:text-2xl sm:text-3xl lg:text-[32px] font-extrabold text-white tracking-tight leading-snug lg:leading-[1.18] font-heading mb-1.5 lg:mb-3 drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]"
                 >
                   {service.title}
                 </h1>
 
-                <!-- Direct Overview Text (Full on Desktop, Clean on Mobile) -->
-                <p data-speakable="true" class="hidden sm:block text-xs sm:text-sm text-white/90 leading-relaxed font-normal max-w-xl drop-shadow-sm mb-3 sm:mb-4">
+                <!-- Direct Overview Text (Desktop) -->
+                <p data-speakable="true" class="hidden lg:block text-xs sm:text-sm text-white/90 leading-relaxed font-normal max-w-xl drop-shadow-sm mb-3 sm:mb-4">
                   {isTirupati
                     ? "Doorstep Chennai to Tirupati round-trip private cab rental with driver. Flat rates from ₹6,000 (Sedan), ₹7,500 (Ertiga), ₹8,500 (Innova) covering 300 km, highway tolls, AP entry permit & driver bata."
                     : isThiruvannamalai
@@ -2006,20 +1996,30 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
               </div>
 
               <!-- Desktop Hero Framed Visual Card (single photo, no full-bleed backdrop) -->
-              <HeroVisualCard
-                src={heroImage}
-                alt={`${service.title} - Kalidass Travels`}
-                objectPosition="center center"
-                badge="100% Commercial Yellow-Board Fleet"
-                headline={`${shortName} • Doorstep Pickup Across Chennai`}
-                points={["Zero Surge Pricing", "Transparent Billing", isWeekendTrip ? "Experienced Highway Chauffeur" : "Verified Satvik Chauffeur"]}
-              />
+              <div class="hidden lg:block">
+                <HeroVisualCard
+                  src={heroImage}
+                  alt={`${service.title} - Kalidass Travels`}
+                  objectPosition="center center"
+                  badge="100% Commercial Yellow-Board Fleet"
+                  headline={`${shortName} • Doorstep Pickup Across Chennai`}
+                  points={["Zero Surge Pricing", "Transparent Billing", isWeekendTrip ? "Experienced Highway Chauffeur" : "Verified Satvik Chauffeur"]}
+                />
+              </div>
             </div>
 
             <!-- Right Column: Booking Engine (At the very top in initial view!) -->
             <div class="lg:col-span-7 w-full max-w-2xl mx-auto lg:max-w-none flex flex-col relative z-30">
               <section id="booking" aria-label={`Book ${service.title}`} class="scroll-mt-28 w-full flex-1">
-                {isTirupati ? (
+                {isActingDriver ? (
+                  <DriverFeeEstimator
+                    client:idle
+                    title="Acting Driver Cost Calculator"
+                    subtitle="Bata · Food · Stay · Return Bus Ticket"
+                    embedded={true}
+                    showHeader={false}
+                  />
+                ) : isTirupati ? (
                   <TirupatiBookingEngine
                     client:idle
                     serviceTitle={service.title}
@@ -2068,6 +2068,30 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
                   <PondicherryBookingEngine
                     client:idle
                     serviceTitle={service.title}
+                  />
+                ) : !isTour && (service.category === 'Airport Transfers' || service.slug.includes('airport')) ? (
+                  <BookingEngine
+                    client:idle
+                    initialTab="airport"
+                    allowedTabs={['airport']}
+                    showHeader={false}
+                    variant="card"
+                  />
+                ) : !isTour && service.slug === 'local-hourly-cabs' ? (
+                  <BookingEngine
+                    client:idle
+                    initialTab="local"
+                    allowedTabs={['local']}
+                    showHeader={false}
+                    variant="card"
+                  />
+                ) : !isTour ? (
+                  <BookingEngine
+                    client:idle
+                    initialTab="outstation"
+                    allowedTabs={['outstation', 'local', 'airport']}
+                    showHeader={false}
+                    variant="card"
                   />
                 ) : (
                   <TourBookingEngine

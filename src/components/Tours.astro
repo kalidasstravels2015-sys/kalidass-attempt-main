@@ -2,6 +2,7 @@
 import OptimizedImage from "./OptimizedImage.astro";
 import AndroidPhoneIcon from "./AndroidPhoneIcon.astro";
 import WhatsAppIcon from "./WhatsAppIcon.astro";
+import GeminiIcon from "./GeminiIcon.astro";
 import serviceDetails from "../data/serviceDetails.json";
 import { Car, Clock, CheckCircle2, ArrowRight } from "lucide-react";
 import tariffConfig from "../data/tariff_config.json";
@@ -313,14 +314,37 @@ const templePackageMeta: Record<string, TourMeta> = {
       </a>
       <button
         type="button"
-        onclick="if (typeof window.openAiFareModal === 'function') window.openAiFareModal()"
-        class="min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 rounded-m3-full bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-m3-label-l font-bold hover:bg-blue-100 dark:hover:bg-blue-900/50 shadow-m3-1 transition-all cursor-pointer"
+        onclick="window.openAiFareModal?.()"
+        class="min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 rounded-m3-full bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-m3-label-l font-bold hover:bg-blue-100 dark:hover:bg-blue-900/50 shadow-m3-1 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
       >
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10"/>
-          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="currentColor" fill-opacity="0.25"/>
-        </svg>
-        <span>Plan Custom Family Itinerary</span>
+        <GeminiIcon className="w-4 h-4 shrink-0" ariaHidden={true} />
+        <span>Ask Gemini AI: Plan Custom Temple Trip</span>
+      </button>
+    </div>
+
+    <!-- Contextual Pre-filled AI Tour Prompts -->
+    <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+      <span class="text-xs font-medium text-m3-on-surface-variant">Quick AI prompts:</span>
+      <button
+        type="button"
+        onclick="window.openAiFareModal?.('Plan a 2-day Chennai to Tirupati and Srikalahasti family temple trip')"
+        class="px-3 py-1.5 rounded-full text-xs font-medium bg-m3-surface border border-m3-outline-variant hover:border-blue-400 hover:bg-blue-50/70 dark:hover:bg-blue-950/40 text-m3-on-surface transition-colors cursor-pointer"
+      >
+        ✨ 2-day Tirupati + Kalahasti
+      </button>
+      <button
+        type="button"
+        onclick="window.openAiFareModal?.('Plan a 2-day Kumbakonam 9 Navagraha temples cab itinerary from Chennai')"
+        class="px-3 py-1.5 rounded-full text-xs font-medium bg-m3-surface border border-m3-outline-variant hover:border-blue-400 hover:bg-blue-50/70 dark:hover:bg-blue-950/40 text-m3-on-surface transition-colors cursor-pointer"
+      >
+        ✨ 9 Navagraha 2-day route
+      </button>
+      <button
+        type="button"
+        onclick="window.openAiFareModal?.('Estimate a 3-day Sabarimala pilgrimage cab from Chennai for 10 people')"
+        class="px-3 py-1.5 rounded-full text-xs font-medium bg-m3-surface border border-m3-outline-variant hover:border-blue-400 hover:bg-blue-50/70 dark:hover:bg-blue-950/40 text-m3-on-surface transition-colors cursor-pointer"
+      >
+        ✨ Sabarimala 3-day group quote
       </button>
     </div>
   </div>

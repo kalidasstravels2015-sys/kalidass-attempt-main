@@ -1,168 +1,127 @@
 ---
-import WhatsAppButton from "../components/WhatsAppButton.astro";
+import FloatingActions from "../components/FloatingActions.astro";
 import FAQAccordion from "../components/FAQAccordion.astro";
-import { buildWhatsAppUrl, WHATSAPP_CONFIG } from "../utils/whatsapp";
+import { WHATSAPP_CONFIG } from "../utils/whatsapp";
 import {
   Truck,
-  Phone,
   CheckCircle2,
-  Package,
+  Home,
+  Clock,
+  Building2,
+  ArrowRight,
+  ShieldCheck,
+  Receipt,
+  Ruler,
   Factory,
   Sun,
   Film,
-  Building2,
-  Ruler,
-  ShieldCheck,
-  Receipt,
-  ArrowRight,
-  Clock,
-  MapPin,
+  Bike,
+  Package,
 } from "lucide-react";
 
-const title = "Ashok Leyland Bada Dost i4 Open Body Truck Rental Chennai | Local, Intercity & Monthly B2B";
+const title = "Bada Dost i4 Open Body Truck Rental Chennai | Shifting, Day Rental & B2B Contracts";
 const description =
-  "Hire a dedicated Ashok Leyland Bada Dost i4 Open Body Truck (9.8 ft × 5.7 ft deck, 1,860 kg payload) in Chennai. Local from ₹1,800, Outstation ₹22/km, and Monthly B2B Factory/Infra Contracts from ₹75,000/mo with GST billing.";
+  "Book a dedicated Ashok Leyland Bada Dost i4 Open Body Truck (9.8 ft × 5.7 ft deck, 1,860 kg payload, 3,490 kg GVW all-day city entry) in Chennai. Point-to-point shifting, Half-Day / Full-Day rentals & Monthly B2B contracts.";
 const canonicalUrl = "https://kalidasstravels.in/cargo/";
 const heroImage = "/images/cargo/bada-dost-i4-open-body.jpg";
 
-const quickIntents = [
-  { id: "shifting", label: "Home Shifting (1–2 BHK)", category: "Home Shifting (1 BHK / 2 BHK)" },
-  { id: "plywood", label: "Plywood / Tiles / Hardware", category: "Plywood, Glass, Tiles & Hardware" },
-  { id: "factory", label: "Factory / Crane Load (GST)", category: "Factory / CNC / Machinery (GST Invoice)" },
-  { id: "monthly", label: "Monthly B2B Contract (₹75k+)", category: "Monthly B2B Dedicated Contract" },
-  { id: "intercity", label: "Intercity / Bike / Cargo", category: "Intercity Cargo / Two-Wheeler Transport" },
+const tripDropChips = ["Velachery", "Tambaram", "Anna Nagar", "OMR", "Porur", "Bengaluru"];
+const dayHubChips = ["Koyambedu", "Parrys", "Ambattur", "Guindy", "Vanagaram", "T. Nagar"];
+const b2bHubChips = ["Ambattur", "Sriperumbudur", "Oragadam", "Guindy", "Maraimalai Nagar", "Sri City"];
+
+const tripUseCases = [
+  {
+    icon: "home",
+    title: "1 BHK / 2 BHK Home Shifting",
+    desc: "Fits double cot, fridge, washing machine, sofa & 20 cartons in one trip. Waterproof rain paai & ropes included.",
+  },
+  {
+    icon: "package",
+    title: "Showroom / OLX Furniture Pickup",
+    desc: "Quick Chennai dispatch for wardrobes, dining tables, mattresses & appliances from any showroom or home.",
+  },
+  {
+    icon: "bike",
+    title: "Two-Wheeler / Superbike Transport",
+    desc: "Open deck allows upright ratchet-strap tie-down for bikes & EV scooters across Chennai, BLR, CBE & MDU.",
+  },
+  {
+    icon: "home",
+    title: "Outstation Intercity Shifting",
+    desc: "Direct door-to-door transit (₹22/km) to Bengaluru, Coimbatore, Madurai, Trichy & Pondicherry with zero part-load mixing.",
+  },
 ];
 
-const enterpriseContracts = [
+const dayUseCases = [
+  {
+    icon: "clock",
+    title: "Half-Day Rental (4–5 Hrs / 40 km)",
+    desc: "From ₹2,200. Ideal for showroom multi-stop deliveries, Koyambedu/Parrys market rounds, or quick round-trip pickups.",
+  },
+  {
+    icon: "truck",
+    title: "Full-Day Rental (8–10 Hrs / 100 km)",
+    desc: "₹3,000–₹4,000/day. Dedicated truck + driver for full-day hardware, tiles, interior fit-out, or wholesale distribution.",
+  },
+  {
+    icon: "ruler",
+    title: "3,490 kg GVW — All-Day City Entry",
+    desc: "Enters Koyambedu, Parrys, and T. Nagar during daytime where heavy 6-ton/10-ton lorries face daytime no-entry bans.",
+  },
+  {
+    icon: "package",
+    title: "8×4 ft Plywood, Glass & Catering",
+    desc: "Drop-side 9.8 ft × 5.7 ft open deck fits 8×4 ft sheets flat, wedding/catering vessels, and event stalls.",
+  },
+];
+
+const b2bUseCases = [
   {
     icon: "factory",
-    title: "Factory, CNC & Auto-Ancillary",
-    zones: "Ambattur • Sriperumbudur • Oragadam • Guindy • Maraimalai Nagar",
-    why: "Open-top forklift & overhead crane loading for dies, castings, pallets & sheet metal up to 1,860 kg.",
-    ticket: "₹75,000 – ₹1,40,000 / mo",
-    msg: "Hi Fleet Supervisor, we need a Bada Dost i4 Open Body Truck on a Monthly B2B Factory/Industrial contract (with GST Invoice). Please share terms.",
+    title: "Factory, CNC & Crane Loading",
+    tag: "₹75k – ₹1.4L / mo",
+    desc: "Ambattur, Sriperumbudur, Oragadam & Guindy. Open-top forklift & overhead crane loading up to 1,860 kg.",
   },
   {
     icon: "sun",
     title: "Solar EPC, Telecom & Civil Infra",
-    zones: "Chennai • Chengalpattu • Tiruvallur • Hosur • Kanchipuram",
-    why: "Flat 9.8 ft deck carries 7–8 ft solar panels, HDPE pipe coils, cable drums, scaffolding & centering plates.",
-    ticket: "₹80,000 – ₹1,80,000 / mo",
-    msg: "Hi Fleet Supervisor, we need a Bada Dost i4 Open Body Truck for Solar/Telecom/Infra project logistics. Please share monthly/project rates.",
+    tag: "₹80k – ₹1.8L / mo",
+    desc: "Carries 7–8 ft solar panels, HDPE pipe coils, cable drums, scaffolding & centering plates across sites.",
   },
   {
     icon: "film",
-    title: "Film, Ad-Shoot & Event Production",
-    zones: "Kodambakkam • Vadapalani • ECR • Nandambakkam Trade Centre",
-    why: "Multi-week schedules for lighting rigs, camera tracks, generators, LED walls & tall stage trusses.",
-    ticket: "₹85,000 – ₹2,00,000+ / schedule",
-    msg: "Hi Fleet Supervisor, we need a dedicated Bada Dost i4 Open Body Truck for a Film/Event production schedule. Please share availability and rates.",
+    title: "Film, Ad-Shoot & Event Schedules",
+    tag: "₹85k – ₹2.0L+ / mo",
+    desc: "Multi-week production schedules for lighting rigs, camera tracks, generators, LED walls & tall stage trusses.",
   },
   {
     icon: "building",
     title: "CHA Port / Air Cargo & Milk-Runs",
-    zones: "Chennai Port • Ennore • Meenambakkam • Sri City • Bengaluru",
-    why: "Urgent LCL pallet clearance & fixed weekly intercity runs with e-Way Bill support, POD & zero transshipment.",
-    ticket: "₹1,00,000 – ₹2,50,000 / mo",
-    msg: "Hi Fleet Supervisor, we need a dedicated Bada Dost i4 Open Body Truck for Port/Air Cargo or Intercity Milk-Run logistics. Please share a B2B quote.",
-  },
-];
-
-const tradeAndPersonal = [
-  {
-    title: "Plywood, Glass & Timber (8×4 ft Flat)",
-    detail: "8×4 ft plywood/MDF sheets & glass A-frames sit flat inside the 9.8 ft × 5.7 ft drop-side deck.",
-    msg: "Hi Fleet Supervisor, I need the Bada Dost i4 Open Body for Plywood/Glass/Timber transport.",
-  },
-  {
-    title: "Tiles, Granite, Marble & Sanitaryware",
-    detail: "1.8-ton certified payload handles heavy ceramic/granite pallets from Vanagaram & Madhavaram.",
-    msg: "Hi Fleet Supervisor, I need the Bada Dost i4 Open Body for Tiles/Granite transport.",
-  },
-  {
-    title: "Modular Kitchen & Interior Fit-Outs",
-    detail: "Carries 10–12 ft aluminum channels, gypsum boards, hardware & site tools safely.",
-    msg: "Hi Fleet Supervisor, I need the Bada Dost i4 Open Body for Interior/Modular Kitchen material.",
-  },
-  {
-    title: "FMCG, Koyambedu & Wholesale Drops",
-    detail: "Early-morning market runs & multi-point retail distribution with reliable driver reporting.",
-    msg: "Hi Fleet Supervisor, I need the Bada Dost i4 Open Body for Wholesale/FMCG multi-drop delivery.",
-  },
-  {
-    title: "1 BHK / 2 BHK Family Home Shifting",
-    detail: "Fits double cot, fridge, washing machine, sofa & 20 cartons with waterproof paai + optional loadmen.",
-    msg: "Hi Fleet Supervisor, I need the Bada Dost i4 Open Body for 1–2 BHK Home Shifting.",
-  },
-  {
-    title: "Two-Wheeler / Superbike & OLX Pickup",
-    detail: "Upright ratchet-strap tie-down for bikes/EVs or 60-min furniture/appliance showroom pickup.",
-    msg: "Hi Fleet Supervisor, I need the Bada Dost i4 Open Body for Bike/Furniture pickup.",
-  },
-];
-
-const tariffCards = [
-  {
-    title: "Chennai Local Trip",
-    badge: "Same-Day / 60-Min Dispatch",
-    price: "From ₹1,800",
-    sub: "Up to 20 km • 3 Hours",
-    extra: "Extra: ₹25/km • ₹250/hr waiting",
-    bullets: [
-      "Zero part-load mixing (100% dedicated)",
-      "Waterproof tarpaulin (paai) & ropes included",
-      "Optional loadmen: ₹750–₹1,000 per person/point",
-    ],
-    msg: "Hi Fleet Supervisor, I want to book the Bada Dost i4 Open Body for a Chennai Local trip (From ₹1,800).",
-  },
-  {
-    title: "Outstation / Intercity",
-    badge: "TN, KA, AP & Pondicherry",
-    price: "₹22 / km",
-    sub: "Min. 250 km/day • Round-Trip",
-    extra: "Driver Bata: ₹800/day • Tolls & Permit at actuals",
-    bullets: [
-      "Direct door-to-door (BLR, CBE, MDU, Trichy, Pondy)",
-      "All-inclusive fixed trip quotes on request",
-      "Pre-cleared Parivahan state entry permits",
-    ],
-    msg: "Hi Fleet Supervisor, I need an Outstation Intercity quote for the Bada Dost i4 Open Body (₹22/km).",
-  },
-  {
-    title: "Monthly B2B Contract",
-    badge: "Enterprise & Industrial",
-    price: "From ₹75,000/mo",
-    sub: "10–12 Hr Shift • 2,000–2,500 km/mo",
-    extra: "B2B GST Tax Invoice (SAC 996511) • e-Way Bill & POD",
-    bullets: [
-      "Dedicated truck + verified commercial driver",
-      "Priority backup support & zero downtime",
-      "Custom mileage & multi-shift slabs available",
-    ],
-    msg: "Hi Fleet Supervisor, we want to discuss a Monthly B2B Contract for the Bada Dost i4 Open Body Truck.",
+    tag: "₹1.0L – ₹2.5L / mo",
+    desc: "Chennai Port, Ennore & Meenambakkam LCL pallets or fixed Chennai ↔ Hosur/Sri City/BLR runs with e-Way Bill & POD.",
   },
 ];
 
 const faqs = [
   {
-    q: "What are the exact deck dimensions and payload of the Bada Dost i4 Open Body?",
-    a: "The Ashok Leyland Bada Dost i4 Open Body has a 9.8 ft (2,951 mm) long × 5.7 ft (1,750 mm) wide deck with 1.6 ft (490 mm) drop-side panels, a certified 1,825–1,860 kg payload capacity, and 3,490 kg GVW. It easily fits 8×4 ft plywood sheets, industrial pallets, machinery, or a full 1–2 BHK household.",
+    q: "How do Half-Day and Full-Day rentals work in Chennai?",
+    a: "Half-Day covers 4–5 hours / 40 km (from ₹2,200) and Full-Day covers 8–10 hours / 100 km (₹3,000–₹4,000). You can make unlimited stops within the time/km slab across Chennai.",
+  },
+  {
+    q: "Can this truck enter Koyambedu, Parrys, and T. Nagar during daytime?",
+    a: "Yes. The Bada Dost i4 has a 3,490 kg GVW (Light Commercial Vehicle class), allowing daytime city movement where heavy 6-ton/10-ton lorries face daytime no-entry restrictions.",
+  },
+  {
+    q: "What are the exact deck dimensions and payload?",
+    a: "9.8 ft (2,951 mm) long × 5.7 ft (1,750 mm) wide open drop-side deck with 1,825–1,860 kg certified payload.",
   },
   {
     q: "Can forklifts or overhead cranes load directly onto the truck?",
-    a: "Yes. Because it is an open-body drop-side LCV (not a closed container), overhead cranes and forklifts can load heavy machinery, CNC parts, steel, and pallets directly from the top or sides.",
-  },
-  {
-    q: "How are goods protected from rain and highway dust?",
-    a: "Every trip includes a heavy-duty waterproof tarpaulin sheet (paai) and nylon lashing ropes at no extra cost to secure and cover your cargo.",
+    a: "Yes. Because it is an open-body drop-side LCV (not a closed container), overhead cranes and forklifts can load heavy machinery, CNC parts, and pallets from the top or sides.",
   },
   {
     q: "Do you provide GST Tax Invoices, e-Way Bill support, and Monthly Contracts?",
-    a: "Yes. For B2B, factory, and corporate clients we issue itemized GST Tax Invoices (SAC 996511) and support e-Way Bill & POD workflows. Used personal household shifting for unregistered individuals follows statutory GST exemption norms.",
-  },
-  {
-    q: "What is the booking advance and cancellation policy?",
-    a: "A ₹2,000 booking advance locks the truck and driver for your date via the Official QR Scanner shared on WhatsApp (100% deducted from the final bill; fully refundable if cancelled 6+ hours prior). Monthly B2B contracts are billed as per signed corporate PO terms.",
+    a: "Yes. B2B and factory clients receive itemized GST Tax Invoices (SAC 996511) with e-Way Bill & POD support. Used personal household shifting for unregistered individuals follows statutory GST exemption norms.",
   },
 ];
 
@@ -176,11 +135,11 @@ const schema = {
       url: canonicalUrl,
       image: `https://kalidasstravels.in${heroImage}`,
       telephone: WHATSAPP_CONFIG.formattedPhone,
-      areaServed: ["Chennai", "Ambattur", "Sriperumbudur", "Oragadam", "Tamil Nadu", "Bengaluru", "Karnataka", "Andhra Pradesh", "Puducherry"],
+      areaServed: ["Chennai", "Koyambedu", "Parrys", "Ambattur", "Sriperumbudur", "Oragadam", "Tamil Nadu", "Bengaluru"],
       description,
       offers: [
-        { "@type": "Offer", name: "Chennai Local Bada Dost i4", price: "1800", priceCurrency: "INR" },
-        { "@type": "Offer", name: "Outstation Bada Dost i4 Per Km", price: "22", priceCurrency: "INR" },
+        { "@type": "Offer", name: "Chennai Local Point-to-Point", price: "1500", priceCurrency: "INR" },
+        { "@type": "Offer", name: "Full-Day Rental (8-10 Hrs / 100 km)", price: "3000", priceCurrency: "INR" },
         { "@type": "Offer", name: "Monthly B2B Dedicated Contract", price: "75000", priceCurrency: "INR" },
       ],
     },
@@ -214,29 +173,17 @@ const schema = {
     <meta property="og:type" content="website" />
     <script type="application/ld+json" set:html={JSON.stringify(schema)} />
     <style is:global>
-      /* Website's Official Google Material Design 3 (M3) Design Tokens */
       :root {
         color-scheme: light;
         --md-sys-color-primary-rgb: 11 87 208;
         --md-sys-color-primary: #0B57D0;
         --md-sys-color-on-primary-rgb: 255 255 255;
-        --md-sys-color-on-primary: #FFFFFF;
         --md-sys-color-primary-container-rgb: 211 227 253;
-        --md-sys-color-primary-container: #D3E3FD;
         --md-sys-color-on-primary-container-rgb: 4 30 73;
-        --md-sys-color-on-primary-container: #041E49;
         --md-sys-color-secondary-rgb: 71 84 103;
-        --md-sys-color-secondary: #475467;
-        --md-sys-color-on-secondary-rgb: 255 255 255;
         --md-sys-color-secondary-container-rgb: 234 236 240;
         --md-sys-color-on-secondary-container-rgb: 29 41 57;
-        --md-sys-color-tertiary-container-rgb: 243 244 246;
-        --md-sys-color-on-tertiary-container-rgb: 31 41 55;
-        --md-sys-color-success-rgb: 0 109 59;
-        --md-sys-color-success-container-rgb: 183 241 196;
-        --md-sys-color-on-success-container-rgb: 0 33 14;
         --md-sys-color-surface-rgb: 249 250 251;
-        --md-sys-color-surface: #F9FAFB;
         --md-sys-color-surface-container-lowest-rgb: 255 255 255;
         --md-sys-color-surface-container-low-rgb: 243 244 246;
         --md-sys-color-surface-container-rgb: 236 238 241;
@@ -247,7 +194,7 @@ const schema = {
         --md-sys-color-outline-variant-rgb: 201 205 211;
       }
       body {
-        background-color: var(--md-sys-color-surface);
+        background-color: rgb(var(--md-sys-color-surface-rgb));
         color: rgb(var(--md-sys-color-on-surface-rgb));
         font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       }
@@ -258,410 +205,531 @@ const schema = {
   </head>
 
   <body class="bg-m3-surface text-m3-on-surface antialiased">
-    <!-- Standalone M3 Top App Bar (Zero Cab Nav / Zero Passenger Clutter) -->
-    <header class="sticky top-0 z-40 bg-m3-surface-container-lowest/95 backdrop-blur border-b border-m3-outline-variant">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <span class="inline-flex items-center justify-center w-9 h-9 rounded-m3-lg bg-m3-primary-container text-m3-on-primary-container shrink-0">
+    <!-- Clean Top Bar (Zero CTA — Floating Call & WhatsApp FABs used instead) -->
+    <header class="bg-m3-surface-container-lowest border-b border-m3-outline-variant">
+      <div class="max-w-6xl mx-auto px-3 sm:px-6 h-11 sm:h-14 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-m3-lg bg-m3-primary-container text-m3-on-primary-container shrink-0">
             <Truck className="w-4 h-4" aria-hidden="true" />
           </span>
           <div class="truncate">
-            <div class="text-sm font-extrabold font-heading text-m3-on-surface leading-tight truncate">
+            <span class="text-xs sm:text-sm font-extrabold font-heading text-m3-on-surface">
               Bada Dost i4 Open Body
-            </div>
-            <div class="text-[11px] font-medium text-m3-on-surface-variant leading-tight truncate">
-              9.8 ft Deck • 1,860 kg LCV • Chennai &amp; South India
-            </div>
+            </span>
+            <span class="hidden sm:inline text-xs font-medium text-m3-on-surface-variant ml-2">
+              • 9.8 ft Deck • 1,860 kg • 3,490 kg GVW (All-Day City Entry)
+            </span>
           </div>
         </div>
-
-        <a
-          href={`tel:${WHATSAPP_CONFIG.phone}`}
-          class="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-m3-full bg-m3-primary hover:opacity-95 text-m3-on-primary text-xs sm:text-sm font-bold shrink-0 shadow-m3-1 transition-all"
-        >
-          <Phone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          <span>{WHATSAPP_CONFIG.formattedPhone}</span>
-        </a>
+        <span class="text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 sm:py-1 rounded-m3-full bg-m3-surface-container-low text-m3-on-surface-variant shrink-0">
+          9.8 ft • 1.86T
+        </span>
       </div>
     </header>
 
-    <main class="pb-16">
-      <!-- ABOVE-THE-FOLD: M3 Showcase Card -->
-      <section class="max-w-6xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-8">
-        <div class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-2xl shadow-m3-1 overflow-hidden">
-          <div class="grid grid-cols-1 lg:grid-cols-12">
-            <!-- Left: Visual Proof + M3 Price Anchor Strip -->
-            <div class="lg:col-span-7 flex flex-col">
-              <div class="relative aspect-[16/9] bg-m3-surface-container-low overflow-hidden">
+    <!-- HERO SECTION: Deep Sapphire Navy (#041E49) + Dost Photo + Floating White 3-Tab Engine Card -->
+    <section class="relative overflow-hidden bg-[#041E49] pt-2.5 pb-4 sm:pt-7 sm:pb-10 lg:py-10">
+      <div class="absolute inset-0 z-0 hidden sm:block" aria-hidden="true">
+        <img
+          src={heroImage}
+          alt=""
+          class="w-full h-full object-cover object-center opacity-25"
+          loading="eager"
+          decoding="async"
+        />
+        <div class="absolute inset-0 bg-gradient-to-r from-[#041E49] via-[#041E49]/90 to-[#041E49]/75"></div>
+      </div>
+
+      <div class="relative z-10 max-w-6xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-8 items-center">
+          <!-- Left Column: Compact Horizontal Strip on Mobile (Photo + Title), Full Card on Desktop -->
+          <div class="lg:col-span-5 text-white">
+            <!-- Mobile Compact Strip: Photo + H1 side-by-side so BOTH photo & engine fit initial mobile screen -->
+            <div class="flex lg:hidden items-center gap-3">
+              <div class="w-28 h-20 rounded-m3-lg overflow-hidden border border-white/20 shrink-0 bg-white/10 shadow-m3-1">
                 <img
                   src={heroImage}
-                  alt="Ashok Leyland Bada Dost i4 Open Body 9.8 ft pickup truck ready for loading"
-                  width="1280"
-                  height="720"
+                  alt="Ashok Leyland Bada Dost i4 Open Body 9.8 ft pickup truck"
+                  width="320"
+                  height="180"
                   fetchpriority="high"
                   decoding="async"
                   class="w-full h-full object-cover"
                 />
-                <div class="absolute bottom-3 left-3 right-3 flex flex-wrap gap-1.5">
-                  <span class="px-3 py-1 rounded-m3-full bg-m3-surface-container-lowest/95 text-m3-on-surface text-[11px] font-bold shadow-m3-1">
-                    9.8 ft × 5.7 ft Open Deck
-                  </span>
-                  <span class="px-3 py-1 rounded-m3-full bg-m3-surface-container-lowest/95 text-m3-on-surface text-[11px] font-bold shadow-m3-1">
-                    1,860 kg Payload
-                  </span>
-                  <span class="px-3 py-1 rounded-m3-full bg-m3-primary-container text-m3-on-primary-container text-[11px] font-bold shadow-m3-1">
-                    Crane / Forklift &amp; Tarpaulin Ready
-                  </span>
-                </div>
               </div>
-
-              <div class="p-4 sm:p-6 space-y-4">
-                <div>
-                  <h1 class="text-xl sm:text-3xl font-extrabold font-heading text-m3-on-surface tracking-tight leading-snug">
-                    Bada Dost i4 Open Body Truck — Chennai &amp; Intercity
-                  </h1>
-                  <p class="text-xs sm:text-sm text-m3-on-surface-variant mt-1">
-                    Dedicated door-to-door goods carrier for <strong>Monthly B2B Factory Contracts</strong>, <strong>Plywood / Solar / Machinery</strong>, and <strong>1–2 BHK Home Shifting</strong>.
-                  </p>
-                </div>
-
-                <!-- M3 Tonal Price Anchor Cards -->
-                <div class="grid grid-cols-3 gap-2 sm:gap-3">
-                  <div class="rounded-m3-xl bg-m3-surface-container-low border border-m3-outline-variant/60 p-2.5 sm:p-3.5">
-                    <div class="text-[10px] sm:text-xs font-semibold text-m3-on-surface-variant uppercase">Local Chennai</div>
-                    <div class="text-sm sm:text-lg font-extrabold font-heading text-m3-on-surface mt-0.5">From ₹1,800</div>
-                  </div>
-                  <div class="rounded-m3-xl bg-m3-surface-container-low border border-m3-outline-variant/60 p-2.5 sm:p-3.5">
-                    <div class="text-[10px] sm:text-xs font-semibold text-m3-on-surface-variant uppercase">Outstation</div>
-                    <div class="text-sm sm:text-lg font-extrabold font-heading text-m3-on-surface mt-0.5">₹22 / km</div>
-                  </div>
-                  <div class="rounded-m3-xl bg-m3-primary-container border border-m3-primary/20 p-2.5 sm:p-3.5">
-                    <div class="text-[10px] sm:text-xs font-semibold text-m3-on-primary-container uppercase">Monthly B2B</div>
-                    <div class="text-sm sm:text-lg font-extrabold font-heading text-m3-on-primary-container mt-0.5">₹75k+ / mo</div>
-                  </div>
-                </div>
-
-                <!-- 3-Point Trust Strip -->
-                <div class="flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-semibold text-m3-on-surface-variant">
-                  <span class="inline-flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-m3-primary shrink-0" /> Zero Part-Load Mixing
-                  </span>
-                  <span class="inline-flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-m3-primary shrink-0" /> B2B GST Bill (SAC 996511)
-                  </span>
-                  <span class="inline-flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-m3-primary shrink-0" /> Rain Paai + Lashing Ropes
-                  </span>
+              <div class="min-w-0">
+                <h1 class="text-base sm:text-xl font-extrabold font-heading tracking-tight leading-snug">
+                  Bada Dost i4 Open Body Truck
+                </h1>
+                <div class="text-[11px] font-semibold text-blue-100/90 mt-0.5 leading-snug">
+                  9.8 ft × 5.7 ft • 1,860 kg Payload<br />
+                  3,490 kg GVW (All-Day City Entry)
                 </div>
               </div>
             </div>
 
-            <!-- Right: 1-Tap Intent + M3 Quick Quote Card -->
-            <div id="quote-box" class="lg:col-span-5 bg-m3-surface-container-low border-t lg:border-t-0 lg:border-l border-m3-outline-variant p-4 sm:p-6 flex flex-col justify-center">
-              <div class="flex items-center gap-2 mb-1">
-                <Package className="w-5 h-5 text-m3-primary shrink-0" aria-hidden="true" />
-                <h2 class="text-base sm:text-lg font-extrabold font-heading text-m3-on-surface">
-                  Get Instant Truck Quote
-                </h2>
+            <!-- Desktop Rich Left Column -->
+            <div class="hidden lg:block space-y-4">
+              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-m3-full bg-white/10 border border-white/20 text-[11px] font-bold text-blue-100">
+                <span>9.8 ft × 5.7 ft Open Body</span>
+                <span>•</span>
+                <span>1,860 kg Payload</span>
               </div>
-              <p class="text-xs text-m3-on-surface-variant mb-3">
-                Tap your requirement and enter pickup/drop for an immediate WhatsApp rate.
+
+              <div class="text-3xl xl:text-4xl font-extrabold font-heading tracking-tight leading-tight">
+                Bada Dost i4 Open Body Truck in Chennai
+              </div>
+
+              <p class="text-sm text-blue-100/90 leading-relaxed">
+                Point-to-point shifting, Half-Day / Full-Day Chennai market rentals, and ₹75k+/mo B2B factory contracts with all-day 3,490 kg GVW city entry.
               </p>
 
-              <!-- M3 Filter Chips -->
-              <div class="flex flex-wrap gap-1.5 mb-4" id="intent-chips">
-                {quickIntents.map((intent, idx) => (
-                  <button
-                    type="button"
-                    data-category={intent.category}
-                    class={`intent-chip px-3 py-1.5 rounded-m3-full text-[11px] font-bold border transition-all cursor-pointer ${
-                      idx === 0
-                        ? "bg-m3-primary-container text-m3-on-primary-container border-m3-primary/30 shadow-xs"
-                        : "bg-m3-surface-container-lowest text-m3-on-surface-variant border-m3-outline-variant hover:border-m3-primary"
-                    }`}
-                  >
-                    {intent.label}
-                  </button>
-                ))}
-              </div>
-
-              <form id="cargo-quote-form" class="space-y-3" novalidate>
-                <div>
-                  <label for="cargo-pickup" class="block text-xs font-bold text-m3-on-surface mb-1">
-                    Pickup Area / Industrial Estate *
-                  </label>
-                  <input
-                    id="cargo-pickup"
-                    name="pickup"
-                    type="text"
-                    required
-                    placeholder="e.g. Ambattur, Medavakkam, Sriperumbudur"
-                    class="cargo-input w-full px-3.5 py-2.5 text-sm rounded-m3-lg border border-m3-outline bg-m3-surface-container-lowest text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary"
-                  />
-                  <p id="cargo-pickup-error" class="hidden text-xs font-semibold text-amber-700 mt-1" role="alert">
-                    Please enter your pickup location.
-                  </p>
-                </div>
-
-                <div>
-                  <label for="cargo-drop" class="block text-xs font-bold text-m3-on-surface mb-1">
-                    Drop Area / Destination City *
-                  </label>
-                  <input
-                    id="cargo-drop"
-                    name="drop"
-                    type="text"
-                    required
-                    placeholder="e.g. Oragadam, Velachery, Bengaluru, Hosur"
-                    class="cargo-input w-full px-3.5 py-2.5 text-sm rounded-m3-lg border border-m3-outline bg-m3-surface-container-lowest text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary"
-                  />
-                  <p id="cargo-drop-error" class="hidden text-xs font-semibold text-amber-700 mt-1" role="alert">
-                    Please enter your drop location or city.
-                  </p>
-                </div>
-
-                <div class="grid grid-cols-2 gap-2.5">
-                  <div>
-                    <label for="cargo-load-type" class="block text-xs font-bold text-m3-on-surface mb-1">
-                      Requirement
-                    </label>
-                    <select
-                      id="cargo-load-type"
-                      name="loadType"
-                      class="w-full px-2.5 py-2.5 text-xs sm:text-sm rounded-m3-lg border border-m3-outline bg-m3-surface-container-lowest text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary"
-                    >
-                      {quickIntents.map((intent) => (
-                        <option value={intent.category}>{intent.label}</option>
-                      ))}
-                      <option value="Solar / Telecom / Civil Infra">Solar / Telecom / Infra</option>
-                      <option value="Film / Ad-Shoot / Event Logistics">Film / Event Logistics</option>
-                      <option value="Port / Air Cargo / Wholesale">Port / Air Cargo / Wholesale</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label for="cargo-labour" class="block text-xs font-bold text-m3-on-surface mb-1">
-                      Loading / Crew
-                    </label>
-                    <select
-                      id="cargo-labour"
-                      name="labour"
-                      class="w-full px-2.5 py-2.5 text-xs sm:text-sm rounded-m3-lg border border-m3-outline bg-m3-surface-container-lowest text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary"
-                    >
-                      <option value="Truck Only (Self / Crane Load)">Truck Only (Self / Crane)</option>
-                      <option value="Truck + 2 Loadmen">Truck + 2 Loadmen</option>
-                      <option value="Truck + 3 Loadmen">Truck + 3 Loadmen</option>
-                      <option value="Monthly Contract (10-12 Hr Shift)">Monthly B2B Contract</option>
-                    </select>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  class="w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 min-h-[48px] rounded-m3-full bg-[#25D366] hover:bg-[#20bd5a] active:bg-[#1da851] text-white font-bold text-sm sm:text-base shadow-m3-1 transition-all cursor-pointer"
-                >
-                  <span>Get Rate on WhatsApp</span>
-                  <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-                </button>
-              </form>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- HIGH-TICKET B2B & MONTHLY CONTRACTS (₹60k - ₹2.5L+ / month) -->
-      <section class="max-w-6xl mx-auto px-4 sm:px-6 pb-10">
-        <div class="mb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-          <div>
-            <span class="inline-block px-3 py-1 rounded-m3-full bg-m3-primary-container text-m3-on-primary-container text-[11px] font-bold uppercase tracking-wider mb-1.5">
-              Enterprise &amp; Project Retainers
-            </span>
-            <h2 class="text-xl sm:text-2xl font-extrabold font-heading text-m3-on-surface">
-              Monthly B2B Contracts &amp; High-Ticket Industrial Logistics
-            </h2>
-          </div>
-          <p class="text-xs sm:text-sm text-m3-on-surface-variant">
-            GST Tax Invoice (SAC 996511) • e-Way Bill &amp; POD • 10–12 Hr Daily Shifts
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {enterpriseContracts.map((item) => (
-            <div class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-xl p-5 sm:p-6 shadow-m3-1 flex flex-col justify-between gap-4">
-              <div>
-                <div class="flex items-start justify-between gap-3">
-                  <div class="flex items-center gap-3 min-w-0">
-                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-m3-lg bg-m3-primary-container text-m3-on-primary-container shrink-0">
-                      {item.icon === "factory" && <Factory className="w-5 h-5" />}
-                      {item.icon === "sun" && <Sun className="w-5 h-5" />}
-                      {item.icon === "film" && <Film className="w-5 h-5" />}
-                      {item.icon === "building" && <Building2 className="w-5 h-5" />}
-                    </span>
-                    <div class="min-w-0">
-                      <h3 class="text-base font-extrabold font-heading text-m3-on-surface">{item.title}</h3>
-                      <div class="text-[11px] font-semibold text-m3-on-surface-variant flex items-center gap-1 mt-0.5">
-                        <MapPin className="w-3 h-3 shrink-0" /> <span class="truncate">{item.zones}</span>
-                      </div>
-                    </div>
-                  </div>
-                  <span class="px-2.5 py-1 rounded-m3-lg bg-m3-secondary-container text-m3-on-secondary-container text-xs font-extrabold shrink-0">
-                    {item.ticket}
-                  </span>
-                </div>
-                <p class="text-xs sm:text-sm text-m3-on-surface-variant mt-3 leading-relaxed">
-                  {item.why}
-                </p>
-              </div>
-
-              <WhatsAppButton
-                variant="tonal"
-                size="sm"
-                text="Request B2B Contract Quote"
-                href={buildWhatsAppUrl(item.msg)}
-                className="self-start"
-              />
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <!-- ALL TRADE & PERSONAL USE CASES -->
-      <section class="max-w-6xl mx-auto px-4 sm:px-6 pb-10">
-        <div class="mb-5">
-          <h2 class="text-xl sm:text-2xl font-extrabold font-heading text-m3-on-surface">
-            Everyday Commercial &amp; Personal Loads We Carry
-          </h2>
-          <p class="text-xs sm:text-sm text-m3-on-surface-variant mt-1">
-            Why customers choose our 9.8 ft open-body Bada Dost i4 over smaller 7 ft mini trucks or closed containers.
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {tradeAndPersonal.map((useCase) => (
-            <div class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-xl p-5 shadow-m3-1 flex flex-col justify-between gap-3">
-              <div>
-                <h3 class="text-sm sm:text-base font-extrabold font-heading text-m3-on-surface">{useCase.title}</h3>
-                <p class="text-xs text-m3-on-surface-variant mt-1.5 leading-relaxed">{useCase.detail}</p>
-              </div>
-              <a
-                href={buildWhatsAppUrl(useCase.msg)}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex items-center gap-1.5 text-xs font-bold text-m3-primary hover:underline"
-              >
-                <span>Book / Enquire on WhatsApp</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </a>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <!-- TRANSPARENT TARIFF SLABS -->
-      <section id="tariffs" class="max-w-6xl mx-auto px-4 sm:px-6 pb-10">
-        <h2 class="text-xl sm:text-2xl font-extrabold font-heading text-m3-on-surface mb-4">
-          Transparent Bada Dost i4 Tariff Slabs
-        </h2>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {tariffCards.map((card) => (
-            <div class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-xl p-5 sm:p-6 shadow-m3-1 flex flex-col justify-between">
-              <div>
-                <span class="inline-block px-2.5 py-0.5 rounded-m3-full bg-m3-secondary-container text-m3-on-secondary-container text-[11px] font-bold mb-2">
-                  {card.badge}
-                </span>
-                <h3 class="text-lg font-extrabold font-heading text-m3-on-surface">{card.title}</h3>
-                <div class="mt-2 pb-3 border-b border-m3-outline-variant/60">
-                  <div class="text-2xl font-extrabold font-heading text-m3-on-surface">{card.price}</div>
-                  <div class="text-xs font-semibold text-m3-on-surface-variant mt-0.5">{card.sub}</div>
-                  <div class="text-[11px] text-m3-on-surface-variant mt-1">{card.extra}</div>
-                </div>
-                <ul class="mt-3.5 space-y-2 text-xs sm:text-sm text-m3-on-surface-variant">
-                  {card.bullets.map((b) => (
-                    <li class="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-m3-primary shrink-0 mt-0.5" />
-                      <span>{b}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div class="mt-5">
-                <WhatsAppButton
-                  variant="tonal"
-                  size="sm"
-                  text="Request This Slab"
-                  href={buildWhatsAppUrl(card.msg)}
-                  className="w-full"
+              <div class="rounded-m3-xl overflow-hidden border border-white/15 shadow-m3-3 bg-white/5">
+                <img
+                  src={heroImage}
+                  alt="Ashok Leyland Bada Dost i4 Open Body 9.8 ft pickup truck"
+                  width="1280"
+                  height="720"
+                  fetchpriority="high"
+                  decoding="async"
+                  class="w-full aspect-[16/9] object-cover"
                 />
               </div>
             </div>
-          ))}
+          </div>
+
+          <!-- Right Column: WHITE FLOATING 3-TAB ENGINE CARD -->
+          <div class="lg:col-span-7">
+            <div class="bg-white text-m3-on-surface rounded-3xl shadow-m3-3 p-4 sm:p-6">
+              <div class="text-center font-extrabold font-heading text-base sm:text-lg text-m3-on-surface mb-3">
+                Book Your Bada Dost i4
+              </div>
+
+              <!-- 3-Tab Mode Switcher -->
+              <div
+                role="tablist"
+                aria-label="Booking Mode"
+                class="grid grid-cols-3 gap-1 p-1 rounded-m3-full bg-m3-surface-container-low border border-m3-outline-variant mb-3.5"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="true"
+                  data-door="trip"
+                  class="door-tab inline-flex items-center justify-center gap-1 py-2 px-2 rounded-m3-full text-[11px] sm:text-xs font-bold transition-all cursor-pointer bg-m3-primary text-white shadow-xs"
+                >
+                  <Home className="w-3.5 h-3.5 shrink-0 hidden sm:inline" aria-hidden="true" />
+                  <span>Trip / Shifting</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  data-door="day"
+                  class="door-tab inline-flex items-center justify-center gap-1 py-2 px-2 rounded-m3-full text-[11px] sm:text-xs font-bold transition-all cursor-pointer text-m3-on-surface-variant hover:text-m3-on-surface"
+                >
+                  <Clock className="w-3.5 h-3.5 shrink-0 hidden sm:inline" aria-hidden="true" />
+                  <span>Half / Full Day</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  data-door="b2b"
+                  class="door-tab inline-flex items-center justify-center gap-1 py-2 px-2 rounded-m3-full text-[11px] sm:text-xs font-bold transition-all cursor-pointer text-m3-on-surface-variant hover:text-m3-on-surface"
+                >
+                  <Building2 className="w-3.5 h-3.5 shrink-0 hidden sm:inline" aria-hidden="true" />
+                  <span>Monthly B2B</span>
+                </button>
+              </div>
+
+              <!-- TAB 1: POINT-TO-POINT / SHIFTING (Pickup + Drop + Load + Crew) -->
+              <div id="door-trip">
+                <form id="trip-form" class="space-y-2.5" novalidate>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label for="t-pickup" class="block text-[11px] font-bold text-m3-on-surface-variant mb-1">
+                        Pickup Area in Chennai
+                      </label>
+                      <input
+                        id="t-pickup"
+                        type="text"
+                        required
+                        placeholder="e.g. Medavakkam, Tambaram"
+                        class="cargo-input w-full px-3 py-2.5 text-sm rounded-m3-lg border border-m3-outline-variant bg-m3-surface text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary"
+                      />
+                      <p id="t-pickup-err" class="hidden text-[11px] font-semibold text-amber-700 mt-0.5" role="alert">
+                        Enter pickup area.
+                      </p>
+                    </div>
+                    <div>
+                      <label for="t-drop" class="block text-[11px] font-bold text-m3-on-surface-variant mb-1">
+                        Drop Area / City
+                      </label>
+                      <input
+                        id="t-drop"
+                        type="text"
+                        required
+                        placeholder="e.g. Velachery, OMR, Bengaluru"
+                        class="cargo-input w-full px-3 py-2.5 text-sm rounded-m3-lg border border-m3-outline-variant bg-m3-surface text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary"
+                      />
+                      <p id="t-drop-err" class="hidden text-[11px] font-semibold text-amber-700 mt-0.5" role="alert">
+                        Enter drop area or city.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    <span class="text-[10px] font-bold text-m3-on-surface-variant uppercase mr-0.5">Drop:</span>
+                    {tripDropChips.map((place) => (
+                      <button
+                        type="button"
+                        data-fill="t-drop"
+                        data-val={place}
+                        class="quick-fill-chip px-2.5 py-1 rounded-m3-full border border-m3-outline-variant bg-white hover:border-m3-primary text-[11px] font-semibold text-m3-on-surface transition-colors cursor-pointer"
+                      >
+                        {place}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label for="t-load" class="block text-[11px] font-bold text-m3-on-surface-variant mb-1">Load Size</label>
+                      <select
+                        id="t-load"
+                        class="w-full px-2.5 py-2 text-xs sm:text-sm rounded-m3-lg border border-m3-outline-variant bg-white text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary"
+                      >
+                        <option value="1bhk">1 BHK Full Load</option>
+                        <option value="2bhk">2 BHK / Heavy Load</option>
+                        <option value="single">Single Item / Bike</option>
+                        <option value="outstation">Outstation (₹22/km)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label for="t-crew" class="block text-[11px] font-bold text-m3-on-surface-variant mb-1">Loadmen</label>
+                      <select
+                        id="t-crew"
+                        class="w-full px-2.5 py-2 text-xs sm:text-sm rounded-m3-lg border border-m3-outline-variant bg-white text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary"
+                      >
+                        <option value="0">Truck Only (Self-Load)</option>
+                        <option value="2">+ 2 Loadmen (Ground / Lift)</option>
+                        <option value="3">+ 3 Loadmen (Stairs)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    class="w-full inline-flex items-center justify-center gap-2 py-3 px-5 min-h-[46px] rounded-m3-full bg-m3-primary hover:opacity-95 text-white font-bold text-sm sm:text-base shadow-m3-1 transition-all cursor-pointer"
+                  >
+                    <span>Get Exact Fare on WhatsApp</span>
+                    <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  </button>
+
+                  <p id="t-estimate-text" class="text-center text-[11px] font-medium text-m3-on-surface-variant">
+                    Chennai Local: ₹1,500–₹2,800 (zone-based) • Waterproof paai &amp; ropes included
+                  </p>
+                </form>
+              </div>
+
+              <!-- TAB 2: HALF-DAY / FULL-DAY RENTAL (Reporting Area + Package + Material — NO Drop!) -->
+              <div id="door-day" class="hidden">
+                <form id="day-form" class="space-y-2.5" novalidate>
+                  <div>
+                    <label for="d-area" class="block text-[11px] font-bold text-m3-on-surface-variant mb-1">
+                      Reporting Area / Market in Chennai
+                    </label>
+                    <input
+                      id="d-area"
+                      type="text"
+                      required
+                      placeholder="e.g. Koyambedu, Parrys, Guindy, Velachery"
+                      class="cargo-input w-full px-3 py-2.5 text-sm rounded-m3-lg border border-m3-outline-variant bg-m3-surface text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary"
+                    />
+                    <p id="d-area-err" class="hidden text-[11px] font-semibold text-amber-700 mt-0.5" role="alert">
+                      Enter reporting area.
+                    </p>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    <span class="text-[10px] font-bold text-m3-on-surface-variant uppercase mr-0.5">Markets:</span>
+                    {dayHubChips.map((hub) => (
+                      <button
+                        type="button"
+                        data-fill="d-area"
+                        data-val={hub}
+                        class="quick-fill-chip px-2.5 py-1 rounded-m3-full border border-m3-outline-variant bg-white hover:border-m3-primary text-[11px] font-semibold text-m3-on-surface transition-colors cursor-pointer"
+                      >
+                        {hub}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label for="d-pkg" class="block text-[11px] font-bold text-m3-on-surface-variant mb-1">Rental Package</label>
+                      <select
+                        id="d-pkg"
+                        class="w-full px-2.5 py-2 text-xs sm:text-sm rounded-m3-lg border border-m3-outline-variant bg-white text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary"
+                      >
+                        <option value="half">Half-Day (4–5 Hrs / 40 km)</option>
+                        <option value="full">Full-Day (8–10 Hrs / 100 km)</option>
+                        <option value="ext">Extended Day (12 Hrs / 120 km)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label for="d-use" class="block text-[11px] font-bold text-m3-on-surface-variant mb-1">Purpose / Material</label>
+                      <select
+                        id="d-use"
+                        class="w-full px-2.5 py-2 text-xs sm:text-sm rounded-m3-lg border border-m3-outline-variant bg-white text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary"
+                      >
+                        <option value="Multi-Drop Market / Wholesale">Multi-Drop Market Run</option>
+                        <option value="Plywood / Hardware / Tiles">Plywood / Hardware / Tiles</option>
+                        <option value="Home Shifting / Showroom">Home Shifting / Showroom</option>
+                        <option value="Events / Catering / Sound">Events / Catering / Sound</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    class="w-full inline-flex items-center justify-center gap-2 py-3 px-5 min-h-[46px] rounded-m3-full bg-m3-primary hover:opacity-95 text-white font-bold text-sm sm:text-base shadow-m3-1 transition-all cursor-pointer"
+                  >
+                    <span>Book Day Rental on WhatsApp</span>
+                    <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  </button>
+
+                  <p id="d-estimate-text" class="text-center text-[11px] font-medium text-m3-on-surface-variant">
+                    Half-Day from ₹2,200 (4–5 Hrs / 40 km) • 3,490 kg GVW All-Day City Entry
+                  </p>
+                </form>
+              </div>
+
+              <!-- TAB 3: MONTHLY B2B / PROJECT CONTRACTS (Hub + Schedule + Industry — NO Drop!) -->
+              <div id="door-b2b" class="hidden">
+                <form id="b2b-form" class="space-y-2.5" novalidate>
+                  <div>
+                    <label for="b-area" class="block text-[11px] font-bold text-m3-on-surface-variant mb-1">
+                      Company / Industrial Hub
+                    </label>
+                    <input
+                      id="b-area"
+                      type="text"
+                      required
+                      placeholder="e.g. Ambattur, Sriperumbudur, Oragadam"
+                      class="cargo-input w-full px-3 py-2.5 text-sm rounded-m3-lg border border-m3-outline-variant bg-m3-surface text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary"
+                    />
+                    <p id="b-area-err" class="hidden text-[11px] font-semibold text-amber-700 mt-0.5" role="alert">
+                      Enter company or industrial hub.
+                    </p>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    <span class="text-[10px] font-bold text-m3-on-surface-variant uppercase mr-0.5">Hubs:</span>
+                    {b2bHubChips.map((hub) => (
+                      <button
+                        type="button"
+                        data-fill="b-area"
+                        data-val={hub}
+                        class="quick-fill-chip px-2.5 py-1 rounded-m3-full border border-m3-outline-variant bg-white hover:border-m3-primary text-[11px] font-semibold text-m3-on-surface transition-colors cursor-pointer"
+                      >
+                        {hub}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label for="b-sched" class="block text-[11px] font-bold text-m3-on-surface-variant mb-1">Contract Schedule</label>
+                      <select
+                        id="b-sched"
+                        class="w-full px-2.5 py-2 text-xs sm:text-sm rounded-m3-lg border border-m3-outline-variant bg-white text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary"
+                      >
+                        <option value="monthly">Monthly (10–12 Hr Shift • ₹75k+)</option>
+                        <option value="weekly">Weekly / Event (3–7 Days)</option>
+                        <option value="milkrun">Intercity Milk-Run (Hosur / BLR)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label for="b-ind" class="block text-[11px] font-bold text-m3-on-surface-variant mb-1">Industry / Cargo</label>
+                      <select
+                        id="b-ind"
+                        class="w-full px-2.5 py-2 text-xs sm:text-sm rounded-m3-lg border border-m3-outline-variant bg-white text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary"
+                      >
+                        <option value="Factory / CNC (Crane Load)">Factory / CNC (Crane)</option>
+                        <option value="Solar / Telecom / Civil Infra">Solar / Telecom / Infra</option>
+                        <option value="Film / Ad-Shoot / Events">Film / Events</option>
+                        <option value="CHA Port / Air Cargo">CHA Port / Air Cargo</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    class="w-full inline-flex items-center justify-center gap-2 py-3 px-5 min-h-[46px] rounded-m3-full bg-m3-primary hover:opacity-95 text-white font-bold text-sm sm:text-base shadow-m3-1 transition-all cursor-pointer"
+                  >
+                    <span>Request B2B Proposal on WhatsApp</span>
+                    <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  </button>
+
+                  <p id="b-estimate-text" class="text-center text-[11px] font-medium text-m3-on-surface-variant">
+                    ₹75,000–₹2,50,000/mo • GST Tax Invoice (SAC 996511), e-Way Bill &amp; POD
+                  </p>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STICKY MID-PAGE 3-TAB SWITCHER BAR -->
+    <div class="sticky top-0 z-30 bg-m3-surface-container-lowest/95 backdrop-blur border-b border-m3-outline-variant shadow-xs">
+      <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2 flex items-center justify-between gap-3">
+        <span class="hidden sm:inline text-xs font-bold text-m3-on-surface-variant">
+          Switch Mode:
+        </span>
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-m3-full bg-m3-surface-container-low border border-m3-outline-variant w-full sm:w-auto sm:min-w-[420px]">
+          <button
+            type="button"
+            data-door="trip"
+            class="door-tab inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-m3-full text-[11px] sm:text-xs font-bold transition-all cursor-pointer bg-m3-primary text-white shadow-xs"
+          >
+            <span>Trip / Shifting</span>
+          </button>
+          <button
+            type="button"
+            data-door="day"
+            class="door-tab inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-m3-full text-[11px] sm:text-xs font-bold transition-all cursor-pointer text-m3-on-surface-variant hover:text-m3-on-surface"
+          >
+            <span>Half / Full Day</span>
+          </button>
+          <button
+            type="button"
+            data-door="b2b"
+            class="door-tab inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-m3-full text-[11px] sm:text-xs font-bold transition-all cursor-pointer text-m3-on-surface-variant hover:text-m3-on-surface"
+          >
+            <span>Monthly B2B</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <main class="pt-8 pb-20 space-y-10">
+      <!-- PROGRESSIVE DISCLOSURE INFO CARDS (Zero Redundant CTA Buttons) -->
+      <section class="max-w-6xl mx-auto px-4 sm:px-6">
+        <!-- Panel 1: Trip / Shifting -->
+        <div id="panel-trip" class="space-y-5">
+          <div class="text-center sm:text-left">
+            <h2 class="text-xl sm:text-2xl font-extrabold font-heading text-m3-on-surface">
+              Point-to-Point Shifting &amp; Intercity Trips
+            </h2>
+            <p class="text-xs sm:text-sm text-m3-on-surface-variant mt-1">
+              Dedicated 9.8 ft open-body truck—zero mixing with other customers' goods.
+            </p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {tripUseCases.map((u) => (
+              <div class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-xl p-5 shadow-m3-1">
+                <span class="inline-flex items-center justify-center w-9 h-9 rounded-m3-lg bg-m3-primary-container text-m3-on-primary-container mb-3">
+                  {u.icon === "home" && <Home className="w-4 h-4" />}
+                  {u.icon === "bike" && <Bike className="w-4 h-4" />}
+                  {u.icon === "package" && <Package className="w-4 h-4" />}
+                </span>
+                <h3 class="text-sm sm:text-base font-extrabold font-heading text-m3-on-surface">{u.title}</h3>
+                <p class="text-xs text-m3-on-surface-variant mt-1.5 leading-relaxed">{u.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <!-- Panel 2: Half / Full Day -->
+        <div id="panel-day" class="hidden space-y-5">
+          <div class="text-center sm:text-left">
+            <h2 class="text-xl sm:text-2xl font-extrabold font-heading text-m3-on-surface">
+              Half-Day &amp; Full-Day Chennai Rentals
+            </h2>
+            <p class="text-xs sm:text-sm text-m3-on-surface-variant mt-1">
+              Unlimited stops within Chennai city limits with 3,490 kg GVW all-day market entry.
+            </p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {dayUseCases.map((u) => (
+              <div class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-xl p-5 shadow-m3-1">
+                <span class="inline-flex items-center justify-center w-9 h-9 rounded-m3-lg bg-m3-primary-container text-m3-on-primary-container mb-3">
+                  {u.icon === "clock" && <Clock className="w-4 h-4" />}
+                  {u.icon === "truck" && <Truck className="w-4 h-4" />}
+                  {u.icon === "ruler" && <Ruler className="w-4 h-4" />}
+                  {u.icon === "package" && <Package className="w-4 h-4" />}
+                </span>
+                <h3 class="text-sm sm:text-base font-extrabold font-heading text-m3-on-surface">{u.title}</h3>
+                <p class="text-xs text-m3-on-surface-variant mt-1.5 leading-relaxed">{u.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <!-- Panel 3: Monthly B2B -->
+        <div id="panel-b2b" class="hidden space-y-5">
+          <div class="text-center sm:text-left">
+            <h2 class="text-xl sm:text-2xl font-extrabold font-heading text-m3-on-surface">
+              Monthly B2B Contracts &amp; High-Ticket Projects
+            </h2>
+            <p class="text-xs sm:text-sm text-m3-on-surface-variant mt-1">
+              Forklift &amp; crane-friendly 9.8 ft × 5.7 ft open deck with itemized GST Tax Invoices (SAC 996511).
+            </p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {b2bUseCases.map((u) => (
+              <div class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-xl p-5 shadow-m3-1">
+                <div class="flex items-start justify-between gap-2 mb-2">
+                  <span class="inline-flex items-center justify-center w-9 h-9 rounded-m3-lg bg-m3-primary-container text-m3-on-primary-container shrink-0">
+                    {u.icon === "factory" && <Factory className="w-4 h-4" />}
+                    {u.icon === "sun" && <Sun className="w-4 h-4" />}
+                    {u.icon === "film" && <Film className="w-4 h-4" />}
+                    {u.icon === "building" && <Building2 className="w-4 h-4" />}
+                  </span>
+                  <span class="px-2.5 py-1 rounded-m3-lg bg-m3-secondary-container text-m3-on-secondary-container text-xs font-extrabold">
+                    {u.tag}
+                  </span>
+                </div>
+                <h3 class="text-base font-extrabold font-heading text-m3-on-surface">{u.title}</h3>
+                <p class="text-xs sm:text-sm text-m3-on-surface-variant mt-1.5 leading-relaxed">{u.desc}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
-      <!-- SPECS & BILLING POLICY -->
-      <section class="max-w-6xl mx-auto px-4 sm:px-6 pb-10">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-xl p-5 sm:p-6 shadow-m3-1">
-            <div class="flex items-center gap-2 mb-3">
-              <Receipt className="w-5 h-5 text-m3-primary" />
-              <h2 class="text-base sm:text-lg font-extrabold font-heading text-m3-on-surface">
-                GST, Tolls &amp; Booking Advance
-              </h2>
+      <!-- COMPACT TRUST & BILLING STRIP -->
+      <section class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-xl p-5 sm:p-6 shadow-m3-1 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm text-m3-on-surface-variant">
+          <div class="flex items-start gap-2.5">
+            <ShieldCheck className="w-5 h-5 text-m3-primary shrink-0 mt-0.5" />
+            <div>
+              <div class="font-bold text-m3-on-surface">₹2,000 Advance via Official QR</div>
+              <p class="mt-0.5">100% deducted from final bill; refundable if cancelled 6+ hrs prior.</p>
             </div>
-            <ul class="space-y-2 text-xs sm:text-sm text-m3-on-surface-variant">
-              <li class="flex items-start gap-2">
-                <ShieldCheck className="w-4 h-4 text-m3-primary shrink-0 mt-0.5" />
-                <span><strong>Booking Advance:</strong> ₹2,000 via Official QR Scanner attached on WhatsApp (100% deducted from final bill; refundable if cancelled 6+ hrs prior).</span>
-              </li>
-              <li class="flex items-start gap-2">
-                <Clock className="w-4 h-4 text-m3-primary shrink-0 mt-0.5" />
-                <span><strong>Tolls &amp; Permits:</strong> Highway FASTag tolls (LCV Class 4) &amp; Parivahan state permits billed at actuals with official receipts.</span>
-              </li>
-              <li class="flex items-start gap-2">
-                <Receipt className="w-4 h-4 text-m3-primary shrink-0 mt-0.5" />
-                <span><strong>GST Compliance:</strong> B2B freight billed under SAC 996511; used household shifting for unregistered individuals follows statutory GST exemption norms.</span>
-              </li>
-            </ul>
           </div>
-
-          <div class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-xl p-5 sm:p-6 shadow-m3-1">
-            <div class="flex items-center gap-2 mb-3">
-              <Ruler className="w-5 h-5 text-m3-primary" />
-              <h2 class="text-base sm:text-lg font-extrabold font-heading text-m3-on-surface">
-                Bada Dost i4 Deck &amp; Payload Specs
-              </h2>
+          <div class="flex items-start gap-2.5">
+            <Receipt className="w-5 h-5 text-m3-primary shrink-0 mt-0.5" />
+            <div>
+              <div class="font-bold text-m3-on-surface">Transparent Tolls &amp; GST</div>
+              <p class="mt-0.5">FASTag tolls &amp; Parivahan permits at actuals. B2B GST Invoice (SAC 996511).</p>
             </div>
-            <dl class="grid grid-cols-2 gap-3 text-xs sm:text-sm">
-              <div>
-                <dt class="text-m3-on-surface-variant">Body Type</dt>
-                <dd class="font-bold text-m3-on-surface">Open Body (Drop-Side)</dd>
-              </div>
-              <div>
-                <dt class="text-m3-on-surface-variant">Load Body Size</dt>
-                <dd class="font-bold text-m3-on-surface">9.8 ft × 5.7 ft × 1.6 ft</dd>
-              </div>
-              <div>
-                <dt class="text-m3-on-surface-variant">Payload Capacity</dt>
-                <dd class="font-bold text-m3-on-surface">1,825 – 1,860 kg</dd>
-              </div>
-              <div>
-                <dt class="text-m3-on-surface-variant">GVW Class</dt>
-                <dd class="font-bold text-m3-on-surface">3,490 kg (LCV)</dd>
-              </div>
-              <div>
-                <dt class="text-m3-on-surface-variant">Weather Protection</dt>
-                <dd class="font-bold text-m3-on-surface">Waterproof Paai + Ropes</dd>
-              </div>
-              <div>
-                <dt class="text-m3-on-surface-variant">Dispatch Desk</dt>
-                <dd class="font-bold text-m3-on-surface">Fleet Supervisor (24/7)</dd>
-              </div>
-            </dl>
+          </div>
+          <div class="flex items-start gap-2.5">
+            <Ruler className="w-5 h-5 text-m3-primary shrink-0 mt-0.5" />
+            <div>
+              <div class="font-bold text-m3-on-surface">9.8 ft × 5.7 ft • 1,860 kg</div>
+              <p class="mt-0.5">Drop-side open body with waterproof paai &amp; nylon lashing ropes.</p>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- WEBSITE'S NATIVE M3 FAQ ACCORDION -->
+      <!-- NATIVE M3 FAQ ACCORDION -->
       <section class="max-w-4xl mx-auto px-4 sm:px-6">
         <h2 class="text-xl sm:text-2xl font-extrabold font-heading text-m3-on-surface mb-4 text-center">
           Frequently Asked Questions
@@ -671,83 +739,167 @@ const schema = {
     </main>
 
     <footer class="border-t border-m3-outline-variant bg-m3-surface-container-lowest py-6 text-center text-xs text-m3-on-surface-variant px-4">
-      Bada Dost i4 Open Body Goods Carrier • Chennai &amp; South India • 24/7 Dispatch: {WHATSAPP_CONFIG.formattedPhone}
+      Bada Dost i4 Open Body Goods Carrier • Chennai &amp; South India
     </footer>
 
+    <FloatingActions
+      whatsappMsg="Hi Fleet Supervisor, I would like to enquire about booking the Bada Dost i4 Open Body Truck."
+    />
+
     <script define:vars={{ whatsappPhone: WHATSAPP_CONFIG.phone }}>
-      const chips = document.querySelectorAll(".intent-chip");
-      const loadSelect = document.getElementById("cargo-load-type");
-      const labourSelect = document.getElementById("cargo-labour");
-      const form = document.getElementById("cargo-quote-form");
-      const pickupInput = document.getElementById("cargo-pickup");
-      const dropInput = document.getElementById("cargo-drop");
-      const pickupError = document.getElementById("cargo-pickup-error");
-      const dropError = document.getElementById("cargo-drop-error");
+      const allDoorTabs = document.querySelectorAll(".door-tab");
+      const doors = {
+        trip: document.getElementById("door-trip"),
+        day: document.getElementById("door-day"),
+        b2b: document.getElementById("door-b2b"),
+      };
+      const panels = {
+        trip: document.getElementById("panel-trip"),
+        day: document.getElementById("panel-day"),
+        b2b: document.getElementById("panel-b2b"),
+      };
 
-      chips.forEach((chip) => {
+      function setActiveDoor(target) {
+        allDoorTabs.forEach((t) => {
+          const active = t.getAttribute("data-door") === target;
+          if (t.hasAttribute("role")) t.setAttribute("aria-selected", active ? "true" : "false");
+          t.classList.toggle("bg-m3-primary", active);
+          t.classList.toggle("text-white", active);
+          t.classList.toggle("shadow-xs", active);
+          t.classList.toggle("text-m3-on-surface-variant", !active);
+        });
+        Object.keys(doors).forEach((k) => doors[k]?.classList.toggle("hidden", k !== target));
+        Object.keys(panels).forEach((k) => panels[k]?.classList.toggle("hidden", k !== target));
+      }
+
+      allDoorTabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const target = tab.getAttribute("data-door");
+          if (target) setActiveDoor(target);
+        });
+      });
+
+      document.querySelectorAll(".quick-fill-chip").forEach((chip) => {
         chip.addEventListener("click", () => {
-          chips.forEach((c) => {
-            c.classList.remove("bg-m3-primary-container", "text-m3-on-primary-container", "border-m3-primary/30", "shadow-xs");
-            c.classList.add("bg-m3-surface-container-lowest", "text-m3-on-surface-variant", "border-m3-outline-variant");
-          });
-          chip.classList.remove("bg-m3-surface-container-lowest", "text-m3-on-surface-variant", "border-m3-outline-variant");
-          chip.classList.add("bg-m3-primary-container", "text-m3-on-primary-container", "border-m3-primary/30", "shadow-xs");
-
-          const cat = chip.getAttribute("data-category");
-          if (loadSelect && cat) {
-            loadSelect.value = cat;
-          }
-          if (labourSelect && cat && cat.includes("Monthly")) {
-            labourSelect.value = "Monthly Contract (10-12 Hr Shift)";
+          const inputId = chip.getAttribute("data-fill");
+          const val = chip.getAttribute("data-val");
+          const input = inputId ? document.getElementById(inputId) : null;
+          if (input && val) {
+            input.value = val;
+            input.dispatchEvent(new Event("input"));
           }
         });
       });
 
-      function clearError(input, errEl) {
-        if (!input || !errEl) return;
-        errEl.classList.add("hidden");
-        input.classList.remove("ring-2", "ring-amber-600", "border-amber-600");
+      // Live estimates per tab
+      const tLoad = document.getElementById("t-load");
+      const tCrew = document.getElementById("t-crew");
+      const tEstText = document.getElementById("t-estimate-text");
+      function updateTripEst() {
+        if (!tEstText || !tLoad || !tCrew) return;
+        const crewNote = tCrew.value === "0" ? "" : tCrew.value === "2" ? " + 2 Loadmen" : " + 3 Loadmen";
+        if (tLoad.value === "outstation") {
+          tEstText.textContent = `Outstation: ₹22/km (Min. 250 km/day) + ₹800/day Bata${crewNote}`;
+        } else if (tLoad.value === "single") {
+          tEstText.textContent = `Chennai Local Single-Item: ₹1,500–₹2,000 (zone-based)${crewNote}`;
+        } else {
+          tEstText.textContent = `Chennai Local: ₹1,500–₹2,800 (zone-based)${crewNote} • Paai & ropes included`;
+        }
+      }
+      tLoad?.addEventListener("change", updateTripEst);
+      tCrew?.addEventListener("change", updateTripEst);
+
+      const dPkg = document.getElementById("d-pkg");
+      const dEstText = document.getElementById("d-estimate-text");
+      dPkg?.addEventListener("change", () => {
+        if (!dEstText || !dPkg) return;
+        if (dPkg.value === "half") {
+          dEstText.textContent = "Half-Day from ₹2,200 (4–5 Hrs / 40 km) • 3,490 kg GVW All-Day City Entry";
+        } else if (dPkg.value === "full") {
+          dEstText.textContent = "Full-Day ₹3,000–₹4,000 (8–10 Hrs / 100 km) • Unlimited Chennai Stops";
+        } else {
+          dEstText.textContent = "Extended Day (12 Hrs / 120 km) • Dedicated Truck + Driver";
+        }
+      });
+
+      const bSched = document.getElementById("b-sched");
+      const bEstText = document.getElementById("b-estimate-text");
+      bSched?.addEventListener("change", () => {
+        if (!bEstText || !bSched) return;
+        if (bSched.value === "weekly") {
+          bEstText.textContent = "Weekly / Event Schedule (3–7 Days) • GST Invoice (SAC 996511) & POD";
+        } else if (bSched.value === "milkrun") {
+          bEstText.textContent = "Intercity Milk-Run (Hosur / Sri City / BLR) • Fixed Weekly Retainer";
+        } else {
+          bEstText.textContent = "₹75,000–₹2,50,000/mo • GST Tax Invoice (SAC 996511), e-Way Bill & POD";
+        }
+      });
+
+      // Validation & WhatsApp dispatch
+      function hookForm(formId, requiredIds, errIds, buildMsg) {
+        const form = document.getElementById(formId);
+        requiredIds.forEach((id, idx) => {
+          const inp = document.getElementById(id);
+          const err = document.getElementById(errIds[idx]);
+          inp?.addEventListener("input", () => {
+            err?.classList.add("hidden");
+            inp?.classList.remove("ring-2", "ring-amber-600", "border-amber-600");
+          });
+        });
+
+        form?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          let first = null;
+          const vals = requiredIds.map((id, idx) => {
+            const inp = document.getElementById(id);
+            const err = document.getElementById(errIds[idx]);
+            const v = (inp?.value || "").trim();
+            if (!v) {
+              err?.classList.remove("hidden");
+              inp?.classList.add("ring-2", "ring-amber-600", "border-amber-600");
+              if (!first) first = inp;
+            }
+            return v;
+          });
+          if (first) {
+            first.focus();
+            first.scrollIntoView({ behavior: "smooth", block: "center" });
+            return;
+          }
+          const msg = buildMsg(vals);
+          window.open(`https://wa.me/${whatsappPhone}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+        });
       }
 
-      function showError(input, errEl) {
-        if (!input || !errEl) return;
-        errEl.classList.remove("hidden");
-        input.classList.add("ring-2", "ring-amber-600", "border-amber-600");
-      }
+      hookForm("trip-form", ["t-pickup", "t-drop"], ["t-pickup-err", "t-drop-err"], ([pickup, drop]) => [
+        "BADA DOST i4 OPEN BODY — TRIP / SHIFTING QUOTE",
+        `Load: ${tLoad?.options[tLoad.selectedIndex]?.text || "1 BHK"}`,
+        `Pickup: ${pickup}`,
+        `Drop: ${drop}`,
+        `Crew: ${tCrew?.options[tCrew.selectedIndex]?.text || "Truck Only"}`,
+        "Please confirm availability and final fare.",
+      ].join("\n"));
 
-      pickupInput?.addEventListener("input", () => clearError(pickupInput, pickupError));
-      dropInput?.addEventListener("input", () => clearError(dropInput, dropError));
-
-      form?.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const pickup = (pickupInput?.value || "").trim();
-        const drop = (dropInput?.value || "").trim();
-
-        let firstInvalid = null;
-        if (!pickup) {
-          showError(pickupInput, pickupError);
-          firstInvalid = pickupInput;
-        }
-        if (!drop) {
-          showError(dropInput, dropError);
-          if (!firstInvalid) firstInvalid = dropInput;
-        }
-        if (firstInvalid) {
-          firstInvalid.focus();
-          firstInvalid.scrollIntoView({ behavior: "smooth", block: "center" });
-          return;
-        }
-
-        const msg = [
-          "BADA DOST i4 OPEN BODY — QUOTE REQUEST",
-          `Requirement: ${loadSelect?.value || "Goods Transport"}`,
-          `Pickup: ${pickup}`,
-          `Drop: ${drop}`,
-          `Crew / Mode: ${labourSelect?.value || "Truck Only"}`,
-          "Please share availability and final tariff.",
+      hookForm("day-form", ["d-area"], ["d-area-err"], ([area]) => {
+        const dUse = document.getElementById("d-use");
+        return [
+          "BADA DOST i4 OPEN BODY — DAY RENTAL QUOTE",
+          `Package: ${dPkg?.options[dPkg.selectedIndex]?.text || "Half-Day"}`,
+          `Reporting Area: ${area}`,
+          `Purpose: ${dUse?.value || "Commercial / Shifting"}`,
+          "Please share availability and day rental rate.",
         ].join("\n");
+      });
 
-        window.open(`https://wa.me/${whatsappPhone}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+      hookForm("b2b-form", ["b-area"], ["b-area-err"], ([area]) => {
+        const bInd = document.getElementById("b-ind");
+        return [
+          "BADA DOST i4 OPEN BODY — MONTHLY B2B / PROJECT ENQUIRY",
+          `Schedule: ${bSched?.options[bSched.selectedIndex]?.text || "Monthly"}`,
+          `Industry: ${bInd?.value || "Factory / Commercial"}`,
+          `Hub / Company Area: ${area}`,
+          "Please share B2B contract tariff & GST proposal.",
+        ].join("\n");
       });
     </script>
   </body>
