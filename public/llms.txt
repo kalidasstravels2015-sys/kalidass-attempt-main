@@ -262,6 +262,7 @@ Example for Innova Crysta 4 Hours: `https://kalidasstravels.in/services/local-ho
   - **Puducherry (PY — `DAYS` Mode, Per Day):** Sedan ₹380/day (MV Tax ₹250 + Service Charge ₹30 + Permit Fee ₹100) | 14-Seater Tempo ₹1,030/day (MV Tax ₹900 + Service Charge ₹30 + Permit Fee ₹100)
   - **Andhra Pradesh (AP — `WEEKLY` 7-Day Slab):** Sedan ₹370 (MV Tax ₹50 + Service Charge ₹100 + Permit Fee ₹200 + Tax Token Fee ₹20)
   - **Karnataka (KA — `WEEKLY` 7-Day Slab, Attibele):** Sedan ₹347 (MV Tax ₹40 + Permit Fee ₹200 + Permit Endorsement ₹100 + Cess ₹4 + Infra Cess ₹1 + Additional Cess ₹2; Monthly ₹638)
+  - **Kerala (KL — `WEEKLY` 7-Day Slab, Walayar):** Sedan ₹595 (MV Tax ₹35 + Cess ₹200 + Permit Fee ₹250 + Service Charge ₹110)
 - Driver Batta: Included in all local hourly packages and 1-day fixed tour packages; billed per calendar day for open outstation trips.
 
 ---

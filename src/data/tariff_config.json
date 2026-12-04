@@ -593,12 +593,27 @@
       "authority": "Kerala Motor Vehicles Dept (Walayar / Kumily / Aryankavu Checkpost)",
       "statutoryBasis": "Kerala MV Taxation Act 1976 — 7-Day Short-Term (Walayar Checkpost e-Receipt: MV Tax + ₹250 Permit + ₹110 Fee + Cess)",
       "portalUrl": "https://mvd.kerala.gov.in/",
+      "taxMode": "WEEKLY",
+      "validityDays": 7,
       "rates": {
-        "sedan": 700,
+        "sedan": 595,
         "suv": 1600,
         "muv": 2250,
         "tempo": 3650,
         "coach": 4900
+      },
+      "breakdowns": {
+        "sedan": {
+          "taxMode": "WEEKLY",
+          "validityDays": 7,
+          "mvTax": 35,
+          "serviceCharge": 110,
+          "permitFee": 250,
+          "otherTax": 200,
+          "otherLabel": "Cess",
+          "total": 595,
+          "verified": true
+        }
       },
       "tolls_est": {
         "one_way": 350,
