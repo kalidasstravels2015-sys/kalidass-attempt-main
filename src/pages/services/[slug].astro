@@ -1187,7 +1187,7 @@ const PILGRIM_ROUTES: Record<string, {
     tollsSub: 'Zero Waiting Surcharges',
     calloutTitle: 'Doorstep Pickup Anywhere in Chennai • ₹500 Advance to Confirm Booking',
     calloutDesc: 'Covers Kapaleeshwarar Temple, San Thome Basilica, Marina Beach, Fort St. George, and shopping districts.',
-    stayLabelSub: 'Fuel, Driver & Parking Included',
+    stayLabelSub: 'Fuel, City Transit & Driver Bata Included',
     getDropdownOptions: (r) => [
       { value: "1", price: `₹${r[1].toLocaleString('en-IN')}`, duration: "8 Hours / 80 km (Standard Tour)", inclusions: "Fuel, City Transit & Driver Bata Included", label: "8 Hours / 80 km (Standard City Tour)", selected: true },
       { value: "2", price: `₹${r[2].toLocaleString('en-IN')}`, duration: "10 Hours / 100 km (Extended Heritage)", inclusions: "Fuel, City Transit & Driver Bata Included", label: "10 Hours / 100 km (Extended Heritage & Shopping)" },
@@ -3227,7 +3227,7 @@ Please share availability and confirmed quote.`;
           <div class="border-b border-m3-outline-variant/60 pb-2 sm:pb-3">
             <h2 class="text-xl sm:text-2xl md:text-3xl font-bold text-m3-on-surface flex items-center gap-2 font-heading">
               <FileText className="w-5 h-5 sm:w-6 sm:h-6 text-m3-primary shrink-0" />
-              <span>{shortName} {guideLabels.sectionTitle}</span>
+              <span>{shortName.endsWith('Sightseeing') && guideLabels.sectionTitle.startsWith('Sightseeing') ? `${shortName.replace(/\s+Sightseeing$/, '')} ${guideLabels.sectionTitle}` : `${shortName} ${guideLabels.sectionTitle}`}</span>
             </h2>
             <p class="text-xs text-m3-on-surface-variant mt-0.5">
               {isTempleTour 

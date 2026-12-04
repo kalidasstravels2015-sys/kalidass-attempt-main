@@ -2030,31 +2030,40 @@
     "slug": "one-day-chennai-city-tour",
     "category": "Popular Destinations",
     "title": "One Day Chennai City Sightseeing Tour Cab & Taxi",
-    "overview": "Full-day Chennai city sightseeing tour by private cab. Covers Kapaleeshwarar Temple, San Thome Basilica, Fort St. George, Government Museum, and Marina Beach. Fuel and driver bata included.",
+    "duration": "Full Day – 8 / 10 / 12 Hours",
+    "overview": "Full-day Chennai city sightseeing tour by private AC cab (8 Hrs / 80 Km, 10 Hrs / 100 Km, or 12 Hrs / 120 Km). Covers Kapaleeshwarar Temple, San Thome Basilica, Fort St. George, Government Museum, and Marina Beach. Fuel and driver bata included.",
     "routePlan": [
       {
-        "stop": "Pickup",
-        "desc": "Start at 9:00 AM."
+        "stop": "Chennai Doorstep Pickup",
+        "desc": "09:00 AM pickup from your home, hotel, Chennai Central (MAS), or Chennai Airport (MAA)."
       },
       {
-        "stop": "Kapaleeshwarar",
-        "desc": "Mylapore temple visit."
+        "stop": "Kapaleeshwarar Temple (Mylapore)",
+        "desc": "09:30 AM – 7th-century Dravidian Shiva shrine & sacred tank (closes at 12:30 PM; morning visit avoids midday heat)."
       },
       {
-        "stop": "Santhome Basilica",
-        "desc": "Historic church built over St. Thomas tomb."
+        "stop": "Santhome Cathedral Basilica",
+        "desc": "10:45 AM – Historic Neo-Gothic church built over the tomb of St. Thomas, 5 mins from Mylapore."
       },
       {
-        "stop": "Govt Museum",
-        "desc": "Egmore Museum (closed Fridays)."
+        "stop": "Fort St. George & Museum",
+        "desc": "11:45 AM – 1644 colonial citadel & St. Mary's Church along the coastal road (Fort Museum closed Fridays)."
       },
       {
-        "stop": "Marina Beach",
-        "desc": "Sunset at the world's second-longest urban beach."
+        "stop": "Lunch Break (Egmore / Nungambakkam)",
+        "desc": "01:15 PM – Flexible lunch halt at classic South Indian restaurants (Saravana Bhavan, Ratna Cafe, or Sangeetha)."
       },
       {
-        "stop": "Drop",
-        "desc": "End of tour."
+        "stop": "Government Museum (Egmore)",
+        "desc": "02:30 PM – Chola bronze gallery & Indo-Saracenic heritage complex (open 9:30 AM – 5:00 PM; closed Fridays)."
+      },
+      {
+        "stop": "Marina Beach & Evening Breeze",
+        "desc": "04:30 PM – Sunset stroll at the world's second-longest urban beach (10–12 hr packages can add Elliot's Beach or T. Nagar shopping)."
+      },
+      {
+        "stop": "Chennai Doorstep Drop",
+        "desc": "05:30 PM – Return drop at your hotel, home, railway station, or airport (8–12 hours depending on package)."
       }
     ],
     "tariff": {
@@ -2092,15 +2101,27 @@
       ],
       "note": "Extra km/hour charged as per master rates. Includes Fuel & Driver."
     },
+    "includes": [
+      "Doorstep pickup & drop anywhere within Chennai city limits",
+      "Clean, sanitized AC cab with fuel for the selected package (80 / 100 / 120 km)",
+      "Driver Bata (Day Allowance) 100% included",
+      "Experienced local chauffeur familiar with temple timings & parking zones"
+    ],
+    "excludes": [
+      "Monument & museum entry tickets (Fort St. George, Government Museum)",
+      "Temple, beach & commercial parking fees (paid at actuals)",
+      "Extra hours or kilometers beyond the selected 8/10/12-hr package",
+      "Meals, refreshments & personal expenses"
+    ],
     "travelGuide": {
       "history": "• Kapaleeshwarar Temple: Ancient Dravidian Shiva Shrine\n• Marina Beach: 2nd Longest Urban Beach\n• San Thome Basilica: Historic Neo-Gothic Cathedral\n• Fort St. George: Historic 1644 Colonial Citadel",
-      "timings": "Marina Beach: Open 24/7 (Best 5 PM - 8 PM)\nKapaleeshwarar Temple: 5:00 AM – 12:30 PM & 4:00 PM – 9:30 PM\nGovt Museum: 9:30 AM – 5:00 PM (Fri Holiday)",
-      "dressCode": "Modest clothing for temples. Casuals for other places.",
+      "timings": "Kapaleeshwarar Temple: 5:00 AM – 12:30 PM & 4:00 PM – 9:30 PM\nSanthome Basilica: 6:00 AM – 8:00 PM\nFort St. George Museum: 9:00 AM – 5:00 PM (Fri Holiday)\nGovt Museum (Egmore): 9:30 AM – 5:00 PM (Fri Holiday)\nMarina Beach: Open 24/7 (Best 4:30 PM – 8:00 PM)",
+      "dressCode": "Modest attire covering shoulders and knees for Kapaleeshwarar Temple and Santhome Basilica (footwear removed outside). Light cottons, sunglasses, and comfortable walking shoes for Fort St. George and Marina Beach.",
       "tips": [
-        "Visit Marina Beach in the evening for the breeze and street food.",
-        "Santhome Basilica is built over the tomb of St. Thomas.",
-        "Government Museum Egmore is great for history buffs.",
-        "Try authentic South Indian filter coffee."
+        "Avoid Fridays if Government Museum (Egmore) and Fort St. George Museum are must-visits — both are closed on Fridays.",
+        "Start by 9:00 AM to complete Kapaleeshwarar Temple darshan before the 12:30 PM afternoon closure.",
+        "Save Marina Beach for 4:30 PM onwards to enjoy the sea breeze and sunset without midday heat.",
+        "Keep ₹50–₹100 cash or UPI handy for monument entry tickets and beach/temple parking slips (paid at actuals)."
       ]
     },
     "whatsappMsg": "Hi, I would like to book the Chennai City Sightseeing (1 Day Trip).",
@@ -2119,9 +2140,9 @@
       },
       {
         "q": "How much does the 1-day Chennai city sightseeing taxi package cost?",
-        "a": "Fares start from ₹2,500 for Swift Dzire/Etios (4 seats), ₹3,200 for Maruti Ertiga (6 seats), ₹3,800 for Toyota Innova, and ₹6,500 for Tempo Traveller for an 8-hour / 80-km package. Extra hours and kilometers are billed at transparent flat rates.",
+        "a": "8-hour / 80-km packages start at ₹3,000 for Sedan (Dzire/Etios, 4 seats), ₹4,000 for Maruti Ertiga (6 seats), ₹5,000 for Toyota Innova (7 seats), ₹6,000 for Innova Crysta, and ₹7,500 for Tempo Traveller (12 seats). Extended 10-hour / 100-km and 12-hour / 120-km packages are also available.",
         "question": "How much does the 1-day Chennai city sightseeing taxi package cost?",
-        "answer": "Fares start from ₹2,500 for Swift Dzire/Etios (4 seats), ₹3,200 for Maruti Ertiga (6 seats), ₹3,800 for Toyota Innova, and ₹6,500 for Tempo Traveller for an 8-hour / 80-km package. Extra hours and kilometers are billed at transparent flat rates."
+        "answer": "8-hour / 80-km packages start at ₹3,000 for Sedan (Dzire/Etios, 4 seats), ₹4,000 for Maruti Ertiga (6 seats), ₹5,000 for Toyota Innova (7 seats), ₹6,000 for Innova Crysta, and ₹7,500 for Tempo Traveller (12 seats). Extended 10-hour / 100-km and 12-hour / 120-km packages are also available."
       },
       {
         "q": "Can we customize the sightseeing locations or start time?",
