@@ -86,7 +86,8 @@ export default defineConfig({
           url.includes('/services/chennai-to-bangalore-taxi/') ||
           url.includes('/services/pondicherry-one-day-trip/') ||
           url.includes('/services/acting-drivers/') ||
-          url.includes('/services/corporate/')
+          url.includes('/services/corporate/') ||
+          url.includes('/services/vintage-luxury-wedding-cars/')
         ) {
           item.changefreq = 'weekly';
           item.priority = 0.85;
@@ -151,6 +152,32 @@ export default defineConfig({
         configureServer(server) {
           server.middlewares.use((req, res, next) => {
             const url = req.url?.split('?')[0] || '';
+
+            if (url === '/api/admin/webhook-relay' || url === '/api/admin/webhook-relay/') {
+              if (req.method === 'POST') {
+                let rawBody = '';
+                req.on('data', (chunk) => { rawBody += chunk; });
+                req.on('end', async () => {
+                  try {
+                    const mod = await server.ssrLoadModule('/functions/api/admin/webhook-relay.js');
+                    const webReq = new Request('http://localhost/api/admin/webhook-relay', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: rawBody
+                    });
+                    const webRes = await mod.onRequestPost({ request: webReq });
+                    res.statusCode = webRes.status;
+                    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                    res.end(await webRes.text());
+                  } catch (err) {
+                    res.statusCode = 500;
+                    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                    res.end(JSON.stringify({ ok: false, status: 500, error: 'Relay dev error' }));
+                  }
+                });
+                return;
+              }
+            }
 
             if (url === '/api/whatsapp-webhook' || url === '/api/whatsapp-webhook/') {
               if (req.method === 'GET') {

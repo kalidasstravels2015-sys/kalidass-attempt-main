@@ -153,6 +153,16 @@ export const GET: APIRoute = async () => {
       keywords: 'temple tours pilgrimage darshan yatra spiritual',
     },
     {
+      id: 'tool-vintage-luxury',
+      type: 'tool',
+      title: 'Vintage & Luxury Car Rental (Weddings, Shows & Shoots)',
+      subtitle: 'Open-top vintage convertibles, retro Contessa & Mercedes/BMW sedans in Chennai',
+      category: 'Events & Weddings',
+      badge: 'From ₹12,000',
+      url: '/services/vintage-luxury-wedding-cars/',
+      keywords: 'vintage car wedding car bridal car luxury car shooting film shoot pre wedding corporate show mercedes bmw contessa',
+    },
+    {
       id: 'tool-weekend-hub',
       type: 'tool',
       title: 'Weekend & Hill Station Getaways',

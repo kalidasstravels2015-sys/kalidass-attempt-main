@@ -3,6 +3,13 @@ import Layout from '../../../layouts/Layout.astro';
 import Breadcrumbs from '../../../components/SEO/Breadcrumbs.astro';
 import OptimizedImage from '../../../components/OptimizedImage.astro';
 import { ArrowRight, Palmtree, MapPin, Sparkles, CheckCircle2 } from 'lucide-react';
+import tariffConfig from '../../../data/tariff_config.json';
+import { computeOutstationRoundTripEstimate } from '../../../utils/outstationFareHelper';
+
+const getStartFare = (dest: string, days?: number) => {
+  const est = computeOutstationRoundTripEstimate({ destinationText: dest, vehicleKey: 'sedan', days, tariffConfig });
+  return est ? `From ₹${est.totalFare.toLocaleString('en-IN')}` : 'From ₹14/km';
+};
 
 const title = "Tour Packages from Chennai – Temple Yatras & Weekend Getaways | Kalidass Travels";
 const description = "Explore all tour packages from Chennai: Sacred temple darshans (Tirupati, Kanchipuram, Navagraha, Rameswaram) & scenic holiday getaways (Pondicherry, Mahabalipuram, Yelagiri, Yercaud).";
@@ -27,13 +34,13 @@ const templeHighlights = [
 const holidayHighlights = [
   { name: "Pondicherry Beach & Auroville", time: "1 or 2 Days (310 km)", fare: "From ₹4,500", slug: "pondicherry-one-day-trip", img: "/images/temple/pondicherry.webp" },
   { name: "Mahabalipuram & ECR Coast", time: "1 Day (120 km)", fare: "From ₹2,200", slug: "mahabalipuram-ecr-temple-route", img: "/images/temple/mahabalipuram-ecr-temples.webp" },
-  { name: "Yelagiri Hills Weekend", time: "2 Days (460 km)", fare: "From ₹7,500", slug: "chennai-to-yelagiri-hills", img: "/images/hero/outstation-highway.webp" },
-  { name: "Yercaud Hill Station Retreat", time: "2–3 Days (720 km)", fare: "From ₹11,500", slug: "yercaud-hills-weekend", img: "/images/hero/outstation-highway.webp" },
-  { name: "Munnar Tea Hills (Kerala)", time: "3 Days (1,180 km)", fare: "From ₹18,020", slug: "chennai-to-munnar", img: "/images/hero/munnar.webp" },
-  { name: "Coorg Coffee Estates (KA)", time: "3 Days (1,180 km)", fare: "From ₹18,020", slug: "chennai-to-coorg", img: "/images/hero/coorg.webp" },
-  { name: "Kodaikanal Hill Station", time: "3 Days (1,056 km)", fare: "From ₹16,284", slug: "chennai-to-kodaikanal-taxi", img: "/images/hero/valparai.webp" },
-  { name: "Ooty Nilgiris Hills", time: "3 Days (1,110 km)", fare: "From ₹17,040", slug: "chennai-to-ooty-taxi", img: "/images/hero/munnar.webp" },
-  { name: "Chennai City Sightseeing", time: "1 Day (80–100 km)", fare: "From ₹3,000", slug: "one-day-chennai-city-tour", img: "/images/temple/chennai-city.webp" },
+  { name: "Yelagiri Hills Weekend", time: "2 Days (460 km)", fare: getStartFare("Yelagiri Hills", 2), slug: "chennai-to-yelagiri-hills", img: "/images/hero/outstation-highway.webp" },
+  { name: "Yercaud Hill Station Retreat", time: "2–3 Days (720 km)", fare: getStartFare("Yercaud", 2), slug: "yercaud-hills-weekend", img: "/images/hero/outstation-highway.webp" },
+  { name: "Munnar Tea Hills (Kerala)", time: "3 Days (1,180 km)", fare: getStartFare("Munnar", 3), slug: "chennai-to-munnar", img: "/images/hero/munnar.webp" },
+  { name: "Coorg Coffee Estates (KA)", time: "3 Days (1,180 km)", fare: getStartFare("Coorg", 3), slug: "chennai-to-coorg", img: "/images/hero/coorg.webp" },
+  { name: "Kodaikanal Hill Station", time: "3 Days (1,056 km)", fare: getStartFare("Kodaikanal", 3), slug: "chennai-to-kodaikanal-taxi", img: "/images/hero/valparai.webp" },
+  { name: "Ooty Nilgiris Hills", time: "3 Days (1,110 km)", fare: getStartFare("Ooty", 3), slug: "chennai-to-ooty-taxi", img: "/images/hero/munnar.webp" },
+  { name: "Chennai City Sightseeing", time: "1 Day (12 Hrs / 120 km)", fare: `From ₹${(tariffConfig.vehicles?.['Swift Dzire']?.local_12hr_pkg || 3700).toLocaleString('en-IN')}`, slug: "one-day-chennai-city-tour", img: "/images/temple/chennai-city.webp" },
   { name: "Bangalore & Mysore Highway", time: "2–3 Days (700+ km)", fare: "From ₹14/km", slug: "chennai-to-bangalore-taxi", img: "/images/hero/coimbatore.webp" },
 ];
 

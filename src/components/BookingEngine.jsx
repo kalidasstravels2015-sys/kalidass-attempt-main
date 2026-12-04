@@ -35,7 +35,8 @@ import {
   calculateExactRouteToll,
   matchKnownDestination,
   resolveEffectivePermitState,
-  isChennaiOrigin
+  isChennaiOrigin,
+  isVehicleEligibleForOneWay
 } from '../utils/routeDistanceAndToll';
 import { getEffectiveOutstationMinDailyKm } from '../utils/outstationFareHelper';
 import { getHillChargeForRoute, detectDestinationStateCode, getStatePermitBreakdown } from '../utils/masterTariff';
@@ -511,7 +512,8 @@ export default function BookingEngine({
   lockDestination = false,
   hideDestination = false,
   ctaText = '',
-  engineId = 'fare-calculator'
+  engineId = 'fare-calculator',
+  initialLocalPackage = ''
 }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
@@ -767,7 +769,7 @@ export default function BookingEngine({
   const [clampedNotice, setClampedNotice] = useState('');
 
   // 4. Form State: Local Rental
-  const [localPackageKey, setLocalPackageKey] = useState(prefill.package || 'local_4hr_pkg');
+  const [localPackageKey, setLocalPackageKey] = useState(prefill.package || initialLocalPackage || 'local_4hr_pkg');
 
   // 5. Form State: Airport
   const [airportDirection, setAirportDirection] = useState('from_airport'); // 'from_airport' | 'to_airport'
@@ -1532,7 +1534,7 @@ export default function BookingEngine({
     const advance = 500;
 
     if (activeTab === 'outstation') {
-      const isRound = outstationTripType === 'round';
+      const isRound = outstationTripType === 'round' || !isVehicleEligibleForOneWay(vKey, vehicleMeta);
       const minDailyKm = getEffectiveOutstationMinDailyKm({
         destMinDailyKm: resolvedDestination.minDailyKm,
         vehicleMinDailyKm: vConfig.min_km_per_day,
@@ -3129,7 +3131,12 @@ Ref: ${cleanRef}`;
                       <button
                         key={item.key}
                         type="button"
-                        onClick={() => setSelectedVehicleKey(item.key)}
+                        onClick={() => {
+                          setSelectedVehicleKey(item.key);
+                          if (outstationTripType === 'oneway' && !isVehicleEligibleForOneWay(item.key, item)) {
+                            setOutstationTripType('round');
+                          }
+                        }}
                         className={`min-w-[155px] sm:min-w-[172px] p-3 sm:p-3.5 rounded-m3-md border shrink-0 transition-all cursor-pointer text-left snap-start active:scale-95 flex flex-col justify-between ${
                           isSelected
                             ? 'border-blue-600 bg-blue-50/90 dark:bg-blue-950/60 shadow-m3-0 ring-2 ring-blue-600/30'
@@ -3441,7 +3448,12 @@ Ref: ${cleanRef}`;
                       <button
                         key={item.key}
                         type="button"
-                        onClick={() => setSelectedVehicleKey(item.key)}
+                        onClick={() => {
+                          setSelectedVehicleKey(item.key);
+                          if (outstationTripType === 'oneway' && !isVehicleEligibleForOneWay(item.key, item)) {
+                            setOutstationTripType('round');
+                          }
+                        }}
                         className={`group relative flex items-center gap-2 px-2.5 py-1.5 rounded-m3-md border shrink-0 transition-all cursor-pointer min-h-[48px] sm:min-h-[52px] active:scale-95 ${
                           isSelected
                             ? 'border-blue-600 bg-blue-50/90 dark:bg-blue-950/60 shadow-m3-0 ring-1 ring-blue-600/30'

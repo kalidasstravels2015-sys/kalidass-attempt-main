@@ -1,0 +1,897 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import Breadcrumbs from "../../components/SEO/Breadcrumbs.astro";
+import WhatsAppButton from "../../components/WhatsAppButton.astro";
+import AndroidPhoneIcon from "../../components/AndroidPhoneIcon.astro";
+import FAQAccordion from "../../components/FAQAccordion.astro";
+import OptimizedImage from "../../components/OptimizedImage.astro";
+import HeroVisualCard from "../../components/HeroVisualCard.astro";
+import GoogleRatingBadge from "../../components/GoogleRatingBadge.astro";
+import { WHATSAPP_CONFIG, buildWhatsAppUrl } from "../../utils/whatsapp";
+import {
+  CheckCircle2,
+  Sparkles,
+  Camera,
+  Heart,
+  Crown,
+  Film,
+  Users,
+  Receipt,
+  ArrowRight
+} from "lucide-react";
+
+const title = "Vintage & Luxury Wedding Car Rental Chennai | Events & Film Shoots | Kalidass Travels";
+const description = "Hire restored vintage cars, open-top convertibles, Hindustan Contessa, and luxury sedans (Mercedes-Benz, BMW, Audi) in Chennai for weddings, marriage baraat, corporate shows & film shootings. 100% chauffeur-driven.";
+const canonicalURL = "https://kalidasstravels.in/services/vintage-luxury-wedding-cars/";
+const keywords = "vintage car rental chennai, wedding car rental chennai, luxury wedding car hire chennai, bridal car rental chennai, classic car rental in chennai, antique car for wedding chennai, open top vintage car chennai, luxury car for shooting chennai, car for pre wedding shoot chennai, vintage car for film shoot chennai, hindustan contessa rental chennai, mercedes s class wedding car chennai, marriage car for rent chennai, vip event car rental chennai";
+
+const breadcrumbItems = [
+  { name: "Home", item: "/" },
+  { name: "Services", item: "/services/" },
+  { name: "Vintage & Luxury Event Cars", item: "/services/vintage-luxury-wedding-cars/" },
+];
+
+// Curated 4-Tier Vintage, Retro & Luxury Fleet with Strict Numeric Pricing for Schema & UI
+const eventFleet = [
+  {
+    id: "vintage-convertible",
+    tier: "HERITAGE OPEN-TOP",
+    name: "Classic 1950s–60s Vintage Convertible",
+    subtitle: "Austin / Morris / Ford Heritage Roadster Style",
+    seating: "3 Passengers",
+    capacityNumber: 3,
+    baggage: "Bridal / Groom Entry & Photo Prop",
+    base4hPrice: 18000,
+    base8hPrice: 28000,
+    extraHourRate: 2500,
+    extraKmRate: 250,
+    bodyType: "Convertible",
+    brandName: "Heritage Classic",
+    transmission: "Chauffeur-Operated Vintage",
+    image: "/images/vintage/vintage-convertible-fleet.webp",
+    imageAlt: "Restored 1960s cream-white vintage open-top convertible wedding car in Chennai",
+    idealFor: "Grand bridal/groom entry, mandapam arrival, pre-wedding & ECR resort shoots",
+    highlights: [
+      "Open-top convertible roof for photography & garlands",
+      "Uniformed heritage-trained chauffeur included",
+      "4 Hrs / 40 Km city block (Chennai & ECR)",
+      "Rain-contingency closed vintage backup on standby"
+    ],
+    whatsappMsg: `*Kalidass Travels - Vintage Convertible Enquiry*
+• Vehicle: Classic 1950s–60s Vintage Convertible
+• Occasion: [Wedding Entry / Pre-Wedding Shoot / Film Shoot]
+• Package: [4 Hrs / 40 Km (₹18,000) | 8 Hrs / 80 Km (₹28,000)]
+• Event Date: 
+• Venue / Area in Chennai: 
+
+Please confirm availability and send booking details.`
+  },
+  {
+    id: "retro-contessa",
+    tier: "CINEMA & RETRO CLASSIC",
+    name: "Restored 1980s Retro Heritage Sedan",
+    subtitle: "Hindustan Contessa / Classic Ambassador Edition",
+    seating: "4 Passengers",
+    capacityNumber: 4,
+    baggage: "2 Cabin Bags / Camera Gear",
+    base4hPrice: 12000,
+    base8hPrice: 18500,
+    extraHourRate: 1800,
+    extraKmRate: 150,
+    bodyType: "Sedan",
+    brandName: "Hindustan Motors Classic",
+    transmission: "Chauffeur-Driven AC Retro",
+    image: "/images/vintage/retro-classic-shooting.webp",
+    imageAlt: "Restored pearl-white 1980s Hindustan Contessa retro sedan on ECR Chennai for film shooting",
+    idealFor: "Kollywood film shoots, music videos, retro-themed weddings & magazine editorials",
+    highlights: [
+      "Period-authentic chrome trim & pristine pearl-white paint",
+      "Full-day production unit & camera-rig coordination",
+      "4 Hrs / 40 Km block or custom multi-day shoot call-sheet",
+      "100% GST tax invoice for production houses"
+    ],
+    whatsappMsg: `*Kalidass Travels - Retro Classic Car Enquiry*
+• Vehicle: Restored 1980s Retro Heritage Sedan (Contessa / Ambassador)
+• Occasion: [Film / Ad Shoot / Pre-Wedding / Wedding]
+• Package: [4 Hrs / 40 Km (₹12,000) | 8 Hrs / 80 Km (₹18,500)]
+• Event / Shoot Date: 
+• Location / Studio: 
+
+Please confirm availability and GST quote.`
+  },
+  {
+    id: "luxury-executive",
+    tier: "MODERN VIP LUXURY",
+    name: "Executive Luxury Sedan (Mercedes E-Class / BMW 5 / Audi A6)",
+    subtitle: "Chauffeur-Driven German Flagship Class",
+    seating: "4 Passengers",
+    capacityNumber: 4,
+    baggage: "3 Suitcases",
+    base4hPrice: 12500,
+    base8hPrice: 19500,
+    extraHourRate: 1800,
+    extraKmRate: 140,
+    bodyType: "Sedan",
+    brandName: "Mercedes-Benz / BMW / Audi",
+    transmission: "Automatic Climate-Controlled Luxury",
+    image: "/images/vintage/luxury-sedan-wedding.webp",
+    imageAlt: "Obsidian-black Mercedes-Benz executive luxury sedan at a Chennai hotel porte-cochère",
+    idealFor: "Bride/groom reception departure, corporate shows, CXO & celebrity airport transfers",
+    highlights: [
+      "Dual-zone climate control & plush leather lounge",
+      "English-speaking uniformed executive chauffeur",
+      "Ribbon/floral bonnet decoration friendly (non-scratch mounts)",
+      "Available for 4h/40km, 8h/80km & Mahabalipuram ECR resorts"
+    ],
+    whatsappMsg: `*Kalidass Travels - Executive Luxury Sedan Enquiry*
+• Vehicle: Mercedes E-Class / BMW 5 Series / Audi A6
+• Occasion: [Wedding / Reception / Corporate Show / VIP Transfer]
+• Package: [4 Hrs / 40 Km (₹12,500) | 8 Hrs / 80 Km (₹19,500)]
+• Event Date: 
+• Venue / Hotel: 
+
+Please confirm model availability.`
+  },
+  {
+    id: "ultra-luxury-flagship",
+    tier: "SHOWSTOPPER FLAGSHIP",
+    name: "Ultra-Luxury Flagship (Mercedes S-Class / BMW 7 / Vintage Limo)",
+    subtitle: "Red-Carpet Showstopper & Celebrity Fleet",
+    seating: "4 Passengers",
+    capacityNumber: 4,
+    baggage: "3 Executive Suitcases",
+    base4hPrice: 28000,
+    base8hPrice: 42000,
+    extraHourRate: 3500,
+    extraKmRate: 280,
+    bodyType: "Luxury Sedan",
+    brandName: "Mercedes-Benz S-Class / BMW 7 Series",
+    transmission: "Chauffeur-Driven Lounge Flagship",
+    image: "/images/vintage/vintage-wedding-hero.webp",
+    imageAlt: "Grand heritage wedding car and ultra-luxury flagship fleet in Chennai",
+    idealFor: "Royal weddings, auto expos, brand launches, red-carpet shows & celebrity hospitality",
+    highlights: [
+      "Dedicated Fleet Supervisor on-call for timed entries",
+      "Rear executive recliner seating with ambient lighting",
+      "4 Hrs / 40 Km or 8 Hrs / 80 Km VIP event blocks",
+      "Custom multi-car convoy (S-Class + Innova Crysta + Urbania)"
+    ],
+    whatsappMsg: `*Kalidass Travels - Ultra-Luxury Flagship Enquiry*
+• Vehicle: Mercedes S-Class / BMW 7 Series / Showstopper Vintage
+• Occasion: [Royal Wedding / Brand Show / Celebrity Event]
+• Package: [4 Hrs / 40 Km (₹28,000) | 8 Hrs / 80 Km (₹42,000)]
+• Event Date: 
+• Venue / Hotel: 
+
+Please confirm flagship availability.`
+  }
+];
+
+// 4-Card Use-Case Grid (Zero narrative paragraphs — structured micro-cards per RULES.md §6)
+const eventUseCases = [
+  {
+    title: "Marriage & Bridal Baraat",
+    badge: "Mandapams & ECR Resorts",
+    icon: Heart,
+    points: [
+      "Punctual muhurtham arrival (30 min early staging)",
+      "Non-scratch suction mounts for jasmine & rose garlands",
+      "Synchronized bridal car + guest Innova/Urbania convoys"
+    ]
+  },
+  {
+    title: "Film, Ad & Pre-Wedding Shoots",
+    badge: "Kollywood & Editorial",
+    icon: Camera,
+    points: [
+      "Static prop blocks or rolling-shot chauffeur coordination",
+      "ECR, Mahabalipuram, DakshinaChitra & studio call-sheets",
+      "100% GST tax invoices for production houses & agencies"
+    ]
+  },
+  {
+    title: "Corporate Shows & Brand Launches",
+    badge: "ITC Grand Chola & Trade Centre",
+    icon: Crown,
+    points: [
+      "Showroom launches, mall displays & VIP keynote pickups",
+      "Uniformed English-speaking chauffeurs with protocol training",
+      "Dedicated Fleet Supervisor desk for multi-vehicle staging"
+    ]
+  },
+  {
+    title: "Celebrity & VIP Hospitality",
+    badge: "Chennai Airport (MAA) & 5-Star Hotels",
+    icon: Film,
+    points: [
+      "Discreet tarmac/terminal protocol & privacy-tinted fleet",
+      "24/7 Dispatch Controller backup vehicle guarantee",
+      "Zero self-drive risk — strictly commercial AITP insured"
+    ]
+  }
+];
+
+const bookingSteps = [
+  {
+    step: "01",
+    title: "Select Vehicle & Slab",
+    desc: "Choose Vintage Convertible, Retro Contessa, or Luxury Sedan (4h/40km or 8h/80km)."
+  },
+  {
+    step: "02",
+    title: "Share Venue & Timing",
+    desc: "Confirm mandapam, ECR resort, or studio call-sheet time via WhatsApp or +91 89395 39211."
+  },
+  {
+    step: "03",
+    title: "Lock with ₹2,000 Advance",
+    desc: "Specialty event vehicles are reserved exclusively for your slot. 100% deducted from final bill."
+  },
+  {
+    step: "04",
+    title: "Early Staging & Entry",
+    desc: "Uniformed chauffeur arrives 30 minutes early for floral prep, photo ops, and grand entry."
+  }
+];
+
+const faqs = [
+  {
+    q: "How much does it cost to rent a vintage car for a wedding in Chennai?",
+    a: "Vintage and retro car rentals in Chennai start at ₹12,000 for a 4-hour / 40-km block (Restored 1980s Retro Sedan like Hindustan Contessa) and ₹18,000 for a 4-hour / 40-km block in a Classic 1950s–60s Open-Top Vintage Convertible. Full 8-hour / 80-km packages range from ₹18,500 to ₹42,000 depending on the model."
+  },
+  {
+    q: "Are vintage and luxury wedding cars available for self-drive in Chennai?",
+    a: "No. Due to collector-grade restoration, heritage mechanicals, and commercial insurance compliance, all vintage, classic, and luxury wedding cars from Kalidass Travels are strictly 100% chauffeur-driven by uniformed, event-trained drivers."
+  },
+  {
+    q: "Do you provide luxury and vintage cars for film shootings and pre-wedding shoots?",
+    a: "Yes. We supply period-authentic vintage convertibles, retro Contessas, and modern Mercedes/BMW sedans for Kollywood film shoots, commercial ads, music videos, and pre-wedding shoots across Chennai, ECR, Mahabalipuram, and Pondicherry with 100% GST billing."
+  },
+  {
+    q: "Is wedding flower and ribbon decoration included in the rental price?",
+    a: "Base rental tariffs cover the detailed vehicle, fuel within the package km, and uniformed chauffeur. Fresh floral and ribbon decoration can be arranged as an optional add-on (₹2,500–₹6,500) using paint-safe non-scratch suction mounts, or your own wedding florist can decorate the car 30 minutes prior at the venue."
+  },
+  {
+    q: "How are garage-to-garage hours and kilometers calculated?",
+    a: "Standard event blocks (4 Hrs / 40 Km or 8 Hrs / 80 Km) are calculated from garage-to-garage within Chennai city limits. Extra hours (₹1,800–₹3,500/hr) and extra kilometers (₹140–₹280/km) are billed transparently per actual odometer and time log. Tolls and venue parking are at actuals."
+  },
+  {
+    q: "What happens if it rains during an open-top vintage convertible wedding booking?",
+    a: "Every open-top vintage convertible booking includes weather-contingency coordination. Depending on the model, either the convertible soft-top is raised or our Dispatch Controller keeps a closed-roof heritage classic or luxury sedan ready on standby."
+  },
+  {
+    q: "Can we book guest Innova Crysta or Force Urbania vans alongside the bridal car?",
+    a: "Yes. Many families pair a Vintage Convertible or Mercedes S-Class bridal car with our 7-seater Toyota Innova Crysta, 12-seater Force Urbania, or 17-seater Tempo Traveller for family and baraat guest movement under a single consolidated invoice."
+  },
+  {
+    q: "What is the booking advance and cancellation policy for wedding & event cars?",
+    a: "A ₹2,000 booking advance locks your specific vintage or luxury vehicle and chauffeur slot. This ₹2,000 is 100% deducted from your final invoice and is fully refundable if cancelled at least 24 hours before the scheduled event pickup."
+  }
+];
+
+// Unified Schema.org Graph Nodes (Merged into single JSON-LD by Layout.astro)
+const serviceSchema = {
+  "@type": "Service",
+  "@id": `${canonicalURL}#service`,
+  "mainEntityOfPage": { "@id": `${canonicalURL}#webpage` },
+  "name": "Vintage, Classic & Luxury Car Rental for Weddings, Events & Film Shoots in Chennai",
+  "serviceType": "Vintage Car Rental, Wedding Car Hire, Bridal Car Rental, Film Shooting Vehicle Rental, VIP Event Chauffeur Fleet",
+  "description": description,
+  "url": canonicalURL,
+  "image": "https://kalidasstravels.in/images/vintage/vintage-wedding-hero.webp",
+  "provider": { "@id": "https://kalidasstravels.in/#localbusiness" },
+  "areaServed": [
+    { "@type": "City", "name": "Chennai" },
+    { "@type": "Place", "name": "East Coast Road (ECR) & Mahabalipuram Resorts" },
+    { "@type": "City", "name": "Kanchipuram" },
+    { "@type": "City", "name": "Pondicherry" },
+    { "@type": "AdministrativeArea", "name": "Tamil Nadu" }
+  ],
+  "knowsAbout": [
+    "Vintage Car Rental Chennai",
+    "Luxury Wedding & Bridal Car Hire",
+    "Film Shooting & Pre-Wedding Photoshoot Car Rental",
+    "Corporate Brand Launch & VIP Showstopper Fleet",
+    "Chauffeur-Driven Classic & Exotic Cars"
+  ],
+  "hasOfferCatalog": {
+    "@type": "OfferCatalog",
+    "@id": `${canonicalURL}#catalog`,
+    "name": "Vintage & Luxury Event Fleet Catalog",
+    "itemListElement": eventFleet.map((car) => ({
+      "@type": "Offer",
+      "@id": `${canonicalURL}#offer-${car.id}`,
+      "name": `${car.name} (4 Hrs / 40 Km Event Block)`,
+      "description": `${car.seating} • ${car.idealFor}. Chauffeur-driven in Chennai.`,
+      "price": String(car.base4hPrice),
+      "priceCurrency": "INR",
+      "priceValidUntil": "2027-12-31",
+      "availability": "https://schema.org/InStock",
+      "url": canonicalURL,
+      "seller": { "@id": "https://kalidasstravels.in/#localbusiness" },
+      "priceSpecification": [
+        {
+          "@type": "UnitPriceSpecification",
+          "price": String(car.base4hPrice),
+          "priceCurrency": "INR",
+          "unitCode": "HUR",
+          "unitText": "4 Hours / 40 Km Block"
+        },
+        {
+          "@type": "UnitPriceSpecification",
+          "price": String(car.base8hPrice),
+          "priceCurrency": "INR",
+          "unitCode": "DAY",
+          "unitText": "8 Hours / 80 Km Block"
+        }
+      ],
+      "itemOffered": {
+        "@type": "Car",
+        "name": car.name,
+        "brand": { "@type": "Brand", "name": car.brandName },
+        "bodyType": car.bodyType,
+        "vehicleConfiguration": car.transmission,
+        "seatingCapacity": car.capacityNumber,
+        "image": `https://kalidasstravels.in${car.image}`
+      }
+    }))
+  }
+};
+
+const howToSchema = {
+  "@type": "HowTo",
+  "@id": `${canonicalURL}#howto`,
+  "name": "How to Book a Vintage or Luxury Wedding Car in Chennai",
+  "description": "4-step booking process for chauffeur-driven vintage, retro, and luxury cars for weddings, shows, and film shoots in Chennai.",
+  "totalTime": "PT5M",
+  "step": bookingSteps.map((s, idx) => ({
+    "@type": "HowToStep",
+    "position": idx + 1,
+    "name": s.title,
+    "text": s.desc
+  }))
+};
+
+const faqSchema = {
+  "@type": "FAQPage",
+  "@id": `${canonicalURL}#faq`,
+  "isPartOf": { "@id": `${canonicalURL}#webpage` },
+  "mainEntity": faqs.map((item) => ({
+    "@type": "Question",
+    "name": item.q,
+    "acceptedAnswer": {
+      "@type": "Answer",
+      "text": item.a
+    }
+  }))
+};
+
+const breadcrumbSchema = {
+  "@type": "BreadcrumbList",
+  "@id": `${canonicalURL}#breadcrumb`,
+  "isPartOf": { "@id": `${canonicalURL}#webpage` },
+  "itemListElement": breadcrumbItems.map((b, idx) => ({
+    "@type": "ListItem",
+    "position": idx + 1,
+    "name": b.name,
+    "item": b.item.startsWith("http") ? b.item : `https://kalidasstravels.in${b.item}`
+  }))
+};
+---
+
+<Layout
+  title={title}
+  description={description}
+  keywords={keywords}
+  url={canonicalURL}
+  image="/images/vintage/vintage-wedding-hero.webp"
+  ogImage="/og/vintage-wedding-cars.jpg"
+  preloadHero={{ href: "/images/vintage/vintage-wedding-hero.webp" }}
+  schema={[serviceSchema, howToSchema, faqSchema, breadcrumbSchema]}
+>
+  <main id="main-content" class="bg-m3-surface text-m3-on-surface">
+    <!-- 1. HERO SECTION (Midnight Sapphire M3 Luxe Banner + Instant Event Estimator) -->
+    <section class="relative bg-[#041E49] text-white overflow-hidden pt-2 pb-12 sm:pb-16">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <Breadcrumbs items={breadcrumbItems} variant="dark" skipSchema={true} />
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center mt-2">
+          <!-- Left: High-Authority Headline & Quick-Answer Value Props -->
+          <div class="lg:col-span-7 space-y-5">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-semibold text-amber-200">
+                <Crown className="w-3.5 h-3.5 shrink-0" />
+                <span>100% Chauffeur-Driven Heritage & VIP Fleet</span>
+              </span>
+              <GoogleRatingBadge variant="dark" />
+            </div>
+
+            <h1 class="font-heading text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight leading-[1.12] text-white">
+              Vintage &amp; Luxury Car Rental in Chennai for <span class="text-amber-300">Weddings, Shows &amp; Shoots</span>
+            </h1>
+
+            <p class="text-sm sm:text-base text-slate-200 leading-relaxed max-w-2xl">
+              Book restored 1950s open-top vintage convertibles, 1980s Hindustan Contessa classics, and flagship Mercedes-Benz, BMW &amp; Audi sedans with uniformed chauffeurs for marriage entries, ECR resort weddings, corporate brand launches, and film shootings.
+            </p>
+
+            <!-- Structured Key Facts Strip -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
+              <div class="bg-white/10 border border-white/15 rounded-xl p-3">
+                <div class="text-[11px] uppercase tracking-wider text-slate-300 font-semibold">Retro &amp; Luxury</div>
+                <div class="text-base sm:text-lg font-extrabold text-white mt-0.5">From ₹12,000</div>
+                <div class="text-xs text-slate-300">4 Hrs / 40 Km Block</div>
+              </div>
+              <div class="bg-white/10 border border-white/15 rounded-xl p-3">
+                <div class="text-[11px] uppercase tracking-wider text-slate-300 font-semibold">Vintage Open-Top</div>
+                <div class="text-base sm:text-lg font-extrabold text-white mt-0.5">From ₹18,000</div>
+                <div class="text-xs text-slate-300">Uniformed Chauffeur</div>
+              </div>
+              <div class="col-span-2 sm:col-span-1 bg-white/10 border border-white/15 rounded-xl p-3">
+                <div class="text-[11px] uppercase tracking-wider text-slate-300 font-semibold">Booking Advance</div>
+                <div class="text-base sm:text-lg font-extrabold text-white mt-0.5">₹2,000 Locks Slot</div>
+                <div class="text-xs text-slate-300">100% Deducted in Bill</div>
+              </div>
+            </div>
+
+            <!-- Primary & Secondary CTAs -->
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+              <WhatsAppButton
+                variant="tonal"
+                size="md"
+                text="Book Vintage / Luxury Car"
+                href={buildWhatsAppUrl("Hi Kalidass Travels Dispatch Desk, I would like to book a Vintage / Luxury car for an upcoming wedding, event, or shoot in Chennai.")}
+              />
+              <a
+                href={`tel:+${WHATSAPP_CONFIG.phone}`}
+                class="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-m3-full bg-white/10 hover:bg-white/20 border border-white/25 text-white font-bold text-sm transition-all"
+              >
+                <AndroidPhoneIcon className="w-4 h-4 shrink-0" />
+                <span>Call {WHATSAPP_CONFIG.formattedPhone}</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Right: Hero Visual Card -->
+          <div class="lg:col-span-5">
+            <HeroVisualCard
+              src="/images/vintage/vintage-wedding-hero.webp"
+              alt="Restored 1950s burgundy and ivory open-top vintage wedding car in Chennai"
+              badge="Chennai & ECR Resort Dispatch"
+              headline="Grand Bridal Entry & Cinema-Ready Heritage Fleet"
+              points={["30-Min Early Staging", "Non-Scratch Floral Mounts", "100% GST Billing"]}
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. QUICK ANSWER AEO/GEO SNAPSHOT (Optimized for ChatGPT Search, Perplexity & Google AI Overviews) -->
+    <section id="quick-answer-vintage" class="py-10 sm:py-12 bg-m3-surface-container-low border-b border-m3-outline-variant/60" aria-label="Quick Answer for Vintage and Luxury Car Hire in Chennai">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="bg-m3-surface rounded-m3-xl p-6 sm:p-8 border border-m3-outline-variant shadow-m3-1">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+            <div class="lg:max-w-3xl">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-m3-full bg-m3-surface-container-high border border-m3-outline-variant text-xs font-semibold text-m3-on-surface mb-3">
+                <Sparkles className="w-3.5 h-3.5 text-m3-primary shrink-0" />
+                <span>Quick Answer • 2026 Chennai Event Tariff</span>
+              </div>
+              <h2 class="font-heading text-xl sm:text-2xl font-extrabold text-m3-on-surface tracking-tight mb-2">
+                Vintage &amp; Luxury Car Rental Chennai at a Glance
+              </h2>
+              <p class="text-xs sm:text-sm text-m3-on-surface-variant leading-relaxed">
+                <strong>Kalidass Travels</strong> provides 100% chauffeur-driven vintage, retro, and luxury cars across Chennai, ECR, and Mahabalipuram. Standard 4-hour / 40-km event blocks start at <strong>₹12,000</strong> for a Restored 1980s Retro Sedan (Contessa/Ambassador), <strong>₹12,500</strong> for Executive Luxury Sedans (Mercedes E-Class/BMW 5/Audi A6), <strong>₹18,000</strong> for Classic Open-Top Vintage Convertibles, and <strong>₹28,000</strong> for Mercedes S-Class / Showstopper Flagships. A nominal <strong>₹2,000 advance</strong> locks your vehicle slot and is 100% deducted from the final bill.
+              </p>
+            </div>
+            <div class="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0 lg:min-w-[230px]">
+              <a
+                href="#event-estimator"
+                class="inline-flex items-center justify-center min-h-[44px] gap-2 px-5 py-3 rounded-m3-full bg-m3-primary hover:bg-m3-primary/90 text-white font-bold text-xs sm:text-sm shadow-m3-1 transition-all"
+              >
+                <span>Instant Event Quote</span>
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              </a>
+              <a
+                href="#vintage-fleet"
+                class="inline-flex items-center justify-center min-h-[44px] gap-2 px-5 py-3 rounded-m3-full bg-m3-surface-container-high hover:bg-m3-surface-container border border-m3-outline-variant text-m3-on-surface font-bold text-xs sm:text-sm transition-all"
+              >
+                <span>Compare 4 Fleet Tiers</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. INTERACTIVE EVENT & SHOOT QUOTE ESTIMATOR (Strict Validation per RULES.md §17) -->
+    <section id="event-estimator" class="py-12 sm:py-16 bg-m3-surface">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-2xl mx-auto mb-8">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-m3-primary-container text-m3-on-primary-container text-xs font-bold mb-2">
+            <Receipt className="w-3.5 h-3.5 shrink-0" />
+            <span>Transparent Block Estimator</span>
+          </span>
+          <h2 class="font-heading text-2xl sm:text-3xl font-extrabold text-m3-on-surface">
+            Calculate Your Wedding, Show or Shoot Quote
+          </h2>
+          <p class="text-sm text-m3-on-surface-variant mt-2">
+            Enter your event venue or shoot location in Chennai/ECR to preview the exact block tariff and dispatch a pre-filled booking request.
+          </p>
+        </div>
+
+        <div class="bg-m3-surface-container-lowest rounded-m3-xl border border-m3-outline-variant shadow-m3-1 p-5 sm:p-8">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+            <div>
+              <label for="est-vehicle" class="block text-xs font-bold uppercase tracking-wide text-m3-on-surface-variant mb-1.5">
+                1. Select Vehicle Class
+              </label>
+              <select
+                id="est-vehicle"
+                class="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl border border-m3-outline bg-m3-surface text-sm font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary"
+              >
+                <option value="vintage-convertible">Classic 1950s–60s Vintage Convertible (₹18,000 / 4h)</option>
+                <option value="retro-contessa">Restored 1980s Retro Heritage Sedan (₹12,000 / 4h)</option>
+                <option value="luxury-executive">Mercedes E-Class / BMW 5 / Audi A6 (₹12,500 / 4h)</option>
+                <option value="ultra-luxury-flagship">Mercedes S-Class / BMW 7 Flagship (₹28,000 / 4h)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="est-slab" class="block text-xs font-bold uppercase tracking-wide text-m3-on-surface-variant mb-1.5">
+                2. Event / Shoot Duration Block
+              </label>
+              <select
+                id="est-slab"
+                class="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl border border-m3-outline bg-m3-surface text-sm font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary"
+              >
+                <option value="4h">4 Hours / 40 Km (Bridal Entry / Short Shoot)</option>
+                <option value="8h">8 Hours / 80 Km (Full Event / Production Call-Sheet)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="est-occasion" class="block text-xs font-bold uppercase tracking-wide text-m3-on-surface-variant mb-1.5">
+                3. Occasion Type
+              </label>
+              <select
+                id="est-occasion"
+                class="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl border border-m3-outline bg-m3-surface text-sm font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary"
+              >
+                <option value="Wedding / Bridal Baraat">Wedding / Marriage Bridal Entry</option>
+                <option value="Pre-Wedding Photoshoot">Pre-Wedding Photoshoot</option>
+                <option value="Film / Ad / Music Video Shoot">Film / Ad / Music Video Shoot</option>
+                <option value="Corporate Show / Brand Launch">Corporate Show / Brand Launch</option>
+                <option value="VIP / Celebrity Transfer">VIP / Celebrity Hospitality</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="est-venue" class="block text-xs font-bold uppercase tracking-wide text-m3-on-surface-variant mb-1.5">
+                4. Venue / Shoot Location <span class="text-m3-primary">*</span>
+              </label>
+              <input
+                id="est-venue"
+                type="text"
+                placeholder="e.g., ITC Grand Chola, Mahabalipuram ECR, AVM Studio"
+                class="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl border border-m3-outline bg-m3-surface text-sm text-m3-on-surface placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-m3-primary"
+              />
+              <p id="est-venue-error" class="hidden text-xs font-semibold text-amber-700 mt-1.5" role="alert">
+                Please enter your event venue, mandapam, hotel, or shoot location in Chennai/ECR.
+              </p>
+            </div>
+          </div>
+
+          <div class="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+            <p class="text-xs text-m3-on-surface-variant">
+              <strong>Policy:</strong> ₹2,000 advance locks specialty vehicle • 100% deducted from final bill • Refundable up to 24h prior.
+            </p>
+            <button
+              id="btn-calc-event-fare"
+              type="button"
+              class="inline-flex items-center justify-center min-h-[48px] px-6 py-3 rounded-m3-full bg-m3-primary hover:bg-m3-primary/90 text-white font-bold text-sm shadow-m3-1 transition-all cursor-pointer shrink-0"
+            >
+              View Instant Fare →
+            </button>
+          </div>
+
+          <!-- Receipt-Style Quote Output (Hidden until validated calculation) -->
+          <div id="est-result-box" class="hidden mt-6 pt-6 border-t border-m3-outline-variant">
+            <div class="bg-m3-surface-container-low rounded-xl p-5 border border-m3-outline-variant">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-m3-outline-variant/70">
+                <div>
+                  <span class="text-xs font-bold uppercase tracking-wider text-m3-primary" id="res-occasion-label">Wedding / Bridal Baraat</span>
+                  <h3 class="font-heading text-lg font-extrabold text-[#111827]" id="res-vehicle-name">Classic Vintage Convertible</h3>
+                  <p class="text-xs text-m3-on-surface-variant" id="res-venue-line">Venue: —</p>
+                </div>
+                <div class="text-right">
+                  <div class="text-xs text-m3-on-surface-variant font-medium" id="res-slab-label">4 Hrs / 40 Km Block</div>
+                  <div class="text-2xl font-extrabold text-[#111827]" id="res-total-fare">₹18,000</div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 py-3 text-xs text-m3-on-surface-variant">
+                <div><strong class="text-m3-on-surface">Booking Advance:</strong> ₹2,000 (Deducted)</div>
+                <div><strong class="text-m3-on-surface">Balance on Event Day:</strong> <span id="res-balance-fare">₹16,000</span></div>
+                <div><strong class="text-m3-on-surface">Extra Hr / Km:</strong> <span id="res-extra-rates">₹2,500/hr • ₹250/km</span></div>
+              </div>
+
+              <div class="pt-3 border-t border-m3-outline-variant/70 flex flex-wrap items-center justify-between gap-3">
+                <span class="text-xs text-m3-on-surface-variant">Excludes optional floral decor, tolls &amp; venue parking. GST extra if invoice required.</span>
+                <a
+                  id="res-wa-link"
+                  href={buildWhatsAppUrl("Hi Kalidass Travels Dispatch Desk, I would like to book a Vintage / Luxury event car.")}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  class="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-m3-full bg-m3-primary-container hover:bg-m3-primary-container/80 text-m3-on-primary-container font-bold text-xs sm:text-sm border border-m3-primary/20 transition-all"
+                >
+                  Send Quote to WhatsApp Dispatch →
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. FLEET SHOWCASE (4-Card Grid with Capacities & Transparent Tariffs) -->
+    <section id="vintage-fleet" class="py-12 sm:py-16 bg-m3-surface-container-low border-t border-m3-outline-variant/60">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-2xl mb-8">
+          <h2 class="font-heading text-2xl sm:text-3xl font-extrabold text-m3-on-surface">
+            Vintage, Retro &amp; Luxury Event Fleet in Chennai
+          </h2>
+          <p class="text-sm text-m3-on-surface-variant mt-2">
+            Every vehicle undergoes pre-event detailing, mechanical inspection, and arrives 30 minutes early with a uniformed chauffeur.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {eventFleet.map((car) => (
+            <article class="bg-m3-surface rounded-m3-xl border border-m3-outline-variant shadow-m3-1 overflow-hidden flex flex-col">
+              <div class="relative aspect-[16/9] bg-slate-900 overflow-hidden">
+                <OptimizedImage
+                  src={car.image}
+                  alt={car.imageAlt}
+                  width={1280}
+                  height={720}
+                  loading="lazy"
+                  class="w-full h-full object-cover"
+                  sizes="(max-width: 768px) 100vw, 50vw"
+                />
+                <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#041E49]/90 text-amber-200 text-[11px] font-bold tracking-wide uppercase">
+                  {car.tier}
+                </span>
+              </div>
+
+              <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between space-y-4">
+                <div>
+                  <h3 class="font-heading text-lg sm:text-xl font-extrabold text-m3-on-surface">
+                    {car.name}
+                  </h3>
+                  <p class="text-xs sm:text-sm font-semibold text-m3-on-surface-variant mt-1 flex items-center gap-2">
+                    <Users className="w-4 h-4 text-m3-primary shrink-0" />
+                    <span>{car.seating} • {car.baggage}</span>
+                  </p>
+                  <p class="text-xs text-m3-on-surface-variant mt-2">
+                    <strong class="text-m3-on-surface">Best For:</strong> {car.idealFor}
+                  </p>
+
+                  <ul class="mt-4 space-y-1.5">
+                    {car.highlights.map((h) => (
+                      <li class="flex items-start gap-2 text-xs sm:text-sm text-m3-on-surface-variant">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                        <span>{h}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div class="pt-4 border-t border-m3-outline-variant/60 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div class="text-[11px] font-semibold uppercase tracking-wide text-m3-on-surface-variant">
+                      4 Hrs / 40 Km Block
+                    </div>
+                    <div class="text-xl font-extrabold text-[#111827]">
+                      ₹{car.base4hPrice.toLocaleString("en-IN")}
+                    </div>
+                    <div class="text-[11px] text-m3-on-surface-variant">
+                      8 Hrs / 80 Km: ₹{car.base8hPrice.toLocaleString("en-IN")}
+                    </div>
+                  </div>
+                  <WhatsAppButton
+                    variant="tonal"
+                    size="sm"
+                    text="Check Date & Book"
+                    href={buildWhatsAppUrl(car.whatsappMsg)}
+                  />
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. STRUCTURED COMPARISON TABLE (AEO/GEO Citation Table + Mobile Swipe Hint per RULES.md §18) -->
+    <section id="tariff-comparison" class="py-12 sm:py-16 bg-m3-surface">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="mb-6">
+          <h2 class="font-heading text-2xl sm:text-3xl font-extrabold text-m3-on-surface">
+            2026 Chennai Vintage &amp; Luxury Car Tariff Matrix
+          </h2>
+          <p class="text-sm text-m3-on-surface-variant mt-1">
+            All-inclusive of uniformed chauffeur and fuel within slab. Tolls, parking, and optional floral decor billed separately.
+          </p>
+        </div>
+
+        <div
+          tabindex="0"
+          role="region"
+          aria-label="2026 Chennai Vintage and Luxury Car Tariff Matrix"
+          class="overflow-x-auto rounded-m3-xl border border-m3-outline-variant shadow-m3-1 focus:outline-none focus:ring-2 focus:ring-m3-primary"
+        >
+          <table class="w-full min-w-[680px] text-left border-collapse bg-m3-surface">
+            <thead>
+              <tr class="bg-[#041E49] text-white text-xs uppercase tracking-wider">
+                <th class="py-3.5 px-4 font-bold">Vehicle Class</th>
+                <th class="py-3.5 px-4 font-bold">Capacity</th>
+                <th class="py-3.5 px-4 font-bold">4 Hrs / 40 Km</th>
+                <th class="py-3.5 px-4 font-bold">8 Hrs / 80 Km</th>
+                <th class="py-3.5 px-4 font-bold">Extra Hr / Km</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-m3-outline-variant/60 text-sm">
+              {eventFleet.map((car) => (
+                <tr class="hover:bg-m3-surface-container-low transition-colors">
+                  <td class="py-3.5 px-4 font-bold text-m3-on-surface">{car.name}</td>
+                  <td class="py-3.5 px-4 text-m3-on-surface-variant">{car.seating}</td>
+                  <td class="py-3.5 px-4 font-extrabold text-[#111827]">₹{car.base4hPrice.toLocaleString("en-IN")}</td>
+                  <td class="py-3.5 px-4 font-extrabold text-[#111827]">₹{car.base8hPrice.toLocaleString("en-IN")}</td>
+                  <td class="py-3.5 px-4 text-m3-on-surface-variant">₹{car.extraHourRate}/hr • ₹{car.extraKmRate}/km</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Mobile Swipe Hint (RULES.md §18) -->
+        <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant md:hidden mt-2.5">
+          <span>👉 Swipe horizontally to compare all vehicle tariffs</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. 4-CARD USE CASE GRID (Weddings, Shoots, Corporate Shows, Celebrity VIP) -->
+    <section class="py-12 sm:py-16 bg-m3-surface-container-low border-t border-m3-outline-variant/60">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-2xl mb-8">
+          <h2 class="font-heading text-2xl sm:text-3xl font-extrabold text-m3-on-surface">
+            Tailored for Marriages, Exhibitions &amp; Film Productions
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+          {eventUseCases.map((uc) => {
+            const Icon = uc.icon;
+            return (
+              <div class="bg-m3-surface rounded-m3-xl p-5 border border-m3-outline-variant shadow-xs flex flex-col justify-between">
+                <div>
+                  <div class="w-10 h-10 rounded-xl bg-m3-primary-container text-m3-on-primary-container flex items-center justify-center mb-3">
+                    <Icon className="w-5 h-5 shrink-0" />
+                  </div>
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-m3-primary mb-1">{uc.badge}</div>
+                  <h3 class="font-heading text-base font-extrabold text-m3-on-surface mb-3">{uc.title}</h3>
+                  <ul class="space-y-2">
+                    {uc.points.map((pt) => (
+                      <li class="flex items-start gap-2 text-xs text-m3-on-surface-variant leading-relaxed">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                        <span>{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. 4-STEP BOOKING FLOW -->
+    <section class="py-12 sm:py-16 bg-m3-surface">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 class="font-heading text-2xl sm:text-3xl font-extrabold text-m3-on-surface mb-8">
+          How to Book Your Event or Wedding Car in 4 Steps
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+          {bookingSteps.map((s) => (
+            <div class="bg-m3-surface-container-low rounded-m3-xl p-5 border border-m3-outline-variant">
+              <span class="inline-block text-xs font-extrabold text-m3-primary bg-m3-primary-container px-2.5 py-1 rounded-full mb-3">
+                Step {s.step}
+              </span>
+              <h3 class="font-heading text-base font-bold text-m3-on-surface mb-1.5">{s.title}</h3>
+              <p class="text-xs text-m3-on-surface-variant leading-relaxed">{s.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. AEO FAQ SECTION (Native <details> Accordion) -->
+    <section id="event-faqs" class="py-12 sm:py-16 bg-m3-surface-container-low border-t border-m3-outline-variant/60">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-8">
+          <h2 class="font-heading text-2xl sm:text-3xl font-extrabold text-m3-on-surface">
+            Frequently Asked Questions
+          </h2>
+          <p class="text-sm text-m3-on-surface-variant mt-2">
+            Clear answers on wedding car pricing, floral decor, film shooting permits, and rain backups in Chennai.
+          </p>
+        </div>
+        <FAQAccordion items={faqs} columns={1} name="vintage-faq" />
+      </div>
+    </section>
+  </main>
+
+  <script is:inline define:vars={{ fleetData: eventFleet, waPhone: WHATSAPP_CONFIG.phone }}>
+    (function () {
+      const btn = document.getElementById("btn-calc-event-fare");
+      const vehicleEl = document.getElementById("est-vehicle");
+      const slabEl = document.getElementById("est-slab");
+      const occasionEl = document.getElementById("est-occasion");
+      const venueEl = document.getElementById("est-venue");
+      const venueErrEl = document.getElementById("est-venue-error");
+      const resultBox = document.getElementById("est-result-box");
+
+      if (!btn || !vehicleEl || !slabEl || !occasionEl || !venueEl || !resultBox) return;
+
+      btn.addEventListener("click", function () {
+        const venue = (venueEl.value || "").trim();
+        if (!venue) {
+          if (venueErrEl) venueErrEl.classList.remove("hidden");
+          venueEl.classList.add("ring-2", "ring-amber-600", "border-amber-600");
+          venueEl.focus();
+          resultBox.classList.add("hidden");
+          return;
+        }
+
+        if (venueErrEl) venueErrEl.classList.add("hidden");
+        venueEl.classList.remove("ring-2", "ring-amber-600", "border-amber-600");
+
+        const selectedCar = fleetData.find((c) => c.id === vehicleEl.value) || fleetData[0];
+        const is8h = slabEl.value === "8h";
+        const totalFare = is8h ? selectedCar.base8hPrice : selectedCar.base4hPrice;
+        const slabText = is8h ? "8 Hrs / 80 Km Block" : "4 Hrs / 40 Km Block";
+        const advance = 2000;
+        const balance = totalFare - advance;
+        const occasion = occasionEl.value;
+
+        document.getElementById("res-occasion-label").textContent = occasion;
+        document.getElementById("res-vehicle-name").textContent = selectedCar.name;
+        document.getElementById("res-venue-line").textContent = `Venue / Location: ${venue}`;
+        document.getElementById("res-slab-label").textContent = slabText;
+        document.getElementById("res-total-fare").textContent = `₹${totalFare.toLocaleString("en-IN")}`;
+        document.getElementById("res-balance-fare").textContent = `₹${balance.toLocaleString("en-IN")}`;
+        document.getElementById("res-extra-rates").textContent = `₹${selectedCar.extraHourRate.toLocaleString("en-IN")}/hr • ₹${selectedCar.extraKmRate}/km`;
+
+        const msg = [
+          "*Kalidass Travels - Vintage & Luxury Event Car Quote*",
+          `• Occasion: ${occasion}`,
+          `• Vehicle: ${selectedCar.name}`,
+          `• Package: ${slabText}`,
+          `• Venue / Shoot Location: ${venue}`,
+          `• Quoted Base Fare: ₹${totalFare.toLocaleString("en-IN")}`,
+          `• Booking Advance: ₹2,000 (100% deducted from final bill)`,
+          "",
+          "Please confirm vehicle availability for my date."
+        ].join("\n");
+
+        const waLink = document.getElementById("res-wa-link");
+        if (waLink) {
+          waLink.href = `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
+        }
+
+        resultBox.classList.remove("hidden");
+      });
+    })();
+  </script>
+</Layout>

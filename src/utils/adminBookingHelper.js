@@ -2,6 +2,8 @@
 // Handles WhatsApp quote/chat parsing, international phones, multi-day ranges,
 // zero-breaking-change Google Sheet metadata encoding, and WA message builders.
 
+import { isVehicleEligibleForOneWay } from './routeDistanceAndToll.js';
+
 export const TRIP_CATEGORIES = [
   'Local Chennai Rental',
   'Outstation Round Trip',
@@ -835,6 +837,9 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
     } else if (/round\s*trip|outstation|driver\s*bata|state\s*permit/i.test(lower) || (parsed.days && parsed.days > 1)) {
       parsed.tripCategory = 'Outstation Round Trip';
     }
+  }
+  if (parsed.tripCategory === 'Outstation One-Way Drop' && parsed.vehicle && !isVehicleEligibleForOneWay(parsed.vehicle)) {
+    parsed.tripCategory = 'Outstation Round Trip';
   }
 
   // 8. Route / Pickup & Drop extraction

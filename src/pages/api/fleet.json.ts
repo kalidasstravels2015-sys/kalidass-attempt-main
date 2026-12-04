@@ -1,12 +1,14 @@
 import type { APIRoute } from 'astro';
 import tariffConfig from '../../data/tariff_config.json';
 import { getVehicleMetadata } from '../../utils/vehicleMetadata';
+import { isVehicleEligibleForOneWay } from '../../utils/routeDistanceAndToll';
 
 export const prerender = true;
 
 export const GET: APIRoute = async () => {
   const fleet = Object.entries(tariffConfig.vehicles).map(([model, data]) => {
     const meta = getVehicleMetadata(model, data);
+    const oneWayEligible = isVehicleEligibleForOneWay(model, data);
 
     return {
       model,
@@ -14,7 +16,8 @@ export const GET: APIRoute = async () => {
       seats: meta.seatCount,
       luggage_capacity: meta.luggage,
       rate_per_km_inr: data.round_trip_rate,
-      one_way_rate_per_km_inr: (data as any).one_way_rate || data.round_trip_rate + 2,
+      one_way_eligible: oneWayEligible,
+      one_way_rate_per_km_inr: oneWayEligible ? ((data as any).one_way_rate || data.round_trip_rate + 2) : null,
       driver_batta_per_day_inr: (data as any).driver_bata || 500,
       min_km_per_day: data.min_km_per_day || 250,
       local_hourly_packages_inr: {

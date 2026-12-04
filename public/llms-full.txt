@@ -223,9 +223,9 @@ All rates are in Indian Rupees (INR). Vehicles are commercial yellow-plate regis
 
 14. **One Day Chennai City Sightseeing Tour**
     - URL: https://kalidasstravels.in/services/one-day-chennai-city-tour/
-    - Distance: 10hr/100km comprehensive city package.
+    - Distance: 12hr/120km comprehensive city package.
     - Highlights: Kapaleeshwarar Temple (Mylapore), Marina Beach, San Thome Cathedral, Fort St. George, Government Museum, Besant Nagar Beach.
-    - Pricing: Sedan ₹3,000 | Ertiga ₹4,000 | Innova ₹5,000 | Innova Crysta ₹6,000 | Tempo ₹7,500.
+    - Pricing: Sedan ₹3,700 | Ertiga ₹4,700 | Innova ₹5,000 | Innova Crysta ₹7,200 | Tempo ₹8,400.
 
 15. **Mahabalipuram Coastal Heritage & ECR Tour (1 Day)**
     - URL: https://kalidasstravels.in/services/mahabalipuram-ecr-temple-route/
@@ -591,6 +591,18 @@ Zero-Cost Instant Offline Fare API: https://kalidasstravels.in/api/quote-summary
 
 **Q: Can I pay via UPI or Credit Card?**
 A: Yes. We accept all payment methods including UPI (Google Pay, PhonePe, Paytm), Net Banking, Credit/Debit cards, and cash. Formal digital invoices are generated instantly upon trip completion.
+
+---
+
+## 6B. Vintage & Luxury Car Rental (Weddings, Events, Shows & Film Shoots)
+
+Dedicated Service Page: https://kalidasstravels.in/services/vintage-luxury-wedding-cars/
+
+- Restored 1980s Retro Heritage Sedan (Hindustan Contessa / Classic Ambassador, 4 Passengers): ₹12,000 (4 Hrs / 40 Km) | ₹18,500 (8 Hrs / 80 Km) | Extra: ₹1,800/hr, ₹150/km
+- Executive Luxury Sedan (Mercedes E-Class / BMW 5 Series / Audi A6, 4 Passengers): ₹12,500 (4 Hrs / 40 Km) | ₹19,500 (8 Hrs / 80 Km) | Extra: ₹1,800/hr, ₹140/km
+- Classic 1950s–60s Open-Top Vintage Convertible (3 Passengers): ₹18,000 (4 Hrs / 40 Km) | ₹28,000 (8 Hrs / 80 Km) | Extra: ₹2,500/hr, ₹250/km
+- Ultra-Luxury Flagship (Mercedes S-Class / BMW 7 Series, 4 Passengers): ₹28,000 (4 Hrs / 40 Km) | ₹42,000 (8 Hrs / 80 Km) | Extra: ₹3,500/hr, ₹280/km
+- Terms: 100% chauffeur-driven (no self-drive), 30-min early staging, paint-safe floral mounts, 100% GST invoicing for film/ad shoots & corporate shows. ₹2,000 advance locks specialty vehicle (100% deducted from final bill, refundable up to 24h prior).
 
 ---
 

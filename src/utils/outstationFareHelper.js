@@ -3,7 +3,7 @@ import {
   computeRoundTripPackageKm,
   calculateExactRouteToll,
 } from './routeDistanceAndToll.js';
-import { getStatePermitBreakdown } from './masterTariff.js';
+import { getStatePermitBreakdown, getHillChargeForRoute } from './masterTariff.js';
 
 const ENGINE_VEHICLE_MAP = {
   sedan: { configKey: 'Swift Dzire', category: 'sedan' },
@@ -18,6 +18,48 @@ const ENGINE_VEHICLE_MAP = {
   '20-seater': { configKey: '20-Seater Grand Force Tempo', category: 'coach' },
   '26-seater': { configKey: '26-Seater Mini Bus / Force Tempo', category: 'coach' },
 };
+
+/**
+ * Maps a display vehicle name (e.g. from serviceDetails.json) to its canonical engine vehicle key.
+ */
+export function resolveEngineVehicleKey(vehicleName = '') {
+  const vLower = String(vehicleName).toLowerCase();
+  if (vLower.includes('26-seater') || vLower.includes('mini bus')) return '26-seater';
+  if (vLower.includes('20-seater')) return '20-seater';
+  if (vLower.includes('urbania')) return 'urbania';
+  if (vLower.includes('17-seater')) return '17-seater';
+  if (vLower.includes('14-seater')) return '14-seater';
+  if (vLower.includes('tempo') || vLower.includes('traveller') || vLower.includes('bus')) return 'tempo';
+  if (vLower.includes('crysta')) return 'crysta';
+  if (vLower.includes('innova')) return 'innova';
+  if (vLower.includes('ertiga') || vLower.includes('xl6')) return 'ertiga';
+  return 'sedan';
+}
+
+/**
+ * Resolves a local hourly package rate (e.g. local_12hr_pkg) from tariff_config.json.
+ */
+export function getLocalPackageEstimate({
+  vehicleKey = 'sedan',
+  packageKey = 'local_12hr_pkg',
+  tariffConfig,
+}) {
+  if (!tariffConfig) return null;
+  const normKey = String(vehicleKey).toLowerCase().trim();
+  const mapped = ENGINE_VEHICLE_MAP[normKey] || { configKey: vehicleKey, category: 'sedan' };
+  const vConfig =
+    tariffConfig.tempo_fleet?.[mapped.configKey] ||
+    tariffConfig.vehicles?.[mapped.configKey] ||
+    tariffConfig.vehicles?.['Swift Dzire'] ||
+    {};
+  const totalFare = Number(vConfig[packageKey] || 0);
+  if (!totalFare) return null;
+  return {
+    totalFare,
+    extraKmRate: vConfig.extra_km_rate || 15,
+    extraHrRate: vConfig.extra_hr_rate || 150,
+  };
+}
 
 /**
  * Resolves the effective minimum daily km for an outstation round-trip.
@@ -88,12 +130,17 @@ export function computeOutstationRoundTripEstimate({
     : null;
   const statePermit = permitDetails?.statePermit || 0;
 
-  const totalFare = kmCost + driverBata + statePermit + includedToll;
+  const hillInfo = getHillChargeForRoute(dest.name, mapped.configKey, tariffConfig);
+  const hillCharge = hillInfo.hillCharge || 0;
+
+  const totalFare = kmCost + driverBata + statePermit + includedToll + hillCharge;
 
   return {
     destName: dest.name,
     stateCode: dest.stateCode,
     isInterstate,
+    isHillStation: hillInfo.isHillStation,
+    hillCharge,
     days: effectiveDays,
     billedKm,
     ratePerKm,

@@ -53,12 +53,12 @@ export default function PopularDestinations() {
     {
       id: 'chennai-city',
       name: 'Chennai City Local Sightseeing',
-      duration: '8 Hours / 80 Km Package',
-      sedan: '₹2,500',
-      ertiga: '₹3,200',
-      innova: '₹3,800',
-      crysta: '₹4,500',
-      tempo: '₹5,500',
+      duration: '12 Hours / 120 Km Package',
+      sedan: '₹3,700',
+      ertiga: '₹4,700',
+      innova: '₹5,000',
+      crysta: '₹7,200',
+      tempo: '₹8,400',
       highlight: 'Kapaleeshwarar, Santhome, Marina Beach, Egmore Museum & Fort St. George',
       slug: 'one-day-chennai-city-tour',
       badge: 'City Tour'
@@ -150,7 +150,7 @@ export default function PopularDestinations() {
     },
     {
       title: 'One-Day Chennai City Sightseeing Tour',
-      badge: 'Starts ₹2,500 (8 Hrs / 80 Km)',
+      badge: 'Starts ₹3,700 (12 Hrs / 120 Km)',
       slug: 'one-day-chennai-city-tour',
       icon: Compass,
       desc: 'Discover Chennai’s rich cultural landmarks: ancient Kapaleeshwarar Temple, Santhome Basilica, Marina Beach, Government Museum Egmore, and Fort St. George.',

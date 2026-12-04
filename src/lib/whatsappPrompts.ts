@@ -1,4 +1,5 @@
 import tariffConfig from '../data/tariff_config.json';
+import { isVehicleEligibleForOneWay } from '../utils/routeDistanceAndToll';
 import { cleanWhatsAppText } from '../utils/cleanWhatsAppText';
 
 export interface InteractiveOption {
@@ -23,13 +24,16 @@ export function buildTariffSummary(): string {
 
   const vehicleLines = Object.entries(t.vehicles || {})
     .map(([name, v]: [string, any]) => {
-      return `• ${name} (${v.seats} AC, ${v.category}): Round-trip ₹${v.round_trip_rate}/km (Min ${v.min_km_per_day} km/day) | One-way ₹${v.one_way_rate}/km (Min ${v.min_drop_km} km) | Bata ₹${v.driver_bata}/day | Local 4hr/40km ₹${v.local_4hr_pkg} | 5hr/50km ₹${v.local_5hr_pkg} | 8hr/80km ₹${v.local_8hr_pkg} | 10hr/100km ₹${v.local_10hr_pkg} | 12hr/120km ₹${v.local_12hr_pkg} | Extra km ₹${v.extra_km_rate}, Extra hr ₹${v.extra_hr_rate}`;
+      const oneWayText = isVehicleEligibleForOneWay(name, v)
+        ? `One-way ₹${v.one_way_rate}/km (Min ${v.min_drop_km} km)`
+        : `One-way: Round Trip Only (≤7 seaters only)`;
+      return `• ${name} (${v.seats} AC, ${v.category}): Round-trip ₹${v.round_trip_rate}/km (Min ${v.min_km_per_day} km/day) | ${oneWayText} | Bata ₹${v.driver_bata}/day | Local 4hr/40km ₹${v.local_4hr_pkg} | 5hr/50km ₹${v.local_5hr_pkg} | 8hr/80km ₹${v.local_8hr_pkg} | 10hr/100km ₹${v.local_10hr_pkg} | 12hr/120km ₹${v.local_12hr_pkg} | Extra km ₹${v.extra_km_rate}, Extra hr ₹${v.extra_hr_rate}`;
     })
     .join('\n');
 
   const tempoLines = Object.entries(t.tempo_fleet || {})
     .map(([name, v]: [string, any]) => {
-      return `• ${name} (${v.seats} AC): Round-trip ₹${v.round_trip_rate}/km (Min ${v.min_km_per_day} km/day) | One-way ₹${v.one_way_rate}/km | Bata ₹${v.driver_bata}/day | Local 8hr/80km ₹${v.local_8hr_pkg}`;
+      return `• ${name} (${v.seats} AC): Round-trip ₹${v.round_trip_rate}/km (Min ${v.min_km_per_day} km/day) | One-way: Not Available (Round Trip Only) | Bata ₹${v.driver_bata}/day | Local 8hr/80km ₹${v.local_8hr_pkg}`;
     })
     .join('\n');
 

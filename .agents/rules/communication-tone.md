@@ -33,6 +33,7 @@
 6. **Booking Advance Rules (Strict Vehicle Differentiation)**:
    - Standard cabs (Sedan, Ertiga, Innova): ₹500 advance.
    - Any booking involving a **Tempo Traveller, Force Urbania, or Mini Bus**: strictly **₹2,000 advance** (100% credited against final bill; fully refundable if cancelled 6+ hours prior). Never quote ₹500 when a Tempo is involved.
+   - **One-Way Drop Eligibility (Cars ≤7 Seaters Only)**: One-Way Drop trips are strictly for cars up to **7 passenger seats** (Sedan, Ertiga, Innova, Innova Crysta). **NEVER quote One-Way Drop for Tempo Traveller, Force Urbania, Mini Bus, or any >7-seater vehicle** (big vehicles cannot return empty). For >7 passengers requesting one-way, quote **Round Trip** or **2 separate ≤7-seater cars**.
 
 7. **Advance Payment Method: QR Scanner Attached (Never Text UPI ID)**:
    - In all customer messages and quotation drafts, NEVER print raw text UPI IDs (e.g., `8939539211@okbizaxis` or `saravn.appu@okhdfcbank`).

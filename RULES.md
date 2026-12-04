@@ -47,6 +47,7 @@
    - **Doorstep vs. Garage Origin Radius:** Zero garage fees for pickups within Medavakkam, Velachery, Tambaram, Pallavaram, and Chennai Airport (MAA). Flat ₹500 vehicle positioning charge for pickups north of Koyambedu / Anna Nagar.
    - **Chauffeur Vetting Protocol:** Minimum 5+ years commercial HPV license badge; strictly satvik, teetotaler, non-smoking chauffeurs assigned to temple tours (Tirupati, Sabarimala, Navagraha).
    - **Booking Advance Standard (Strict Vehicle Differentiation):** Standard cabs (Sedan, Ertiga, Innova) require ₹500 advance to lock booking. ANY booking involving a **Tempo Traveller, Force Urbania, or Mini Bus** strictly requires a **₹2,000 booking advance** (100% credited against final bill; fully refundable if cancelled 6+ hours prior). Never quote ₹500 when a Tempo is involved.
+   - **One-Way Drop Eligibility (Cars ≤7 Seaters Only):** Outstation One-Way Drop trips are strictly limited to cars up to **7 passenger seats** (Sedan 4+1, Ertiga 6+1, Innova / Innova Crysta 7+1). Larger vehicles (**Tempo Traveller, Force Urbania, Mini Bus, 12–26 Seaters**) cannot return empty and **must never be quoted as One-Way Drop** — always quote them as **Round Trip** (or offer 2 cars if the customer insists on one-way).
 
 12. **Vector SVG Icon Standardization (Lucide React vs. Material Symbols Font):**
    - **Strict Invariant:** NEVER use `<span class="material-symbols-outlined">...</span>` on new or modified pages/components.

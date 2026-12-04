@@ -2030,8 +2030,8 @@
     "slug": "one-day-chennai-city-tour",
     "category": "Popular Destinations",
     "title": "One Day Chennai City Sightseeing Tour Cab & Taxi",
-    "duration": "Full Day – 8 / 10 / 12 Hours",
-    "overview": "Full-day Chennai city sightseeing tour by private AC cab (8 Hrs / 80 Km, 10 Hrs / 100 Km, or 12 Hrs / 120 Km). Covers Kapaleeshwarar Temple, San Thome Basilica, Fort St. George, Government Museum, and Marina Beach. Fuel and driver bata included.",
+    "duration": "Full Day – 12 Hrs / 120 Km",
+    "overview": "Full-day Chennai city sightseeing tour by private AC cab (12 Hrs / 120 Km package). Covers Kapaleeshwarar Temple, San Thome Basilica, Fort St. George, Government Museum, and Marina Beach. Fuel and driver bata included.",
     "routePlan": [
       {
         "stop": "Chennai Doorstep Pickup",
@@ -2075,42 +2075,42 @@
       "rows": [
         [
           "Sedan",
-          "8 Hrs / 80 Km",
-          "₹3,000"
+          "4 Passengers",
+          "₹3,700"
         ],
         [
           "SUV (Ertiga)",
-          "8 Hrs / 80 Km",
-          "₹4,000"
+          "6 Passengers",
+          "₹4,700"
         ],
         [
           "Innova",
-          "8 Hrs / 80 Km",
+          "7 Passengers",
           "₹5,000"
         ],
         [
           "Crysta",
-          "8 Hrs / 80 Km",
-          "₹6,000"
+          "7 Passengers",
+          "₹7,200"
         ],
         [
           "Tempo Traveller",
-          "8 Hrs / 80 Km",
-          "₹7,500"
+          "12 Passengers",
+          "₹8,400"
         ]
       ],
-      "note": "Extra km/hour charged as per master rates. Includes Fuel & Driver."
+      "note": "12 Hrs / 120 Km local sightseeing package. Extra km/hour charged as per master rates. Includes Fuel & Driver."
     },
     "includes": [
       "Doorstep pickup & drop anywhere within Chennai city limits",
-      "Clean, sanitized AC cab with fuel for the selected package (80 / 100 / 120 km)",
+      "Clean, sanitized AC cab with fuel for the 12 Hrs / 120 Km city sightseeing package",
       "Driver Bata (Day Allowance) 100% included",
       "Experienced local chauffeur familiar with temple timings & parking zones"
     ],
     "excludes": [
       "Monument & museum entry tickets (Fort St. George, Government Museum)",
       "Temple, beach & commercial parking fees (paid at actuals)",
-      "Extra hours or kilometers beyond the selected 8/10/12-hr package",
+      "Extra hours or kilometers beyond the 12 Hrs / 120 Km package",
       "Meals, refreshments & personal expenses"
     ],
     "travelGuide": {
@@ -2126,7 +2126,7 @@
     },
     "whatsappMsg": "Hi, I would like to book the Chennai City Sightseeing (1 Day Trip).",
     "metaTitle": "Chennai City Sightseeing Cab Tour | Kalidass Travels",
-    "metaDescription": "Explore Chennai in comfort: Marina Beach, Kapaleeshwarar Temple, San Thome Basilica & Fort St George. AC cabs with flexible hourly packages.",
+    "metaDescription": "Explore Chennai in comfort: Marina Beach, Kapaleeshwarar Temple, San Thome Basilica & Fort St George. 12 Hrs / 120 Km AC cabs from ₹3,700.",
     "keywords": "chennai city sightseeing cab, one day chennai tour taxi, chennai local sightseeing car rental, chennai city tour package cab, chennai temple tour cab, chennai sight seeing car booking",
     "serviceType": "TaxiService",
     "origin": "Chennai",
@@ -2140,9 +2140,9 @@
       },
       {
         "q": "How much does the 1-day Chennai city sightseeing taxi package cost?",
-        "a": "8-hour / 80-km packages start at ₹3,000 for Sedan (Dzire/Etios, 4 seats), ₹4,000 for Maruti Ertiga (6 seats), ₹5,000 for Toyota Innova (7 seats), ₹6,000 for Innova Crysta, and ₹7,500 for Tempo Traveller (12 seats). Extended 10-hour / 100-km and 12-hour / 120-km packages are also available.",
+        "a": "12-hour / 120-km Chennai city sightseeing packages cost ₹3,700 for Sedan (Dzire/Etios, 4 seats), ₹4,700 for Maruti Ertiga (6 seats), ₹5,000 for Toyota Innova (7 seats), ₹7,200 for Innova Crysta, and ₹8,400 for Tempo Traveller (12 seats). Fuel and driver allowance are included.",
         "question": "How much does the 1-day Chennai city sightseeing taxi package cost?",
-        "answer": "8-hour / 80-km packages start at ₹3,000 for Sedan (Dzire/Etios, 4 seats), ₹4,000 for Maruti Ertiga (6 seats), ₹5,000 for Toyota Innova (7 seats), ₹6,000 for Innova Crysta, and ₹7,500 for Tempo Traveller (12 seats). Extended 10-hour / 100-km and 12-hour / 120-km packages are also available."
+        "answer": "12-hour / 120-km Chennai city sightseeing packages cost ₹3,700 for Sedan (Dzire/Etios, 4 seats), ₹4,700 for Maruti Ertiga (6 seats), ₹5,000 for Toyota Innova (7 seats), ₹7,200 for Innova Crysta, and ₹8,400 for Tempo Traveller (12 seats). Fuel and driver allowance are included."
       },
       {
         "q": "Can we customize the sightseeing locations or start time?",
@@ -2449,35 +2449,35 @@
           "₹12",
           "₹1,200",
           "₹700",
-          "₹12,120"
+          "₹12,520"
         ],
         [
           "SUV (Ertiga – 6 Seats)",
           "₹14",
           "₹1,400",
           "₹800",
-          "₹14,310"
+          "₹14,810"
         ],
         [
           "Innova (7 Seats)",
           "₹17",
           "₹1,600",
           "₹900",
-          "₹16,700"
+          "₹17,300"
         ],
         [
           "Innova Crysta (Luxury)",
           "₹20",
           "₹1,800",
           "₹1,000",
-          "₹18,360"
+          "₹18,960"
         ],
         [
           "Tempo Traveller (12 Seats)",
           "₹24",
           "₹2,400",
           "₹1,200",
-          "₹20,690"
+          "₹21,690"
         ]
       ],
       "note": "All-inclusive Booking Engine estimate for 2-Day (730 km) round trip: covers base fare, driver bata (₹1,000), verified FASTag tolls (₹900). Monument parking & extra km beyond package limit at actuals."
@@ -2528,7 +2528,7 @@
     ],
     "whatsappMsg": "Hi Kalidass Travels, I want to book an outstation cab from Chennai to Yercaud. Please share fare quotation and vehicle options.",
     "metaTitle": "Chennai to Yercaud Outstation Cab & Taxi Hire | Kalidass Travels",
-    "metaDescription": "Book AC outstation cabs from Chennai to Yercaud. Flat per-km rates from ₹12,120/km for Sedans, Ertiga, Innova & Crysta. Experienced hill chauffeurs with zero surge.",
+    "metaDescription": "Book AC outstation cabs from Chennai to Yercaud. Flat per-km rates from ₹12,520/km for Sedans, Ertiga, Innova & Crysta. Experienced hill chauffeurs with zero surge.",
     "keywords": "chennai to yercaud cab, chennai to yercaud taxi, outstation cab chennai to yercaud, yercaud hills cab hire chennai, yercaud taxi salem",
     "serviceType": "TaxiService",
     "origin": "Chennai",
@@ -4520,35 +4520,35 @@
           "4 Passengers",
           "₹14/km",
           "₹1,500 (₹500/day)",
-          "₹18,250"
+          "₹18,650"
         ],
         [
           "Maruti Ertiga",
           "6 Passengers",
           "₹17/km",
           "₹1,500 (₹500/day)",
-          "₹21,580"
+          "₹22,080"
         ],
         [
           "Toyota Innova",
           "7 Passengers",
           "₹20/km",
           "₹1,800 (₹600/day)",
-          "₹25,210"
+          "₹25,810"
         ],
         [
           "Toyota Innova Crysta",
           "7 Passengers",
           "₹22/km",
           "₹2,100 (₹700/day)",
-          "₹27,730"
+          "₹28,330"
         ],
         [
           "Tempo Traveller (12 Seater)",
           "12 Passengers",
           "₹24/km",
           "₹2,400 (₹800/day)",
-          "₹31,110"
+          "₹32,110"
         ]
       ],
       "note": "All-inclusive Booking Engine estimate for 3-Day (1,110 km) round trip: covers base fare, driver bata (₹1,500), verified FASTag tolls (₹1,210). Monument parking & extra km beyond package limit at actuals."
@@ -4599,7 +4599,7 @@
     ],
     "whatsappMsg": "Hi Kalidass Travels, I need a 3-Day Chennai to Ooty cab package (%VEHICLE%). Please send quotation.",
     "metaTitle": "Chennai to Ooty Taxi & Cab Booking (3 Days) | Kalidass Travels",
-    "metaDescription": "Book Chennai to Ooty round-trip taxi with hill-expert chauffeurs. Sedan from ₹18,250/km, Ertiga from ₹17/km, Crysta from ₹22/km. Clean AC cabs, zero hidden fees.",
+    "metaDescription": "Book Chennai to Ooty round-trip taxi with hill-expert chauffeurs. Sedan from ₹18,650/km, Ertiga from ₹17/km, Crysta from ₹22/km. Clean AC cabs, zero hidden fees.",
     "keywords": "chennai to ooty taxi, chennai to ooty cab package, ooty 3 days car rental from chennai, ooty tour cab chennai, ooty outstation taxi",
     "serviceType": "Outstation Cabs",
     "origin": "Chennai",
@@ -4647,35 +4647,35 @@
           "4 Passengers",
           "₹14/km",
           "₹1,500 (₹500/day)",
-          "₹17,614"
+          "₹18,014"
         ],
         [
           "Maruti Ertiga",
           "6 Passengers",
           "₹17/km",
           "₹1,500 (₹500/day)",
-          "₹20,782"
+          "₹21,282"
         ],
         [
           "Toyota Innova",
           "7 Passengers",
           "₹20/km",
           "₹1,800 (₹600/day)",
-          "₹24,250"
+          "₹24,850"
         ],
         [
           "Toyota Innova Crysta",
           "7 Passengers",
           "₹22/km",
           "₹2,100 (₹700/day)",
-          "₹26,662"
+          "₹27,262"
         ],
         [
           "Tempo Traveller (12 Seater)",
           "12 Passengers",
           "₹24/km",
           "₹2,400 (₹800/day)",
-          "₹30,094"
+          "₹31,094"
         ]
       ],
       "note": "All-inclusive Booking Engine estimate for 3-Day (1,056 km) round trip: covers base fare, driver bata (₹1,500), verified FASTag tolls (₹1,330). Monument parking & extra km beyond package limit at actuals."
@@ -5296,61 +5296,61 @@
         [
           "Swift Dzire / Toyota Etios",
           "4 Passengers",
-          "₹19,945",
+          "₹20,345",
           "3-Day 1,180 km @ ₹14/km + ₹1,500 Bata • Ideal for couples & small families"
         ],
         [
           "Maruti Ertiga / XL6 (SUV)",
           "6 Passengers",
-          "₹24,490",
+          "₹24,990",
           "3-Day 1,180 km @ ₹17/km + ₹1,500 Bata • Comfort SUV for family luggage & ghat climbs"
         ],
         [
           "Toyota Innova",
           "7 Passengers",
-          "₹28,980",
+          "₹29,580",
           "3-Day 1,180 km @ ₹20/km + ₹1,800 Bata • Superior hill torque & suspension"
         ],
         [
           "Innova Crysta",
           "7 Passengers",
-          "₹31,640",
+          "₹32,240",
           "3-Day 1,180 km @ ₹22/km + ₹2,100 Bata • Executive captain seats for long weekend"
         ],
         [
           "12-Seater Tempo Traveller",
           "12 Passengers",
-          "₹36,720",
+          "₹37,720",
           "3-Day 1,180 km @ ₹24/km + ₹2,400 Bata • Best for friends & extended family trips"
         ],
         [
           "14-Seater Tempo Traveller",
           "14 Passengers",
-          "₹37,900",
+          "₹38,900",
           "3-Day 1,180 km @ ₹25/km + ₹2,400 Bata • Pushback seats for group hill travel"
         ],
         [
           "17-Seater Tempo Traveller",
           "17 Passengers",
-          "₹40,330",
+          "₹41,830",
           "3-Day 1,180 km @ ₹26/km + ₹2,400 Bata • Large family & club outings"
         ],
         [
           "Force Urbania (16+1 VIP)",
           "16 Passengers",
-          "₹55,390",
+          "₹56,890",
           "3-Day 1,180 km @ ₹38/km + ₹3,300 Bata • Luxury VIP coach for corporate offsites"
         ],
         [
           "20-Seater Grand Tempo",
           "20 Passengers",
-          "₹45,350",
+          "₹46,850",
           "3-Day 1,180 km @ ₹30/km + ₹2,700 Bata • Team & college weekend tours"
         ],
         [
           "26-Seater Mini Bus",
           "26 Passengers",
-          "₹55,010",
+          "₹56,510",
           "3-Day 1,180 km @ ₹36/km + ₹3,000 Bata • Complete corporate & group coach"
         ]
       ],
@@ -5443,61 +5443,61 @@
         [
           "Swift Dzire / Toyota Etios",
           "4 Passengers",
-          "₹19,977",
+          "₹20,377",
           "3-Day 1,180 km @ ₹14/km + ₹1,500 Bata • Ideal for couples & small families"
         ],
         [
           "Maruti Ertiga / XL6 (SUV)",
           "6 Passengers",
-          "₹24,270",
+          "₹24,770",
           "3-Day 1,180 km @ ₹17/km + ₹1,500 Bata • Comfort SUV for family luggage & hills"
         ],
         [
           "Toyota Innova",
           "7 Passengers",
-          "₹28,510",
+          "₹29,110",
           "3-Day 1,180 km @ ₹20/km + ₹1,800 Bata • Spacious highway & hill cruiser"
         ],
         [
           "Innova Crysta",
           "7 Passengers",
-          "₹31,170",
+          "₹31,770",
           "3-Day 1,180 km @ ₹22/km + ₹2,100 Bata • Executive captain seats for long weekend"
         ],
         [
           "12-Seater Tempo Traveller",
           "12 Passengers",
-          "₹36,410",
+          "₹37,410",
           "3-Day 1,180 km @ ₹24/km + ₹2,400 Bata • Best for friends & family groups"
         ],
         [
           "14-Seater Tempo Traveller",
           "14 Passengers",
-          "₹37,590",
+          "₹38,590",
           "3-Day 1,180 km @ ₹25/km + ₹2,400 Bata • Pushback seats for group travel"
         ],
         [
           "17-Seater Tempo Traveller",
           "17 Passengers",
-          "₹39,970",
+          "₹41,470",
           "3-Day 1,180 km @ ₹26/km + ₹2,400 Bata • Large family & club outings"
         ],
         [
           "Force Urbania (16+1 VIP)",
           "16 Passengers",
-          "₹55,030",
+          "₹56,530",
           "3-Day 1,180 km @ ₹38/km + ₹3,300 Bata • Luxury VIP coach for corporate offsites"
         ],
         [
           "20-Seater Grand Tempo",
           "20 Passengers",
-          "₹44,990",
+          "₹46,490",
           "3-Day 1,180 km @ ₹30/km + ₹2,700 Bata • Team & college weekend tours"
         ],
         [
           "26-Seater Mini Bus",
           "26 Passengers",
-          "₹55,220",
+          "₹56,720",
           "3-Day 1,180 km @ ₹36/km + ₹3,000 Bata • Complete corporate & group coach"
         ]
       ],
@@ -6153,61 +6153,61 @@
         [
           "Swift Dzire / Toyota Etios",
           "4 Passengers",
-          "₹12,400",
+          "₹12,800",
           "2-Day 750 km @ ₹14/km + ₹1,000 Bata • Ideal for couples & small families"
         ],
         [
           "Maruti Ertiga / XL6 (SUV)",
           "6 Passengers",
-          "₹14,650",
+          "₹15,150",
           "2-Day 750 km @ ₹17/km + ₹1,000 Bata • Spacious 6-seater for family & luggage"
         ],
         [
           "Toyota Innova",
           "7 Passengers",
-          "₹17,100",
+          "₹17,700",
           "2-Day 750 km @ ₹20/km + ₹1,200 Bata • Senior-friendly suspension & comfort"
         ],
         [
           "Innova Crysta",
           "7 Passengers",
-          "₹18,800",
+          "₹19,400",
           "2-Day 750 km @ ₹22/km + ₹1,400 Bata • Executive captain seats for long highway"
         ],
         [
           "12-Seater Tempo Traveller",
           "12 Passengers",
-          "₹21,170",
+          "₹22,170",
           "2-Day 750 km @ ₹24/km + ₹1,600 Bata • Best for joint families & friend groups"
         ],
         [
           "14-Seater Tempo Traveller",
           "14 Passengers",
-          "₹21,920",
+          "₹22,920",
           "2-Day 750 km @ ₹25/km + ₹1,600 Bata • Pushback seats for extended family"
         ],
         [
           "17-Seater Tempo Traveller",
           "17 Passengers",
-          "₹22,670",
+          "₹24,170",
           "2-Day 750 km @ ₹26/km + ₹1,600 Bata • Large group & club outings"
         ],
         [
           "Force Urbania (16+1 VIP)",
           "16 Passengers",
-          "₹32,270",
+          "₹33,770",
           "2-Day 750 km @ ₹38/km + ₹2,200 Bata • Luxury VIP coach for corporate & elders"
         ],
         [
           "20-Seater Grand Tempo",
           "20 Passengers",
-          "₹25,870",
+          "₹27,370",
           "2-Day 750 km @ ₹30/km + ₹1,800 Bata • Large family & team tours"
         ],
         [
           "26-Seater Mini Bus",
           "26 Passengers",
-          "₹32,100",
+          "₹33,600",
           "2-Day 750 km @ ₹36/km + ₹2,000 Bata • Complete group & corporate coach"
         ]
       ],
@@ -6290,61 +6290,61 @@
         [
           "Swift Dzire / Toyota Etios",
           "4 Passengers",
-          "₹19,760",
+          "₹20,160",
           "3-Day 1,200 km @ ₹14/km + ₹1,500 Bata • Ideal for couples & small families"
         ],
         [
           "Maruti Ertiga / XL6 (SUV)",
           "6 Passengers",
-          "₹23,360",
+          "₹23,860",
           "3-Day 1,200 km @ ₹17/km + ₹1,500 Bata • Spacious 6-seater for family & luggage"
         ],
         [
           "Toyota Innova",
           "7 Passengers",
-          "₹27,260",
+          "₹27,860",
           "3-Day 1,200 km @ ₹20/km + ₹1,800 Bata • Senior-friendly suspension & comfort"
         ],
         [
           "Innova Crysta",
           "7 Passengers",
-          "₹29,960",
+          "₹30,560",
           "3-Day 1,200 km @ ₹22/km + ₹2,100 Bata • Executive captain seats for long highway"
         ],
         [
           "12-Seater Tempo Traveller",
           "12 Passengers",
-          "₹33,670",
+          "₹34,670",
           "3-Day 1,200 km @ ₹24/km + ₹2,400 Bata • Best for joint families & friend groups"
         ],
         [
           "14-Seater Tempo Traveller",
           "14 Passengers",
-          "₹34,870",
+          "₹35,870",
           "3-Day 1,200 km @ ₹25/km + ₹2,400 Bata • Pushback seats for extended family"
         ],
         [
           "17-Seater Tempo Traveller",
           "17 Passengers",
-          "₹36,070",
+          "₹37,570",
           "3-Day 1,200 km @ ₹26/km + ₹2,400 Bata • Large group & club outings"
         ],
         [
           "Force Urbania (16+1 VIP)",
           "16 Passengers",
-          "₹51,370",
+          "₹52,870",
           "3-Day 1,200 km @ ₹38/km + ₹3,300 Bata • Luxury VIP coach for corporate & elders"
         ],
         [
           "20-Seater Grand Tempo",
           "20 Passengers",
-          "₹41,170",
+          "₹42,670",
           "3-Day 1,200 km @ ₹30/km + ₹2,700 Bata • Large family & team tours"
         ],
         [
           "26-Seater Mini Bus",
           "26 Passengers",
-          "₹51,180",
+          "₹52,680",
           "3-Day 1,200 km @ ₹36/km + ₹3,000 Bata • Complete group & corporate coach"
         ]
       ],
@@ -6427,61 +6427,61 @@
         [
           "Swift Dzire / Toyota Etios",
           "4 Passengers",
-          "₹18,080",
+          "₹18,480",
           "3-Day 1,080 km @ ₹14/km + ₹1,500 Bata • Ideal for couples & small families"
         ],
         [
           "Maruti Ertiga / XL6 (SUV)",
           "6 Passengers",
-          "₹21,320",
+          "₹21,820",
           "3-Day 1,080 km @ ₹17/km + ₹1,500 Bata • Spacious 6-seater for family & luggage"
         ],
         [
           "Toyota Innova",
           "7 Passengers",
-          "₹24,860",
+          "₹25,460",
           "3-Day 1,080 km @ ₹20/km + ₹1,800 Bata • Senior-friendly suspension & comfort"
         ],
         [
           "Innova Crysta",
           "7 Passengers",
-          "₹27,320",
+          "₹27,920",
           "3-Day 1,080 km @ ₹22/km + ₹2,100 Bata • Executive captain seats for long highway"
         ],
         [
           "12-Seater Tempo Traveller",
           "12 Passengers",
-          "₹30,790",
+          "₹31,790",
           "3-Day 1,080 km @ ₹24/km + ₹2,400 Bata • Best for joint families & friend groups"
         ],
         [
           "14-Seater Tempo Traveller",
           "14 Passengers",
-          "₹31,870",
+          "₹32,870",
           "3-Day 1,080 km @ ₹25/km + ₹2,400 Bata • Pushback seats for extended family"
         ],
         [
           "17-Seater Tempo Traveller",
           "17 Passengers",
-          "₹32,950",
+          "₹34,450",
           "3-Day 1,080 km @ ₹26/km + ₹2,400 Bata • Large group & club outings"
         ],
         [
           "Force Urbania (16+1 VIP)",
           "16 Passengers",
-          "₹46,810",
+          "₹48,310",
           "3-Day 1,080 km @ ₹38/km + ₹3,300 Bata • Luxury VIP coach for corporate & elders"
         ],
         [
           "20-Seater Grand Tempo",
           "20 Passengers",
-          "₹37,570",
+          "₹39,070",
           "3-Day 1,080 km @ ₹30/km + ₹2,700 Bata • Large family & team tours"
         ],
         [
           "26-Seater Mini Bus",
           "26 Passengers",
-          "₹46,860",
+          "₹48,360",
           "3-Day 1,080 km @ ₹36/km + ₹3,000 Bata • Complete group & corporate coach"
         ]
       ],
@@ -6696,61 +6696,61 @@
         [
           "Swift Dzire / Toyota Etios",
           "4 Passengers",
-          "₹21,205",
+          "₹21,605",
           "3-Day 1,250 km @ ₹14/km + ₹1,500 Bata • Ideal for couples & small families"
         ],
         [
           "Maruti Ertiga / XL6 (SUV)",
           "6 Passengers",
-          "₹25,960",
+          "₹26,460",
           "3-Day 1,250 km @ ₹17/km + ₹1,500 Bata • Spacious 6-seater for family & luggage"
         ],
         [
           "Toyota Innova",
           "7 Passengers",
-          "₹30,660",
+          "₹31,260",
           "3-Day 1,250 km @ ₹20/km + ₹1,800 Bata • Senior-friendly suspension & comfort"
         ],
         [
           "Innova Crysta",
           "7 Passengers",
-          "₹33,460",
+          "₹34,060",
           "3-Day 1,250 km @ ₹22/km + ₹2,100 Bata • Executive captain seats for long highway"
         ],
         [
           "12-Seater Tempo Traveller",
           "12 Passengers",
-          "₹38,840",
+          "₹39,840",
           "3-Day 1,250 km @ ₹24/km + ₹2,400 Bata • Best for joint families & friend groups"
         ],
         [
           "14-Seater Tempo Traveller",
           "14 Passengers",
-          "₹40,090",
+          "₹41,090",
           "3-Day 1,250 km @ ₹25/km + ₹2,400 Bata • Pushback seats for extended family"
         ],
         [
           "17-Seater Tempo Traveller",
           "17 Passengers",
-          "₹42,590",
+          "₹44,090",
           "3-Day 1,250 km @ ₹26/km + ₹2,400 Bata • Large group & club outings"
         ],
         [
           "Force Urbania (16+1 VIP)",
           "16 Passengers",
-          "₹58,490",
+          "₹59,990",
           "3-Day 1,250 km @ ₹38/km + ₹3,300 Bata • Luxury VIP coach for corporate & elders"
         ],
         [
           "20-Seater Grand Tempo",
           "20 Passengers",
-          "₹47,890",
+          "₹49,390",
           "3-Day 1,250 km @ ₹30/km + ₹2,700 Bata • Large family & team tours"
         ],
         [
           "26-Seater Mini Bus",
           "26 Passengers",
-          "₹58,540",
+          "₹60,040",
           "3-Day 1,250 km @ ₹36/km + ₹3,000 Bata • Complete group & corporate coach"
         ]
       ],
@@ -6833,61 +6833,61 @@
         [
           "Swift Dzire / Toyota Etios",
           "4 Passengers",
-          "₹20,085",
+          "₹20,485",
           "3-Day 1,190 km @ ₹14/km + ₹1,500 Bata • Ideal for couples & small families"
         ],
         [
           "Maruti Ertiga / XL6 (SUV)",
           "6 Passengers",
-          "₹24,660",
+          "₹25,160",
           "3-Day 1,190 km @ ₹17/km + ₹1,500 Bata • Spacious 6-seater for family & luggage"
         ],
         [
           "Toyota Innova",
           "7 Passengers",
-          "₹29,180",
+          "₹29,780",
           "3-Day 1,190 km @ ₹20/km + ₹1,800 Bata • Senior-friendly suspension & comfort"
         ],
         [
           "Innova Crysta",
           "7 Passengers",
-          "₹31,860",
+          "₹32,460",
           "3-Day 1,190 km @ ₹22/km + ₹2,100 Bata • Executive captain seats for long highway"
         ],
         [
           "12-Seater Tempo Traveller",
           "12 Passengers",
-          "₹36,960",
+          "₹37,960",
           "3-Day 1,190 km @ ₹24/km + ₹2,400 Bata • Best for joint families & friend groups"
         ],
         [
           "14-Seater Tempo Traveller",
           "14 Passengers",
-          "₹38,150",
+          "₹39,150",
           "3-Day 1,190 km @ ₹25/km + ₹2,400 Bata • Pushback seats for extended family"
         ],
         [
           "17-Seater Tempo Traveller",
           "17 Passengers",
-          "₹40,590",
+          "₹42,090",
           "3-Day 1,190 km @ ₹26/km + ₹2,400 Bata • Large group & club outings"
         ],
         [
           "Force Urbania (16+1 VIP)",
           "16 Passengers",
-          "₹55,770",
+          "₹57,270",
           "3-Day 1,190 km @ ₹38/km + ₹3,300 Bata • Luxury VIP coach for corporate & elders"
         ],
         [
           "20-Seater Grand Tempo",
           "20 Passengers",
-          "₹45,650",
+          "₹47,150",
           "3-Day 1,190 km @ ₹30/km + ₹2,700 Bata • Large family & team tours"
         ],
         [
           "26-Seater Mini Bus",
           "26 Passengers",
-          "₹55,370",
+          "₹56,870",
           "3-Day 1,190 km @ ₹36/km + ₹3,000 Bata • Complete group & corporate coach"
         ]
       ],

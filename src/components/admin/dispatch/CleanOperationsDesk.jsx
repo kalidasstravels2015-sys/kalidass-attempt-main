@@ -14,7 +14,8 @@ import {
   Bot,
   Calculator,
   IndianRupee,
-  FilePlus2
+  FilePlus2,
+  MessageSquareText
 } from 'lucide-react';
 import ContactPickerControl from '../ContactPickerControl.jsx';
 import MobileDispatchCopilot from '../MobileDispatchCopilot.jsx';
@@ -26,6 +27,9 @@ import AssignDriverModal from './AssignDriverModal.jsx';
 import TripCard from './TripCard.jsx';
 import EditTripModal from './EditTripModal.jsx';
 import CompleteTripModal from './CompleteTripModal.jsx';
+import QuickRepliesModal from './QuickRepliesModal.jsx';
+import WebhookSettingsPanel from './WebhookSettingsPanel.jsx';
+import { fireCustomWebhook } from './whatsappOpsStore.js';
 import {
   PIN_KEY,
   PIN_REMEMBER_UNTIL_KEY,
@@ -115,6 +119,7 @@ export default function CleanOperationsDesk() {
   const [importedContacts, setImportedContacts] = useState(() => loadImportedContacts());
 
   const [showPasteModal, setShowPasteModal] = useState(false);
+  const [showQuickReplies, setShowQuickReplies] = useState(false);
   const [assigningTrip, setAssigningTrip] = useState(null);
   const [editingTrip, setEditingTrip] = useState(null);
   const [completingTrip, setCompletingTrip] = useState(null);
@@ -323,14 +328,23 @@ export default function CleanOperationsDesk() {
   // Actions
   const saveTrip = (trip) => {
     const withTs = { ...trip, updatedAt: new Date().toISOString() };
+    const key = normalizeIdKey(withTs.id);
+    const existingTrip = trips.find((t) => normalizeIdKey(t.id) === key);
+    const isNew = !existingTrip;
+    const prevStatus = existingTrip ? normalizeManifestStatus(existingTrip.manifestStatus) : '';
+    const nextStatus = normalizeManifestStatus(withTs.manifestStatus);
     setTrips((prev) => {
-      const key = normalizeIdKey(withTs.id);
       const exists = prev.some((t) => normalizeIdKey(t.id) === key);
       const next = exists ? prev.map((t) => (normalizeIdKey(t.id) === key ? withTs : t)) : [withTs, ...prev];
       saveJsonArray(LOCAL_TRIPS_KEY, next);
       return next;
     });
     postWithOutbox(googleSheetUrl, buildSheetTripPayload(withTs));
+    if (isNew) {
+      fireCustomWebhook('trip_created', withTs);
+    } else if (prevStatus !== 'Cancelled' && nextStatus === 'Cancelled') {
+      fireCustomWebhook('trip_cancelled', withTs);
+    }
   };
 
   const handleDeleteTrip = (id) => {
@@ -369,6 +383,7 @@ export default function CleanOperationsDesk() {
       updatedAt: new Date().toISOString()
     };
     saveTrip(updated);
+    fireCustomWebhook('driver_assigned', updated);
     setAssigningTrip(null);
     setPostAssignTrip(updated);
     showToast(`Assigned ${driverName}${vehicleNumber ? ` (${vehicleNumber})` : ''}!`);
@@ -643,6 +658,15 @@ export default function CleanOperationsDesk() {
             </button>
             <button
               type="button"
+              onClick={() => setShowQuickReplies(true)}
+              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs font-extrabold flex items-center gap-1"
+              title="Open WhatsApp Quick Replies"
+            >
+              <MessageSquareText className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Quick Replies</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setShowPasteModal(true)}
               className="min-h-[38px] px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold flex items-center gap-1"
             >
@@ -661,7 +685,7 @@ export default function CleanOperationsDesk() {
             { id: 'new-booking', label: 'New Booking', icon: FilePlus2 },
             { id: 'drivers', label: `Drivers (${drivers.length})`, icon: Users },
             { id: 'settlements', label: 'Settlements', icon: IndianRupee },
-            { id: 'settings', label: 'Sheet Settings', icon: Settings }
+            { id: 'settings', label: 'Settings & Webhooks', icon: Settings }
           ].map((nav) => {
             const Icon = nav.icon;
             return (
@@ -1047,6 +1071,7 @@ export default function CleanOperationsDesk() {
               <span>Save &amp; Sync Now</span>
             </button>
             </div>
+            <WebhookSettingsPanel showToast={showToast} />
           </div>
         )}
       </main>
@@ -1118,6 +1143,7 @@ export default function CleanOperationsDesk() {
         onClose={() => setCompletingTrip(null)}
         onConfirmComplete={(completed) => {
           saveTrip(completed);
+          fireCustomWebhook('trip_completed', completed);
           setCompletingTrip(null);
           showToast(`Completed #${completed.id}!`);
         }}
@@ -1225,6 +1251,12 @@ export default function CleanOperationsDesk() {
           </form>
         </div>
       )}
+
+      <QuickRepliesModal
+        isOpen={showQuickReplies}
+        onClose={() => setShowQuickReplies(false)}
+        showToast={showToast}
+      />
     </div>
   );
 }

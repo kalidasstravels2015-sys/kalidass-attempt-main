@@ -33,6 +33,7 @@ import {
   computeRoundTripPackageKm,
   resolveExactRouteDistance,
   calculateExactRouteToll,
+  isVehicleEligibleForOneWay,
   matchKnownDestination
 } from '../utils/routeDistanceAndToll';
 
@@ -475,13 +476,17 @@ export default function OutstationQuotationModal() {
     }
 
     const effDistance = distance;
-    const rate = tripType === 'round' ? vehicle.roundTripRate : vehicle.oneWayRate;
+    const effectiveTripType =
+      tripType === 'oneway' && !isVehicleEligibleForOneWay(vehicle.key || vehicle.name)
+        ? 'round'
+        : tripType;
+    const rate = effectiveTripType === 'round' ? vehicle.roundTripRate : vehicle.oneWayRate;
     const bata = vehicle.bata;
 
     let totalCost = 0;
     let bObj = {};
 
-    if (tripType === 'round') {
+    if (effectiveTripType === 'round') {
       const minKm = (days || 1) * (vehicle.minKm || 250);
       const pkgKm = computeRoundTripPackageKm(effDistance, vehicle.minKm || 250, days || 1);
       const actualRoundTripKm = pkgKm.highwayRoundTripKm;

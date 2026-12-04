@@ -26,7 +26,11 @@ import HeroVisualCard from '../../components/HeroVisualCard.astro';
 import { buildWhatsAppUrl, WHATSAPP_CONFIG } from '../../utils/whatsapp';
 import { getFleetImageDimensions } from '../../utils/vehicleMetadata';
 import tariffConfig from '../../data/tariff_config.json';
-import { computeOutstationRoundTripEstimate } from '../../utils/outstationFareHelper';
+import {
+  computeOutstationRoundTripEstimate,
+  resolveEngineVehicleKey,
+  getLocalPackageEstimate,
+} from '../../utils/outstationFareHelper';
 import { 
   ShieldCheck, 
   Clock, 
@@ -521,9 +525,11 @@ const getPackageStayRates = (slug: string, vehicleName: string, basePriceNum: nu
       return { 1: 29500, 2: 29500, 3: 29500, 4: 33000, 5: 37000 };
     }
     if (v.includes('ertiga') || v.includes('xl6')) {
-      return { 1: 26500, 2: 26500, 3: 26500, 4: 29500, 5: 33000 };
+      const base = basePriceNum || 26920;
+      return { 1: base, 2: base, 3: base, 4: Math.max(base, 29500), 5: 33000 };
     }
-    return { 1: basePriceNum || 26500, 2: 26500, 3: 26500, 4: 29500, 5: 33000 };
+    const base = basePriceNum || 26920;
+    return { 1: base, 2: base, 3: base, 4: Math.max(base, 29500), 5: 33000 };
   }
 
   if (slug === 'rameswaram-2-days') {
@@ -1483,6 +1489,29 @@ if (service.slug === 'tirupati-package') {
   );
 }
 
+const getDedicatedEngineEstimate = (vehicleName: string) => {
+  const specificVehKey = resolveEngineVehicleKey(vehicleName);
+  if (isChennaiCity) {
+    return getLocalPackageEstimate({
+      vehicleKey: specificVehKey,
+      packageKey: 'local_12hr_pkg',
+      tariffConfig,
+    });
+  }
+  return (
+    computeOutstationRoundTripEstimate({
+      destinationText: service.slug.replace(/-/g, ' '),
+      vehicleKey: specificVehKey,
+      tariffConfig,
+    }) ||
+    computeOutstationRoundTripEstimate({
+      destinationText: service.destination || service.title || '',
+      vehicleKey: specificVehKey,
+      tariffConfig,
+    })
+  );
+};
+
 // Granular multi-vehicle offers for TaxiService & packages
 let offersData: any = null;
 if (service.tariff?.rows && service.tariff.rows.length > 0) {
@@ -1506,7 +1535,11 @@ if (service.tariff?.rows && service.tariff.rows.length > 0) {
     const inclusions = incIdx !== -1 ? row[incIdx] : (row.length > 3 ? row[3] : '');
 
     let rowPrice: string | null = null;
-    if (targetColIdx !== -1 && row[targetColIdx] !== undefined) {
+    const dedicatedEst = hasDedicatedEngine ? getDedicatedEngineEstimate(vehicleName) : null;
+    if (dedicatedEst?.totalFare > 0) {
+      rowPrice = String(dedicatedEst.totalFare);
+    }
+    if (!rowPrice && targetColIdx !== -1 && row[targetColIdx] !== undefined) {
       const match = String(row[targetColIdx]).match(/₹\s*([0-9,]+)/);
       if (match) {
         rowPrice = match[1].replace(/,/g, '');
@@ -1532,7 +1565,7 @@ if (service.tariff?.rows && service.tariff.rows.length > 0) {
     }
 
     const rowPriceNum = rowPrice ? parseInt(rowPrice, 10) : 0;
-    const stayRates = getPackageStayRates(service.slug, vehicleName, rowPriceNum);
+    const stayRates = isChennaiCity ? null : getPackageStayRates(service.slug, vehicleName, rowPriceNum);
 
     if (stayRates) {
       const rawStayOptions = pilgrimConfig 
@@ -1990,7 +2023,7 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
                     : isMahabalipuram
                     ? "Doorstep Chennai to Mahabalipuram round-trip coastal ECR day tour with private chauffeur. Flat rates from ₹2,200 (Sedan) covering Shore Temple, Pancha Rathas & Butter Ball."
                     : isChennaiCity
-                    ? "Doorstep full-day Chennai city sightseeing tour with private AC cab. Flat rates from ₹2,200 (Sedan) covering Marina Beach, San Thome Basilica, Kapaleeshwarar Temple & museum."
+                    ? "Doorstep full-day Chennai city sightseeing tour with private AC cab. Flat 12-Hr / 120 Km rates from ₹3,700 (Sedan) covering Marina Beach, San Thome Basilica, Kapaleeshwarar Temple & museum."
                     : service.overview}
                 </p>
               </div>
@@ -2167,7 +2200,7 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
                   : isMahabalipuram
                   ? "Doorstep Chennai to Mahabalipuram round-trip coastal ECR day tour with private chauffeur. Flat rates from ₹2,200 (Sedan) covering Shore Temple, Pancha Rathas & Butter Ball."
                   : isChennaiCity
-                  ? "Doorstep full-day Chennai city sightseeing tour with private AC cab. Flat rates from ₹2,200 (Sedan) covering Marina Beach, San Thome Basilica, Kapaleeshwarar Temple & museum."
+                  ? "Doorstep full-day Chennai city sightseeing tour with private AC cab. Flat 12-Hr / 120 Km rates from ₹3,700 (Sedan) covering Marina Beach, San Thome Basilica, Kapaleeshwarar Temple & museum."
                   : service.overview}
               </p>
               </div>
@@ -2667,40 +2700,12 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
                   const priceIdx = totalCostIdx !== -1 ? totalCostIdx : lastRupeeIdx;
                   const flatPrice = priceIdx !== -1 && row[priceIdx] ? row[priceIdx] : (row[2] || '');
 
-                  const engineVehId = vLower.includes('tempo') || vLower.includes('traveller') || vLower.includes('urbania') || vLower.includes('bus')
+                  const specificVehKey = resolveEngineVehicleKey(vehicleName);
+                  const engineVehId = ['14-seater', '17-seater', '20-seater', '26-seater', 'urbania'].includes(specificVehKey)
                     ? 'tempo'
-                    : vLower.includes('crysta')
-                    ? 'crysta'
-                    : vLower.includes('innova')
-                    ? 'innova'
-                    : vLower.includes('ertiga') || vLower.includes('xl6')
-                    ? 'ertiga'
-                    : 'sedan';
+                    : specificVehKey;
 
-                  const specificVehKey = vLower.includes('26-seater') || vLower.includes('mini bus')
-                    ? '26-seater'
-                    : vLower.includes('20-seater')
-                    ? '20-seater'
-                    : vLower.includes('urbania')
-                    ? 'urbania'
-                    : vLower.includes('17-seater')
-                    ? '17-seater'
-                    : vLower.includes('14-seater')
-                    ? '14-seater'
-                    : engineVehId;
-
-                  const engineEstimate = !isChennaiCity
-                    ? (computeOutstationRoundTripEstimate({
-                        destinationText: service.slug.replace(/-/g, ' '),
-                        vehicleKey: specificVehKey,
-                        tariffConfig,
-                      }) ||
-                      computeOutstationRoundTripEstimate({
-                        destinationText: service.destination || service.title || '',
-                        vehicleKey: specificVehKey,
-                        tariffConfig,
-                      }))
-                    : null;
+                  const engineEstimate = getDedicatedEngineEstimate(vehicleName);
 
                   const displayPrice = engineEstimate
                     ? `₹${engineEstimate.totalFare.toLocaleString('en-IN')}`
@@ -2715,8 +2720,10 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
                     : 4;
 
                   const cardPriceLabel = "Starting From";
-                  const cardPriceSubtext = engineEstimate
-                    ? `${engineEstimate.days}-Day (${engineEstimate.billedKm.toLocaleString('en-IN')} km • ${engineEstimate.isInterstate ? 'Tolls, Bata & Permit Inc.' : 'Tolls & Bata Inc.'})`
+                  const cardPriceSubtext = isChennaiCity
+                    ? "12 Hrs / 120 Km (Fuel & Bata Inc.)"
+                    : engineEstimate
+                    ? `${engineEstimate.days}-Day (${engineEstimate.billedKm.toLocaleString('en-IN')} km • ${engineEstimate.isInterstate ? 'Tolls, Bata & Permit Inc.' : 'Tolls & Bata Inc.'}${engineEstimate.hillCharge > 0 ? ' • Hill Fee Inc.' : ''})`
                     : "1-Day (Tolls & Bata Inc.)";
 
                   return (

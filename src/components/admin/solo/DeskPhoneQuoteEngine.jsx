@@ -4,7 +4,12 @@ import tnBusFares from '../../../data/tnBusFares.json';
 import { buildWhatsAppUrl, buildMapsBlock } from '../../../utils/whatsapp';
 import { getNextQuotationId } from '../../../utils/sequenceGenerator';
 import { getStatePermitForRoute, getHillChargeForRoute } from '../../../utils/masterTariff';
-import { computeRoundTripPackageKm, estimateRouteToll } from '../../../utils/routeDistanceAndToll';
+import {
+  computeRoundTripPackageKm,
+  estimateRouteToll,
+  isVehicleEligibleForOneWay,
+  ONE_WAY_INELIGIBLE_MESSAGE
+} from '../../../utils/routeDistanceAndToll';
 
 // Preset high-ticket highway outstation and airport routes targeting Google Ads & Outstation callers
 const POPULAR_CALL_ROUTES = [
@@ -145,9 +150,10 @@ export default function DeskPhoneQuoteEngine({
         totalFare: finalFare,
         driverShare,
         companyMargin,
-        advance: 500,
-        balanceDue: Math.max(0, finalFare - 500),
+        advance: !isVehicleEligibleForOneWay(key, v) ? 2000 : 500,
+        balanceDue: Math.max(0, finalFare - (!isVehicleEligibleForOneWay(key, v) ? 2000 : 500)),
         ratePerKm: tripType === 'One Way Drop' ? v.one_way_rate : v.round_trip_rate,
+        oneWayBlocked: tripType === 'One Way Drop' && !isVehicleEligibleForOneWay(key, v),
         tollEstimate
       };
     });
@@ -402,7 +408,13 @@ export default function DeskPhoneQuoteEngine({
                   <button
                     key={t}
                     type="button"
-                    onClick={() => setTripType(t)}
+                    onClick={() => {
+                      setTripType(t);
+                      if (t === 'One Way Drop' && !isVehicleEligibleForOneWay(selectedVehicle)) {
+                        setSelectedVehicle('Innova Crysta');
+                        setOverrideFare('');
+                      }
+                    }}
                     className={`h-7 px-2.5 rounded-m3-full text-[11px] font-bold border transition-colors ${
                       tripType === t
                         ? 'bg-m3-primary text-white border-m3-primary shadow-xs'
@@ -576,22 +588,28 @@ export default function DeskPhoneQuoteEngine({
               {VEHICLE_KEYS.map((v) => {
                 const isSelected = selectedVehicle === v.key;
                 const vRate = rates[v.key];
+                const isBlockedOneWay = vRate?.oneWayBlocked;
 
                 return (
                   <button
                     key={v.key}
                     type="button"
+                    disabled={isBlockedOneWay}
+                    title={isBlockedOneWay ? ONE_WAY_INELIGIBLE_MESSAGE : undefined}
                     onClick={() => {
+                      if (isBlockedOneWay) return;
                       setSelectedVehicle(v.key);
                       setOverrideFare('');
                     }}
                     className={`p-3 rounded-m3-xl border text-left transition-all relative ${
-                      isSelected
+                      isBlockedOneWay
+                        ? 'bg-slate-100 border-slate-200 opacity-55 cursor-not-allowed'
+                        : isSelected
                         ? 'bg-m3-primary-container/40 border-2 border-m3-primary shadow-m3-1'
                         : 'bg-m3-surface-container-lowest border-m3-outline-variant/70 hover:bg-m3-surface-container-low'
                     }`}
                   >
-                    {isSelected && (
+                    {isSelected && !isBlockedOneWay && (
                       <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-m3-primary text-white flex items-center justify-center text-[13px]">
                         ✓
                       </span>
@@ -601,13 +619,19 @@ export default function DeskPhoneQuoteEngine({
                       {v.pax} • {v.bags}
                     </div>
 
-                    <div className="text-xl font-black text-m3-primary">
-                      ₹{vRate.totalFare.toLocaleString('en-IN')}
-                    </div>
-                    <div className="text-[11px] text-m3-on-surface-variant mt-1 space-y-0.5">
-                      <div className="flex justify-between">
-                        <span>Advance:</span>
-                        <span className="font-bold text-m3-on-surface">₹{vRate.advance}</span>
+                    {isBlockedOneWay ? (
+                      <div className="text-xs font-bold text-amber-700 py-1">
+                        Round Trip Only (&gt;7 Seats)
+                      </div>
+                    ) : (
+                      <>
+                        <div className="text-xl font-black text-m3-primary">
+                          ₹{vRate.totalFare.toLocaleString('en-IN')}
+                        </div>
+                        <div className="text-[11px] text-m3-on-surface-variant mt-1 space-y-0.5">
+                          <div className="flex justify-between">
+                            <span>Advance:</span>
+                            <span className="font-bold text-m3-on-surface">₹{vRate.advance}</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Driver Net:</span>
@@ -618,6 +642,8 @@ export default function DeskPhoneQuoteEngine({
                         <span className="font-bold text-m3-primary">+₹{vRate.companyMargin.toLocaleString('en-IN')}</span>
                       </div>
                     </div>
+                  </>
+                    )}
                   </button>
                 );
               })}

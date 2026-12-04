@@ -14,7 +14,8 @@ import {
 import {
   computeRoundTripPackageKm,
   resolveExactRouteDistance,
-  estimateRouteToll
+  estimateRouteToll,
+  isVehicleEligibleForOneWay
 } from '../../utils/routeDistanceAndToll.js';
 
 const TRIP_TYPE_META = [
@@ -208,6 +209,9 @@ export default function DirectBookingIntakeForm({
 
   // Handle Trip Category switch with smart defaults
   const handleSelectTripCategory = (newCat) => {
+    if (newCat === 'Outstation One-Way Drop' && !isVehicleEligibleForOneWay(vehicle, vehicleInfo)) {
+      newCat = 'Outstation Round Trip';
+    }
     setTripCategory(newCat);
     const v = vehicleInfo;
     if (newCat === 'Local Chennai Rental') {
@@ -267,6 +271,10 @@ export default function DirectBookingIntakeForm({
     setVehicle(newVeh);
     const v = tariffConfig?.vehicles?.[newVeh];
     if (!v) return;
+    if (tripCategory === 'Outstation One-Way Drop' && !isVehicleEligibleForOneWay(newVeh, v)) {
+      handleSelectTripCategory('Outstation Round Trip');
+      return;
+    }
     setExtraKmRate(v.extra_km_rate || v.round_trip_rate || 15);
     if (tripCategory === 'Local Chennai Rental') {
       setExtraHrRate(v.extra_hr_rate || 150);
@@ -412,8 +420,15 @@ export default function DirectBookingIntakeForm({
 
     const effectiveStatus = parsed.bookingStatus || bookingStatus;
     if (parsed.bookingStatus) setBookingStatus(parsed.bookingStatus);
-    if (parsed.tripCategory) setTripCategory(parsed.tripCategory);
+    const nextVeh = parsed.vehicle || vehicle;
     if (parsed.vehicle) setVehicle(parsed.vehicle);
+    if (parsed.tripCategory) {
+      const safeCat =
+        parsed.tripCategory === 'Outstation One-Way Drop' && !isVehicleEligibleForOneWay(nextVeh)
+          ? 'Outstation Round Trip'
+          : parsed.tripCategory;
+      setTripCategory(safeCat);
+    }
     if (parsed.quoteRef) setQuoteRef(parsed.quoteRef);
     if (parsed.customerName) setCustomerName(parsed.customerName);
     if (parsed.phone) setPhone(parsed.phone);

@@ -4,6 +4,7 @@ import {
   KNOWN_DESTINATIONS as ROUTE_KNOWN_DESTINATIONS,
   computeRoundTripPackageKm,
   calculateExactRouteToll,
+  isVehicleEligibleForOneWay,
 } from './routeDistanceAndToll';
 import { getEffectiveOutstationMinDailyKm } from './outstationFareHelper';
 import { getStatePermitBreakdown } from './masterTariff';
@@ -710,7 +711,7 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
   const parsedDays = typeof rawDays === 'number' ? rawDays : parseInt(String(rawDays || '1'), 10);
   const days = Math.max(1, isNaN(parsedDays) ? (dest.defaultDays || 1) : parsedDays);
   const tripType = (req.type || req.tripType || 'round').toLowerCase();
-  const isRound = tripType === 'round';
+  const isRound = tripType === 'round' || !isVehicleEligibleForOneWay(vehicle.key, vehicle);
 
   const matchedRouteDest = (ROUTE_KNOWN_DESTINATIONS as Record<string, any>)[
     Object.keys(ROUTE_KNOWN_DESTINATIONS).find((k) => destInput.toLowerCase().includes(k)) || ''

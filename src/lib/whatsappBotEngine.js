@@ -5,7 +5,8 @@ import siteContent from '../data/siteContent.json' with { type: 'json' };
 import {
   computeRoundTripPackageKm,
   estimateRouteToll,
-  matchKnownDestination
+  matchKnownDestination,
+  isVehicleEligibleForOneWay
 } from '../utils/routeDistanceAndToll.js';
 
 // Rolling conversation context per sender JID (up to 10 turns)
@@ -56,9 +57,12 @@ function recordDutySlip(slipData) {
 
 function buildWhatsAppMasterTariff() {
   const vehicleLines = Object.entries(tariffConfig.vehicles || {}).map(([name, v]) => {
+    const oneWayLine = isVehicleEligibleForOneWay(name, v)
+      ? `One-Way: ₹${v.one_way_rate}/km (Min ${v.min_drop_km} km) + Bata ₹${v.driver_bata}`
+      : `One-Way: NOT AVAILABLE (Round Trip Only — cars ≤7 seaters only)`;
     return `• ${name} (${v.seats} AC, category: ${v.category}):
   - Round-Trip: ₹${v.round_trip_rate}/km (Min ${v.min_km_per_day} km/day) + Bata ₹${v.driver_bata}/day
-  - One-Way: ₹${v.one_way_rate}/km (Min ${v.min_drop_km} km) + Bata ₹${v.driver_bata}
+  - ${oneWayLine}
   - Extra KM: ₹${v.extra_km_rate}/km | Extra Hr: ₹${v.extra_hr_rate}/hr
   - Local Packages: 4hr/40km ₹${v.local_4hr_pkg} | 5hr/50km ₹${v.local_5hr_pkg} | 8hr/80km ₹${v.local_8hr_pkg} | 10hr/100km ₹${v.local_10hr_pkg} | 12hr/120km ₹${v.local_12hr_pkg}`;
   }).join('\n');

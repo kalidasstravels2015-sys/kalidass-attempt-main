@@ -34,7 +34,9 @@ import { loadImportedContacts, buildUnifiedContactsList } from '../../utils/cont
 import {
   resolveExactRouteDistance,
   computeRoundTripPackageKm,
-  estimateRouteToll
+  estimateRouteToll,
+  isVehicleEligibleForOneWay,
+  ONE_WAY_INELIGIBLE_MESSAGE
 } from '../../utils/routeDistanceAndToll.js';
 import {
   encodeTripForSheet,
@@ -880,6 +882,9 @@ export default function FastOperationsDesk() {
       : null;
     const includedExactToll = (calcIncludeToll && autoToll?.verified && tollEstimate === 0) ? autoToll.exactToll : 0;
 
+    const isOneWayEligible = isVehicleEligibleForOneWay(calcVehicle, v);
+    let oneWayBlocked = false;
+
     if (calcTripType === 'outstation_round') {
       const minKmPerDay = v.min_km_per_day || 250;
       const minRequiredKm = minKmPerDay * Math.max(1, Number(calcDays));
@@ -891,14 +896,19 @@ export default function FastOperationsDesk() {
       breakdownLines.push(`${chargeableKm} Kms @ ₹${kmRate}/km = ₹${base.toLocaleString('en-IN')}`);
       breakdownLines.push(`Driver Bata (${calcDays} day${calcDays > 1 ? 's' : ''}): ₹${driverBataTotal.toLocaleString('en-IN')}`);
     } else if (calcTripType === 'outstation_oneway') {
-      const minDropKm = v.min_drop_km || 130;
-      chargeableKm = Math.max(minDropKm, Number(calcDistanceKm) || 0);
-      kmRate = v.one_way_rate || 16;
-      base = chargeableKm * kmRate;
-      driverBataTotal = (v.driver_bata || 500);
-      statePermitAmt = tariffConfig.state_permits?.[detectedStateCode]?.rates?.[vehCat] || 0;
-      breakdownLines.push(`${chargeableKm} Kms @ ₹${kmRate}/km (One-Way Drop) = ₹${base.toLocaleString('en-IN')}`);
-      breakdownLines.push(`Driver Bata: ₹${driverBataTotal.toLocaleString('en-IN')}`);
+      if (!isOneWayEligible) {
+        oneWayBlocked = true;
+        breakdownLines.push(ONE_WAY_INELIGIBLE_MESSAGE);
+      } else {
+        const minDropKm = v.min_drop_km || 130;
+        chargeableKm = Math.max(minDropKm, Number(calcDistanceKm) || 0);
+        kmRate = v.one_way_rate || 16;
+        base = chargeableKm * kmRate;
+        driverBataTotal = (v.driver_bata || 500);
+        statePermitAmt = tariffConfig.state_permits?.[detectedStateCode]?.rates?.[vehCat] || 0;
+        breakdownLines.push(`${chargeableKm} Kms @ ₹${kmRate}/km (One-Way Drop) = ₹${base.toLocaleString('en-IN')}`);
+        breakdownLines.push(`Driver Bata: ₹${driverBataTotal.toLocaleString('en-IN')}`);
+      }
     } else if (calcTripType === 'local_package') {
       const pkgKeyMap = {
         '4hr_40km': { key: 'local_4hr_pkg', label: '4 Hr / 40 Km', km: 40, hr: 4 },
@@ -951,7 +961,7 @@ export default function FastOperationsDesk() {
       breakdownLines.push(`Toll & Parking (Est.): ₹${tollEstimate.toLocaleString('en-IN')}`);
     }
 
-    const total = baseTotal + statePermitAmt + tollEstimate + includedExactToll;
+    const total = oneWayBlocked ? 0 : baseTotal + statePermitAmt + tollEstimate + includedExactToll;
     return {
       base,
       driverBata: driverBataTotal,
@@ -962,7 +972,8 @@ export default function FastOperationsDesk() {
       kmRate,
       extraKmRate: v.extra_km_rate || kmRate,
       seats: v.seats || 'AC',
-      advanceAmt: 500,
+      advanceAmt: !isOneWayEligible ? 2000 : 500,
+      oneWayBlocked,
       tollEstimate,
       includedExactToll,
       autoToll,
@@ -1053,6 +1064,12 @@ export default function FastOperationsDesk() {
   };
 
   useEffect(() => {
+    if (calculatedFare.oneWayBlocked) {
+      setCalcOption1Text(`⚠️ ${ONE_WAY_INELIGIBLE_MESSAGE}`);
+      setCalcQuoteText(`Sorry, one-way drop is available for cars up to 7 seaters only (Sedan, Ertiga, Innova). Big vehicles cannot return empty.`);
+      return;
+    }
+
     const cleanRef = formatWhatsAppRefId(calcQuoteId);
     let tripTitle = '';
     if (calcTripType === 'outstation_round') tripTitle = `${calcDays} Day${calcDays > 1 ? 's' : ''}`;
@@ -3701,22 +3718,38 @@ Warm regards,
                         { id: 'outstation_oneway', label: 'One-Way Drop', icon: 'trending_flat' },
                         { id: 'local_package', label: 'Local Rental', icon: 'schedule' },
                         { id: 'tour_package', label: 'Tour Package', icon: 'temple_hindu' },
-                      ].map(t => (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() => setCalcTripType(t.id)}
-                          className={`py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
-                            calcTripType === t.id
-                              ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-xs'
-                              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                          }`}
-                        >
-                          <span className="material-symbols-outlined text-base">{t.icon}</span>
-                          <span>{t.label}</span>
-                        </button>
-                      ))}
+                      ].map(t => {
+                        const isBlockedOneWay =
+                          t.id === 'outstation_oneway' &&
+                          !isVehicleEligibleForOneWay(calcVehicle, tariffConfig.vehicles[calcVehicle]);
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            disabled={isBlockedOneWay}
+                            title={isBlockedOneWay ? ONE_WAY_INELIGIBLE_MESSAGE : undefined}
+                            onClick={() => {
+                              if (!isBlockedOneWay) setCalcTripType(t.id);
+                            }}
+                            className={`py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
+                              isBlockedOneWay
+                                ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
+                                : calcTripType === t.id
+                                ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-xs'
+                                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            <span className="material-symbols-outlined text-base">{t.icon}</span>
+                            <span>{t.label}</span>
+                          </button>
+                        );
+                      })}
                     </div>
+                    {(!isVehicleEligibleForOneWay(calcVehicle, tariffConfig.vehicles[calcVehicle]) || calcTripType === 'outstation_oneway') && (
+                      <p className="mt-1.5 text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                        {ONE_WAY_INELIGIBLE_MESSAGE}
+                      </p>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -3724,14 +3757,27 @@ Warm regards,
                       <label className="block text-xs font-bold text-slate-700 mb-1.5">Vehicle Fleet</label>
                       <select
                         value={calcVehicle}
-                        onChange={(e) => setCalcVehicle(e.target.value)}
+                        onChange={(e) => {
+                          const nextVeh = e.target.value;
+                          setCalcVehicle(nextVeh);
+                          if (
+                            calcTripType === 'outstation_oneway' &&
+                            !isVehicleEligibleForOneWay(nextVeh, tariffConfig.vehicles[nextVeh])
+                          ) {
+                            setCalcTripType('outstation_round');
+                          }
+                        }}
                         className="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-800 font-medium focus:outline-none focus:border-blue-500"
                       >
-                        {Object.keys(tariffConfig.vehicles).map(vKey => (
-                          <option key={vKey} value={vKey}>
-                            {vKey} ({tariffConfig.vehicles[vKey].seats || 'AC'})
-                          </option>
-                        ))}
+                        {Object.keys(tariffConfig.vehicles).map(vKey => {
+                          const oneWayAllowed = isVehicleEligibleForOneWay(vKey, tariffConfig.vehicles[vKey]);
+                          const disabledForOneWay = calcTripType === 'outstation_oneway' && !oneWayAllowed;
+                          return (
+                            <option key={vKey} value={vKey} disabled={disabledForOneWay}>
+                              {vKey} ({tariffConfig.vehicles[vKey].seats || 'AC'}){disabledForOneWay ? ' — Round Trip Only' : ''}
+                            </option>
+                          );
+                        })}
                       </select>
                     </div>
 

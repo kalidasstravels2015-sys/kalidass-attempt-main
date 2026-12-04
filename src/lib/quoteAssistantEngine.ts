@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import baseTariffConfig from '../data/tariff_config.json';
 import { getStatePermitForRoute } from '../utils/masterTariff.js';
+import { isVehicleEligibleForOneWay } from '../utils/routeDistanceAndToll.js';
 
 // Known one-way distances from Chennai
 export const KNOWN_ONE_WAY_KM: Record<string, number> = {
@@ -300,6 +301,10 @@ Return ONLY raw JSON matching this schema, no markdown code fence, no commentary
 
   // Tariff calculation & Zero-Loss Margin Guard
   const tariff = loadTariffConfig();
+  const primaryVConf = (tariff.tempo_fleet as any)?.[extracted.vehicleKey] || (tariff.vehicles as any)?.[extracted.vehicleKey] || (tariff.vehicles as any)['Swift Dzire'];
+  if (extracted.tripType === 'One Way Drop' && !isVehicleEligibleForOneWay(extracted.vehicleKey, primaryVConf)) {
+    extracted.tripType = 'Round Trip';
+  }
   const days = Math.max(1, Number(extracted.days) || 1);
   const isRoundTrip = extracted.tripType === 'Round Trip';
   const baseDistanceKm = isRoundTrip ? extracted.estimatedKmOneWay * 2 : extracted.estimatedKmOneWay;
@@ -309,9 +314,10 @@ Return ONLY raw JSON matching this schema, no markdown code fence, no commentary
   // Helper to calculate single vehicle fare (Single Master Tariff + Official Parivahan State Permit)
   const calcFareForVehicle = (vKey: string) => {
     const vConf = (tariff.tempo_fleet as any)?.[vKey] || (tariff.vehicles as any)?.[vKey] || (tariff.vehicles as any)['Swift Dzire'];
+    const effectiveRoundTrip = isRoundTrip || !isVehicleEligibleForOneWay(vKey, vConf);
     const minKm = days * (vConf.min_km_per_day || (vConf.category === 'tempo' || vConf.category === 'coach' ? 300 : 250));
     const billable = Math.max(minKm, actualTotalEstimatedRunKm);
-    const rate = extracted.tripType === 'One Way Drop' ? (vConf.one_way_rate || vConf.round_trip_rate + 2) : vConf.round_trip_rate;
+    const rate = !effectiveRoundTrip ? (vConf.one_way_rate || vConf.round_trip_rate + 2) : vConf.round_trip_rate;
     const bataTotal = days * (vConf.driver_bata || 500);
     const carHire = billable * rate;
     const permitInfo = getStatePermitForRoute(

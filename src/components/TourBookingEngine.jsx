@@ -65,11 +65,15 @@ export default function TourBookingEngine({
     slug.includes('chennai-city')
   );
 
+  const isChennaiSightseeing =
+    slug.includes('chennai-city') || slug.includes('one-day-chennai');
+
   return (
     <div id="tour-booking-engine" className="w-full">
       <BookingEngine
-        initialTab="outstation"
-        allowedTabs={['outstation']}
+        initialTab={isChennaiSightseeing ? 'local' : 'outstation'}
+        allowedTabs={isChennaiSightseeing ? ['local'] : ['outstation']}
+        initialLocalPackage={isChennaiSightseeing ? 'local_12hr_pkg' : ''}
         showTabs={false}
         showPopularChips={false}
         forceEmptyLocations={forceEmptyLocations}

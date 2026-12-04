@@ -26,7 +26,9 @@ import { getStatePermitForRoute, getHillChargeForRoute } from '../../utils/maste
 import {
   resolveExactRouteDistance,
   computeRoundTripPackageKm,
-  estimateRouteToll
+  estimateRouteToll,
+  isVehicleEligibleForOneWay,
+  ONE_WAY_INELIGIBLE_MESSAGE
 } from '../../utils/routeDistanceAndToll';
 
 const POPULAR_DESTINATIONS = [
@@ -179,8 +181,15 @@ export default function FastQuoteDesk() {
           if (ex.travelDates) setTravelDates(ex.travelDates);
           if (ex.days) setDays(Number(ex.days) || 1);
           if (ex.paxCount) setPaxCount(Number(ex.paxCount) || 4);
+          const nextVeh = ex.vehicleKey || vehicleKey;
           if (ex.vehicleKey) setVehicleKey(ex.vehicleKey);
-          if (ex.tripType) setTripType(ex.tripType);
+          if (ex.tripType) {
+            const nextTripType =
+              ex.tripType === 'One Way Drop' && !isVehicleEligibleForOneWay(nextVeh, tariffConfig.vehicles[nextVeh])
+                ? 'Round Trip'
+                : ex.tripType;
+            setTripType(nextTripType);
+          }
           if (ex.estimatedKmOneWay) setDistanceKmOneWay(Number(ex.estimatedKmOneWay) || 150);
           setIsCustomEdited(false);
         }
@@ -220,13 +229,17 @@ export default function FastQuoteDesk() {
   // Helper for computing vehicle fare
   const getVehicleCalc = (vKey) => {
     const vConfig = tariffConfig.vehicles[vKey] || tariffConfig.vehicles['Swift Dzire'];
+    const effectiveTripType =
+      tripType === 'One Way Drop' && !isVehicleEligibleForOneWay(vKey, vConfig)
+        ? 'Round Trip'
+        : tripType;
     const minDailyKm = vConfig.min_km_per_day || 250;
-    const rate = tripType === 'One Way Drop' ? vConfig.one_way_rate : vConfig.round_trip_rate;
+    const rate = effectiveTripType === 'One Way Drop' ? vConfig.one_way_rate : vConfig.round_trip_rate;
     const dailyBata = vConfig.driver_bata || 500;
 
     let billableKm = 0;
     let actualEstimatedRun = 0;
-    if (tripType === 'Round Trip') {
+    if (effectiveTripType === 'Round Trip') {
       const pkg = computeRoundTripPackageKm(distanceKmOneWay, minDailyKm, days);
       billableKm = pkg.billedKm;
       actualEstimatedRun = pkg.suggestedRoundTripKm;
@@ -560,6 +573,9 @@ Call: +91 89395 39211`;
                     onClick={() => {
                       setPaxCount(item.pax);
                       setVehicleKey(item.v);
+                      if (tripType === 'One Way Drop' && !isVehicleEligibleForOneWay(item.v, tariffConfig.vehicles[item.v])) {
+                        setTripType('Round Trip');
+                      }
                     }}
                     className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition text-center cursor-pointer ${
                       paxCount === item.pax
@@ -571,6 +587,11 @@ Call: +91 89395 39211`;
                   </button>
                 ))}
               </div>
+              {!isVehicleEligibleForOneWay(vehicleKey, tariffConfig.vehicles[vehicleKey]) && (
+                <p className="mt-1.5 text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                  {ONE_WAY_INELIGIBLE_MESSAGE}
+                </p>
+              )}
             </div>
 
             {/* 2. Days */}
@@ -594,6 +615,11 @@ Call: +91 89395 39211`;
                   </button>
                 ))}
               </div>
+              {!isVehicleEligibleForOneWay(vehicleKey, tariffConfig.vehicles[vehicleKey]) && (
+                <p className="mt-1.5 text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                  {ONE_WAY_INELIGIBLE_MESSAGE}
+                </p>
+              )}
             </div>
 
             {/* 3. Destination */}
@@ -620,6 +646,11 @@ Call: +91 89395 39211`;
                   </button>
                 ))}
               </div>
+              {!isVehicleEligibleForOneWay(vehicleKey, tariffConfig.vehicles[vehicleKey]) && (
+                <p className="mt-1.5 text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                  {ONE_WAY_INELIGIBLE_MESSAGE}
+                </p>
+              )}
             </div>
 
             {/* 4. Phone & Name Input (Compact) */}
@@ -752,6 +783,11 @@ Call: +91 89395 39211`;
                   </button>
                 ))}
               </div>
+              {!isVehicleEligibleForOneWay(vehicleKey, tariffConfig.vehicles[vehicleKey]) && (
+                <p className="mt-1.5 text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                  {ONE_WAY_INELIGIBLE_MESSAGE}
+                </p>
+              )}
             </div>
 
             {/* Status message */}

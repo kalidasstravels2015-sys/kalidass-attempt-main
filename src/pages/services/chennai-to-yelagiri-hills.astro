@@ -9,6 +9,8 @@ import WhatsAppIcon from '../../components/WhatsAppIcon.astro';
 import VehicleCard from '../../components/VehicleCard.astro';
 import HeroVisualCard from '../../components/HeroVisualCard.astro';
 import { buildWhatsAppUrl, WHATSAPP_CONFIG } from '../../utils/whatsapp';
+import tariffConfig from '../../data/tariff_config.json';
+import { computeOutstationRoundTripEstimate } from '../../utils/outstationFareHelper';
 import {
   ShieldCheck,
   Clock,
@@ -66,9 +68,20 @@ const tripFacts = [
   }
 ];
 
-const fleetPackages = [
+const yelagiriPrice = (vehicleKey: string, days: number) => {
+  const est = computeOutstationRoundTripEstimate({
+    destinationText: 'Yelagiri Hills',
+    vehicleKey,
+    days,
+    tariffConfig,
+  });
+  return est ? `₹${est.totalFare.toLocaleString('en-IN')}` : '';
+};
+
+const rawFleetPackages = [
   {
     id: "sedan",
+    engineKey: "sedan",
     name: "Swift Dzire / Toyota Etios",
     shortName: "AC Sedan",
     badge: "Best Value",
@@ -77,21 +90,12 @@ const fleetPackages = [
     baggage: "2 Suitcases + 2 Bags",
     ratePerKm: "₹14/km",
     bataPerDay: "Included",
-    day2Price: "₹7,500",
-    day3Price: "₹9,200",
-    day4Price: "₹10,900",
     bestFor: "Couples & small families (up to 4) seeking a comfortable, budget-friendly hill escape.",
-    whatsappMsg: `*Kalidass Travels - Chennai to Yelagiri Hills Cab Enquiry*
-• Vehicle: AC Sedan (Swift Dzire / Etios)
-• Package: 2 Days / 1 Night (₹7,500 + actual tolls)
-• Travel Date: 
-• Pickup Area (Chennai): 
-• Passengers: 
-
-Please confirm availability and share booking details.`
+    waVehicle: "AC Sedan (Swift Dzire / Etios)"
   },
   {
     id: "ertiga",
+    engineKey: "ertiga",
     name: "Maruti Ertiga / XL6",
     shortName: "Family SUV",
     badge: "Most Booked",
@@ -100,21 +104,12 @@ Please confirm availability and share booking details.`
     baggage: "3 Suitcases + 2 Bags",
     ratePerKm: "₹17/km",
     bataPerDay: "Included",
-    day2Price: "₹9,200",
-    day3Price: "₹11,300",
-    day4Price: "₹13,400",
     bestFor: "Families with kids & friends needing dual-row AC and extra legroom on ghat bends.",
-    whatsappMsg: `*Kalidass Travels - Chennai to Yelagiri Hills Cab Enquiry*
-• Vehicle: Maruti Ertiga / XL6 (6-Seater SUV)
-• Package: 2 Days / 1 Night (₹9,200 + actual tolls)
-• Travel Date: 
-• Pickup Area (Chennai): 
-• Passengers: 
-
-Please confirm availability and share booking details.`
+    waVehicle: "Maruti Ertiga / XL6 (6-Seater SUV)"
   },
   {
     id: "innova",
+    engineKey: "innova",
     name: "Toyota Innova",
     shortName: "Comfort MUV",
     badge: "Hill Favorite",
@@ -123,21 +118,12 @@ Please confirm availability and share booking details.`
     baggage: "4 Suitcases + 3 Bags",
     ratePerKm: "₹20/km",
     bataPerDay: "Included",
-    day2Price: "₹10,800",
-    day3Price: "₹13,200",
-    day4Price: "₹15,600",
     bestFor: "Senior citizens & families wanting superior suspension on the 14 hairpin bends.",
-    whatsappMsg: `*Kalidass Travels - Chennai to Yelagiri Hills Cab Enquiry*
-• Vehicle: Toyota Innova (7-Seater MUV)
-• Package: 2 Days / 1 Night (₹10,800 + actual tolls)
-• Travel Date: 
-• Pickup Area (Chennai): 
-• Passengers: 
-
-Please confirm availability and share booking details.`
+    waVehicle: "Toyota Innova (7-Seater MUV)"
   },
   {
     id: "crysta",
+    engineKey: "crysta",
     name: "Toyota Innova Crysta",
     shortName: "Luxury MPV",
     badge: "VIP Comfort",
@@ -146,43 +132,42 @@ Please confirm availability and share booking details.`
     baggage: "4 Suitcases + 4 Bags",
     ratePerKm: "₹22/km",
     bataPerDay: "Included",
-    day2Price: "₹12,800",
-    day3Price: "₹15,600",
-    day4Price: "₹18,400",
     bestFor: "Executive & premium family getaways with plush captain seats and powerful hill torque.",
-    whatsappMsg: `*Kalidass Travels - Chennai to Yelagiri Hills Cab Enquiry*
-• Vehicle: Toyota Innova Crysta (Luxury MPV)
-• Package: 2 Days / 1 Night (₹12,800 + actual tolls)
-• Travel Date: 
-• Pickup Area (Chennai): 
-• Passengers: 
-
-Please confirm availability and share booking details.`
+    waVehicle: "Toyota Innova Crysta (Luxury MPV)"
   },
   {
     id: "tempo12",
+    engineKey: "tempo",
     name: "12-Seater Tempo Traveller",
     shortName: "Group Coach",
     badge: "Group Outing",
     image: "/images/fleet/tempo-12.webp",
     seats: "12 Passengers",
     baggage: "8+ Large Suitcases",
-    ratePerKm: "₹26/km",
+    ratePerKm: "₹24/km",
     bataPerDay: "Included",
-    day2Price: "₹15,500",
-    day3Price: "₹18,800",
-    day4Price: "₹22,100",
     bestFor: "Corporate team outings, college reunions, and large joint families travelling together.",
-    whatsappMsg: `*Kalidass Travels - Chennai to Yelagiri Hills Cab Enquiry*
-• Vehicle: 12-Seater Tempo Traveller
-• Package: 2 Days / 1 Night (₹15,500 + actual tolls)
-• Travel Date: 
-• Pickup Area (Chennai): 
-• Passengers: 
-
-Please confirm availability and share booking details.`
+    waVehicle: "12-Seater Tempo Traveller"
   }
 ];
+
+const fleetPackages = rawFleetPackages.map((car) => {
+  const d2Est = computeOutstationRoundTripEstimate({ destinationText: 'Yelagiri Hills', vehicleKey: car.engineKey, days: 2, tariffConfig });
+  const day2Price = d2Est ? `₹${d2Est.totalFare.toLocaleString('en-IN')}` : yelagiriPrice(car.engineKey, 2);
+  const day3Price = yelagiriPrice(car.engineKey, 3);
+  const day4Price = yelagiriPrice(car.engineKey, 4);
+  const day2Subtext = d2Est
+    ? `2-Day (${d2Est.billedKm.toLocaleString('en-IN')} km • Tolls, Bata & Hill Fee Inc.)`
+    : "2 Days / 1 Night";
+  return {
+    ...car,
+    day2Price,
+    day3Price,
+    day4Price,
+    day2Subtext,
+    whatsappMsg: `*Kalidass Travels - Chennai to Yelagiri Hills Cab Enquiry*\n• Vehicle: ${car.waVehicle}\n• Package: 2 Days / 1 Night (${day2Price})\n• Travel Date: \n• Pickup Area (Chennai): \n• Passengers: \n\nPlease confirm availability and share booking details.`
+  };
+});
 
 const itineraryDays = [
   {
@@ -675,8 +660,8 @@ const tripSchema = {
               badge={car.badge}
               seats={car.seats}
               baggage={car.baggage}
-              priceLabel="2 Days / 1 Night"
-              priceSubtext="Bata Included"
+              priceLabel="Starting From"
+              priceSubtext={car.day2Subtext}
               price={car.day2Price}
               actionText="Book on WhatsApp"
               actionHref={buildWhatsAppUrl(car.whatsappMsg)}

@@ -5,6 +5,7 @@ import driversRoster from '../../../data/drivers_roster.json' with { type: 'json
 import tariffConfig from '../../../data/tariff_config.json' with { type: 'json' };
 import { cleanWhatsAppText } from '../../../utils/cleanWhatsAppText.js';
 import { getFormattedDateCode, formatWhatsAppRefId } from '../../../utils/sequenceGenerator.js';
+import { isVehicleEligibleForOneWay } from '../../../utils/routeDistanceAndToll';
 
 export const prerender = false;
 
@@ -22,9 +23,12 @@ function getGeminiApiKey() {
 
 function buildMasterTariffReference(): string {
   const vehicleLines = Object.entries(tariffConfig.vehicles || {}).map(([name, v]: [string, any]) => {
+    const oneWayLine = isVehicleEligibleForOneWay(name, v)
+      ? `One-Way Drop Rate: ₹${v.one_way_rate}/km (Min ${v.min_drop_km} km) + Driver Bata ₹${v.driver_bata}`
+      : `One-Way Drop: NOT AVAILABLE (Round Trip Only — one-way is for cars up to 7 seaters only)`;
     return `• ${name} (${v.seats} AC, category: ${v.category}):
   - Round-Trip Rate: ₹${v.round_trip_rate}/km (Min ${v.min_km_per_day} km/day) + Driver Bata ₹${v.driver_bata}/day
-  - One-Way Drop Rate: ₹${v.one_way_rate}/km (Min ${v.min_drop_km} km) + Driver Bata ₹${v.driver_bata}
+  - ${oneWayLine}
   - Extra KM Rate: ₹${v.extra_km_rate}/km | Extra Hour Rate: ₹${v.extra_hr_rate}/hr
   - Local Chennai Packages: 4hr/40km ₹${v.local_4hr_pkg} | 5hr/50km ₹${v.local_5hr_pkg} | 8hr/80km ₹${v.local_8hr_pkg} | 10hr/100km ₹${v.local_10hr_pkg} | 12hr/120km ₹${v.local_12hr_pkg}`;
   }).join('\n');
