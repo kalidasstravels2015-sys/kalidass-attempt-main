@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { getNextEnquiryId, getNextBookingId } from '../../../utils/sequenceGenerator';
 import { cleanLocationName } from '../../../utils/dateFormatter';
+import { formatPickedPlaceName } from '../../../utils/placeFormatter';
 import { loadGoogleMaps } from '../../../lib/googleMapsLoader';
 
 const QUICK_PICKUPS = [
@@ -101,14 +102,14 @@ export default function QuickBookingModal({
         if (!mounted || typeof window === 'undefined' || !window.google?.maps?.places) return;
         const opts = {
           componentRestrictions: { country: 'in' },
-          fields: ['formatted_address', 'name']
+          fields: ['formatted_address', 'name', 'address_components']
         };
         if (pickupRef.current && !pickupRef.current._hasPac) {
           const pAuto = new window.google.maps.places.Autocomplete(pickupRef.current, opts);
           pickupRef.current._hasPac = true;
           pAuto.addListener('place_changed', () => {
             const pl = pAuto.getPlace();
-            const addr = cleanLocationName(pl?.formatted_address || pl?.name || '');
+            const addr = formatPickedPlaceName(pl) || cleanLocationName(pl?.formatted_address || pl?.name || '');
             if (addr) setPickup(addr);
           });
         }
@@ -117,7 +118,7 @@ export default function QuickBookingModal({
           dropRef.current._hasPac = true;
           dAuto.addListener('place_changed', () => {
             const pl = dAuto.getPlace();
-            const addr = cleanLocationName(pl?.formatted_address || pl?.name || '');
+            const addr = formatPickedPlaceName(pl) || cleanLocationName(pl?.formatted_address || pl?.name || '');
             if (addr) setDrop(addr);
           });
         }

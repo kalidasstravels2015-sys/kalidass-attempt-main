@@ -16,6 +16,7 @@ import { trackCalculatorQuote, markQuoteConverted } from '../lib/analytics';
 import { getNextQuotationId } from '../utils/sequenceGenerator';
 import WhatsAppButton from './react/WhatsAppButton.jsx';
 import { buildWhatsAppUrl, buildMapsLinks } from '../utils/whatsapp';
+import { formatPickedPlaceName } from '../utils/placeFormatter';
 
 const COMMON_DISTANCES = {
   'pondicherry': 151, 'puducherry': 151, 'karaikal': 295, 'thiruvettakudy': 285, 'nitpy': 285, 'thirunallar': 295, 'bangalore': 346,
@@ -284,7 +285,7 @@ export default function VehicleRelocationCalculator({ currentLang = 'en' }) {
       
       const options = {
         componentRestrictions: { country: "in" },
-        fields: ["geometry", "name", "formatted_address"],
+        fields: ["geometry", "name", "formatted_address", "address_components"],
         strictBounds: false,
       };
 
@@ -292,7 +293,7 @@ export default function VehicleRelocationCalculator({ currentLang = 'en' }) {
         const autocompletePickup = new window.google.maps.places.Autocomplete(pickupRef.current, options);
         autocompletePickup.addListener('place_changed', () => {
           const place = autocompletePickup.getPlace();
-          const addr = place.formatted_address || place.name;
+          const addr = formatPickedPlaceName(place);
           if (addr) {
             setPickup(addr);
             setFieldErrors(prev => ({ ...prev, pickup: undefined }));
@@ -305,7 +306,7 @@ export default function VehicleRelocationCalculator({ currentLang = 'en' }) {
         const autocompleteDrop = new window.google.maps.places.Autocomplete(dropRef.current, options);
         autocompleteDrop.addListener('place_changed', () => {
           const place = autocompleteDrop.getPlace();
-          const addr = place.formatted_address || place.name;
+          const addr = formatPickedPlaceName(place);
           if (addr) {
             setDrop(addr);
             setFieldErrors(prev => ({ ...prev, drop: undefined }));

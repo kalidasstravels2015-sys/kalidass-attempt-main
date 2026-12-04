@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { X, MapPin, Navigation, Search, AlertCircle, Check, LocateFixed } from 'lucide-react';
 import { loadGoogleMaps } from '../lib/googleMapsLoader';
+import { formatPickedPlaceName } from '../utils/placeFormatter';
 
 const LocationPicker = ({
   isOpen,
@@ -55,7 +56,7 @@ const LocationPicker = ({
 
     geocoder.geocode({ location: latlng }, (results, status) => {
       if (status === 'OK' && results && results[0]) {
-        updateResolvedAddress(results[0].formatted_address);
+        updateResolvedAddress(formatPickedPlaceName(results[0]));
       } else {
         updateResolvedAddress('Selected location on map');
       }
@@ -117,7 +118,7 @@ const LocationPicker = ({
           const loc = results[0].geometry.location;
           map.setCenter(loc);
           map.setZoom(16);
-          updateResolvedAddress(results[0].formatted_address);
+          updateResolvedAddress(formatPickedPlaceName(results[0]));
         } else {
           tryGeolocation(map);
         }
@@ -130,7 +131,7 @@ const LocationPicker = ({
     if (searchInputRef.current && window.google.maps.places?.Autocomplete) {
       const autocomplete = new window.google.maps.places.Autocomplete(searchInputRef.current, {
         componentRestrictions: { country: 'in' },
-        fields: ['geometry', 'name', 'formatted_address'],
+        fields: ['geometry', 'name', 'formatted_address', 'address_components'],
       });
 
       autocomplete.addListener('place_changed', () => {
@@ -138,7 +139,7 @@ const LocationPicker = ({
         if (place.geometry?.location) {
           map.panTo(place.geometry.location);
           map.setZoom(16);
-          const resolved = place.formatted_address || place.name || '';
+          const resolved = formatPickedPlaceName(place);
           if (resolved) {
             updateResolvedAddress(resolved);
             setSearchQuery(place.name || resolved);

@@ -36,6 +36,24 @@ export function buildWhatsAppUrl(phone: string, text: string): string {
   return `https://wa.me/?text=${encodedText}`;
 }
 
+function splitPickupAndMapTS(rawPickup?: string): { pickupText: string; mapUrl: string } {
+  const loc = String(rawPickup || '').trim();
+  if (!loc || /^chennai$/i.test(loc)) {
+    return { pickupText: 'Chennai (Location pending)', mapUrl: '' };
+  }
+  const urlRegex = /(https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.com|www\.google\.com\/maps)[^\s)]*)/i;
+  const urlMatch = loc.match(urlRegex);
+  if (urlMatch) {
+    const mapUrl = urlMatch[1];
+    const cleanedText = loc.replace(urlMatch[0], '').replace(/[(),]+/g, ' ').replace(/\s+/g, ' ').trim();
+    return { pickupText: cleanedText || 'Google Maps Pin', mapUrl };
+  }
+  return {
+    pickupText: loc,
+    mapUrl: `https://maps.google.com/?q=${encodeURIComponent(loc)}`
+  };
+}
+
 export function buildDriverDutySlipMessage(params: {
   bookingId?: string;
   travelDateTime: string;
@@ -48,23 +66,31 @@ export function buildDriverDutySlipMessage(params: {
   vehiclePlate: string;
   collectionAmount: number;
 }): string {
-  const pickup = params.pickupAddress || 'Chennai';
+  const { pickupText, mapUrl } = splitPickupAndMapTS(params.pickupAddress);
   const safePickupTime = sanitizeWhatsAppDate(params.travelDateTime);
   const guestPhone = params.guestPhone.startsWith('+') ? params.guestPhone : `+91 ${params.guestPhone}`;
   const collectLine = params.collectionAmount > 0
-    ? `*Collect: ₹${params.collectionAmount.toLocaleString('en-IN')} + Toll & Parking (Actuals)*`
-    : `*Collect: ₹0 (Prepaid) + Toll & Parking (Actuals)*`;
+    ? `*Collect: ₹${params.collectionAmount.toLocaleString('en-IN')} + Toll & Parking*`
+    : `*Collect: ₹0 (Prepaid) + Toll & Parking*`;
 
   const lines = [
     `*KALIDASS TRAVELS — DUTY SLIP*`,
     ...(params.bookingId ? [`Ref: ${params.bookingId}`] : []),
-    `Pickup Time: ${safePickupTime}`,
-    `Pickup: ${pickup}`,
+    ``,
+    `*TRIP DETAILS*`,
+    `Schedule: ${safePickupTime}`,
+    `Pickup: ${pickupText}`,
+    ...(mapUrl ? [`Map: ${mapUrl}`] : []),
     ...(params.dropAddress ? [`Drop: ${params.dropAddress}`] : []),
-    `Guest: ${params.guestName} (${guestPhone})`,
     `Vehicle: ${params.vehicleName}${params.vehiclePlate ? ` (${params.vehiclePlate})` : ''}`,
-    `Driver: ${params.driverName}`,
+    ``,
+    `*GUEST CONTACT*`,
+    `Guest: ${params.guestName} (${guestPhone})`,
+    ``,
+    `*COLLECTION*`,
     collectLine,
+    ``,
+    `Dispatch: +91 89395 39211`,
   ];
 
   return lines.join('\n');
@@ -86,9 +112,14 @@ export function buildCustomerCabDetailsMessage(params: {
   const lines = [
     `*KALIDASS TRAVELS — CAB DETAILS*`,
     ...(params.bookingId ? [`Ref: ${params.bookingId}`] : []),
-    `Driver: ${params.driverName} (${driverPhone})`,
+    ``,
+    `*CAB & DRIVER*`,
     `Vehicle: ${params.vehicleName}${params.vehiclePlate ? ` (${params.vehiclePlate})` : ''}`,
+    `Driver: ${params.driverName} (${driverPhone})`,
+    ``,
+    `*PAYMENT SUMMARY*`,
     balLine,
+    ``,
     `Helpline: +91 89395 39211`,
   ];
 

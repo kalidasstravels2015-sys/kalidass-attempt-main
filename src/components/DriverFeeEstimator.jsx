@@ -8,6 +8,7 @@ import LocationPicker from './LocationPicker';
 import WhatsAppIcon from './react/WhatsAppIcon.jsx';
 import WhatsAppButton from './react/WhatsAppButton.jsx';
 import { buildWhatsAppUrl, buildMapsLinks } from '../utils/whatsapp';
+import { formatPickedPlaceName } from '../utils/placeFormatter';
 import tnBusFares from '../data/tnBusFares.json';
 import tariffConfig from '../data/tariff_config.json';
 import { loadGoogleMaps } from '../lib/googleMapsLoader';
@@ -285,13 +286,13 @@ export default function DriverFeeEstimator({
     const init = () => {
       if (autocompleteRef.current) return;
       if (!window.google?.maps?.places) return;
-      const opts = { componentRestrictions: { country: 'in' }, fields: ['name', 'formatted_address', 'geometry'] };
+      const opts = { componentRestrictions: { country: 'in' }, fields: ['name', 'formatted_address', 'address_components', 'geometry'] };
       if (pickupRef.current) {
         const ac = new window.google.maps.places.Autocomplete(pickupRef.current, opts);
         ac.addListener('place_changed', () => {
           const p = ac.getPlace();
           pickupPlaceRef.current = p;
-          setPickup(p.formatted_address || p.name || '');
+          setPickup(formatPickedPlaceName(p));
           setShowResult(false);
           setFieldErrors(prev => ({ ...prev, pickup: undefined }));
         });
@@ -301,7 +302,7 @@ export default function DriverFeeEstimator({
         ac.addListener('place_changed', () => {
           const p = ac.getPlace();
           dropPlaceRef.current = p;
-          setDrop(p.formatted_address || p.name || '');
+          setDrop(formatPickedPlaceName(p));
           setShowResult(false);
           setFieldErrors(prev => ({ ...prev, drop: undefined }));
         });

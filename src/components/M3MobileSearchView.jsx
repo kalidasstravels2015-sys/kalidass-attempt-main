@@ -5,6 +5,7 @@ import {
   Plane, Building2, ChevronRight, Loader2, Sparkles, Clock
 } from 'lucide-react';
 import { loadGoogleMaps } from '../lib/googleMapsLoader';
+import { formatPickedPlaceName } from '../utils/placeFormatter';
 
 const DEFAULT_POPULAR_HUBS = [
   { name: 'Besant Nagar', tag: "Elliot's Beach / ECR", group: 'city' },
@@ -170,7 +171,7 @@ export default function M3MobileSearchView({
           },
           (place, status) => {
             if (status === window.google.maps.places.PlacesServiceStatus.OK && place) {
-              const resolvedAddr = place.formatted_address || place.name || fullAddress;
+              const resolvedAddr = formatPickedPlaceName(place, fullAddress);
               onSelect?.(resolvedAddr, place);
             } else {
               onSelect?.(fullAddress, null);
@@ -209,7 +210,7 @@ export default function M3MobileSearchView({
             geocoder.geocode({ location: { lat, lng } }, (results, status) => {
               setGeoLoading(false);
               if (status === 'OK' && results?.[0]) {
-                const addr = results[0].formatted_address;
+                const addr = formatPickedPlaceName(results[0]);
                 onSelect?.(addr, results[0]);
                 onClose?.();
               } else {

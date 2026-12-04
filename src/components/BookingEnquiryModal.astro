@@ -616,14 +616,37 @@ import WhatsAppIcon from "./react/WhatsAppIcon.jsx";
               new window.google.maps.LatLng(12.7, 79.8), // Chennai SW
               new window.google.maps.LatLng(13.4, 80.4)  // Chennai NE
             ),
-            fields: ['formatted_address', 'name', 'geometry'],
+            fields: ['formatted_address', 'name', 'address_components', 'geometry'],
             strictBounds: false
           };
           var autocomplete = new window.google.maps.places.Autocomplete(areaInput, options);
           autocomplete.addListener('place_changed', function () {
             var place = autocomplete.getPlace();
             if (place && (place.formatted_address || place.name)) {
-              areaInput.value = place.formatted_address || place.name;
+              var parts = [];
+              var comps = place.address_components || [];
+              var getComp = function (types) {
+                for (var i = 0; i < types.length; i++) {
+                  for (var j = 0; j < comps.length; j++) {
+                    if (comps[j].types && comps[j].types.indexOf(types[i]) !== -1) {
+                      return (comps[j].long_name || '').trim();
+                    }
+                  }
+                }
+                return '';
+              };
+              var addUniq = function (val) {
+                if (!val) return;
+                var low = val.toLowerCase();
+                if (/^[A-Z0-9]{4,8}\+[A-Z0-9]{2,}/i.test(val) || /^(?:no\.?\s*)?[\d/\\-]+$/i.test(val)) return;
+                if (!parts.some(function (p) { return p.toLowerCase() === low || p.toLowerCase().indexOf(low) !== -1; })) {
+                  parts.push(val);
+                }
+              };
+              addUniq((place.name || '').trim());
+              addUniq(getComp(['sublocality_level_1', 'sublocality', 'neighborhood']));
+              addUniq(getComp(['locality', 'administrative_area_level_3']));
+              areaInput.value = parts.length ? parts.slice(0, 3).join(', ') : (place.name || place.formatted_address);
               updateClearBtnVisibility();
               errorAlert?.classList.add('hidden');
             }

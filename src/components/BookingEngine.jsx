@@ -26,6 +26,7 @@ import tariffConfig from '../data/tariff_config.json';
 import { peekNextQuotationId, getNextQuotationId, getFormattedDateCode, formatWhatsAppRefId } from '../utils/sequenceGenerator';
 import { loadGoogleMaps } from '../lib/googleMapsLoader';
 import { getFleetImageDimensions } from '../utils/vehicleMetadata';
+import { formatPickedPlaceName, formatRouteEndpoint } from '../utils/placeFormatter';
 import {
   KNOWN_DESTINATIONS,
   ROUTE_REALISTIC_HOURS,
@@ -927,7 +928,7 @@ export default function BookingEngine({
 
     const options = {
       componentRestrictions: { country: 'in' },
-      fields: ['name', 'formatted_address', 'geometry'],
+      fields: ['name', 'formatted_address', 'address_components', 'geometry'],
     };
 
     const attach = (inputRef, onSelect) => {
@@ -937,7 +938,7 @@ export default function BookingEngine({
         const ac = new window.google.maps.places.Autocomplete(el, options);
         ac.addListener('place_changed', () => {
           const place = ac.getPlace();
-          const addr = place?.formatted_address || place?.name;
+          const addr = formatPickedPlaceName(place);
           const loc = place?.geometry?.location;
           const coords = loc && typeof loc.lat === 'function' && typeof loc.lng === 'function'
             ? { lat: loc.lat(), lng: loc.lng() }
@@ -1123,19 +1124,9 @@ export default function BookingEngine({
     }
   }, [returnDateTime]);
 
-  // Clean up long Google Maps address into a short, readable city/locality name without 6-digit PIN codes
+  // Clean up long Google Maps address into a short, readable "Place, Area, City" label
   const shortenPlaceName = useCallback((rawPlace, fallback = 'Outstation') => {
-    if (!rawPlace || typeof rawPlace !== 'string') return fallback;
-    const cleaned = rawPlace
-      .replace(/\b\d{6}\b/g, '')
-      .replace(/,\s*(?:India|Tamil Nadu|Andhra Pradesh|Karnataka|Kerala|Puducherry|Pondicherry)\b/gi, '')
-      .split(',')
-      .map(s => s.trim())
-      .filter(Boolean);
-    if (cleaned.length === 0) return fallback;
-    const first = cleaned[0];
-    if (first.length <= 24) return first;
-    return first.slice(0, 24).trim();
+    return formatRouteEndpoint(rawPlace, fallback);
   }, []);
 
   // Coordinates captured from Google Places Autocomplete (0 extra API calls) + Free route distance state
@@ -1363,8 +1354,12 @@ export default function BookingEngine({
         ? liveOneWayKm
         : matched.oneWayKm;
       const pkgKm = computeRoundTripPackageKm(effectiveOneWay, matched.minDailyKm || 250, outstationDays);
+      const rawDropFormatted = formatRouteEndpoint(outstationDrop, '');
+      const dropParts = rawDropFormatted.split(',').map((s) => s.trim()).filter(Boolean);
+      const displayDestName = dropParts.length > 1 ? rawDropFormatted : matched.name;
       return {
         ...matched,
+        name: displayDestName,
         oneWayKm: effectiveOneWay,
         highwayRoundTripKm: pkgKm.highwayRoundTripKm,
         roundTripKm: pkgKm.suggestedRoundTripKm,
@@ -1593,8 +1588,8 @@ export default function BookingEngine({
         const gstAmount = needGst ? Math.round(taxableAmount * 0.05) : 0;
         const totalFare = baseSubtotal + gstAmount;
 
-        const originName = (outstationPickup && outstationPickup.trim()) ? outstationPickup.split(',')[0].trim() : 'Chennai';
-        const destName = resolvedDestination.name || (outstationDrop ? outstationDrop.split(',')[0].trim() : 'Outstation');
+        const originName = formatRouteEndpoint(outstationPickup, 'Chennai');
+        const destName = resolvedDestination.name || formatRouteEndpoint(outstationDrop, 'Outstation');
 
         return {
           billedKm,
@@ -1672,8 +1667,8 @@ export default function BookingEngine({
         const gstAmount = needGst ? Math.round(taxableAmount * 0.05) : 0;
         const totalFare = baseSubtotal + gstAmount;
 
-        const originName = (outstationPickup && outstationPickup.trim()) ? outstationPickup.split(',')[0].trim() : 'Chennai';
-        const destName = resolvedDestination.name || (outstationDrop ? outstationDrop.split(',')[0].trim() : 'Outstation');
+        const originName = formatRouteEndpoint(outstationPickup, 'Chennai');
+        const destName = resolvedDestination.name || formatRouteEndpoint(outstationDrop, 'Outstation');
 
         return {
           billedKm,
@@ -1720,6 +1715,11 @@ export default function BookingEngine({
       const gstAmount = needGst ? Math.round(taxableAmount * 0.05) : 0;
       const totalFare = baseSubtotal + gstAmount;
 
+      const localOrigin = formatRouteEndpoint(outstationPickup, '');
+      const localRouteSummary = localOrigin && localOrigin.toLowerCase() !== 'chennai'
+        ? `${localOrigin} • Chennai Local (${pkg.label})`
+        : `Chennai Local (${pkg.label})`;
+
       return {
         billedKm: pkg.km,
         packageHours: pkg.hours,
@@ -1735,10 +1735,10 @@ export default function BookingEngine({
         gstAmount,
         totalFare,
         advance,
-        originName: 'Chennai City',
+        originName: localOrigin || 'Chennai City',
         destName: pkg.label,
         tripTypeTag: `Local Rental (${pkg.hours} Hrs / ${pkg.km} Km)`,
-        routeSummary: `Chennai Local (${pkg.label})`,
+        routeSummary: localRouteSummary,
         tripSubtext: `Includes ${pkg.hours} Hrs / ${pkg.km} KM • Extra: ₹${extraKmRate}/km, ₹${extraHrRate}/hr`,
         metaDateStr: `Pickup: ${formattedPickupDate} • City Rental • ${pkg.label}`
       };
@@ -1795,7 +1795,11 @@ export default function BookingEngine({
         const totalFare = baseSubtotal + gstAmount;
 
         const isAirportPickup = airportDirection === 'from_airport' || airportDirection === 'pickup';
-        const resolvedPlaceName = matchedOutstation?.name || shortenPlaceName(airportDropAddress, 'Outstation');
+        const rawAirportFormatted = formatRouteEndpoint(airportDropAddress, '');
+        const airportParts = rawAirportFormatted.split(',').map((s) => s.trim()).filter(Boolean);
+        const resolvedPlaceName = (matchedOutstation && airportParts.length <= 1)
+          ? matchedOutstation.name
+          : (rawAirportFormatted || matchedOutstation?.name || 'Outstation');
         const originName = isAirportPickup ? 'Chennai Airport (MAA)' : resolvedPlaceName;
         const destName = isAirportPickup ? resolvedPlaceName : 'Chennai Airport (MAA)';
 
@@ -1864,10 +1868,7 @@ export default function BookingEngine({
         const totalFare = baseSubtotal + gstAmount;
 
         const isAirportPickup = airportDirection === 'from_airport' || airportDirection === 'pickup';
-        // Clean up user address to show neighborhood and city cleanly, omitting country/state trailing strings
-        const cleanAddress = airportDropAddress
-          ? airportDropAddress.split(',').slice(0, 2).map(s => s.trim()).filter(Boolean).join(', ')
-          : 'Chennai Destination';
+        const cleanAddress = formatRouteEndpoint(airportDropAddress, 'Chennai Destination');
 
         const originName = isAirportPickup ? 'Chennai Airport (MAA)' : cleanAddress;
         const destName = isAirportPickup ? cleanAddress : 'Chennai Airport (MAA)';
@@ -2993,15 +2994,15 @@ Ref: ${cleanRef}`;
           <div className="p-3 rounded-m3-lg bg-slate-50 dark:bg-m3-surface-container-low border border-m3-outline-variant/70 dark:border-m3-outline-variant/50">
             <div className="flex items-start justify-between gap-2.5">
               <div className="space-y-1 min-w-0">
-                <div className="flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-m3-on-surface dark:text-white truncate">
+                <div className="flex items-start gap-1.5 text-xs sm:text-sm font-extrabold text-m3-on-surface dark:text-white min-w-0">
                   {activeTab === 'airport' ? (
-                    <Plane className="w-4 h-4 text-blue-600 shrink-0" />
+                    <Plane className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                   ) : activeTab === 'local' ? (
-                    <Clock className="w-4 h-4 text-blue-600 shrink-0" />
+                    <Clock className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                   ) : (
-                    <Car className="w-4 h-4 text-blue-600 shrink-0" />
+                    <Car className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                   )}
-                  <span className="truncate">{currentBreakdown.routeSummary}</span>
+                  <span className="line-clamp-2 leading-snug">{currentBreakdown.routeSummary}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-m3-on-surface-variant dark:text-gray-400 font-medium">
                   <span>Pickup: {formattedPickupDate}</span>

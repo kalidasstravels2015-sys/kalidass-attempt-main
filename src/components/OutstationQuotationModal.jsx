@@ -20,6 +20,7 @@ import {
 import { loadGoogleMaps } from '../lib/googleMapsLoader';
 import LocationPicker from './LocationPicker';
 import { buildWhatsAppUrl, buildMapsLinks } from '../utils/whatsapp';
+import { formatPickedPlaceName } from '../utils/placeFormatter';
 import WhatsAppIcon from './react/WhatsAppIcon.jsx';
 import WhatsAppButton from './react/WhatsAppButton.jsx';
 import { trackEvent, trackCalculatorQuote, markQuoteConverted } from '../lib/analytics';
@@ -643,14 +644,14 @@ export default function OutstationQuotationModal() {
 
       const options = {
         componentRestrictions: { country: 'in' },
-        fields: ['formatted_address', 'name', 'geometry'],
+        fields: ['formatted_address', 'name', 'address_components', 'geometry'],
       };
 
       if (pickupInputRef.current) {
         const pAuto = new window.google.maps.places.Autocomplete(pickupInputRef.current, options);
         pAuto.addListener('place_changed', () => {
           const place = pAuto.getPlace();
-          const addr = place.formatted_address || place.name;
+          const addr = formatPickedPlaceName(place);
           if (addr) {
             setPickup(addr);
             if (drop) resolveDistance(addr, drop);
@@ -662,7 +663,7 @@ export default function OutstationQuotationModal() {
         const dAuto = new window.google.maps.places.Autocomplete(dropInputRef.current, options);
         dAuto.addListener('place_changed', () => {
           const place = dAuto.getPlace();
-          const addr = place.formatted_address || place.name;
+          const addr = formatPickedPlaceName(place);
           if (addr) {
             setDrop(addr);
             if (pickup) resolveDistance(pickup, addr);
@@ -690,7 +691,7 @@ export default function OutstationQuotationModal() {
           geocoder.geocode({ location: { lat, lng } }, (res, status) => {
             setGettingLocation(false);
             if (status === 'OK' && res && res[0]) {
-              const addr = res[0].formatted_address;
+              const addr = formatPickedPlaceName(res[0]);
               setPickup(addr);
               if (drop) resolveDistance(addr, drop);
             } else {
