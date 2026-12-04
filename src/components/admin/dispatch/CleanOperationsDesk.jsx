@@ -58,6 +58,8 @@ import {
   isTripActiveOnDate,
   normalizeManifestStatus,
   parseTripPickupTimestampIST,
+  getTripSortTimestampIST,
+  compareTripsByUpcomingNext,
   shouldAutoMoveToOnTrip,
   buildWhatsAppUrl,
   buildCustomerConfirmationWA,
@@ -306,18 +308,14 @@ export default function CleanOperationsDesk() {
       if (s === 'Completed' && hideClosed && t.commissionSettled && t.reviewSent) return;
       (map[s] || map.Confirmed).push(t);
     });
-    const pickupTs = (t) => parseTripPickupTimestampIST(t.pickupDate, t.pickupTime) ?? Number.MAX_SAFE_INTEGER;
-    map.Confirmed.sort((a, b) => {
-      const aMissing = !String(a.driverName || '').trim() ? 0 : 1;
-      const bMissing = !String(b.driverName || '').trim() ? 0 : 1;
-      if (aMissing !== bMissing) return aMissing - bMissing;
-      return pickupTs(a) - pickupTs(b);
-    });
-    map['On Trip'].sort((a, b) => pickupTs(a) - pickupTs(b));
+    map.Quotation.sort(compareTripsByUpcomingNext);
+    map.Confirmed.sort(compareTripsByUpcomingNext);
+    map['On Trip'].sort(compareTripsByUpcomingNext);
     map.Completed.sort((a, b) => {
       const aClosed = a.commissionSettled && a.reviewSent ? 1 : 0;
       const bClosed = b.commissionSettled && b.reviewSent ? 1 : 0;
-      return aClosed - bClosed;
+      if (aClosed !== bClosed) return aClosed - bClosed;
+      return getTripSortTimestampIST(b) - getTripSortTimestampIST(a);
     });
     return map;
   }, [filteredTrips, hideClosed]);

@@ -299,6 +299,39 @@ export function parseTripPickupTimestampIST(pickupDate, pickupTime) {
   return Number.isNaN(ts) ? null : ts;
 }
 
+/**
+ * Returns an IST epoch timestamp for sorting trips chronologically ("upcoming next").
+ * Falls back to end-of-day IST when pickupDate is set without pickupTime, and
+ * Number.MAX_SAFE_INTEGER when no valid pickupDate is present.
+ */
+export function getTripSortTimestampIST(trip) {
+  const exact = parseTripPickupTimestampIST(trip?.pickupDate, trip?.pickupTime);
+  if (exact !== null) return exact;
+
+  const iso = toIsoDate(trip?.pickupDate);
+  if (iso) {
+    const fallback = Date.parse(`${iso}T23:59:59+05:30`);
+    if (!Number.isNaN(fallback)) return fallback;
+  }
+
+  return Number.MAX_SAFE_INTEGER;
+}
+
+/**
+ * Comparator that orders trips by upcoming pickup date/time first (ascending),
+ * tie-breaking same-slot trips with unassigned driver first, then by trip ID.
+ */
+export function compareTripsByUpcomingNext(a, b) {
+  const diff = getTripSortTimestampIST(a) - getTripSortTimestampIST(b);
+  if (diff !== 0) return diff;
+
+  const aMissing = !String(a?.driverName || '').trim() ? 0 : 1;
+  const bMissing = !String(b?.driverName || '').trim() ? 0 : 1;
+  if (aMissing !== bMissing) return aMissing - bMissing;
+
+  return String(a?.id || '').localeCompare(String(b?.id || ''));
+}
+
 export function shouldAutoMoveToOnTrip(trip, nowMs = Date.now()) {
   if (!trip) return false;
   if (normalizeManifestStatus(trip.manifestStatus) !== 'Confirmed') return false;
