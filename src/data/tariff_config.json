@@ -54,6 +54,22 @@
       "extra_km_rate": 17,
       "extra_hr_rate": 200
     },
+    "Kia Carens": {
+      "category": "suv",
+      "seats": "6+1",
+      "round_trip_rate": 19,
+      "one_way_rate": 21,
+      "min_km_per_day": 250,
+      "driver_bata": 600,
+      "min_drop_km": 130,
+      "local_4hr_pkg": 2200,
+      "local_5hr_pkg": 2600,
+      "local_8hr_pkg": 3600,
+      "local_10hr_pkg": 4200,
+      "local_12hr_pkg": 4900,
+      "extra_km_rate": 19,
+      "extra_hr_rate": 250
+    },
     "Innova": {
       "category": "muv",
       "seats": "7+1",

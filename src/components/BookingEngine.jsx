@@ -221,6 +221,20 @@ const VEHICLE_SWITCHER_LIST = [
     airportMultiplier: 1.5
   },
   {
+    key: 'Kia Carens',
+    altKeys: ['Carens', 'Kia Carens (6+1)', 'Kia Carens Captain Seats'],
+    name: 'Carens',
+    fullName: 'Kia Carens (6+1 Captain Seats)',
+    seats: 6,
+    bags: 4,
+    paxLabel: '6 Seats',
+    capacityLabel: '6 Seats + 4 Bags',
+    sizeTag: 'Exec MPV 6S',
+    image: '/images/fleet/kia-carens.webp',
+    category: 'suv',
+    airportMultiplier: 1.65
+  },
+  {
     key: 'Innova',
     name: 'Innova',
     fullName: 'Toyota Innova (7+1)',
@@ -794,6 +808,7 @@ export default function BookingEngine({
     if (v.includes('20')) return '20-Seater Grand Force Tempo';
     if (v.includes('26') || v.includes('bus')) return '26-Seater Mini Bus / Force Tempo';
     if (v.includes('tempo') || slug.includes('tempo')) return 'Tempo Traveller';
+    if (v.includes('carens') || slug.includes('carens')) return 'Kia Carens';
     if (v.includes('ertiga') || slug.includes('ertiga')) return 'Maruti Ertiga';
     if (v.includes('crysta') || slug.includes('crysta')) return 'Innova Crysta';
     if (v.includes('innova') || slug.includes('innova')) return 'Innova';

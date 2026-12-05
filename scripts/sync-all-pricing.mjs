@@ -119,39 +119,65 @@ for (const s of serviceDetails) {
 }
 fs.writeFileSync(sdPath, JSON.stringify(serviceDetails, null, 2) + '\n', 'utf8');
 
-// 2. Sync chatgpt-product-catalog.csv (KT-TOUR-* rows)
+// 2. Sync chatgpt-product-catalog.csv (KT-TOUR-*, Tempo/Urbania policy, & Vintage Wedding Cars)
 const VEH_CSV_MAP = {
   DZIRE: 'sedan',
   ERTIGA: 'ertiga',
+  CARENS: 'carens',
   INNOVA: 'innova',
   CRYSTA: 'crysta',
   TEMPO12: 'tempo',
   TEMPO17: '17-seater',
 };
 
+const VINTAGE_WEDDING_CSV_ROWS = [
+  'KT-WEDDING-VINTAGE-CONVERTIBLE-4H,KT-GRP-WEDDING-LUXURY,Classic 1950s-60s Vintage Open-Top Convertible (4 Hrs / 40 Km) – Chennai,"Rent a Royal White Classic 1950s-60s Vintage Open-Top Convertible with uniformed chauffeur in Chennai for weddings, baraat, and film shoots. 4 Hrs / 40 Km package at ₹18,000 (Extra: ₹2,500/hr, ₹250/km). 30-min early venue staging & paint-safe floral mounts. Reserve with ₹2,000 advance via Call/WhatsApp +91 89395 39211.",https://kalidasstravels.in/services/vintage-luxury-wedding-cars/,Kalidass Travels,https://kalidasstravels.in/og/vintage-luxury-wedding-cars.jpg,18000.00 INR,in_stock,Kalidass Travels,https://kalidasstravels.in,https://kalidasstravels.in/terms/,IN,IN,true,false,true',
+  'KT-WEDDING-VINTAGE-CONVERTIBLE-8H,KT-GRP-WEDDING-LUXURY,Classic 1950s-60s Vintage Open-Top Convertible (8 Hrs / 80 Km) – Chennai,"Rent a Royal White Classic 1950s-60s Vintage Open-Top Convertible with uniformed chauffeur in Chennai for full-day weddings and shoots. 8 Hrs / 80 Km package at ₹28,000 (Extra: ₹2,500/hr, ₹250/km). 30-min early venue staging & paint-safe floral mounts. Reserve with ₹2,000 advance via Call/WhatsApp +91 89395 39211.",https://kalidasstravels.in/services/vintage-luxury-wedding-cars/,Kalidass Travels,https://kalidasstravels.in/og/vintage-luxury-wedding-cars.jpg,28000.00 INR,in_stock,Kalidass Travels,https://kalidasstravels.in,https://kalidasstravels.in/terms/,IN,IN,true,false,true',
+  'KT-WEDDING-AUDI-A3-CABRIOLET-4H,KT-GRP-WEDDING-LUXURY,Audi A3 Cabriolet Open-Top Convertible (4 Hrs / 40 Km) – Chennai,"Book chauffeur-driven Audi A3 Cabriolet open-top luxury wedding convertible in Chennai. 4 Hrs / 40 Km package at ₹22,000 (Extra: ₹2,800/hr, ₹220/km). Ideal for bridal entry, reception & pre-wedding shoots. Reserve with ₹2,000 advance via Call/WhatsApp +91 89395 39211.",https://kalidasstravels.in/services/vintage-luxury-wedding-cars/,Kalidass Travels,https://kalidasstravels.in/og/vintage-luxury-wedding-cars.jpg,22000.00 INR,in_stock,Kalidass Travels,https://kalidasstravels.in,https://kalidasstravels.in/terms/,IN,IN,true,false,true',
+  'KT-WEDDING-AUDI-A3-CABRIOLET-8H,KT-GRP-WEDDING-LUXURY,Audi A3 Cabriolet Open-Top Convertible (8 Hrs / 80 Km) – Chennai,"Book chauffeur-driven Audi A3 Cabriolet open-top luxury wedding convertible in Chennai. 8 Hrs / 80 Km package at ₹32,000 (Extra: ₹2,800/hr, ₹220/km). Ideal for full-day wedding & reception. Reserve with ₹2,000 advance via Call/WhatsApp +91 89395 39211.",https://kalidasstravels.in/services/vintage-luxury-wedding-cars/,Kalidass Travels,https://kalidasstravels.in/og/vintage-luxury-wedding-cars.jpg,32000.00 INR,in_stock,Kalidass Travels,https://kalidasstravels.in,https://kalidasstravels.in/terms/,IN,IN,true,false,true',
+  'KT-WEDDING-FLAGSHIP-LUXURY-4H,KT-GRP-WEDDING-LUXURY,Mercedes S-Class / BMW 7 Series VIP Wedding Sedan (4 Hrs / 40 Km) – Chennai,"Chauffeur-driven Mercedes-Benz S-Class / BMW 7 Series flagship luxury sedan for VIP weddings & corporate events in Chennai. 4 Hrs / 40 Km package at ₹28,000 (Extra: ₹3,500/hr, ₹280/km). Reserve with ₹2,000 advance via Call/WhatsApp +91 89395 39211.",https://kalidasstravels.in/services/vintage-luxury-wedding-cars/,Kalidass Travels,https://kalidasstravels.in/og/vintage-luxury-wedding-cars.jpg,28000.00 INR,in_stock,Kalidass Travels,https://kalidasstravels.in,https://kalidasstravels.in/terms/,IN,IN,true,false,true',
+  'KT-WEDDING-FLAGSHIP-LUXURY-8H,KT-GRP-WEDDING-LUXURY,Mercedes S-Class / BMW 7 Series VIP Wedding Sedan (8 Hrs / 80 Km) – Chennai,"Chauffeur-driven Mercedes-Benz S-Class / BMW 7 Series flagship luxury sedan for full-day VIP weddings in Chennai. 8 Hrs / 80 Km package at ₹42,000 (Extra: ₹3,500/hr, ₹280/km). Reserve with ₹2,000 advance via Call/WhatsApp +91 89395 39211.",https://kalidasstravels.in/services/vintage-luxury-wedding-cars/,Kalidass Travels,https://kalidasstravels.in/og/vintage-luxury-wedding-cars.jpg,42000.00 INR,in_stock,Kalidass Travels,https://kalidasstravels.in,https://kalidasstravels.in/terms/,IN,IN,true,false,true',
+  'KT-WEDDING-CREW-CONVOY-4H,KT-GRP-WEDDING-LUXURY,Wedding & Shoot Crew Convoy Force Urbania / Crysta (4 Hrs / 40 Km) – Chennai,"Chauffeur-driven Force Urbania / Innova Crysta convoy for wedding guests & film shoot crews in Chennai. 4 Hrs / 40 Km package at ₹6,500 (Extra: ₹900/hr, ₹38/km). Reserve with ₹2,000 advance via Call/WhatsApp +91 89395 39211.",https://kalidasstravels.in/services/vintage-luxury-wedding-cars/,Kalidass Travels,https://kalidasstravels.in/og/vintage-luxury-wedding-cars.jpg,6500.00 INR,in_stock,Kalidass Travels,https://kalidasstravels.in,https://kalidasstravels.in/terms/,IN,IN,true,false,true',
+  'KT-WEDDING-CREW-CONVOY-8H,KT-GRP-WEDDING-LUXURY,Wedding & Shoot Crew Convoy Force Urbania / Crysta (8 Hrs / 80 Km) – Chennai,"Chauffeur-driven Force Urbania / Innova Crysta convoy for wedding guests & film shoot crews in Chennai. 8 Hrs / 80 Km package at ₹11,400 (Extra: ₹900/hr, ₹38/km). Reserve with ₹2,000 advance via Call/WhatsApp +91 89395 39211.",https://kalidasstravels.in/services/vintage-luxury-wedding-cars/,Kalidass Travels,https://kalidasstravels.in/og/vintage-luxury-wedding-cars.jpg,11400.00 INR,in_stock,Kalidass Travels,https://kalidasstravels.in,https://kalidasstravels.in/terms/,IN,IN,true,false,true',
+];
+
 if (fs.existsSync(csvPath)) {
-  const csvLines = fs.readFileSync(csvPath, 'utf8').split(/\r?\n/);
+  const csvLines = fs.readFileSync(csvPath, 'utf8').split(/\r?\n/).filter((l) => l.trim().length > 0);
   let csvUpdated = 0;
-  const newCsvLines = csvLines.map((line) => {
-    if (!line.startsWith('KT-TOUR-')) return line;
-    const m = line.match(/^KT-TOUR-([A-Z0-9-]+)-([A-Z0-9]+)-(\d+)D,/);
-    if (!m) return line;
+  const nonWeddingLines = csvLines.filter(
+    (l) =>
+      !l.startsWith('KT-WEDDING-') &&
+      !/^KT-(?:ROUTE-[A-Z0-9-]+-OW|MAA-DROP)-[A-Z0-9-]*(?:TEMPO|URBANIA|MINI-BUS)/i.test(l)
+  );
+  const newCsvLines = nonWeddingLines.map((line) => {
+    let updated = line;
+
+    // Enforce Rule 11 on Tempo Traveller, Force Urbania, and Mini Bus rows
+    if (/TEMPO|URBANIA|MINI-BUS/i.test(updated)) {
+      updated = updated.replace(/₹500 advance/g, '₹2,000 advance');
+      updated = updated.replace(/, ₹\d+\/km One-Way Drop \(/g, ' (Round Trip Only; ');
+    }
+
+    if (!updated.startsWith('KT-TOUR-')) return updated;
+    const m = updated.match(/^KT-TOUR-([A-Z0-9-]+)-([A-Z0-9]+)-(\d+)D,/);
+    if (!m) return updated;
     const slugGuess = m[1].toLowerCase();
     const vehKey = VEH_CSV_MAP[m[2]] || 'sedan';
     const days = parseInt(m[3], 10) || 1;
     const est = getEst(slugGuess.replace(/-/g, ' '), vehKey, days);
-    if (!est) return line;
+    if (!est) return updated;
 
-    let updated = line.replace(/,\d+\.00 INR,in_stock,/, `,${est.totalFare}.00 INR,in_stock,`);
+    updated = updated.replace(/,\d+\.00 INR,in_stock,/, `,${est.totalFare}.00 INR,in_stock,`);
     updated = updated.replace(
-      /Package Fare: ₹[\d,]+ \(Vehicle & Fuel: ₹[\d,]+ \+ Driver Bata: ₹[\d,]+\)/,
+      /Package Fare: ₹[\d,]+ \((?:Vehicle & Fuel|Base & Tolls\/Permit): ₹[\d,]+ \+ Driver Bata: ₹[\d,]+\)/,
       `Package Fare: ${fmt(est.totalFare)} (Base & Tolls/Permit: ${fmt(est.totalFare - est.driverBata)} + Driver Bata: ${fmt(est.driverBata)})`
     );
     csvUpdated++;
     return updated;
   });
-  fs.writeFileSync(csvPath, newCsvLines.join('\n'), 'utf8');
-  console.log(`Synced serviceDetails.json (${sdUpdated} services) & chatgpt-product-catalog.csv (${csvUpdated} tour rows).`);
+  newCsvLines.push(...VINTAGE_WEDDING_CSV_ROWS);
+  fs.writeFileSync(csvPath, newCsvLines.join('\n') + '\n', 'utf8');
+  console.log(`Synced serviceDetails.json (${sdUpdated} services) & chatgpt-product-catalog.csv (${csvUpdated} tour rows + ${VINTAGE_WEDDING_CSV_ROWS.length} wedding rows).`);
 }
 
 // 3. Sync public/llms-full.txt, public/llms.txt, public/.well-known/llms.txt, public/ai.txt

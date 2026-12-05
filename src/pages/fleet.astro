@@ -17,9 +17,10 @@ import {
   Check,
   HelpCircle
 } from "lucide-react";
-import WhatsAppIcon from "../components/WhatsAppIcon.astro";
+import WhatsAppButton from "../components/WhatsAppButton.astro";
 import { buildWhatsAppUrl } from "../utils/whatsapp";
 import { getFleetImageDimensions } from "../utils/vehicleMetadata";
+import tariffConfig from "../data/tariff_config.json";
 
 const breadcrumbItems = [
   { name: "Home", item: "/" },
@@ -30,7 +31,7 @@ interface FleetVehicle {
   id: string;
   name: string;
   shortTitle: string;
-  category: "sedan" | "suv" | "tempo" | "luxury";
+  category: "sedan" | "suv" | "tempo" | "luxury" | "vintage";
   categoryLabel: string;
   badge: string;
   image: string;
@@ -42,6 +43,8 @@ interface FleetVehicle {
   acType: string;
   roundTripRate: number;
   oneWayRate?: number;
+  event4hRate?: number;
+  event8hRate?: number;
   minKm: number;
   driverBata: number;
   chassis?: string;
@@ -148,6 +151,37 @@ const fleetVehicles: FleetVehicle[] = [
     bookingSlug: "Maruti Ertiga",
     tariffHref: "/tariff/#outstation-maruti-ertiga",
     tariffLabel: "View Ertiga Tariff"
+  },
+  {
+    id: "carens",
+    name: "Kia Carens (6+1 Captain Seats)",
+    shortTitle: "Kia Carens",
+    category: "suv",
+    categoryLabel: "Executive 6-Seater MPV",
+    badge: "CAPTAIN SEATS • ROOF AC",
+    image: "/images/fleet/kia-carens.webp",
+    alt: "Kia Carens 6-seater captain seat MPV cab rental in Chennai for family and corporate outstation travel",
+    seats: "6 Passengers",
+    seatCount: 6,
+    baggage: "4 Medium Suitcases + 3 Handbags",
+    bootDesc: "Generous 3rd-Row & Rear Luggage Hold",
+    acType: "Roof-Mounted Diffused Rear AC Vents",
+    roundTripRate: 19,
+    oneWayRate: 21,
+    minKm: 250,
+    driverBata: 600,
+    chassis: "Executive 6-Seater MPV (Captain Seats)",
+    highlights: [
+      "Plush 2nd-row captain seats for comfortable long drives",
+      "Roof-mounted rear AC vents ideal for Chennai summer heat",
+      "Spacious 3rd-row legroom compared to standard compact MPVs",
+      "Bridges the gap between Ertiga and Innova Crysta",
+      "Verified commercial yellow-plate chauffeur with USB-C ports"
+    ],
+    idealFor: "Executive families, Tirupati & Pondicherry weekend trips, and comfortable MAA airport transfers.",
+    bookingSlug: "Kia Carens",
+    tariffHref: "/tariff/#outstation-kia-carens",
+    tariffLabel: "View Carens Tariff"
   },
   {
     id: "innova",
@@ -400,25 +434,170 @@ const fleetVehicles: FleetVehicle[] = [
     bookingSlug: "Force Urbania",
     tariffHref: "/services/tempo-traveller-rental-chennai/",
     tariffLabel: "View Urbania Details"
+  },
+
+  // WEDDING, VINTAGE & LUXURY EVENT CARS
+  {
+    id: "vintage-convertible",
+    name: "Open-Top Vintage Wedding Car (Royal White)",
+    shortTitle: "Open-Top Vintage",
+    category: "vintage",
+    categoryLabel: "Vintage & Classic Cars",
+    badge: "HERITAGE OPEN-TOP",
+    image: "/images/vintage/royal-white-vintage-wedding-car.webp",
+    alt: "Pearl-white 4-door open-top vintage wedding car with tan leather seats and chrome wire wheels in Chennai",
+    seats: "3 Passengers",
+    seatCount: 3,
+    baggage: "Bridal Entry & Photo Prop",
+    bootDesc: "Open-Top 4-Door Carriage",
+    acType: "Open-Top Convertible",
+    roundTripRate: 18000,
+    event4hRate: 18000,
+    event8hRate: 28000,
+    minKm: 40,
+    driverBata: 0,
+    chassis: "4-Door Vintage Convertible",
+    highlights: [
+      "Open-top 4-door carriage styling for grand bridal entry",
+      "Uniformed heritage-trained chauffeur included",
+      "30-min early venue staging for floral garlands",
+      "Rain-contingency closed vintage backup on standby"
+    ],
+    idealFor: "Grand bridal/groom entry, mandapam arrival, pre-wedding & ECR resort shoots.",
+    bookingSlug: "Royal White Vintage Car",
+    tariffHref: "/services/vintage-luxury-wedding-cars/#card-vintage-convertible",
+    tariffLabel: "View Vintage Details"
+  },
+  {
+    id: "audi-cabriolet",
+    name: "Audi A3 Cabriolet (Open-Top Convertible)",
+    shortTitle: "Audi A3 Cabriolet",
+    category: "vintage",
+    categoryLabel: "Luxury Convertibles",
+    badge: "OPEN-TOP LUXURY",
+    image: "/images/vintage/audi-cabriolet-wedding.webp",
+    alt: "White Audi A3 Cabriolet open-top wedding convertible decorated with flowers at a Chennai garden venue",
+    seats: "3 Passengers",
+    seatCount: 3,
+    baggage: "Bridal Entry & Pre-Wedding Shoot",
+    bootDesc: "Retractable Soft-Top",
+    acType: "Dual-Zone Climate AC",
+    roundTripRate: 22000,
+    event4hRate: 22000,
+    event8hRate: 32000,
+    minKm: 40,
+    driverBata: 0,
+    chassis: "2-Door Open-Top Convertible",
+    highlights: [
+      "Power retractable soft-top roof (closes in 18 seconds)",
+      "Floral bonnet & ribbon-friendly paint-safe staging",
+      "Uniformed English-speaking executive chauffeur",
+      "100% GST invoicing for music videos & brand shoots"
+    ],
+    idealFor: "Modern open-top bridal entries, ECR beach resort weddings & music videos.",
+    bookingSlug: "Audi A3 Cabriolet",
+    tariffHref: "/services/vintage-luxury-wedding-cars/#card-audi-cabriolet",
+    tariffLabel: "View Audi Cabriolet"
+  },
+  {
+    id: "retro-contessa",
+    name: "Hindustan Contessa (1980s Classic)",
+    shortTitle: "Hindustan Contessa",
+    category: "vintage",
+    categoryLabel: "Vintage & Classic Cars",
+    badge: "CINEMA & RETRO",
+    image: "/images/vintage/retro-classic-shooting.webp",
+    alt: "Restored pearl-white 1980s Hindustan Contessa retro sedan on ECR Chennai for film shooting",
+    seats: "4 Passengers",
+    seatCount: 4,
+    baggage: "2 Cabin Bags / Camera Gear",
+    bootDesc: "Classic Sedan Trunk",
+    acType: "Chauffeur-Driven AC",
+    roundTripRate: 12000,
+    event4hRate: 12000,
+    event8hRate: 18500,
+    minKm: 40,
+    driverBata: 0,
+    chassis: "Hindustan Contessa / Ambassador",
+    highlights: [
+      "Period-authentic chrome trim & pearl-white finish",
+      "Full-day film production unit call-sheet support",
+      "100% GST tax invoice for production houses",
+      "Available for Chennai, ECR & Mahabalipuram shoots"
+    ],
+    idealFor: "Kollywood film shoots, commercial ads, retro weddings & magazine editorials.",
+    bookingSlug: "Retro Heritage Sedan",
+    tariffHref: "/services/vintage-luxury-wedding-cars/#card-retro-contessa",
+    tariffLabel: "View Retro Sedan"
+  },
+  {
+    id: "luxury-executive",
+    name: "Mercedes E-Class / BMW 5 Series / Audi A6",
+    shortTitle: "Mercedes / BMW / Audi",
+    category: "vintage",
+    categoryLabel: "Luxury Sedans",
+    badge: "EXECUTIVE VIP",
+    image: "/images/vintage/luxury-sedan-wedding.webp",
+    alt: "Obsidian-black Mercedes-Benz executive luxury sedan at a Chennai hotel porte-cochère",
+    seats: "4 Passengers",
+    seatCount: 4,
+    baggage: "3 Executive Suitcases",
+    bootDesc: "Executive Sedan Boot",
+    acType: "Multi-Zone Climate Control",
+    roundTripRate: 12500,
+    event4hRate: 12500,
+    event8hRate: 19500,
+    minKm: 40,
+    driverBata: 0,
+    chassis: "German Flagship Sedan",
+    highlights: [
+      "Plush leather rear lounge with ambient lighting",
+      "English-speaking uniformed executive chauffeur",
+      "Non-scratch floral bonnet decoration friendly",
+      "Ideal for hotel arrivals & corporate shows"
+    ],
+    idealFor: "Bride/groom reception departures, corporate shows & CXO airport transfers.",
+    bookingSlug: "Executive Luxury Sedan",
+    tariffHref: "/services/vintage-luxury-wedding-cars/#card-luxury-executive",
+    tariffLabel: "View Luxury Sedan"
+  },
+  {
+    id: "ultra-luxury-flagship",
+    name: "Mercedes S-Class / BMW 7 Series",
+    shortTitle: "S-Class / 7 Series",
+    category: "vintage",
+    categoryLabel: "Luxury Sedans",
+    badge: "SHOWSTOPPER",
+    image: "/images/vintage/vintage-wedding-hero.webp",
+    alt: "Grand heritage wedding car and ultra-luxury flagship fleet in Chennai",
+    seats: "4 Passengers",
+    seatCount: 4,
+    baggage: "3 Executive Suitcases",
+    bootDesc: "Flagship Lounge Boot",
+    acType: "4-Zone Executive Climate",
+    roundTripRate: 28000,
+    event4hRate: 28000,
+    event8hRate: 42000,
+    minKm: 40,
+    driverBata: 0,
+    chassis: "Ultra-Luxury Flagship",
+    highlights: [
+      "Rear executive recliner seating & sunshades",
+      "Dedicated Fleet Supervisor for timed entries",
+      "Multi-car convoy coordination with Urbania/Crysta",
+      "24/7 Dispatch Controller backup guarantee"
+    ],
+    idealFor: "Royal weddings, auto expos, brand launches & celebrity hospitality.",
+    bookingSlug: "Ultra-Luxury Flagship",
+    tariffHref: "/services/vintage-luxury-wedding-cars/#card-ultra-luxury-flagship",
+    tariffLabel: "View Flagship Details"
   }
 ];
 
 // ─── Dedicated Vehicle Page Routing ───────────────────────────────────────────
-// Each fleet card links to its dedicated service/booking page (NOT the homepage
-// outstation booking panel). Car pages are resolved at build time: if the
-// dedicated page file exists it is used, otherwise we fall back to the tariff
-// anchor so no card ever links to a 404 while pages are being rolled out.
+// Only Tempo/Urbania and Vintage & Wedding cars have dedicated service pages.
+// Sedans & MPVs book directly via WhatsApp from the fleet card (no /tariff/ redirect).
 const TEMPO_PAGE = "/services/tempo-traveller-rental-chennai/";
-const servicePageFiles = import.meta.glob("./services/*.astro");
-const servicePageExists = (slug: string) => `./services/${slug}.astro` in servicePageFiles;
-
-const dedicatedPageSlugs: Record<string, string> = {
-  dzire: "swift-dzire-rental-chennai",
-  etios: "swift-dzire-rental-chennai", // Etios grouped into the sedan hub page
-  ertiga: "ertiga-car-rental-chennai",
-  innova: "toyota-innova-rental-chennai",
-  crysta: "innova-crysta-rental-chennai",
-};
 
 // Tempo/Urbania cards deep-link to the matching tab on the tempo page
 const tempoAnchors: Record<string, string> = {
@@ -430,23 +609,58 @@ const tempoAnchors: Record<string, string> = {
   urbania: "van-urbania",
 };
 
-const getDetailHref = (v: FleetVehicle): string => {
+const getServicePageHref = (v: FleetVehicle): string | null => {
+  if (v.category === "vintage") return v.tariffHref;
   if (tempoAnchors[v.id]) return `${TEMPO_PAGE}#${tempoAnchors[v.id]}`;
-  const slug = dedicatedPageSlugs[v.id];
-  if (slug && servicePageExists(slug)) return `/services/${slug}/`;
-  return v.tariffHref;
+  return null;
 };
 
 const getWhatsAppQuoteHref = (v: FleetVehicle): string =>
   buildWhatsAppUrl(
-    `*Kalidass Travels - Vehicle Enquiry*\n` +
-    `• Vehicle: ${v.name} (${v.seats})\n` +
-    `• Outstation Rate: ₹${v.roundTripRate}/km (min ${v.minKm} km/day, bata ₹${v.driverBata}/day)\n` +
-    `• Pickup Location: \n` +
-    `• Destination / Route: \n` +
-    `• Travel Date: \n\n` +
-    `Please share the best quote.`
+    v.category === "vintage"
+      ? `*Kalidass Travels - Vintage & Luxury Event Enquiry*\n` +
+        `• Vehicle: ${v.name} (${v.seats})\n` +
+        `• Event Block (4h/40km): ₹${(v.event4hRate || v.roundTripRate).toLocaleString("en-IN")} | 8h/80km: ₹${(v.event8hRate || v.roundTripRate).toLocaleString("en-IN")}\n` +
+        `• Venue / Shoot Location: \n` +
+        `• Event Date: \n\n` +
+        `Please confirm availability.`
+      : `*Kalidass Travels - Vehicle Enquiry*\n` +
+        `• Vehicle: ${v.name} (${v.seats})\n` +
+        `• Outstation Rate: ₹${v.roundTripRate}/km (min ${v.minKm} km/day, bata ₹${v.driverBata}/day)\n` +
+        `• Pickup Location: \n` +
+        `• Destination / Route: \n` +
+        `• Travel Date: \n\n` +
+        `Please share the best quote.`
   );
+
+const tariffVehicles = tariffConfig.vehicles as Record<string, any>;
+const tariffAliasMap: Record<string, string> = {
+  dzire: "Swift Dzire",
+  etios: "Toyota Etios",
+  ertiga: "Maruti Ertiga",
+  carens: "Kia Carens",
+  innova: "Innova",
+  crysta: "Innova Crysta",
+  "tempo-12": "12-Seater Luxury Force Tempo",
+  "tempo-14": "14-Seater Executive Force Tempo",
+  "tempo-17": "17-Seater Executive Force Tempo",
+  "tempo-20": "20-Seater Grand Force Tempo",
+  "tempo-26": "26-Seater Mini Bus / Force Tempo",
+  urbania: "Force Urbania",
+};
+
+function getLocalTariff(v: FleetVehicle) {
+  const key = tariffAliasMap[v.id];
+  const cfg = key ? tariffVehicles[key] : null;
+  const nightBata = v.driverBata >= 1000 ? 400 : v.driverBata >= 700 ? 300 : 250;
+  return {
+    local5h: cfg?.local_5hr_pkg ?? 0,
+    local10h: cfg?.local_10hr_pkg ?? 0,
+    extraKm: cfg?.extra_km_rate ?? v.roundTripRate,
+    extraHr: cfg?.extra_hr_rate ?? 200,
+    nightBata,
+  };
+}
 
 const categories = [
   { key: "all", label: "All Vehicles", count: fleetVehicles.length },
@@ -454,12 +668,13 @@ const categories = [
   { key: "suv", label: "Family MPVs & SUVs", count: fleetVehicles.filter(v => v.category === "suv").length },
   { key: "tempo", label: "Tempo Travellers & Coaches", count: fleetVehicles.filter(v => v.category === "tempo").length },
   { key: "luxury", label: "Force Urbania VIP", count: fleetVehicles.filter(v => v.category === "luxury").length },
+  { key: "vintage", label: "Wedding, Vintage & Luxury", count: fleetVehicles.filter(v => v.category === "vintage").length },
 ];
 
 const faqs = [
   {
     q: "What commercial vehicles are available for hire in Chennai with Kalidass Travels?",
-    a: "Our yellow-plate commercial fleet includes 4-seater Sedans (Swift Dzire, Toyota Etios), 6–7 seater Family MPVs (Maruti Ertiga, Toyota Innova, Innova Crysta VIP), 12 to 26-seater Force Tempo Travellers (12S, 14S, 17S, 20S, and 26-Seater Mini Bus Coach), and the luxury Force Urbania VIP Chauffeur Van."
+    a: "Our yellow-plate commercial fleet includes 4-seater Sedans (Swift Dzire, Toyota Etios), 6–7 seater Family & Executive MPVs (Maruti Ertiga, Kia Carens 6+1 Captain Seats, Toyota Innova, Innova Crysta VIP), 12 to 26-seater Force Tempo Travellers (12S, 14S, 17S, 20S, and 26-Seater Mini Bus Coach), and the luxury Force Urbania VIP Chauffeur Van."
   },
   {
     q: "What is the key difference between 12-seater and 17-seater Tempo Travellers?",
@@ -487,7 +702,7 @@ const schema = {
       "@type": "ItemList",
       "@id": "https://kalidasstravels.in/fleet/#itemlist",
       name: "Kalidass Travels Commercial Taxi & Van Fleet",
-      description: "Pristine, sanitized commercial yellow-plate taxi fleet in Chennai: Swift Dzire, Toyota Etios, Maruti Ertiga, Toyota Innova, Innova Crysta, 12 to 26-Seater Force Tempo Travellers, and Force Urbania VIP with background-verified chauffeurs.",
+      description: "Pristine, sanitized commercial yellow-plate taxi fleet in Chennai: Swift Dzire, Toyota Etios, Maruti Ertiga, Kia Carens, Toyota Innova, Innova Crysta, 12 to 26-Seater Force Tempo Travellers, and Force Urbania VIP with background-verified chauffeurs.",
       url: "https://kalidasstravels.in/fleet/",
       numberOfItems: fleetVehicles.length,
       itemListElement: fleetVehicles.map((v, idx) => ({
@@ -542,9 +757,9 @@ const schema = {
 
 <Layout
   title="Chennai Cab & Van Fleet | Kalidass Travels"
-  description="Book clean AC cabs in Chennai: Swift Dzire, Etios, Ertiga, Innova Crysta, 12–26 seater Tempo Travellers & Force Urbania with verified drivers."
+  description="Book clean AC cabs in Chennai: Swift Dzire, Etios, Ertiga, Kia Carens, Innova Crysta, 12–26 seater Tempo Travellers & Force Urbania with verified drivers."
   ogImage="/og/fleet.jpg"
-  keywords="commercial fleet chennai, cab fleet chennai, tempo traveller hire chennai, 12 seater tempo traveller chennai, 17 seater tempo traveller chennai, force urbania rental chennai, innova crysta rental chennai, ertiga cab chennai, sedan taxi chennai, commercial cabs with driver chennai"
+  keywords="commercial fleet chennai, cab fleet chennai, tempo traveller hire chennai, 12 seater tempo traveller chennai, 17 seater tempo traveller chennai, force urbania rental chennai, innova crysta rental chennai, kia carens cab chennai, ertiga cab chennai, sedan taxi chennai, commercial cabs with driver chennai"
   schema={schema}
 >
   <Breadcrumbs items={breadcrumbItems} />
@@ -590,144 +805,163 @@ const schema = {
       <!-- 3. Comprehensive Vehicle Cards Grid -->
       <section id="fleet-cards-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 mb-14" aria-label="Fleet Vehicles Catalog">
         {fleetVehicles.map((vehicle) => {
+          const local = getLocalTariff(vehicle);
+          const serviceHref = getServicePageHref(vehicle);
           return (
             <article
               id={vehicle.id}
               data-category={vehicle.category}
-              class="fleet-card bg-m3-surface-container-lowest rounded-m3-2xl border border-slate-200/90 shadow-ambient hover:shadow-ambient-hover hover:border-slate-300 transition-all flex flex-col justify-between overflow-hidden group select-none scroll-mt-28"
+              class="fleet-card group bg-m3-surface-container-lowest rounded-m3-2xl border border-m3-outline-variant/70 shadow-xs hover:shadow-m3-2 hover:border-m3-primary/30 transition-all duration-300 p-5 sm:p-6 flex flex-col justify-between scroll-mt-28"
             >
               <div>
-                <!-- Vehicle Image Showcase Container -->
-                <div class="relative h-44 sm:h-48 bg-m3-surface-container-low flex items-center justify-center p-4 border-b border-slate-200/60 overflow-hidden">
-                  <!-- Category Badge -->
-                  <span class="absolute top-3 left-3 z-10 text-[11px] font-black uppercase tracking-wider px-2.5 py-1 rounded-m3-full bg-white/95 text-slate-900 border border-slate-200 shadow-2xs">
-                    {vehicle.badge}
-                  </span>
+                <!-- Vehicle Header: Badge on Top, Title + Specs on Left, Image on Right -->
+                <div class="mb-4">
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider bg-m3-primary/10 text-m3-primary border border-m3-primary/20">
+                      {vehicle.badge}
+                    </span>
+                    <span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-m3-full bg-amber-400 text-slate-950 border border-amber-500">
+                      <span class="w-1.5 h-1.5 rounded-full bg-slate-950"></span>
+                      <span>Yellow Plate</span>
+                    </span>
+                  </div>
 
-                  <!-- Commercial Plate Tag -->
-                  <span class="absolute top-3 right-3 z-10 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-m3-full bg-amber-400 text-slate-950 border border-amber-500 shadow-2xs">
-                    <span class="w-1.5 h-1.5 rounded-full bg-slate-950"></span>
-                    <span>Yellow Plate</span>
-                  </span>
+                  <div class="flex items-center justify-between gap-3">
+                    <!-- Left Column: Vehicle Name & Passengers/Luggage Specs -->
+                    <div class="min-w-0 flex-1">
+                      <h2 class="text-base sm:text-lg font-bold text-m3-on-surface leading-tight font-heading" title={vehicle.name}>
+                        {vehicle.name}
+                      </h2>
+                      <div class="text-xs text-m3-on-surface-variant font-medium mt-2 space-y-1">
+                        <div class="flex items-center gap-1.5 leading-tight">
+                          <Users className="w-3.5 h-3.5 text-m3-primary shrink-0" />
+                          <span>{vehicle.seats}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 leading-tight">
+                          <Luggage className="w-3.5 h-3.5 text-m3-primary shrink-0" />
+                          <span>{vehicle.baggage}</span>
+                        </div>
+                      </div>
+                    </div>
 
-                  <!-- Vehicle Photo -->
-                  <img
-                    src={vehicle.image}
-                    alt={vehicle.alt}
-                    width={getFleetImageDimensions(vehicle.image, 260).width}
-                    height={getFleetImageDimensions(vehicle.image, 260).height}
-                    loading="lazy"
-                    decoding="async"
-                    class={`max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300 drop-shadow-md ${
-                      vehicle.image.includes('swift-dzire') ? 'scale-120 sm:scale-125' :
-                      vehicle.image.includes('suv') ? 'scale-115 sm:scale-120' :
-                      vehicle.image.includes('ertiga') ? 'scale-110 sm:scale-115' : ''
-                    }`}
-                  />
+                    <!-- Right Column: Vehicle Image -->
+                    <div class="w-28 h-20 sm:w-32 sm:h-24 md:w-36 md:h-24 rounded-2xl bg-gradient-to-br from-m3-surface-container-low to-m3-surface-container/60 p-1.5 border border-m3-outline-variant/60 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs group-hover:border-m3-primary/40 group-hover:shadow-xs transition-all duration-300">
+                      <img
+                        src={vehicle.image}
+                        alt={vehicle.alt}
+                        width={getFleetImageDimensions(vehicle.image, 144).width}
+                        height={getFleetImageDimensions(vehicle.image, 144).height}
+                        loading="lazy"
+                        decoding="async"
+                        class={vehicle.category === "vintage"
+                          ? "w-full h-full object-cover rounded-xl group-hover:scale-105 transition-transform duration-300"
+                          : "max-w-full max-h-full object-contain filter drop-shadow-sm group-hover:scale-105 transition-transform duration-300"}
+                      />
+                    </div>
+                  </div>
                 </div>
 
-                <!-- Card Body -->
-                <div class="p-4 sm:p-5">
-                  <div class="flex items-baseline justify-between gap-2 mb-1">
-                    <h2 class="text-base sm:text-lg font-black text-m3-on-surface font-heading leading-tight truncate" title={vehicle.name}>
-                      {vehicle.name}
-                    </h2>
-                  </div>
-
-                  {vehicle.chassis && (
-                    <p class="text-[11px] font-semibold text-slate-500 mb-3 uppercase tracking-wider">
-                      {vehicle.chassis}
-                    </p>
-                  )}
-
-                  <!-- Spec Strip: Passenger & Luggage Standards -->
-                  <div class="grid grid-cols-2 gap-2 text-xs text-slate-700 bg-slate-50 rounded-m3-lg p-2.5 border border-slate-200/70 mb-3.5">
-                    <div class="flex items-center gap-1.5">
-                      <Users className="w-4 h-4 text-m3-primary shrink-0" />
-                      <span class="font-bold">{vehicle.seats}</span>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                      <Wind className="w-4 h-4 text-m3-primary shrink-0" />
-                      <span class="font-medium truncate" title={vehicle.acType}>{vehicle.acType}</span>
-                    </div>
-                    <div class="col-span-2 flex items-start gap-1.5 pt-1 border-t border-slate-200/60">
-                      <Luggage className="w-4 h-4 text-m3-primary shrink-0 mt-0.5" />
-                      <span class="font-medium text-[11px] leading-tight text-slate-600">
-                        {vehicle.baggage}
-                      </span>
-                    </div>
-                  </div>
-
-                  <!-- Rate Display Box -->
-                  <div class="p-3 bg-m3-surface-container rounded-m3-lg border border-slate-200/80 mb-4">
-                    <div class="flex items-baseline justify-between">
-                      <div>
-                        <span class="block text-[10px] uppercase font-bold tracking-wider text-slate-500">
-                          Outstation Rate
-                        </span>
-                        <span class="text-xs text-slate-600 font-semibold">
-                          Min {vehicle.minKm} km/day
-                        </span>
+                {vehicle.category === "vintage" ? (
+                  <>
+                    <!-- Event & Wedding Blocks -->
+                    <div class="bg-m3-surface-container-low rounded-xl p-3.5 border border-m3-outline-variant/50 mb-3 space-y-2">
+                      <div class="text-xs font-bold uppercase text-m3-primary tracking-wider">Event &amp; Wedding Blocks</div>
+                      <div class="flex justify-between items-center text-xs">
+                        <span class="text-m3-on-surface-variant">4 Hrs / 40 Km:</span>
+                        <strong class="text-m3-on-surface font-bold text-sm sm:text-base tabular-nums font-sans">₹{(vehicle.event4hRate || vehicle.roundTripRate).toLocaleString("en-IN")}</strong>
                       </div>
-                      <div class="text-right">
-                        <span class="text-lg sm:text-xl font-black text-slate-950 font-heading tabular-nums">
-                          ₹{vehicle.roundTripRate}<span class="text-xs font-normal text-slate-600">/km</span>
-                        </span>
-                        <span class="block text-[11px] font-medium text-slate-600">
-                          Bata ₹{vehicle.driverBata}/day
-                        </span>
+                      <div class="flex justify-between items-center text-xs pt-1 border-t border-m3-outline-variant/30">
+                        <span class="text-m3-on-surface-variant">8 Hrs / 80 Km:</span>
+                        <strong class="text-m3-on-surface font-bold text-sm tabular-nums font-sans">₹{(vehicle.event8hRate || 0).toLocaleString("en-IN")}</strong>
+                      </div>
+                      <div class="flex justify-between items-center text-xs pt-1 border-t border-m3-outline-variant/30">
+                        <span class="text-m3-on-surface-variant">Chauffeur:</span>
+                        <span class="font-semibold text-m3-on-surface">Uniformed Included</span>
                       </div>
                     </div>
-                  </div>
 
-                  <!-- Feature Highlights Checklist -->
-                  <div class="space-y-1.5 mb-4">
-                    {vehicle.highlights.map((item) => (
-                      <div class="flex items-start gap-2 text-xs text-slate-700">
-                        <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                        <span class="leading-tight">{item}</span>
+                    <!-- Service & Protocol -->
+                    <div class="bg-m3-surface-container-low rounded-xl p-3.5 border border-m3-outline-variant/50 mb-4 space-y-2">
+                      <div class="text-xs font-bold uppercase text-emerald-800 dark:text-emerald-400 tracking-wider">Service &amp; Protocol</div>
+                      <div class="flex justify-between items-center text-xs">
+                        <span class="text-m3-on-surface-variant">Early Staging:</span>
+                        <strong class="text-m3-on-surface font-semibold">30 Mins Prior</strong>
                       </div>
-                    ))}
-                  </div>
+                      <div class="flex justify-between items-center text-xs pt-1 border-t border-m3-outline-variant/30">
+                        <span class="text-m3-on-surface-variant">Booking Advance:</span>
+                        <strong class="text-m3-on-surface font-semibold">₹2,000 (Deducted)</strong>
+                      </div>
+                      <div class="flex justify-between items-center text-xs pt-1 border-t border-m3-outline-variant/30">
+                        <span class="text-m3-on-surface-variant">GST Invoice:</span>
+                        <span class="font-semibold text-m3-on-surface">100% Available</span>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <!-- Outstation Highway Travel -->
+                    <div class="bg-m3-surface-container-low rounded-xl p-3.5 border border-m3-outline-variant/50 mb-3 space-y-2">
+                      <div class="text-xs font-bold uppercase text-m3-primary tracking-wider">Outstation Highway Travel</div>
+                      <div class="flex justify-between items-center text-xs">
+                        <span class="text-m3-on-surface-variant">Per-KM Rate:</span>
+                        <strong class="text-m3-on-surface font-bold text-sm sm:text-base tabular-nums font-sans">₹{vehicle.roundTripRate} / km</strong>
+                      </div>
+                      <div class="flex justify-between items-center text-xs pt-1 border-t border-m3-outline-variant/30">
+                        <span class="text-m3-on-surface-variant">Standard Daily Min:</span>
+                        <strong class="text-m3-on-surface font-semibold tabular-nums">{vehicle.minKm} km / day</strong>
+                      </div>
+                      <div class="flex justify-between items-center text-xs pt-1 border-t border-m3-outline-variant/30">
+                        <span class="text-m3-on-surface-variant">Driver Day Bata:</span>
+                        <strong class="text-m3-on-surface font-semibold tabular-nums">₹{vehicle.driverBata} / day</strong>
+                      </div>
+                      <div class="flex justify-between items-center text-xs pt-1 border-t border-m3-outline-variant/30">
+                        <span class="text-m3-on-surface-variant">Night Allowance:</span>
+                        <span class="text-m3-on-surface-variant text-xs">₹{local.nightBata} (11 PM–6 AM)</span>
+                      </div>
+                    </div>
 
-                  <!-- Ideal For Route Recommendation -->
-                  <div class="bg-blue-50/70 rounded-m3-md p-2.5 border border-blue-100 text-[11px] text-blue-900 leading-tight">
-                    <span class="font-bold">Best For: </span>
-                    <span>{vehicle.idealFor}</span>
-                  </div>
-                </div>
+                    <!-- Chennai Local City Packages -->
+                    <div class="bg-m3-surface-container-low rounded-xl p-3.5 border border-m3-outline-variant/50 mb-4 space-y-2">
+                      <div class="text-xs font-bold uppercase text-emerald-800 dark:text-emerald-400 tracking-wider">Chennai Local City Packages</div>
+                      <div class="flex justify-between items-center text-xs">
+                        <span class="text-m3-on-surface-variant">5 Hrs / 50 Km:</span>
+                        <strong class="text-m3-on-surface font-bold text-sm tabular-nums font-sans">₹{local.local5h.toLocaleString("en-IN")}</strong>
+                      </div>
+                      <div class="flex justify-between items-center text-xs pt-1 border-t border-m3-outline-variant/30">
+                        <span class="text-m3-on-surface-variant">10 Hrs / 100 Km:</span>
+                        <strong class="text-m3-on-surface font-bold text-sm tabular-nums font-sans">₹{local.local10h.toLocaleString("en-IN")}</strong>
+                      </div>
+                      <div class="flex justify-between items-center text-xs text-m3-on-surface-variant pt-1 border-t border-m3-outline-variant/30">
+                        <span>Extra Km / Extra Hr:</span>
+                        <span class="font-semibold text-m3-on-surface tabular-nums">₹{local.extraKm}/km • ₹{local.extraHr}/hr</span>
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
 
               <!-- Card Actions -->
-              <div class="p-4 sm:p-5 pt-0 space-y-2">
-                <a
-                  href={getDetailHref(vehicle)}
-                  class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 min-h-[44px] rounded-m3-full bg-m3-primary hover:bg-[#0B57D0] active:bg-[#0842A0] text-white text-xs sm:text-sm font-bold shadow-xs hover:shadow-sm transition-all cursor-pointer group/btn"
-                  aria-label={`View details and book ${vehicle.name}`}
-                >
-                  <span>View Details &amp; Book</span>
-                  <ChevronRight className="w-4 h-4 transform group-hover/btn:translate-x-0.5 transition-transform" />
-                </a>
+              <div class="space-y-2">
+                <WhatsAppButton
+                  variant="filled"
+                  size="sm"
+                  fullWidth={true}
+                  href={getWhatsAppQuoteHref(vehicle)}
+                  text="Book on WhatsApp"
+                  ariaLabel={`Book ${vehicle.name} on WhatsApp`}
+                />
 
-                <div class="flex items-center justify-between gap-2 pt-1 text-xs">
-                  <a
-                    href={getWhatsAppQuoteHref(vehicle)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="inline-flex items-center gap-1.5 text-emerald-700 hover:text-emerald-800 font-bold transition-colors"
-                  >
-                    <WhatsAppIcon variant="brand" className="w-3.5 h-3.5" />
-                    <span>Quick WhatsApp Quote</span>
-                  </a>
-
-                  <a
-                    href={getDetailHref(vehicle)}
-                    class="inline-flex items-center gap-1 text-slate-600 hover:text-m3-primary font-bold transition-colors"
-                  >
-                    <span>Full Specs &amp; Tariff</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </a>
-                </div>
+                {serviceHref && (
+                  <div class="flex justify-center pt-0.5">
+                    <a
+                      href={serviceHref}
+                      class="inline-flex items-center gap-1 text-xs text-slate-600 hover:text-m3-primary font-bold transition-colors"
+                    >
+                      <span>View Full Specs</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                )}
               </div>
             </article>
           );
@@ -780,12 +1014,13 @@ const schema = {
                     <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">{v.minKm} km/day</td>
                     <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">₹{v.driverBata}/day</td>
                     <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                      <a
-                        href={getDetailHref(v)}
-                        class="inline-flex items-center justify-center px-3 py-1.5 rounded-m3-full bg-m3-primary hover:bg-[#0B57D0] text-white text-xs font-bold transition-all shadow-2xs"
-                      >
-                        Details &amp; Book
-                      </a>
+                      <WhatsAppButton
+                        variant="filled"
+                        size="sm"
+                        href={getWhatsAppQuoteHref(v)}
+                        text="Book on WhatsApp"
+                        ariaLabel={`Book ${v.name} on WhatsApp`}
+                      />
                     </td>
                   </tr>
                 ))}

@@ -242,6 +242,18 @@ export function resolveVehicle(vName?: string) {
       airportMinFare: 1600
     };
   }
+  if (norm.includes('carens') || norm.includes('kia')) {
+    return {
+      key: 'Kia Carens',
+      name: 'Carens',
+      fullName: 'Kia Carens (6+1 Captain Seats)',
+      category: 'suv',
+      seats: 6,
+      isLarge: false,
+      airportMultiplier: 1.65,
+      airportMinFare: 1500
+    };
+  }
   if (norm.includes('ertiga') || norm.includes('xl6')) {
     return {
       key: 'Maruti Ertiga',

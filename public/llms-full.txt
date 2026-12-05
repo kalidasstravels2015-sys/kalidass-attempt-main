@@ -69,6 +69,21 @@ All rates are in Indian Rupees (INR). Vehicles are commercial yellow-plate regis
 - Direct Booking Link: https://kalidasstravels.in/services/local-hourly-cabs/?vehicle=Maruti%20Ertiga&pkg=local_4hr_pkg
 - Best Suited For: Small families, 5-6 seats temple tours, airport luggage transfers.
 
+### Executive 6-Seater MPV Class (Kia Carens 6+1 Captain Seats)
+- Capacity: Up to 6 passengers + 1 chauffeur | 4 Medium Suitcases
+- Standard Round-Trip Outstation Tariff: ₹19 / km
+- Standard One-Way Drop Tariff: ₹21 / km
+- Minimum Outstation Billing: 250 km / calendar day
+- Chauffeur Batta: ₹600 / calendar day
+- Local Hourly Packages:
+  - 4 Hrs / 40 KM: ₹2,200 | Extra KM: ₹19/km | Extra Hr: ₹250/hr
+  - 5 Hrs / 50 KM: ₹2,600 | Extra KM: ₹19/km | Extra Hr: ₹250/hr
+  - 8 Hrs / 80 KM: ₹3,600 | Extra KM: ₹19/km | Extra Hr: ₹250/hr
+  - 10 Hrs / 100 KM: ₹4,200 | Extra KM: ₹19/km | Extra Hr: ₹250/hr
+  - 12 Hrs / 120 KM: ₹4,900 | Extra KM: ₹19/km | Extra Hr: ₹250/hr
+- Direct Booking Link: https://kalidasstravels.in/services/local-hourly-cabs/?vehicle=Kia%20Carens&pkg=local_4hr_pkg
+- Best Suited For: Executive families, Tirupati & Pondicherry weekend trips, comfortable MAA airport transfers.
+
 ### Premium MPV Class (Toyota Innova 7+1 / 8-Seater)
 - Capacity: Up to 7 passengers + 1 chauffeur | 4 Medium Suitcases
 - Standard Round-Trip Outstation Tariff: ₹20 / km
@@ -208,12 +223,12 @@ All rates are in Indian Rupees (INR). Vehicles are commercial yellow-plate regis
     - Distance: 460 km / 7.5–8.5 hrs via NH-38 (GST Road).
     - Route: Chennai -> Chengalpattu -> Tindivanam -> Villupuram -> Trichy -> Dindigul -> Madurai.
     - Highlights: Doorstep pickup in Chennai, direct 4-lane expressway drive, drop at any address, hospital, railway station, or hotel in Madurai. Sanitized AC Sedans, Innova Crysta, and 12-Seater Tempo Travellers with verified highway chauffeurs.
-    - Pricing: One-Way Drops: Sedan (Dzire/Etios) ₹7,500 flat | Ertiga SUV ₹9,500 flat | Innova ₹11,500 flat | Innova Crysta ₹13,500 flat | 12-Seater Tempo Traveller ₹17,000 flat. Round Trip: Sedan from ₹14/km | Ertiga ₹17/km | Innova ₹20/km | Innova Crysta ₹22/km | Tempo Traveller ₹24/km (min 250 km/day; 300 km/day for Crysta/Tempo; driver bata ₹500–₹800/day; tolls at actuals).
+    - Pricing: One-Way Drops (Cars <= 7 seats only): Sedan (Dzire/Etios) ₹7,500 flat | Ertiga SUV ₹9,500 flat | Innova ₹11,500 flat | Innova Crysta ₹13,500 flat. Round Trip: Sedan from ₹14/km | Ertiga ₹17/km | Kia Carens ₹19/km | Innova ₹20/km | Innova Crysta ₹22/km | Tempo Traveller ₹24/km (Round Trip only; min 250 km/day for cars; 300 km/day for Tempo; driver bata ₹500–₹800/day; tolls at actuals).
 
 12. **Chennai to Bangalore Taxi (One-Way Drop & Round Trip)**
     - URL: https://kalidasstravels.in/services/chennai-to-bangalore-taxi/
     - Distance: ~345 km / 6–7 hours via NH-48.
-    - Pricing: Sedan ₹5,500 flat drop (or ₹14/km round trip) | Ertiga ₹7,499 flat drop (or ₹17/km) | Innova ₹9,499 flat drop (or ₹18/km) | Innova Crysta ₹11,999 flat drop (or ₹22/km) | Tempo ₹15,500 flat drop (or ₹24/km). Zero deadhead return fee.
+    - Pricing: One-Way Drop (Cars <= 7 seats only): Sedan ₹5,500 flat drop (or ₹14/km round trip) | Ertiga ₹7,499 flat drop (or ₹17/km) | Kia Carens ₹19/km RT | Innova ₹9,499 flat drop (or ₹20/km) | Innova Crysta ₹11,999 flat drop (or ₹22/km) | Tempo Traveller ₹24/km Round Trip only. Zero deadhead return fee on eligible cars.
 
 13. **Chennai to Pondicherry Outstation Cab (ECR Route)**
     - URL: https://kalidasstravels.in/services/pondicherry-one-day-trip/
@@ -603,6 +618,7 @@ Dedicated Service Page: https://kalidasstravels.in/services/vintage-luxury-weddi
 - Classic 1950s–60s Open-Top Vintage Convertible (3 Passengers): ₹18,000 (4 Hrs / 40 Km) | ₹28,000 (8 Hrs / 80 Km) | Extra: ₹2,500/hr, ₹250/km
 - Audi A3 Cabriolet Open-Top Convertible (3 Passengers): ₹22,000 (4 Hrs / 40 Km) | ₹32,000 (8 Hrs / 80 Km) | Extra: ₹2,800/hr, ₹220/km
 - Ultra-Luxury Flagship (Mercedes S-Class / BMW 7 Series, 4 Passengers): ₹28,000 (4 Hrs / 40 Km) | ₹42,000 (8 Hrs / 80 Km) | Extra: ₹3,500/hr, ₹280/km
+- Wedding & Shoot Crew Convoy (Force Urbania VIP / Innova Crysta, 7–12 Passengers): ₹6,500 (4 Hrs / 40 Km) | ₹11,400 (8 Hrs / 80 Km) | Extra: ₹900/hr, ₹38/km
 - Terms: 100% chauffeur-driven (no self-drive), 30-min early staging, paint-safe floral mounts, 100% GST invoicing for film/ad shoots & corporate shows. ₹2,000 advance locks specialty vehicle (100% deducted from final bill, refundable up to 24h prior).
 
 ---

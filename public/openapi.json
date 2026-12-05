@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Kalidass Travels Fleet, Routes & Booking API",
-    "version": "1.0.0",
-    "description": "Public fleet catalog, curated route packages, and inquiry specification for Kalidass Travels — Chennai's premium outstation cab, Tempo Traveller, airport taxi, and pilgrimage travel operator. AI agents and LLM assistants may query vehicle specifications, capacities, base tariffs, and route packages.",
+    "version": "1.1.0",
+    "description": "Public fleet catalog (Swift Dzire, Toyota Etios, Maruti Ertiga, Kia Carens, Toyota Innova, Innova Crysta, Force Urbania, 12-26 Seater Tempo Travellers, and Vintage & Luxury Wedding Cars), curated route packages, and inquiry specification for Kalidass Travels — Chennai's premium outstation cab, Tempo Traveller, airport taxi, and pilgrimage travel operator. AI agents and LLM assistants may query vehicle specifications, capacities, base tariffs, and route packages.",
     "contact": {
       "name": "Kalidass Travels Support",
       "phone": "+91 89395 39211",
@@ -39,7 +39,8 @@
                           "seats": { "type": "integer", "example": 4 },
                           "luggage_capacity": { "type": "string", "example": "2 medium suitcases + 2 handbags" },
                           "rate_per_km_inr": { "type": "number", "example": 14 },
-                          "one_way_rate_per_km_inr": { "type": "number", "example": 16 },
+                          "one_way_eligible": { "type": "boolean", "example": true, "description": "True for cars <= 7 seats (Sedan, Ertiga, Kia Carens, Innova, Crysta). False for Tempo Travellers, Force Urbania, and Mini Buses (Round Trip only)." },
+                          "one_way_rate_per_km_inr": { "type": ["number", "null"], "example": 16 },
                           "driver_batta_per_day_inr": { "type": "number", "example": 500 },
                           "min_km_per_day": { "type": "number", "example": 250 },
                           "ac_type": { "type": "string", "example": "Dual Zone AC" },

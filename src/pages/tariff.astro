@@ -4,7 +4,6 @@ import Breadcrumbs from "../components/SEO/Breadcrumbs.astro";
 import FAQAccordion from "../components/FAQAccordion.astro";
 import tariffConfig from "../data/tariff_config.json";
 import WhatsAppIcon from "../components/WhatsAppIcon.astro";
-import AndroidPhoneIcon from "../components/AndroidPhoneIcon.astro";
 import { buildWhatsAppUrl } from "../utils/whatsapp";
 import { Calculator, Briefcase, ArrowRight, Phone, ShieldCheck, Receipt, Sparkles, CheckCircle2 } from "lucide-react";
 import {
@@ -202,7 +201,7 @@ const faqSchema = {
         <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-6 pb-3 border-b border-m3-outline-variant gap-2">
           <div>
             <h2 class="text-xl sm:text-2xl font-bold text-m3-on-surface font-heading">
-              Local City &amp; <span class="text-m3-primary">Hourly Packages</span>
+              Local city &amp; <span class="text-m3-primary">hourly packages</span>
             </h2>
             <p class="text-xs sm:text-sm md:text-base text-m3-on-surface-variant leading-relaxed font-sans mt-1">Standard hourly packages for city sightseeing, business meetings, and local errands.</p>
           </div>
@@ -238,7 +237,6 @@ const faqSchema = {
             <thead class="bg-m3-surface-container-high text-m3-on-surface text-xs font-bold uppercase tracking-wider border-b border-m3-outline-variant">
               <tr>
                 <th class="px-5 py-4 sticky left-0 z-10 bg-m3-surface-container-high">Vehicle Type</th>
-                <th class="px-4 py-4 text-center">Capacity</th>
                 <th class="px-4 py-4 text-center">5 Hrs / 50 KM</th>
                 <th class="px-4 py-4 text-center">8 Hrs / 80 KM</th>
                 <th class="px-4 py-4 text-center">10 Hrs / 100 KM</th>
@@ -259,29 +257,23 @@ const faqSchema = {
                 >
                   <td class={`px-5 py-3.5 font-bold text-m3-on-surface sticky left-0 z-10 font-heading ${i % 2 === 0 ? "bg-m3-surface" : "bg-m3-surface-container-lowest"}`}>
                     <div class="flex items-center gap-3.5">
-                      <div class="w-20 h-14 sm:w-24 sm:h-16 shrink-0 flex items-center justify-center bg-m3-surface-container-low rounded-m3-md p-1 border border-m3-outline-variant/50 overflow-hidden">
+                      <div class="w-28 h-20 sm:w-36 sm:h-24 shrink-0 flex items-center justify-center bg-white rounded-m3-md p-1.5 border border-m3-outline-variant/60 overflow-hidden">
                         <img
                           src={meta.image}
                           alt={`${name} taxi rental in Chennai`}
-                          width={getFleetImageDimensions(meta.image, 96).width}
-                          height={getFleetImageDimensions(meta.image, 96).height}
+                          width={getFleetImageDimensions(meta.image, 144).width}
+                          height={getFleetImageDimensions(meta.image, 144).height}
                           decoding="async"
-                          class={`max-w-full max-h-full object-contain transition-transform ${meta.image.includes('swift-dzire') ? 'scale-125' : meta.image.includes('tempo') ? 'scale-120' : meta.image.includes('urbania') ? 'scale-120' : 'scale-115'}`}
+                          class="w-full h-full object-contain"
                           loading="lazy"
                         />
                       </div>
                       <div>
-                        <div class="flex items-center gap-1.5">
-                          <span class="text-sm font-bold text-m3-on-surface">{name}</span>
-                          {name === "Maruti Ertiga" && (
-                            <span class="text-xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-m3-xs bg-m3-surface-container-high text-m3-on-surface border border-m3-outline-variant">7-Seater</span>
-                          )}
-                        </div>
-                        <span class="text-xs text-m3-primary font-semibold uppercase tracking-wider block">{meta.badge}</span>
+                        <span class="text-sm font-bold text-m3-on-surface block">{name}</span>
+                        <span class="text-xs text-m3-on-surface-variant font-semibold block mt-0.5">{meta.capacity}</span>
                       </div>
                     </div>
                   </td>
-                  <td class="px-4 py-3.5 text-center text-m3-on-surface-variant font-medium whitespace-nowrap">{meta.capacity}</td>
                   <td class="px-4 py-3.5 text-center font-bold text-m3-on-surface tabular-nums">
                     ₹{v.local_5hr_pkg ? v.local_5hr_pkg.toLocaleString("en-IN") : "-"}
                   </td>
@@ -302,14 +294,6 @@ const faqSchema = {
                   </td>
                   <td class="px-4 py-3.5 text-right whitespace-nowrap">
                     <div class="inline-flex items-center gap-1.5 justify-end">
-                      <a
-                        href="tel:+918939539211"
-                        aria-label={`Call to book ${name} local package`}
-                        class="min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-primary-container/30 active:bg-m3-primary-container/50 text-m3-on-surface hover:text-m3-primary border border-m3-outline-variant hover:border-m3-primary/40 text-xs font-bold shadow-xs transition-all select-none active:scale-[0.98]"
-                      >
-                        <AndroidPhoneIcon className="w-3.5 h-3.5 text-m3-primary shrink-0" />
-                        <span>Call</span>
-                      </a>
                       <a
                         href={`/calculator/?tab=local&vehicle=${encodeURIComponent(name)}#booking`}
                         aria-label={`Book ${name} local package`}
@@ -344,27 +328,21 @@ const faqSchema = {
                   <!-- Header with vehicle name, badge, and prominent CAR IMAGE -->
                   <div class="flex items-center justify-between gap-3 mb-3.5">
                     <div class="min-w-0 flex-1">
-                      <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="font-bold text-[#111827] text-base font-heading">{name}</span>
-                        {name === "Maruti Ertiga" && (
-                          <span class="text-xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-m3-xs bg-slate-100 text-[#111827] border border-slate-200">7-Seater</span>
-                        )}
-                      </div>
-                      <div class="flex items-center gap-2 mt-1">
-                        <span class="text-xs text-[#1a73e8] font-bold uppercase tracking-wider">{meta.badge}</span>
-                        <span class="text-xs text-slate-600 font-medium bg-slate-100 px-2 py-0.5 rounded-full">
+                      <span class="font-bold text-[#111827] text-base font-heading block">{name}</span>
+                      <div class="mt-1">
+                        <span class="text-xs text-slate-600 font-semibold bg-slate-100 px-2 py-0.5 rounded-full inline-block">
                           {meta.capacity}
                         </span>
                       </div>
                     </div>
-                    <div class="shrink-0 w-28 h-16 sm:w-32 sm:h-20 flex items-center justify-center bg-slate-50/90 rounded-2xl p-1 border border-slate-200/80 overflow-hidden shadow-2xs">
+                    <div class="shrink-0 w-32 h-20 sm:w-36 sm:h-24 flex items-center justify-center bg-white rounded-2xl p-1.5 border border-slate-200/80 overflow-hidden shadow-2xs">
                       <img
                         src={meta.image}
                         alt={`${name} taxi rental in Chennai`}
-                        width={getFleetImageDimensions(meta.image, 128).width}
-                        height={getFleetImageDimensions(meta.image, 128).height}
+                        width={getFleetImageDimensions(meta.image, 144).width}
+                        height={getFleetImageDimensions(meta.image, 144).height}
                         decoding="async"
-                        class={`max-w-full max-h-full object-contain ${meta.image.includes('swift-dzire') ? 'scale-130' : meta.image.includes('tempo') ? 'scale-120' : meta.image.includes('urbania') ? 'scale-120' : 'scale-115'}`}
+                        class="w-full h-full object-contain"
                         loading="lazy"
                       />
                     </div>
@@ -396,16 +374,8 @@ const faqSchema = {
                   </div>
                 </div>
 
-                <!-- Dual Ergonomic Action Buttons -->
-                <div class="grid grid-cols-2 gap-2 mt-auto pt-1">
-                  <a
-                    href="tel:+918939539211"
-                    aria-label={`Call to book ${name} local package`}
-                    class="min-h-[44px] h-11 inline-flex items-center justify-center gap-1.5 px-3 rounded-full bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-800 border border-slate-200 text-xs font-bold transition-all select-none active:scale-[0.98]"
-                  >
-                    <AndroidPhoneIcon className="w-3.5 h-3.5 text-slate-700 shrink-0" />
-                    <span>Call Now</span>
-                  </a>
+                <!-- Action Button -->
+                <div class="grid grid-cols-1 mt-auto pt-1">
                   <a
                     href={`/calculator/?tab=local&vehicle=${encodeURIComponent(name)}#booking`}
                     aria-label={`Book ${name} local package`}
@@ -430,7 +400,7 @@ const faqSchema = {
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-3 border-b border-m3-outline-variant">
           <div>
             <h2 class="text-xl sm:text-2xl md:text-3xl font-extrabold text-m3-on-surface tracking-tight font-heading">
-              Outstation Taxi Tariff &amp; Fare Chart <span class="text-m3-primary">(Per KM from Chennai)</span>
+              Outstation taxi tariff &amp; fare chart <span class="text-m3-primary">(per km from Chennai)</span>
             </h2>
             <p class="text-xs sm:text-sm md:text-base text-m3-on-surface-variant leading-relaxed font-sans mt-1">Round-trip and one-way per-km slabs for Pondicherry, Bangalore, and all South India routes. For all-inclusive pilgrimage trips, see our <a href="/services/tirupati-package/" class="text-m3-primary font-bold hover:underline">Chennai to Tirupati Cab Package</a> (₹6,000 flat with all tolls &amp; AP permit included).</p>
           </div>
@@ -466,7 +436,6 @@ const faqSchema = {
             <thead class="bg-m3-surface-container-high text-m3-on-surface text-xs font-bold uppercase tracking-wider border-b border-m3-outline-variant">
               <tr>
                 <th class="px-5 py-4 sticky left-0 z-10 bg-m3-surface-container-high">Vehicle</th>
-                <th class="px-5 py-4 text-center">Capacity</th>
                 <th class="px-5 py-4 text-center">One Way (₹/km)</th>
                 <th class="px-5 py-4 text-center">Round Trip (₹/km)</th>
                 <th class="px-5 py-4 text-center">Min KM / Day</th>
@@ -485,38 +454,29 @@ const faqSchema = {
                 >
                   <td class={`px-5 py-3.5 font-bold text-m3-on-surface sticky left-0 z-10 font-heading ${i % 2 === 0 ? "bg-m3-surface" : "bg-m3-surface-container-lowest"}`}>
                     <div class="flex items-center gap-3.5">
-                      <div class="w-20 h-14 sm:w-24 sm:h-16 shrink-0 flex items-center justify-center bg-m3-surface-container-low rounded-m3-md p-1 border border-m3-outline-variant/50 overflow-hidden">
+                      <div class="w-28 h-20 sm:w-36 sm:h-24 shrink-0 flex items-center justify-center bg-white rounded-m3-md p-1.5 border border-m3-outline-variant/60 overflow-hidden">
                         <img
                           src={meta.image}
                           alt={`${name} outstation taxi in Chennai`}
-                          width={getFleetImageDimensions(meta.image, 96).width}
-                          height={getFleetImageDimensions(meta.image, 96).height}
+                          width={getFleetImageDimensions(meta.image, 144).width}
+                          height={getFleetImageDimensions(meta.image, 144).height}
                           decoding="async"
-                          class={`max-w-full max-h-full object-contain transition-transform ${meta.image.includes('swift-dzire') ? 'scale-125' : meta.image.includes('tempo') ? 'scale-120' : meta.image.includes('urbania') ? 'scale-120' : 'scale-115'}`}
+                          class="w-full h-full object-contain"
                           loading="lazy"
                         />
                       </div>
                       <div>
                         <span class="text-sm font-bold text-m3-on-surface block">{name}</span>
-                        <span class="text-xs text-m3-primary font-semibold uppercase tracking-wider">{meta.badge}</span>
+                        <span class="text-xs text-m3-on-surface-variant font-semibold block mt-0.5">{meta.capacity}</span>
                       </div>
                     </div>
                   </td>
-                  <td class="px-5 py-3.5 text-center text-m3-on-surface-variant font-medium">{meta.capacity}</td>
                   <td class="px-5 py-3.5 text-center font-bold text-m3-on-surface tabular-nums">₹{v.one_way_rate}</td>
                   <td class="px-5 py-3.5 text-center font-bold text-m3-on-surface tabular-nums">₹{v.round_trip_rate}</td>
                   <td class="px-5 py-3.5 text-center text-m3-on-surface font-medium tabular-nums">{v.min_km_per_day} km</td>
                   <td class="px-5 py-3.5 text-center text-m3-on-surface font-medium tabular-nums">₹{v.driver_bata} / day</td>
                   <td class="px-5 py-3.5 text-right whitespace-nowrap">
                     <div class="inline-flex items-center gap-1.5 justify-end">
-                      <a
-                        href="tel:+918939539211"
-                        aria-label={`Call to book ${name} outstation cab`}
-                        class="min-h-[44px] inline-flex items-center gap-1 px-3.5 py-2 rounded-m3-full bg-m3-surface-container hover:bg-m3-primary-container/30 active:bg-m3-primary-container/50 text-m3-on-surface hover:text-m3-primary border border-m3-outline-variant hover:border-m3-primary/40 text-xs font-bold shadow-xs transition-all select-none active:scale-[0.98]"
-                      >
-                        <AndroidPhoneIcon className="w-3.5 h-3.5 text-m3-primary shrink-0" />
-                        <span>Call</span>
-                      </a>
                       <a
                         href={`/?vehicle=${encodeURIComponent(name)}#booking-panel`}
                         aria-label={`Book ${name} outstation cab`}
@@ -552,21 +512,20 @@ const faqSchema = {
                   <div class="flex items-center justify-between gap-3 mb-3.5">
                     <div class="min-w-0 flex-1">
                       <h3 class="font-bold text-[#111827] font-heading text-base">{name}</h3>
-                      <div class="flex items-center gap-2 mt-1">
-                        <span class="text-xs text-[#1a73e8] font-bold uppercase tracking-wider">{meta.badge}</span>
-                        <span class="text-xs text-slate-600 font-medium bg-slate-100 px-2 py-0.5 rounded-full">
+                      <div class="mt-1">
+                        <span class="text-xs text-slate-600 font-semibold bg-slate-100 px-2 py-0.5 rounded-full inline-block">
                           {meta.capacity}
                         </span>
                       </div>
                     </div>
-                    <div class="shrink-0 w-28 h-16 sm:w-32 sm:h-20 flex items-center justify-center bg-slate-50/90 rounded-2xl p-1 border border-slate-200/80 overflow-hidden shadow-2xs">
+                    <div class="shrink-0 w-32 h-20 sm:w-36 sm:h-24 flex items-center justify-center bg-white rounded-2xl p-1.5 border border-slate-200/80 overflow-hidden shadow-2xs">
                       <img
                         src={meta.image}
                         alt={`${name} outstation cab in Chennai`}
-                        width={getFleetImageDimensions(meta.image, 128).width}
-                        height={getFleetImageDimensions(meta.image, 128).height}
+                        width={getFleetImageDimensions(meta.image, 144).width}
+                        height={getFleetImageDimensions(meta.image, 144).height}
                         decoding="async"
-                        class={`max-w-full max-h-full object-contain ${meta.image.includes('swift-dzire') ? 'scale-130' : meta.image.includes('tempo') ? 'scale-120' : meta.image.includes('urbania') ? 'scale-120' : 'scale-115'}`}
+                        class="w-full h-full object-contain"
                         loading="lazy"
                       />
                     </div>
@@ -590,16 +549,8 @@ const faqSchema = {
                   </div>
                 </div>
 
-                <!-- Dual Ergonomic Action Buttons -->
-                <div class="grid grid-cols-2 gap-2 mt-auto pt-1">
-                  <a
-                    href="tel:+918939539211"
-                    aria-label={`Call to book ${name} outstation cab`}
-                    class="min-h-[44px] h-11 inline-flex items-center justify-center gap-1.5 px-3 rounded-full bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-800 border border-slate-200 text-xs font-bold transition-all select-none active:scale-[0.98]"
-                  >
-                    <AndroidPhoneIcon className="w-3.5 h-3.5 text-slate-700 shrink-0" />
-                    <span>Call Now</span>
-                  </a>
+                <!-- Action Button -->
+                <div class="grid grid-cols-1 mt-auto pt-1">
                   <a
                     href={`/?vehicle=${encodeURIComponent(name)}#booking-panel`}
                     aria-label={`Book ${name} outstation cab`}
@@ -818,7 +769,7 @@ const faqSchema = {
             <span>Tariff FAQ</span>
           </div>
           <h2 class="text-2xl sm:text-3xl md:text-4xl font-extrabold text-m3-on-surface tracking-tight leading-tight mb-2.5 font-heading">
-            Frequently Asked Questions <span class="text-m3-primary">About Chennai Tariffs</span>
+            Frequently asked questions <span class="text-m3-primary">about Chennai tariffs</span>
           </h2>
           <p class="text-xs sm:text-sm md:text-base text-m3-on-surface-variant font-normal max-w-2xl mx-auto leading-relaxed mb-6 font-sans">
             Transparent explanations on extra kilometers, hourly packages, outstation billing, and driver allowances.
@@ -831,7 +782,7 @@ const faqSchema = {
       <!-- CTA -->
       <div class="text-center bg-gradient-to-br from-[#0B57D0] via-[#0842A0] to-[#041E49] text-white rounded-m3-xl p-8 sm:p-12 shadow-m3-3 relative overflow-hidden border border-[#0B57D0]/20">
         <h2 class="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight leading-tight mb-3 font-heading text-white">
-          Need an Exact Fare Estimation or <span class="text-white">Custom Booking?</span>
+          Need an exact fare estimation or <span class="text-white">custom booking?</span>
         </h2>
         <p class="text-xs sm:text-sm md:text-base text-white/90 max-w-xl mx-auto mb-8 font-sans font-normal leading-relaxed">
           Use our live interactive distance calculator for instant point-to-point pricing, or reach out to our team for customized group and outstation travel plans.

@@ -362,8 +362,8 @@ const localBusinessSchema = {
       {
         "@type": "Offer",
         name: "South India Temple Tour Cab Packages",
-        description: "Dedicated darshan cab packages to Kanchipuram, Tirupati, Navagraha, Thiruvannamalai, Rameswaram, and Sabarimala starting from ₹3,500.",
-        price: "3500",
+        description: `Dedicated darshan cab packages to Kanchipuram, Tirupati, Navagraha, Thiruvannamalai, Rameswaram, and Sabarimala starting from ${fmtSchemaFare("kanchipuram")}.`,
+        price: rawSchemaPrice("kanchipuram"),
         priceCurrency: "INR",
         priceValidUntil: "2027-12-31",
         availability: "https://schema.org/InStock",
@@ -458,7 +458,7 @@ const localBusinessSchema = {
         priceValidUntil: "2027-12-31",
         availability: "https://schema.org/InStock",
         url: "https://kalidasstravels.in/services/navagraha-tour/",
-        description: `2 Days / 1 Night complete 9 planetary temples tour around Kumbakonam in AC Sedan (${fmtSchemaFare("navagraha", "sedan")}), Ertiga (${fmtSchemaFare("navagraha", "ertiga")}), or Innova (${fmtSchemaFare("navagraha", "innova")}) all-inclusive.`,
+        description: `2 Days / 1 Night complete 9 planetary temples tour around Kumbakonam in AC Sedan (${fmtSchemaFare("navagraha", "sedan")}), Ertiga (${fmtSchemaFare("navagraha", "ertiga")}), or Innova (${fmtSchemaFare("navagraha", "innova")}); highway tolls & parking at actuals.`,
         seller: {
           "@id": "https://kalidasstravels.in/#localbusiness",
         },
@@ -476,7 +476,7 @@ const localBusinessSchema = {
         priceValidUntil: "2027-12-31",
         availability: "https://schema.org/InStock",
         url: "https://kalidasstravels.in/services/rameswaram-2-days/",
-        description: `2 Days / 1 Night pilgrimage covering Ramanathaswamy Temple, Pamban Bridge, and Dhanushkodi in AC Sedan (${fmtSchemaFare("rameswaram", "sedan")}), Ertiga (${fmtSchemaFare("rameswaram", "ertiga")}), or Innova (${fmtSchemaFare("rameswaram", "innova")}) all-inclusive.`,
+        description: `2 Days / 1 Night pilgrimage covering Ramanathaswamy Temple, Pamban Bridge, and Dhanushkodi in AC Sedan (${fmtSchemaFare("rameswaram", "sedan")}), Ertiga (${fmtSchemaFare("rameswaram", "ertiga")}), or Innova (${fmtSchemaFare("rameswaram", "innova")}); highway tolls & parking at actuals.`,
         seller: {
           "@id": "https://kalidasstravels.in/#localbusiness",
         },
@@ -494,7 +494,7 @@ const localBusinessSchema = {
         priceValidUntil: "2027-12-31",
         availability: "https://schema.org/InStock",
         url: "https://kalidasstravels.in/services/tiruchendur-temple-tour/",
-        description: `2 or 3 Days senior-friendly pilgrimage covering Tiruchendur Subramania Swamy Temple, Nazhikinaru, Kulasekarapattinam & Nava Tirupathi in AC Sedan (${fmtSchemaFare("tiruchendur", "sedan")}), Ertiga (${fmtSchemaFare("tiruchendur", "ertiga")}), or Innova (${fmtSchemaFare("tiruchendur", "innova")}) all-inclusive.`,
+        description: `2 or 3 Days senior-friendly pilgrimage covering Tiruchendur Subramania Swamy Temple, Nazhikinaru, Kulasekarapattinam & Nava Tirupathi in AC Sedan (${fmtSchemaFare("tiruchendur", "sedan")}), Ertiga (${fmtSchemaFare("tiruchendur", "ertiga")}), or Innova (${fmtSchemaFare("tiruchendur", "innova")}); highway tolls & parking at actuals.`,
         seller: {
           "@id": "https://kalidasstravels.in/#localbusiness",
         },
@@ -512,7 +512,7 @@ const localBusinessSchema = {
         priceValidUntil: "2027-12-31",
         availability: "https://schema.org/InStock",
         url: "https://kalidasstravels.in/services/sabarimala-trip/",
-        description: `3 Days / 2 Nights Chennai to Sabarimalai (Sabarimala) yatra to Nilakkal / Pamba in AC Ertiga (${fmtSchemaFare("sabarimala", "ertiga")}), Innova (${fmtSchemaFare("sabarimala", "innova")}), Crysta (${fmtSchemaFare("sabarimala", "crysta")}), or Tempo Traveller (${fmtSchemaFare("sabarimala", "tempo")}) with Kerala permit, tolls & satvik ghat driver.`,
+        description: `3 Days / 2 Nights Chennai to Sabarimalai (Sabarimala) yatra to Nilakkal / Pamba in AC Ertiga (${fmtSchemaFare("sabarimala", "ertiga")}), Innova (${fmtSchemaFare("sabarimala", "innova")}), Crysta (${fmtSchemaFare("sabarimala", "crysta")}), or Tempo Traveller (${fmtSchemaFare("sabarimala", "tempo")}) with satvik ghat driver; tolls & state permits at actuals.`,
         seller: {
           "@id": "https://kalidasstravels.in/#localbusiness",
         },
@@ -556,6 +556,54 @@ const localBusinessSchema = {
           "@type": "Service",
           name: "Acting Driver Services in Chennai",
           url: "https://kalidasstravels.in/services/acting-drivers/",
+        },
+      },
+      {
+        "@type": "Offer",
+        name: "Kia Carens (6+1 Captain Seats) Outstation & Local Rental",
+        description: "Chauffeur-driven Kia Carens 6+1 Captain Seats AC MPV in Chennai from ₹19/km Round Trip (₹21/km One-Way, ₹600/day bata) and local 4h/40km at ₹2,200.",
+        price: String((tariffConfig.vehicles as any)["Kia Carens"]?.round_trip_rate || 19),
+        priceCurrency: "INR",
+        priceSpecification: {
+          "@type": "UnitPriceSpecification",
+          price: String((tariffConfig.vehicles as any)["Kia Carens"]?.round_trip_rate || 19),
+          priceCurrency: "INR",
+          unitText: "KM",
+        },
+        priceValidUntil: "2027-12-31",
+        availability: "https://schema.org/InStock",
+        url: "https://kalidasstravels.in/fleet/#carens",
+        seller: {
+          "@id": "https://kalidasstravels.in/#localbusiness",
+        },
+        itemOffered: {
+          "@type": "TaxiService",
+          name: "Kia Carens (6+1 Captain Seats) Car Rental Chennai",
+          url: "https://kalidasstravels.in/fleet/#carens",
+        },
+      },
+      {
+        "@type": "Offer",
+        name: "Vintage & Luxury Wedding Cars Chennai",
+        description: "Chauffeur-driven Classic 1950s-60s Vintage Open-Top Convertibles (₹18,000), Audi A3 Cabriolet (₹22,000), and Mercedes S-Class / BMW 7 Series (₹28,000) for weddings & shoots in Chennai.",
+        price: "18000",
+        priceCurrency: "INR",
+        priceSpecification: {
+          "@type": "PriceSpecification",
+          minPrice: "18000",
+          maxPrice: "42000",
+          priceCurrency: "INR",
+        },
+        priceValidUntil: "2027-12-31",
+        availability: "https://schema.org/InStock",
+        url: "https://kalidasstravels.in/services/vintage-luxury-wedding-cars/",
+        seller: {
+          "@id": "https://kalidasstravels.in/#localbusiness",
+        },
+        itemOffered: {
+          "@type": "Service",
+          name: "Vintage & Luxury Wedding Cars Chennai",
+          url: "https://kalidasstravels.in/services/vintage-luxury-wedding-cars/",
         },
       },
     ],
@@ -816,12 +864,17 @@ const unifiedSchemaGraph = {
     <meta name="googlebot" content={robots} />
     <meta name="google-extended" content={robots.includes("noindex") ? "noindex, nofollow" : "index, follow"} />
     <meta name="bingbot" content={robots} />
+    <meta name="geo.region" content="IN-TN" />
+    <meta name="geo.placename" content="Chennai" />
+    <meta name="geo.position" content="12.9264425;80.1846002" />
+    <meta name="ICBM" content="12.9264425, 80.1846002" />
     <link rel="canonical" href={canonicalURL} />
     <!-- Machine-Readable LLM Discovery Files -->
     <link rel="alternate" type="text/markdown" href="/llms.txt" title="AI / LLM Context Summary (llms.txt)" />
     <link rel="alternate" type="text/markdown" href="/llms-full.txt" title="AI / LLM Comprehensive Knowledge Base (llms-full.txt)" />
     <link rel="alternate" type="text/markdown" href="/.well-known/llms.txt" title="AI / LLM Context Summary (.well-known)" />
     <link rel="alternate" type="text/plain" href="/ai.txt" title="AI Crawler Policy" />
+    <link rel="alternate" type="application/json" href="/openapi.json" title="OpenAPI Fleet & Routes Specification" />
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" title="XML Sitemap" />
 
     <!-- Schema.org Unified JSON-LD Knowledge Graph (Parsed by Googlebot, Perplexity & AI agents) -->
@@ -1899,6 +1952,18 @@ const unifiedSchemaGraph = {
                     <div class="text-[11px] text-m3-on-surface-variant">12–26 Seater &amp; Luxury Urbania (From ₹24/km)</div>
                   </div>
                 </a>
+                <a href="/services/vintage-luxury-wedding-cars/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-m3-primary-container/40 transition-colors group/item" role="menuitem">
+                  <svg class="w-4 h-4 text-m3-primary shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
+                    <circle cx="7" cy="17" r="2"/>
+                    <path d="M9 17h6"/>
+                    <circle cx="17" cy="17" r="2"/>
+                  </svg>
+                  <div>
+                    <div class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Wedding, Vintage &amp; Luxury Cars</div>
+                    <div class="text-[11px] text-m3-on-surface-variant">Open-top vintage, Audi convertible &amp; Mercedes (From ₹12,000)</div>
+                  </div>
+                </a>
                 <a href="/services/corporate/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-m3-primary-container/40 transition-colors group/item" role="menuitem">
                   <svg class="w-4 h-4 text-m3-primary shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect width="16" height="20" x="4" y="2" rx="2"/>
@@ -2333,6 +2398,7 @@ const unifiedSchemaGraph = {
             <a href="/services/outstation-cabs/" class="block px-2 py-2.5 min-h-[44px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Outstation Cabs (₹14/km)</a>
             <a href="/services/local-hourly-cabs/" class="block px-2 py-2.5 min-h-[44px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Local Hourly Cabs (4h &amp; 8h)</a>
             <a href="/services/tempo-traveller-rental-chennai/" class="block px-2 py-2.5 min-h-[44px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Tempo Traveller (₹24/km)</a>
+            <a href="/services/vintage-luxury-wedding-cars/" class="block px-2 py-2.5 min-h-[44px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Wedding, Vintage &amp; Luxury Cars</a>
             <a href="/services/corporate/" class="block px-2 py-2.5 min-h-[44px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Corporate Mobility</a>
             <a href="/services/acting-drivers/" class="block px-2 py-2.5 min-h-[44px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Acting Drivers</a>
             <a href="/services/" class="block px-2 py-2.5 min-h-[44px] flex items-center rounded-m3-xs text-[12px] font-bold text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">All Services Overview &rarr;</a>

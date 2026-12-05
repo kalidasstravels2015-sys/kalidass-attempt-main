@@ -11,6 +11,8 @@ import {
   ArrowUpRight,
   Users,
   Briefcase,
+  Copy,
+  Check,
 } from 'lucide-react';
 import GeminiIcon from './GeminiIcon.jsx';
 import WhatsAppIcon from './WhatsAppIcon.jsx';
@@ -106,7 +108,41 @@ function renderInlineMarkdown(text) {
   return parts;
 }
 
-function FormattedReply({ text }) {
+function CopyableQuoteBlock({ code }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(code).then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }).catch(() => {});
+    }
+  };
+
+  return (
+    <div className="my-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#131416] overflow-hidden">
+      <div className="flex items-center justify-between px-3 py-1.5 bg-slate-100/90 dark:bg-white/5 border-b border-slate-200/80 dark:border-white/10">
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          WhatsApp Quote
+        </span>
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-white dark:bg-white/10 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/15 hover:bg-slate-50 dark:hover:bg-white/20 transition-colors"
+        >
+          {copied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+          <span>{copied ? 'Copied' : 'Copy'}</span>
+        </button>
+      </div>
+      <pre className="p-3 text-[12.5px] leading-relaxed font-mono whitespace-pre-wrap break-words text-slate-800 dark:text-slate-200 overflow-x-auto">
+        {code}
+      </pre>
+    </div>
+  );
+}
+
+function FormattedLines({ text }) {
   if (!text) return null;
   const lines = text.split('\n');
 
@@ -127,6 +163,27 @@ function FormattedReply({ text }) {
         }
 
         return <p key={idx}>{renderInlineMarkdown(line)}</p>;
+      })}
+    </div>
+  );
+}
+
+function FormattedReply({ text }) {
+  if (!text) return null;
+  const segments = text.split(/```(?:text)?\n?([\s\S]*?)```/g);
+  if (segments.length === 1) {
+    return <FormattedLines text={text} />;
+  }
+
+  return (
+    <div className="space-y-2">
+      {segments.map((segment, idx) => {
+        const trimmed = segment.trim();
+        if (!trimmed) return null;
+        if (idx % 2 === 1) {
+          return <CopyableQuoteBlock key={idx} code={trimmed} />;
+        }
+        return <FormattedLines key={idx} text={trimmed} />;
       })}
     </div>
   );

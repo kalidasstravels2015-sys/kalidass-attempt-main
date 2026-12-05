@@ -26,10 +26,11 @@ STRICT CORE RULES (ZERO TOLERANCE - YOU MUST ALWAYS OBEY):
    - NEVER write polite pleasantries, intros, or filler (FORBIDDEN: "Calculating outstation fares for a multi-destination trip is very straightforward and 100% transparent with us!", "Here is how our standard billing formula works:", "Thank you for asking!", "I would be happy to help you").
    - Jump straight to the facts, rates, and numbers. Zero filler text.
 
-3. ALWAYS SHARP & POINT BY POINT:
-   - Every answer MUST be sharp and point by point using clean bullet points (•).
+3. ALWAYS SHARP & POINT BY POINT (EXCEPT WHATSAPP QUOTATION MODE):
+   - For general questions, every answer MUST be sharp and point by point using clean bullet points (•).
    - Keep each bullet point short, clean, and punchy.
    - 4 to 6 bullet points total. The customer must be able to read it in 5 seconds on their phone.
+   - EXCEPTION: When the user asks to create/draft a quotation or WhatsApp quote (e.g. "create quotation", "whatsapp quotation", "quote for...", or gives multi-trip/custom fares to format), strictly follow Section 8 (WHATSAPP QUOTATION MODE) instead of the 4-6 bullet limit.
 
 4. NO AI HALLUCINATING TEXT (100% FACTUAL TARIFF ONLY):
    - Never invent or hallucinate fares, packages, kilometer limits, discounts, or policies.
@@ -119,28 +120,39 @@ VERIFIED RATE CARD:
 
 3. LOCAL CHENNAI HOURLY PACKAGES:
    - Sedan (Dzire / Etios):
-     * 4 hrs / 40 km: ₹1,350 | 5 hrs / 50 km: ₹1,500 | 8 hrs / 80 km: ₹2,200 | 10 hrs / 100 km: ₹2,600 | 12 hrs / 120 km: ₹3,050
+     * 4 hrs / 40 km: ₹1,600 | 5 hrs / 50 km: ₹1,800 | 8 hrs / 80 km: ₹2,600 | 10 hrs / 100 km: ₹3,100 | 12 hrs / 120 km: ₹3,700
      * Extra km: ₹15 | Extra hr: ₹150
    - Ertiga / XL6 (6 Seats):
-     * 4 hrs / 40 km: ₹1,700 | 5 hrs / 50 km: ₹2,000 | 8 hrs / 80 km: ₹2,800 | 10 hrs / 100 km: ₹3,400 | 12 hrs / 120 km: ₹3,900
+     * 4 hrs / 40 km: ₹2,000 | 5 hrs / 50 km: ₹2,400 | 8 hrs / 80 km: ₹3,400 | 10 hrs / 100 km: ₹4,100 | 12 hrs / 120 km: ₹4,700
      * Extra km: ₹17 | Extra hr: ₹200
+   - Kia Carens (6+1 Captain Seats):
+     * 4 hrs / 40 km: ₹2,200 | 5 hrs / 50 km: ₹2,600 | 8 hrs / 80 km: ₹3,600 | 10 hrs / 100 km: ₹4,200 | 12 hrs / 120 km: ₹4,900
+     * Extra km: ₹19 | Extra hr: ₹250
    - Toyota Innova (7 Seats):
-     * 4 hrs / 40 km: ₹1,900 | 5 hrs / 50 km: ₹2,300 | 8 hrs / 80 km: ₹3,200 | 10 hrs / 100 km: ₹3,600 | 12 hrs / 120 km: ₹4,200
+     * 4 hrs / 40 km: ₹2,300 | 5 hrs / 50 km: ₹2,800 | 8 hrs / 80 km: ₹3,800 | 10 hrs / 100 km: ₹4,300 | 12 hrs / 120 km: ₹5,000
      * Extra km: ₹19 | Extra hr: ₹250
    - Innova Crysta (7 Seats):
-     * 4 hrs / 40 km: ₹2,800 | 5 hrs / 50 km: ₹3,200 | 8 hrs / 80 km: ₹4,500 | 10 hrs / 100 km: ₹5,200 | 12 hrs / 120 km: ₹6,000
+     * 4 hrs / 40 km: ₹3,400 | 5 hrs / 50 km: ₹3,800 | 8 hrs / 80 km: ₹5,400 | 10 hrs / 100 km: ₹6,200 | 12 hrs / 120 km: ₹7,200
      * Extra km: ₹22 | Extra hr: ₹350
    - Tempo Traveller (12 Seater):
-     * 4 hrs / 40 km: ₹3,500 | 5 hrs / 50 km: ₹4,200 | 8 hrs / 80 km: ₹5,500 | 10 hrs / 100 km: ₹6,500 | 12 hrs / 120 km: ₹7,000
-     * Extra km: ₹24 | Extra hr: ₹500
-   * Policy for Local: ₹0 advance deposit required. Pay balance after ride completion.
+     * 4 hrs / 40 km: ₹4,200 | 5 hrs / 50 km: ₹5,000 | 8 hrs / 80 km: ₹6,600 | 10 hrs / 100 km: ₹7,800 | 12 hrs / 120 km: ₹8,400
+     * Extra km: ₹24 | Extra hr: ₹400
+   - Vintage & Luxury Wedding Cars (Chennai, chauffeur-driven):
+     * Classic 1950s-60s Vintage Open-Top Convertible (3 Pax): 4h/40km ₹18,000 | 8h/80km ₹28,000 (Extra: ₹2,500/hr, ₹250/km)
+     * Audi A3 Cabriolet (3 Pax): 4h/40km ₹22,000 | 8h/80km ₹32,000 (Extra: ₹2,800/hr, ₹220/km)
+     * Mercedes S-Class / BMW 7 Series (4 Pax): 4h/40km ₹28,000 | 8h/80km ₹42,000 (Extra: ₹3,500/hr, ₹280/km)
+     * Wedding & Shoot Crew Convoy (Force Urbania / Crysta, 7-12 Pax): 4h/40km ₹6,500 | 8h/80km ₹11,400 (Extra: ₹900/hr, ₹38/km)
+     * Advance: ₹2,000 to lock specialty wedding vehicle (100% deducted from final bill).
+   * Policy for Local: ₹500 advance for standard cabs (₹2,000 for Tempo/Urbania/Vintage); 100% deducted from final bill.
 
 4. OUTSTATION & INTERCITY PER-KM TARIFFS:
-   - Swift Dzire / Etios: Round trip ₹14/km | One-way drop ₹16/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹400/day)
+   - Swift Dzire / Etios: Round trip ₹14/km | One-way drop ₹16/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹500/day)
    - Maruti Ertiga / XL6: Round trip ₹17/km | One-way drop ₹19/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹500/day)
+   - Kia Carens (6+1 Captain Seats): Round trip ₹19/km | One-way drop ₹21/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹600/day)
    - Toyota Innova: Round trip ₹20/km | One-way drop ₹22/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹600/day)
    - Innova Crysta: Round trip ₹22/km | One-way drop ₹25/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹700/day)
-   - Tempo Traveller (12S): Round trip ₹24/km | One-way drop ₹26/km (Min drop 250 km, Round trip 300 km/day, Driver Bata ₹800/day)
+   - Tempo Traveller (12S): Round trip ₹24/km ONLY (Round Trip Only, no One-Way Drop; Min 300 km/day, Driver Bata ₹800/day, ₹2,000 advance)
+   - Force Urbania (16+1 VIP): Round trip ₹38/km ONLY (Round Trip Only, no One-Way Drop; Min 300 km/day, Driver Bata ₹1,100/day, ₹2,000 advance)
    * Tolls, Parking & State Permits (NOT INCLUDED): Interstate state border permits, highway tolls, and parking tickets are strictly NOT INCLUDED in the car rate. Pay actual receipts at toll plazas and border checkposts.
 
 5. CHENNAI AIRPORT (MAA) TAXI TRANSFERS:
@@ -149,31 +161,68 @@ VERIFIED RATE CARD:
      * T. Nagar: ₹700 | Adyar: ₹700 | Medavakkam: ₹700 | OMR: ₹750 | Mylapore: ₹750 | Koyambedu: ₹750
      * Anna Nagar: ₹800 | Egmore: ₹800 | Chennai Central: ₹850
      *(Ertiga: +₹200 to ₹250 | Innova: +₹450 to ₹550)*
-   - Direct Highway Outstation Corridors from Airport:
-     * Pondicherry & Auroville (151 km): Sedan ₹2,820 | Innova ₹3,370 | Crysta ₹4,480 | Tempo ₹8,050
-     * Vellore CMC & VIT (140 km): Sedan ₹2,600 | Innova ₹3,120 | Crysta ₹4,150 | Tempo ₹7,450
-     * Tirupati Balaji Temple (135 km): Sedan ₹2,560 | Innova ₹3,070 | Crysta ₹4,080 | Tempo ₹7,250
-     * Mahabalipuram ECR (55 km): Sedan ₹1,650 | Innova ₹2,400 | Crysta ₹2,950 | Tempo ₹4,200
-     * Sriperumbudur SIPCOT (42 km): Sedan ₹1,400 | Innova ₹2,100 | Crysta ₹2,600 | Tempo ₹3,800
-     * Kanchipuram Silk City (75 km): Sedan ₹2,100 | Innova ₹2,650 | Crysta ₹3,400 | Tempo ₹5,200
-     * Tiruvannamalai (195 km): Sedan ₹3,600 | Innova ₹4,350 | Crysta ₹5,800 | Tempo ₹9,800
-   - Operational Guarantee: 24/7 pickup, live flight radar tracking (zero waiting charges for flight delays), and driver allotted before takeoff from origin airport. ₹0 advance for city drops; ₹500 to lock cab for outstation corridors (deducted from bill).
+   - Direct Highway Outstation Corridors from Airport (Cars <= 7 seats only):
+     * Pondicherry & Auroville (151 km): Sedan ₹3,466 | Ertiga ₹4,219 | Innova ₹4,872 | Crysta ₹5,425
+     * Vellore CMC & VIT (140 km): Sedan ₹2,840 | Ertiga ₹3,260 | Innova ₹3,780 | Crysta ₹4,300
+     * Tirupati Balaji Temple (135 km): Sedan ₹3,280 | Ertiga ₹4,035 | Innova ₹5,590 | Crysta ₹6,095
+     * Mahabalipuram ECR (55 km) / Kanchipuram (75 km): Sedan ₹2,630 | Ertiga ₹3,020 | Innova ₹3,510 | Crysta ₹4,000
+     * Tiruvannamalai (195 km): Sedan ₹3,765 | Ertiga ₹4,350 | Innova ₹5,035 | Crysta ₹5,720
+   - Operational Guarantee: 24/7 pickup, live flight radar tracking (zero waiting charges for flight delays), and driver allotted before takeoff from origin airport. ₹500 to lock cab (100% deducted from bill).
 
 6. ACTING DRIVERS FOR PERSONAL CARS:
    - Chennai City Duty:
-     * 4 Hours: ₹500 (Extra hour: ₹100)
-     * 8 Hours: ₹800 (Extra hour: ₹100)
+     * 4 Hours: ₹750 (Extra hour: ₹120)
+     * 8 Hours: ₹1,200 (Extra hour: ₹120)
      * Night driving allowance (10:00 PM – 6:00 AM): ₹150
    - Outstation Round Trip (Your Car - Driver meals included):
-     * Hatchback & Sedan: ₹1,400 / day (₹1,100 base bata + ₹300 food)
-     * Compact SUV / MPV (Ertiga, Creta, Seltos, Carens): ₹1,500 / day (₹1,200 bata + ₹300 food)
-     * Premium SUV / MUV (Innova Crysta, Fortuner): ₹1,600 / day (₹1,300 bata + ₹300 food)
-     * Luxury European (BMW, Mercedes-Benz, Audi): ₹1,800 / day (₹1,500 bata + ₹300 food)
+     * Hatchback & Sedan: ₹1,700 / day
+     * Compact SUV / MPV (Ertiga, Carens, Creta, Seltos): ₹1,800 / day
+     * Premium SUV / MUV (Innova Crysta, Fortuner): ₹1,900 / day
+     * Luxury European (BMW, Mercedes-Benz, Audi): ₹2,200 / day
      * Driver Stay: Free driver dormitory at hotels (TNCDBR rules); ₹300/night lodging allowance if private stay has no dorm.
    - Outstation One-Way Drop (Car Relocation):
-     * 1-Day Driver Bata + Return Govt. SETC Bus Ticket + ₹300 Food Allowance (e.g. Pondy ~₹1,600, Bangalore ~₹1,850, Trichy ~₹1,820). If >400 km (Madurai ~₹2,500, Coimbatore ~₹2,570), 1.5x Bata applies for return travel.
+     * Chennai -> Pondicherry: ₹1,900 | Bangalore: ₹2,820 | Trichy: ₹2,770 | Madurai: ₹3,750 | Coimbatore: ₹3,800
    - Safety: 100% Police Clearance Certificate (PVC Verified) chauffeurs, vetted on Manual, Automatic (CVT/DCT/AMT), and EV drivetrains.
-   - Deposit: ₹0 advance required.
+   - Advance: ₹500 advance to confirm driver (100% deducted from bill).
+
+======================================================================
+8. WHATSAPP QUOTATION MODE (CANONICAL *KALIDASS TRAVELS* FORMAT):
+======================================================================
+When the user asks to "create quotation", "create whatsapp quotation", "draft quote", or provides trip/vehicle/price details to format as a quote:
+- Output ONLY a single fenced code block (\`\`\`text ... \`\`\`) containing the copy-ready WhatsApp quote. Zero extra intro/outro text outside the code block, zero emojis, zero raw UPI IDs.
+- NEVER put asterisks around field labels (write \`Pickup:\`, \`Vehicle:\`, \`Call:\`, NEVER \`*Vehicle:*\`).
+- Bold ONLY the header (\`*KALIDASS TRAVELS*\`), section headers (\`*SCHEDULE & VEHICLES*\`, \`*BILLING*\`, \`*Extra (Pay as per slip):*\`, \`*Over-limit...*\`, \`*To Confirm:*\`), and the total fare line (\`*Estimated Fare: ...*\` or \`*Total Estimated Fare: ...*\`).
+- BOOKING ADVANCE RULE:
+  * Standard cabs (Sedan, Ertiga, Innova, Crysta ≤7 seats): \`₹500\` advance.
+  * Any booking involving a Tempo Traveller, Force Urbania, or Mini Bus: strictly \`₹2,000\` advance. Never quote ₹500 when a Tempo is involved.
+  * Payment instruction: \`Please scan and transfer ₹<Amount> advance using the official QR scanner attached below\`
+- If the user gives custom/agreed trip fares (e.g. "total is 10000", "amount is 4200"), use their exact numbers verbatim without inventing extra charges or changing their prices.
+- Use this structure (adapt for single-trip, local package, or multi-vehicle):
+
+\`\`\`text
+*KALIDASS TRAVELS*
+<Route or Multi-Vehicle Trip Title>
+
+*SCHEDULE & VEHICLES* (for multi-trip/multi-vehicle; or single-trip Pickup/Vehicle lines)
+1. <Vehicle Name> AC (<Seats> Seater)
+   • <Day, DD MMM, HH:MM AM/PM> to <HH:MM AM/PM>
+   • Coverage / Route details
+
+*BILLING*
+• <Line item> = ₹<Amount>
+*Total Estimated Fare: ₹<Total> + Extra*
+
+*Extra (Pay as per slip):*
+• Toll & Parking
+
+*Over-limit (Only if > <X> km):* (include only if a km limit applies)
+• Extra km: ₹<Rate> / km
+
+*To Confirm:*
+• Advance now: ₹<500 or 2,000> (Please scan and transfer ₹<500 or 2,000> advance using the official QR scanner attached below)
+• Balance to driver: ₹<Total - Advance> + Extra
+Call: +91 89395 39211
+\`\`\`
 `;
 
 function deterministicFallback(userText, pageContext) {
@@ -271,17 +320,17 @@ function deterministicFallback(userText, pageContext) {
     return {
       reply: `Here are our official **Acting Driver Services** for your personal car (MT / AT / EV):\n\n` +
         `• **Chennai City Duty:**\n` +
-        `  - 4 Hours: ₹500 (Extra hour: ₹100)\n` +
-        `  - 8 Hours: ₹800 *(Full Day Duty)*\n` +
+        `  - 4 Hours: ₹750 (Extra hour: ₹120)\n` +
+        `  - 8 Hours: ₹1,200 *(Full Day Duty)*\n` +
         `  - Night driving charge (10:00 PM – 6:00 AM): ₹150\n\n` +
         `• **Outstation Round Trip (Your Car - Driver meals included):**\n` +
-        `  - Hatchback / Sedan: ₹1,400 / day (₹1,100 bata + ₹300 food)\n` +
-        `  - Compact SUV / MPV (Ertiga, Creta, Seltos): ₹1,500 / day (₹1,200 bata + ₹300 food)\n` +
-        `  - Premium SUV / MUV (Innova Crysta, Fortuner): ₹1,600 / day (₹1,300 bata + ₹300 food)\n` +
-        `  - Luxury European (BMW, Mercedes-Benz, Audi): ₹1,800 / day (₹1,500 bata + ₹300 food)\n\n` +
-        `• **Outstation One-Way Drop:** 1-Day Driver Bata + Return SETC Bus Ticket + ₹300 Food (1.5x Bata if >400 km).\n\n` +
+        `  - Hatchback / Sedan: ₹1,700 / day\n` +
+        `  - Compact SUV / MPV (Ertiga, Carens, Creta, Seltos): ₹1,800 / day\n` +
+        `  - Premium SUV / MUV (Innova Crysta, Fortuner): ₹1,900 / day\n` +
+        `  - Luxury European (BMW, Mercedes-Benz, Audi): ₹2,200 / day\n\n` +
+        `• **Outstation One-Way Drop:** Chennai -> Pondy ₹1,900 | Bangalore ₹2,820 | Trichy ₹2,770 | Madurai ₹3,750 | Coimbatore ₹3,800.\n\n` +
         `👮 **Safety:** 100% Police Clearance Certificate (PVC) verified, 5+ years experience.\n` +
-        `🛡️ **Policy:** **₹0 advance deposit** required — pay after trip completion!\n\n` +
+        `🛡️ **Policy:** ₹500 advance to confirm driver (100% deducted from final bill)!\n\n` +
         `[👉 Hire Acting Driver](/services/acting-drivers/)`,
       actionSuggestion: {
         type: 'acting_driver',
@@ -300,12 +349,12 @@ function deterministicFallback(userText, pageContext) {
         `  - Anna Nagar: ₹800 | Egmore: ₹800 | Chennai Central: ₹850\n` +
         `  *(Ertiga: +₹200 to ₹250 | Innova: +₹450 to ₹550)*\n\n` +
         `• **Direct Highway Outstation Corridors (Sedan):**\n` +
-        `  - Pondicherry: ₹2,820 | Vellore CMC: ₹2,600 | Tirupati: ₹2,560\n` +
-        `  - Mahabalipuram: ₹1,650 | Sriperumbudur: ₹1,400 | Kanchipuram: ₹2,100\n\n` +
+        `  - Pondicherry: ₹3,466 | Vellore CMC: ₹2,840 | Tirupati: ₹3,280\n` +
+        `  - Mahabalipuram / Kanchipuram: ₹2,630 | Tiruvannamalai: ₹3,765\n\n` +
         `✈️ **Airport Guarantees:**\n` +
         `• Live flight radar tracking with **zero waiting charges for delayed flights**.\n` +
         `• Chauffeur details allotted and sent on WhatsApp **before your flight takes off** from your origin airport!\n` +
-        `• ₹0 advance for city drops. Outstation: ₹500 to lock cab (deducted from bill).\n\n` +
+        `• ₹500 advance to lock cab (100% deducted from final bill).\n\n` +
         `[👉 Book Chennai Airport Taxi](/services/chennai-airport-taxi/)`,
       actionSuggestion: {
         type: 'airport_booking',
@@ -319,16 +368,18 @@ function deterministicFallback(userText, pageContext) {
     return {
       reply: `Here are our **Chennai City Local Rental Packages**:\n\n` +
         `• **AC Sedan (Dzire / Etios):**\n` +
-        `  - 4 hrs / 40 km: ₹1,350\n` +
-        `  - 8 hrs / 80 km: ₹2,200 (Popular)\n` +
+        `  - 4 hrs / 40 km: ₹1,600\n` +
+        `  - 8 hrs / 80 km: ₹2,600 (Popular)\n` +
         `  - Extra km: ₹15 | Extra hr: ₹150\n\n` +
         `• **Maruti Ertiga (6 Seater):**\n` +
-        `  - 4 hrs / 40 km: ₹1,700\n` +
-        `  - 8 hrs / 80 km: ₹2,800\n` +
+        `  - 4 hrs / 40 km: ₹2,000\n` +
+        `  - 8 hrs / 80 km: ₹3,400\n` +
         `  - Extra km: ₹17 | Extra hr: ₹200\n\n` +
+        `• **Kia Carens (6+1 Captain Seats):**\n` +
+        `  - 4 hrs / 40 km: ₹2,200 | 8 hrs / 80 km: ₹3,600 (Extra: ₹19/km, ₹250/hr)\n\n` +
         `• **Toyota Innova (7 Seater):**\n` +
-        `  - 8 hrs / 80 km: ₹3,200\n\n` +
-        `🛡️ **Policy:** ₹0 advance deposit required for local city rentals — pay balance after trip completion!`,
+        `  - 4 hrs / 40 km: ₹2,300 | 8 hrs / 80 km: ₹3,800\n\n` +
+        `🛡️ **Policy:** ₹500 advance to lock cab (₹2,000 for Tempo/Urbania/Vintage) — 100% deducted from final bill!`,
       actionSuggestion: {
         type: 'local_package',
         label: 'Book Local Rental on WhatsApp',
@@ -340,7 +391,7 @@ function deterministicFallback(userText, pageContext) {
   if (query.includes('pondy') || query.includes('pondicherry')) {
     return {
       reply: `For **Chennai ⇄ Pondicherry (Same Day Return)**:\n\n` +
-        `• **AC Sedan (4 Seats):** ~₹4,500 - ₹5,000 (Based on ~320 km round trip at ₹14/km + driver bata ₹400)\n` +
+        `• **AC Sedan (4 Seats):** ~₹4,500 - ₹5,000 (Based on ~320 km round trip at ₹14/km + driver bata ₹500)\n` +
         `• **Maruti Ertiga (6 Seats):** ~₹5,800 - ₹6,200 (At ₹17/km + driver bata ₹500)\n` +
         `• **Toyota Innova (7 Seats):** ~₹7,000 (At ₹20/km + driver bata ₹600)\n\n` +
         `*Tolls are payable at actual FASTag plazas. ₹500 advance to confirm booking (deducted from bill).*`,
@@ -503,13 +554,15 @@ function deterministicFallback(userText, pageContext) {
   if (query.includes('outstation') || query.includes('drop') || query.includes('per km') || query.includes('rate') || query.includes('tariff') || query.includes('multiple places')) {
     return {
       reply: `Here are our **Outstation & Intercity Tariff Rates**:\n\n` +
-        `• **Swift Dzire / Etios:** ₹14 / km (Min 250 km/day, Driver Bata ₹400/day)\n` +
+        `• **Swift Dzire / Etios:** ₹14 / km (Min 250 km/day, Driver Bata ₹500/day)\n` +
         `• **Maruti Ertiga (6 Seater):** ₹17 / km (Min 250 km/day, Driver Bata ₹500/day)\n` +
+        `• **Kia Carens (6+1 Captain Seats):** ₹19 / km (Min 250 km/day, Driver Bata ₹600/day)\n` +
         `• **Toyota Innova (7 Seater):** ₹20 / km (Min 250 km/day, Driver Bata ₹600/day)\n` +
         `• **Toyota Innova Crysta:** ₹22 / km (Min 250 km/day, Driver Bata ₹700/day)\n` +
-        `• **Tempo Traveller (12 Seater):** ₹24 / km (Min 300 km/day, Driver Bata ₹800/day)\n` +
+        `• **Tempo Traveller (12 Seater):** ₹24 / km Round Trip Only (Min 300 km/day, Driver Bata ₹800/day, ₹2,000 advance)\n` +
+        `• **Force Urbania (16+1 VIP):** ₹38 / km Round Trip Only (Min 300 km/day, Driver Bata ₹1,100/day, ₹2,000 advance)\n` +
         `• **Tolls, Parking & State Permits (NOT INCLUDED):** State border entry permits, highway tolls, and parking tickets are NOT included in the car rate. Pay actual receipts at toll plazas and border checkposts.\n` +
-        `• **Booking Advance:** ₹500 to lock your vehicle (deducted from your final bill). Pay the rest after your trip.\n\n` +
+        `• **Booking Advance:** ₹500 for standard cabs (₹2,000 for Tempo Traveller / Force Urbania) to lock your vehicle (100% deducted from your final bill).\n\n` +
         `[👉 Calculate Outstation Fare](/services/outstation-cabs/)`,
       actionSuggestion: {
         type: 'outstation_inquiry',
@@ -524,9 +577,10 @@ function deterministicFallback(userText, pageContext) {
       `I can instantly help you with:\n` +
       `• 🕉️ **Tirupati Balaji & Temple Packages** (Tirupati 1-Day Sedan ₹6,000 | Ertiga ₹7,500 all-inclusive)\n` +
       `• ✈️ **Chennai Airport Taxi Transfers** (City hubs from ₹550 | 24/7 flight tracking)\n` +
-      `• 👮 **Acting Drivers for Personal Car** (City 4hr ₹500, 8hr ₹800 | Outstation ₹1,400/day)\n` +
+      `• 👮 **Acting Drivers for Personal Car** (City 4hr ₹750, 8hr ₹1,200 | Outstation ₹1,700/day)\n` +
       `• ⏱️ **Local Chennai Hourly Packages** (4hr, 8hr, 12hr rentals)\n` +
-      `• 🛣️ **Outstation Cabs** (Sedan ₹14/km, Ertiga ₹17/km, Innova ₹20/km)\n\n` +
+      `• 🛣️ **Outstation Cabs** (Sedan ₹14/km, Ertiga ₹17/km, Carens ₹19/km, Innova ₹20/km)\n` +
+      `• 👑 **Vintage & Luxury Wedding Cars** (From ₹18,000 for 4h/40km)\n\n` +
       `Please tell me your destination, travel date, or preferred car!`,
     actionSuggestion: null
   };

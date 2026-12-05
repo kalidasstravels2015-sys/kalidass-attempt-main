@@ -43,10 +43,19 @@ function extractFollowupsAndClean(text: string): { text: string; followups: stri
     return '';
   });
 
-  clean = clean.replace(/```[a-zA-Z0-9_-]*\n([\s\S]*?)```/g, '$1');
+  // Preserve fenced code blocks (used for copyable WhatsApp quotations) while cleaning inline backticks outside them
+  const codeBlocks: string[] = [];
+  clean = clean.replace(/```[a-zA-Z0-9_-]*\n([\s\S]*?)```/g, (_, code) => {
+    const idx = codeBlocks.length;
+    codeBlocks.push(code.trim());
+    return `__CODE_BLOCK_${idx}__`;
+  });
   clean = clean.replace(/`([^`\n]+)`/g, '$1');
   clean = clean.replace(/[ \t]{2,}/g, ' ');
   clean = clean.replace(/\n{3,}/g, '\n\n');
+  codeBlocks.forEach((code, idx) => {
+    clean = clean.replace(`__CODE_BLOCK_${idx}__`, `\n\`\`\`text\n${code}\n\`\`\`\n`);
+  });
   return {
     text: clean.split('\n').map((l) => l.trimEnd()).join('\n').trim(),
     followups
@@ -257,16 +266,24 @@ VERIFIED OFFICIAL RATE CARD & RULES:
 3. LOCAL CHENNAI HOURLY RENTALS:
    - Sedan (Dzire / Etios): 4hr/40km ₹1,600 | 5hr/50km ₹1,800 | 8hr/80km ₹2,600 | 10hr/100km ₹3,100 | 12hr/120km ₹3,700 (Extra km: ₹15, hr: ₹150)
    - Ertiga: 4hr/40km ₹2,000 | 5hr/50km ₹2,400 | 8hr/80km ₹3,400 | 10hr/100km ₹4,100 | 12hr/120km ₹4,700 (Extra km: ₹17, hr: ₹200)
+   - Kia Carens (6+1 Captain Seats): 4hr/40km ₹2,200 | 5hr/50km ₹2,600 | 8hr/80km ₹3,600 | 10hr/100km ₹4,200 | 12hr/120km ₹4,900 (Outstation: ₹19/km RT, ₹21/km One-Way, Bata ₹600/day, Extra km: ₹19, hr: ₹250)
    - Innova: 4hr/40km ₹2,300 | 5hr/50km ₹2,800 | 8hr/80km ₹3,800 | 10hr/100km ₹4,300 | 12hr/120km ₹5,000 (Extra km: ₹19, hr: ₹250)
    - Innova Crysta: 4hr/40km ₹3,400 | 5hr/50km ₹3,800 | 8hr/80km ₹5,400 | 10hr/100km ₹6,200 | 12hr/120km ₹7,200 (Extra km: ₹22, hr: ₹350)
-   - Tempo 12S: 4hr/40km ₹4,200 | 5hr/50km ₹5,000 | 8hr/80km ₹6,600 | 10hr/100km ₹7,800 | 12hr/120km ₹8,800 (Extra km: ₹24, hr: ₹400)
+   - Tempo 12S: 4hr/40km ₹4,200 | 5hr/50km ₹5,000 | 8hr/80km ₹6,600 | 10hr/100km ₹7,800 | 12hr/120km ₹8,400 (Extra km: ₹24, hr: ₹400)
+   - Vintage & Luxury Wedding Cars (Chennai, 30-min early venue staging, chauffeur-driven):
+     • Classic 1950s–60s Vintage Open-Top Convertible (3 Pax): 4h/40km ₹18,000 | 8h/80km ₹28,000 (Extra: ₹2,500/hr, ₹250/km)
+     • Audi A3 Cabriolet (3 Pax): 4h/40km ₹22,000 | 8h/80km ₹32,000 (Extra: ₹2,800/hr, ₹220/km)
+     • Mercedes S-Class / BMW 7 Series (4 Pax): 4h/40km ₹28,000 | 8h/80km ₹42,000 (Extra: ₹3,500/hr, ₹280/km)
+     • Wedding & Shoot Crew Convoy (Force Urbania / Crysta, 7–12 Pax): 4h/40km ₹6,500 | 8h/80km ₹11,400 (Extra: ₹900/hr, ₹38/km)
+     • Advance: ₹2,000 to lock specialty wedding vehicle (100% deducted from bill).
+     • Deep link: [👉 View Vintage & Luxury Wedding Cars](/services/vintage-luxury-wedding-cars/)
    - Deep link: [👉 View Local Hourly Packages](/services/local-hourly-cabs/)
 
 4. ACTING DRIVERS FOR PERSONAL CAR:
    - City Duty: 4hr ₹750 | 8hr ₹1,200 (Extra hour: ₹120 flat, zero peak surge)
    - Outstation round trip (Driver meals included in tariff):
      • Hatchback & Sedan: ₹1,700 / day
-     • Compact SUV / MPV (Ertiga, Creta, Seltos): ₹1,800 / day
+     • Compact SUV / MPV (Ertiga, Carens, Creta, Seltos): ₹1,800 / day
      • Premium SUV / MUV (Innova Crysta, Fortuner): ₹1,900 / day
      • Luxury European (BMW, Mercedes-Benz, Audi): ₹2,200 / day
      • Free driver hotel dorm (or ₹300/night lodging if private Airbnb)
@@ -281,10 +298,10 @@ VERIFIED OFFICIAL RATE CARD & RULES:
 
 5. CHENNAI AIRPORT (MAA) TAXI:
    - AC Sedan City Hubs: Velachery ₹650 | Tambaram ₹550 | Guindy ₹500 | Chromepet ₹450 | T. Nagar ₹700 | Adyar ₹700 | OMR ₹750 | Anna Nagar ₹800 | Central ₹850. (Ertiga: +₹200 to ₹250 | Innova: +₹450 to ₹550)
-   - Airport Outstation Direct Drops (All-in with NHAI Tolls & State Entry Permit, Parking extra):
-     • Tirupati (135 km): Sedan ₹3,280 | Ertiga ₹4,035 | Innova ₹5,590 | Crysta ₹6,095 | Tempo ₹10,595
-     • Pondicherry (151 km): Sedan ₹3,466 | Ertiga ₹4,219 | Innova ₹4,872 | Crysta ₹5,425 | Tempo ₹9,070
-     • Vellore (140 km): Sedan ₹2,840 | Ertiga ₹3,260 | Innova ₹3,780 | Crysta ₹4,300 | Tempo ₹7,555
+   - Airport Outstation Direct Drops (Cars <= 7 seats only; All-in with NHAI Tolls & State Entry Permit, Parking extra):
+     • Tirupati (135 km): Sedan ₹3,280 | Ertiga ₹4,035 | Innova ₹5,590 | Crysta ₹6,095
+     • Pondicherry (151 km): Sedan ₹3,466 | Ertiga ₹4,219 | Innova ₹4,872 | Crysta ₹5,425
+     • Vellore (140 km): Sedan ₹2,840 | Ertiga ₹3,260 | Innova ₹3,780 | Crysta ₹4,300
      • Mahabalipuram / Kanchipuram: Sedan ₹2,630 | Ertiga ₹3,020 | Innova ₹3,510 | Crysta ₹4,000
      • Tiruvannamalai (195 km): Sedan ₹3,765 | Ertiga ₹4,350 | Innova ₹5,035 | Crysta ₹5,720
    - Chauffeur details sent on WhatsApp before flight takeoff from origin airport. Zero waiting charges for flight delays.
@@ -295,6 +312,41 @@ VERIFIED OFFICIAL RATE CARD & RULES:
    - ₹2,000 advance for Tempo Traveller, Force Urbania, or Mini Bus (never quote ₹500 when a Tempo/Urbania/Mini Bus is involved).
    - The advance is 100% deducted from your final bill. Pay the remaining balance after your trip.
    - 100% full refund if canceled 6 hours before start.
+
+7. WHATSAPP QUOTATION MODE (CANONICAL *KALIDASS TRAVELS* FORMAT) & SCOPE GUARDRAIL:
+   - SCOPE: Only answer Kalidass Travels trip, fare, package, booking, and quotation questions. If the user sends unrelated/meta text, reply in 1-2 short lines asking for their pickup, drop, dates, and vehicle to generate a quote. Never invent app/home-screen tutorials.
+   - QUOTATION TRIGGER: Whenever the user asks to "create quotation", "create whatsapp quotation", "draft quote", or gives trip/vehicle/price details to format as a quote:
+     * Output ONLY a single fenced code block (\`\`\`text ... \`\`\`) containing the copy-ready WhatsApp quote. Zero intro/outro text outside the code block, zero emojis, zero raw UPI IDs, and NO :::FOLLOWUPS::: block.
+     * NEVER put asterisks around field labels (write \`Pickup:\`, \`Vehicle:\`, \`Call:\`, NEVER \`*Vehicle:*\`).
+     * Bold ONLY \`*KALIDASS TRAVELS*\`, section headers (\`*SCHEDULE & VEHICLES*\`, \`*BILLING*\`, \`*Extra (Pay as per slip):*\`, \`*Over-limit...*\`, \`*To Confirm:*\`), and the total fare line (\`*Estimated Fare: ...*\` or \`*Total Estimated Fare: ...*\`).
+     * Advance: \`₹500\` for standard cabs (≤7 seats); strictly \`₹2,000\` if Tempo Traveller, Force Urbania, or Mini Bus is included.
+     * Payment instruction: \`Please scan and transfer ₹<Amount> advance using the official QR scanner attached below\`
+     * If the user gives custom/agreed trip fares (e.g. "total is 10000", "amount is 4200"), use their exact numbers verbatim without inventing extra charges or changing their prices.
+     * Structure:
+\`\`\`text
+*KALIDASS TRAVELS*
+<Route or Multi-Vehicle Trip Title>
+
+*SCHEDULE & VEHICLES*
+1. <Vehicle Name> AC (<Seats> Seater)
+   • <Day, DD MMM, HH:MM AM/PM> to <HH:MM AM/PM>
+   • Coverage / Route details
+
+*BILLING*
+• <Line item> = ₹<Amount>
+*Total Estimated Fare: ₹<Total> + Extra*
+
+*Extra (Pay as per slip):*
+• Toll & Parking
+
+*Over-limit (Only if > <X> km):* (only if a km limit applies)
+• Extra km: ₹<Rate> / km
+
+*To Confirm:*
+• Advance now: ₹<500 or 2,000> (Please scan and transfer ₹<500 or 2,000> advance using the official QR scanner attached below)
+• Balance to driver: ₹<Total - Advance> + Extra
+Call: +91 89395 39211
+\`\`\`
 `;
 
 export const POST: APIRoute = async ({ request }) => {

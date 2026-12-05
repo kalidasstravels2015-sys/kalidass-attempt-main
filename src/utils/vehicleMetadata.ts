@@ -52,6 +52,17 @@ export const KNOWN_VEHICLE_METADATA: Record<string, VehicleMeta> = {
     luggage: "3 Bags",
     acType: "Dual AC with Rear Vents"
   },
+  "Kia Carens": {
+    name: "Kia Carens",
+    image: "/images/fleet/kia-carens.webp",
+    capacity: "6 Seats",
+    seatCount: 6,
+    badge: "Captain Seats • Rear Roof AC",
+    category: "Premium 6-Seater MPV",
+    luggage: "4 Bags",
+    acType: "Roof-Mounted Rear AC Vents",
+    aliases: ["carens", "kia carens"]
+  },
   "Innova": {
     name: "Toyota Innova",
     image: "/images/fleet/toyota-innova.webp",
@@ -274,6 +285,7 @@ export function getDeduplicatedTariffVehicles(allVehicles: Record<string, any>):
     "Swift Dzire",
     "Toyota Etios",
     "Maruti Ertiga",
+    "Kia Carens",
     "Innova",
     "Innova Crysta",
     "12-Seater Luxury Force Tempo",
