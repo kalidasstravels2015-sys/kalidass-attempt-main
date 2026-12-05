@@ -43,7 +43,7 @@ test.describe('Vintage & Luxury Wedding/Event Car Rental Page — SEO, AEO, Sche
     expect(types).toContain('BreadcrumbList');
 
     const serviceNode = graph.find((n) => n['@id']?.endsWith('#service'));
-    expect(serviceNode?.hasOfferCatalog?.itemListElement?.length).toBe(4);
+    expect(serviceNode?.hasOfferCatalog?.itemListElement?.length).toBe(5);
     for (const offer of serviceNode.hasOfferCatalog.itemListElement) {
       expect(offer.priceCurrency).toBe('INR');
       expect(/^\d+$/.test(String(offer.price))).toBe(true);

@@ -1,5 +1,5 @@
 import tariffConfig from '../data/tariff_config.json';
-import { isVehicleEligibleForOneWay } from '../utils/routeDistanceAndToll';
+import { isVehicleEligibleForOneWay } from '../utils/vehicleEligibility';
 import { cleanWhatsAppText } from '../utils/cleanWhatsAppText';
 
 export interface InteractiveOption {
