@@ -15,7 +15,9 @@ import {
   Calculator,
   IndianRupee,
   FilePlus2,
-  MessageSquareText
+  MessageSquareText,
+  QrCode,
+  Upload
 } from 'lucide-react';
 import ContactPickerControl from '../ContactPickerControl.jsx';
 import MobileDispatchCopilot from '../MobileDispatchCopilot.jsx';
@@ -42,6 +44,7 @@ import {
   GOOGLE_REVIEW_URL,
   DEFAULT_GOOGLE_SHEET_URL,
   SYNC_OUTBOX_KEY,
+  OFFICE_QR_STORAGE_KEY,
   isAutoWebsiteLead,
   sanitizeSheetUrl,
   normalizeIdKey,
@@ -49,7 +52,9 @@ import {
   saveJsonArray,
   loadDeletedIds,
   markDeletedId,
-  computeManualSettlement,
+  generateCloseToken,
+  buildDriverCloseUrl,
+  computeTripClosingMath,
   decodeRemoteTrips,
   decodeRemoteDrivers,
   mergeTripsByTimestamp,
@@ -68,6 +73,8 @@ import {
   buildWhatsAppUrl,
   buildCustomerConfirmationWA,
   buildEnhancedDriverDutySlipWA,
+  buildDriverCloseLinkWA,
+  buildCustomerFinalBillAndReviewWA,
   buildFollowUpReminderWA
 } from '../../../utils/adminBookingHelper.js';
 import { loadImportedContacts, buildUnifiedContactsList } from '../../../utils/contactBookHelper.js';
@@ -134,6 +141,17 @@ export default function CleanOperationsDesk() {
   const [newDrvVehicle, setNewDrvVehicle] = useState('Swift Dzire');
   const [newDrvPlate, setNewDrvPlate] = useState('');
 
+  // Office Payment QR Image (synced to Supabase for Driver Close Links)
+  const [officeQrUrl, setOfficeQrUrl] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    try {
+      return window.localStorage?.getItem(OFFICE_QR_STORAGE_KEY) || '';
+    } catch (_) {
+      return '';
+    }
+  });
+  const [qrSaving, setQrSaving] = useState(false);
+
   const [toast, setToast] = useState(null);
   const showToast = (msg, type = 'success') => {
     setToast({ msg, type });
@@ -191,6 +209,14 @@ export default function CleanOperationsDesk() {
           });
           return Array.from(byId.values());
         });
+      }
+      if (data && data.settings && typeof data.settings.officeQrUrl === 'string') {
+        const remoteQr = data.settings.officeQrUrl;
+        setOfficeQrUrl(remoteQr);
+        try {
+          if (remoteQr) window.localStorage?.setItem(OFFICE_QR_STORAGE_KEY, remoteQr);
+          else window.localStorage?.removeItem(OFFICE_QR_STORAGE_KEY);
+        } catch (_) {}
       }
       setSyncStatus('synced');
       setSyncMessage('Synced');
@@ -310,15 +336,16 @@ export default function CleanOperationsDesk() {
     const map = { Quotation: [], Confirmed: [], 'On Trip': [], Completed: [] };
     filteredTrips.forEach((t) => {
       const s = normalizeManifestStatus(t.manifestStatus);
-      if (s === 'Completed' && hideClosed && t.commissionSettled && t.reviewSent) return;
+      const settled = Boolean(t.driverSettledOffline || t.commissionSettled);
+      if (s === 'Completed' && hideClosed && settled && t.reviewSent) return;
       (map[s] || map.Confirmed).push(t);
     });
     map.Quotation.sort(compareTripsByUpcomingNext);
     map.Confirmed.sort(compareTripsByUpcomingNext);
     map['On Trip'].sort(compareTripsByUpcomingNext);
     map.Completed.sort((a, b) => {
-      const aClosed = a.commissionSettled && a.reviewSent ? 1 : 0;
-      const bClosed = b.commissionSettled && b.reviewSent ? 1 : 0;
+      const aClosed = (a.driverSettledOffline || a.commissionSettled) && a.reviewSent ? 1 : 0;
+      const bClosed = (b.driverSettledOffline || b.commissionSettled) && b.reviewSent ? 1 : 0;
       if (aClosed !== bClosed) return aClosed - bClosed;
       return getTripSortTimestampIST(b) - getTripSortTimestampIST(a);
     });
@@ -361,9 +388,9 @@ export default function CleanOperationsDesk() {
     showToast('Trip deleted permanently.');
   };
 
-  const handleAssignDriver = ({ driverName, driverPhone, vehicleNumber, commissionPct }) => {
+  const handleAssignDriver = ({ driverName, driverPhone, vehicleNumber, officeFuelAdvance }) => {
     if (!assigningTrip) return;
-    const math = computeManualSettlement(assigningTrip, { commissionPct });
+    const fuelAdv = Math.max(0, Number(officeFuelAdvance) || 0);
     const pickupMs = parseTripPickupTimestampIST(assigningTrip.pickupDate, assigningTrip.pickupTime);
     const alreadyOnTrip = normalizeManifestStatus(assigningTrip.manifestStatus) === 'On Trip';
     const shouldStart = alreadyOnTrip || (pickupMs !== null && Date.now() >= pickupMs);
@@ -373,11 +400,8 @@ export default function CleanOperationsDesk() {
       driverName,
       driverPhone,
       vehicleNumber,
-      commissionPct: math.pct,
-      commissionAmount: math.commissionAmt,
-      driverNetShare: math.driverNetShare,
-      settlementDirection: math.settlementDirection,
-      settlementAmount: math.settlementAmount,
+      officeFuelAdvance: fuelAdv,
+      closeToken: assigningTrip.closeToken || generateCloseToken(),
       manifestStatus: shouldStart ? 'On Trip' : 'Confirmed',
       ...(shouldStart && !assigningTrip.startedAt ? { startedAt: new Date().toISOString() } : {}),
       updatedAt: new Date().toISOString()
@@ -389,7 +413,7 @@ export default function CleanOperationsDesk() {
     showToast(`Assigned ${driverName}${vehicleNumber ? ` (${vehicleNumber})` : ''}!`);
   };
 
-  const handleSaveNewDriverAndAssign = ({ name, phone, vehicle, plate, commissionPct }) => {
+  const handleSaveNewDriverAndAssign = ({ name, phone, vehicle, plate, officeFuelAdvance }) => {
     const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10);
     const cleanPlate = formatIndianPlateNumber(plate) || plate;
     const existing = drivers.find((d) => cleanPhone && String(d.phone || '').replace(/\D/g, '').slice(-10) === cleanPhone);
@@ -427,17 +451,124 @@ export default function CleanOperationsDesk() {
       driverName: drvRecord.name,
       driverPhone: drvRecord.phone,
       vehicleNumber: drvRecord.plate,
-      commissionPct
+      officeFuelAdvance
     });
   };
 
   const handleStartTrip = (trip) => {
     saveTrip({
       ...trip,
+      closeToken: trip.closeToken || generateCloseToken(),
       manifestStatus: 'On Trip',
       startedAt: trip.startedAt || new Date().toISOString()
     });
     showToast(`Trip #${trip.id} is now On Trip.`);
+  };
+
+  const ensureTripCloseLink = async (trip) => {
+    const token = trip.closeToken || generateCloseToken();
+    const nowIso = new Date().toISOString();
+    const updatedTrip = {
+      ...trip,
+      closeToken: token,
+      updatedAt: nowIso
+    };
+    const key = normalizeIdKey(updatedTrip.id);
+    setTrips((prev) => {
+      const next = prev.map((t) => (normalizeIdKey(t.id) === key ? updatedTrip : t));
+      saveJsonArray(LOCAL_TRIPS_KEY, next);
+      return next;
+    });
+    const synced = await postWithOutbox(googleSheetUrl, buildSheetTripPayload(updatedTrip));
+    const closeUrl = buildDriverCloseUrl(updatedTrip.id, token);
+    return { updatedTrip, closeUrl, synced };
+  };
+
+  const handleSendCloseLink = async (trip) => {
+    if (!trip.driverPhone) {
+      showToast('Add driver phone number first.', 'error');
+      setAssigningTrip(trip);
+      return;
+    }
+    const { updatedTrip, closeUrl, synced } = await ensureTripCloseLink(trip);
+    window.open(buildWhatsAppUrl(updatedTrip.driverPhone, buildDriverCloseLinkWA(updatedTrip, closeUrl)), '_blank');
+    showToast(
+      synced
+        ? `Close link sent to ${updatedTrip.driverName || 'driver'}!`
+        : 'Close link opened (offline — will sync when online)',
+      synced ? 'success' : 'error'
+    );
+  };
+
+  const handleCopyCloseLink = async (trip) => {
+    const { closeUrl, synced } = await ensureTripCloseLink(trip);
+    try {
+      await navigator.clipboard.writeText(closeUrl);
+      showToast(synced ? 'Driver close link copied!' : 'Link copied (sync pending — offline)');
+      return true;
+    } catch (_) {
+      showToast('Could not copy link automatically.', 'error');
+      return false;
+    }
+  };
+
+  const handleUploadOfficeQr = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setQrSaving(true);
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 600;
+            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            let out = canvas.toDataURL('image/webp', 0.85);
+            if (!out.startsWith('data:image/webp') || out.length > 260000) {
+              out = canvas.toDataURL('image/jpeg', 0.82);
+            }
+            resolve(out);
+          };
+          img.onerror = () => reject(new Error('Invalid image file'));
+          img.src = String(reader.result || '');
+        };
+        reader.onerror = () => reject(new Error('Failed to read image'));
+        reader.readAsDataURL(file);
+      });
+
+      setOfficeQrUrl(dataUrl);
+      try {
+        window.localStorage?.setItem(OFFICE_QR_STORAGE_KEY, dataUrl);
+      } catch (_) {}
+      const ok = await postWithOutbox(googleSheetUrl, { action: 'SAVE_OFFICE_QR', officeQrUrl: dataUrl });
+      showToast(ok ? 'Office QR saved & live on Driver Close Links!' : 'QR saved locally (sync pending)');
+    } catch (err) {
+      showToast(err?.message || 'Could not process QR image.', 'error');
+    } finally {
+      setQrSaving(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleClearOfficeQr = async () => {
+    setQrSaving(true);
+    setOfficeQrUrl('');
+    try {
+      window.localStorage?.removeItem(OFFICE_QR_STORAGE_KEY);
+    } catch (_) {}
+    await postWithOutbox(googleSheetUrl, { action: 'SAVE_OFFICE_QR', officeQrUrl: '' });
+    setQrSaving(false);
+    showToast('Office QR removed.');
   };
 
   const handleSendDutySlip = (trip) => {
@@ -446,7 +577,7 @@ export default function CleanOperationsDesk() {
       setAssigningTrip(trip);
       return;
     }
-    const math = computeManualSettlement(trip);
+    const math = computeTripClosingMath(trip);
     window.open(buildWhatsAppUrl(trip.driverPhone, buildEnhancedDriverDutySlipWA(trip, math)), '_blank');
   };
 
@@ -468,13 +599,16 @@ export default function CleanOperationsDesk() {
   };
 
   const handleTogglePaid = (trip) => {
-    const next = !trip.commissionSettled;
+    const next = !(trip.driverSettledOffline || trip.commissionSettled);
+    const nowIso = new Date().toISOString();
     saveTrip({
       ...trip,
+      driverSettledOffline: next,
       commissionSettled: next,
-      commissionSettledAt: next ? new Date().toISOString() : ''
+      driverSettledAt: next ? nowIso : '',
+      commissionSettledAt: next ? nowIso : ''
     });
-    showToast(next ? 'Marked Settled ✓' : 'Marked Unpaid');
+    showToast(next ? 'Driver Settled Offline ✓' : 'Marked Driver Pending');
   };
 
   const handleSendReview = (trip) => {
@@ -482,9 +616,10 @@ export default function CleanOperationsDesk() {
       showToast('Customer phone missing.', 'error');
       return;
     }
-    const msg = `Vanakkam ${trip.customerName} Sir/Mam,\nThank you for travelling with *Kalidass Travels*!\nPlease share a quick Google Review:\n${GOOGLE_REVIEW_URL}`;
+    const math = computeTripClosingMath(trip);
+    const msg = buildCustomerFinalBillAndReviewWA(trip, math, GOOGLE_REVIEW_URL);
     window.open(buildWhatsAppUrl(trip.phone, msg), '_blank');
-    saveTrip({ ...trip, reviewSent: true });
+    saveTrip({ ...trip, reviewSent: true, reviewSentAt: new Date().toISOString() });
   };
 
   const handleConfirmQuoteSubmit = (e, assignAfter = false) => {
@@ -814,6 +949,7 @@ export default function CleanOperationsDesk() {
                             onAssignDriver={(t) => setAssigningTrip(t)}
                             onStartTrip={handleStartTrip}
                             onCompleteTrip={(t) => setCompletingTrip(t)}
+                            onSendCloseLink={handleSendCloseLink}
                             onEditTrip={(t) => setEditingTrip(t)}
                             onSendDutySlip={handleSendDutySlip}
                             onSendGuestInfo={handleSendGuestInfo}
@@ -1015,6 +1151,7 @@ export default function CleanOperationsDesk() {
                     onAssignDriver={(t) => setAssigningTrip(t)}
                     onStartTrip={handleStartTrip}
                     onCompleteTrip={(t) => setCompletingTrip(t)}
+                    onSendCloseLink={handleSendCloseLink}
                     onEditTrip={(t) => setEditingTrip(t)}
                     onSendDutySlip={handleSendDutySlip}
                     onSendGuestInfo={handleSendGuestInfo}
@@ -1048,6 +1185,51 @@ export default function CleanOperationsDesk() {
                 <span>Settlements &amp; Reviews</span>
               </button>
             </div>
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <QrCode className="w-4 h-4 text-blue-600" />
+                  <h2 className="font-bold text-sm text-slate-900">Office Payment QR Image</h2>
+                </div>
+                {officeQrUrl && (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                    Active on Driver Links
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-600">
+                Upload your official Kalidass Travels QR scanner image. Drivers can display it on their Close Link so customers scan &amp; pay Kalidass directly (no raw UPI text).
+              </p>
+              {officeQrUrl && (
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col items-center gap-2">
+                  <img
+                    src={officeQrUrl}
+                    alt="Kalidass Travels Official Payment QR"
+                    className="max-w-[180px] h-auto rounded-lg border border-slate-200 bg-white p-1"
+                  />
+                  <button
+                    type="button"
+                    disabled={qrSaving}
+                    onClick={handleClearOfficeQr}
+                    className="text-xs font-bold text-slate-600 hover:text-slate-900 underline"
+                  >
+                    Remove QR Image
+                  </button>
+                </div>
+              )}
+              <label className="min-h-[46px] px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer">
+                <Upload className="w-4 h-4" />
+                <span>{qrSaving ? 'Saving QR...' : officeQrUrl ? 'Replace QR Image' : 'Upload Office QR Image'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={qrSaving}
+                  onChange={handleUploadOfficeQr}
+                  className="sr-only"
+                />
+              </label>
+            </div>
+
             <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
             <h2 className="font-bold text-sm text-slate-900">Supabase Sync Endpoint</h2>
             <input
@@ -1141,11 +1323,13 @@ export default function CleanOperationsDesk() {
       <CompleteTripModal
         trip={completingTrip}
         onClose={() => setCompletingTrip(null)}
+        onSendCloseLink={handleSendCloseLink}
+        onCopyCloseLink={handleCopyCloseLink}
         onConfirmComplete={(completed) => {
           saveTrip(completed);
           fireCustomWebhook('trip_completed', completed);
           setCompletingTrip(null);
-          showToast(`Completed #${completed.id}!`);
+          showToast(`Closed customer trip #${completed.id}!`);
         }}
       />
 

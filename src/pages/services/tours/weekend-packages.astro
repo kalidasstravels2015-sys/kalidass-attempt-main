@@ -8,7 +8,10 @@ import GoogleRatingBadge from '../../../components/GoogleRatingBadge.astro';
 import VehicleCard from '../../../components/VehicleCard.astro';
 import { ChevronRight, ArrowRight, ShieldCheck, Palmtree, Compass, MapPin, Sparkles } from 'lucide-react';
 import tariffConfig from '../../../data/tariff_config.json';
+import locationImages from '../../../data/locationImages.json';
 import { computeOutstationRoundTripEstimate } from '../../../utils/outstationFareHelper';
+
+const slugImages: Record<string, string> = locationImages.bySlug;
 
 const estFare = (dest: string, vehicle = 'sedan') => {
   const est = computeOutstationRoundTripEstimate({ destinationText: dest, vehicleKey: vehicle, tariffConfig });
@@ -572,13 +575,14 @@ Please share availability and confirmed quote.`
 • Travel Date: `
   }
 ].map((pkg) => {
-  if (pkg.id === 'chennai-city') return pkg;
+  const syncedImage = slugImages[pkg.slug] || pkg.image;
+  if (pkg.id === 'chennai-city') return { ...pkg, image: syncedImage };
   const keys = ['sedan', 'ertiga', 'innova', 'crysta', 'tempo'];
   const syncedRates = pkg.rates.map((r, idx) => ({
     ...r,
     price: estFare(pkg.id, keys[idx]) || r.price,
   }));
-  return { ...pkg, rates: syncedRates };
+  return { ...pkg, image: syncedImage, rates: syncedRates };
 });
 
 const holidayFleetGuide = [

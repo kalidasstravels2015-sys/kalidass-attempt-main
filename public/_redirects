@@ -104,9 +104,11 @@
 /services/outstation-car-rental-per-km/*      /tariff/                          301
 /services/outstation-car-rental-per-km        /tariff/                          301
 
-# ─── Off-brand Cargo & Parcel Removal ────────────────────────────────────────
-/services/bada-dost-i4-goods-delivery/*       /services/                        301
-/services/bada-dost-i4-goods-delivery         /services/                        301
+# ─── Mini Truck Rental Chennai (Canonical Route Redirects) ───────────────────
+/cargo/*                                      /mini-truck-rental-chennai/       301
+/cargo                                        /mini-truck-rental-chennai/       301
+/services/bada-dost-i4-goods-delivery/*       /mini-truck-rental-chennai/       301
+/services/bada-dost-i4-goods-delivery         /mini-truck-rental-chennai/       301
 /services/luggage-parcel-delivery-chennai/*   /services/                        301
 /services/luggage-parcel-delivery-chennai     /services/                        301
 

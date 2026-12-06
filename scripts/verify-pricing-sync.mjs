@@ -43,10 +43,41 @@ assertEq('rameswaram days', ram.days, 2);
 assertEq('rameswaram totalFare', ram.totalFare, 18082);
 
 // 4. Verify chatgpt-product-catalog.csv sync & Rule 11 compliance
+function parseCsvLine(line) {
+  const fields = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQuotes) {
+      if (ch === '"' && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cur += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      fields.push(cur);
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  fields.push(cur);
+  return fields;
+}
+
 const csvPath = path.join(root, 'chatgpt-product-catalog.csv');
 if (fs.existsSync(csvPath)) {
   const csvLines = fs.readFileSync(csvPath, 'utf8').split(/\r?\n/).filter(Boolean);
   const csv = csvLines.join('\n');
+  const expectedCols = parseCsvLine(csvLines[0]).length;
+  const sdBySlug = new Map(sd.map((x) => [x.slug, x]));
+
   if (csv.includes('KT-TOUR-KANCHIPURAM-TEMPLE-TRIP-DZIRE-1D') && !csv.includes('4075.00 INR')) {
     console.error('MISMATCH [chatgpt-product-catalog.csv]: Kanchipuram 1D Dzire not updated to 4075.00 INR');
     failures++;
@@ -59,8 +90,51 @@ if (fs.existsSync(csvPath)) {
     console.error('MISMATCH [chatgpt-product-catalog.csv]: Missing Vintage Luxury Wedding Cars SKUs');
     failures++;
   }
-  for (const line of csvLines) {
-    const sku = line.split(',')[0] || '';
+  if (csv.includes('undefined') || JSON.stringify(sd).includes('₹undefined')) {
+    console.error('STALE/BROKEN TOKEN: Found "undefined" in chatgpt-product-catalog.csv or serviceDetails.json');
+    failures++;
+  }
+  for (const cargoSku of [
+    'KT-CARGO-BADA-DOST-LOCAL-SHIFTING',
+    'KT-CARGO-BADA-DOST-HALF-DAY',
+    'KT-CARGO-BADA-DOST-FULL-DAY',
+    'KT-CARGO-BADA-DOST-OUTSTATION',
+    'KT-CARGO-BADA-DOST-MONTHLY-B2B',
+  ]) {
+    if (!csv.includes(cargoSku)) {
+      console.error(`MISMATCH [chatgpt-product-catalog.csv]: Missing Bada Dost Cargo SKU -> ${cargoSku}`);
+      failures++;
+    }
+  }
+
+  for (let i = 1; i < csvLines.length; i++) {
+    const line = csvLines[i];
+    const fields = parseCsvLine(line);
+    const sku = fields[0] || '';
+    if (fields.length !== expectedCols) {
+      console.error(`CSV FORMAT ERROR [chatgpt-product-catalog.csv]: line ${i + 1} (${sku}) has ${fields.length} cols, expected ${expectedCols}`);
+      failures++;
+      continue;
+    }
+
+    // Verify image_url points to a real file in public/
+    const imgUrl = fields[6] || '';
+    try {
+      const imgPath = new URL(imgUrl).pathname;
+      if (!fs.existsSync(path.join(root, 'public', imgPath))) {
+        console.error(`BROKEN IMAGE [chatgpt-product-catalog.csv]: ${sku} -> ${imgUrl} not found in public/`);
+        failures++;
+      }
+    } catch {
+      console.error(`INVALID IMAGE URL [chatgpt-product-catalog.csv]: ${sku} -> ${imgUrl}`);
+      failures++;
+    }
+
+    if (sku.startsWith('KT-SVC-MAHABALIPURAM-') && (fields[3] || '').includes('200 km package')) {
+      console.error(`STALE COPY [chatgpt-product-catalog.csv]: ${sku} still references 200 km package`);
+      failures++;
+    }
+
     if (/TEMPO|URBANIA|MINI-BUS/i.test(sku)) {
       if (line.includes('₹500 advance')) {
         console.error(`RULE 11 VIOLATION [chatgpt-product-catalog.csv]: Tempo/Urbania/MiniBus has ₹500 advance -> ${sku}`);
@@ -71,16 +145,62 @@ if (fs.existsSync(csvPath)) {
         failures++;
       }
     }
+
+    // Verify KT-SVC-* parity with serviceDetails.json
+    if (sku.startsWith('KT-SVC-') && !sku.startsWith('KT-SVC-YELAGIRI-HILLS-WEEKEND-')) {
+      const urlMatch = (fields[4] || '').match(/https:\/\/kalidasstravels\.in\/services\/([^/]+)\//);
+      const s = urlMatch ? sdBySlug.get(urlMatch[1]) : null;
+      if (s?.tariff?.rows) {
+        const rest = sku.replace(`KT-SVC-${urlMatch[1].toUpperCase()}-`, '');
+        const idxMatch = rest.match(/^(\d+)-/);
+        const row = idxMatch ? s.tariff.rows[parseInt(idxMatch[1], 10) - 1] : null;
+        if (row) {
+          const headers = s.tariff.headers || [];
+          const totalIdx = headers.findIndex(
+            (h) => /total\s*cost|flat\s*cost|package\s*cost|package\s*tariff|round-trip\s*cost|charges|rate/i.test(h) && !/rate\/km/i.test(h)
+          );
+          let pIdx = totalIdx;
+          if (pIdx === -1) {
+            row.forEach((cell, idx) => {
+              if (idx > 0 && typeof cell === 'string' && cell.trim().startsWith('₹')) pIdx = idx;
+            });
+          }
+          const cell = pIdx !== -1 ? String(row[pIdx] || '').trim() : '';
+          const m = cell.match(/^₹([\d,]+)$/);
+          if (m) {
+            const expectedPrice = `${parseInt(m[1].replace(/,/g, ''), 10)}.00 INR`;
+            if (fields[7] !== expectedPrice) {
+              console.error(`MISMATCH [chatgpt-product-catalog.csv]: ${sku} price is ${fields[7]}, expected ${expectedPrice}`);
+              failures++;
+            }
+          }
+        }
+      }
+    }
+
+    // Verify KT-ROUTE-*-RT-* parity with computed 2-day RT estimates
+    if (/^KT-ROUTE-(?:BLR|MADURAI)-RT-/.test(sku)) {
+      const dest = sku.startsWith('KT-ROUTE-BLR-') ? 'Bangalore' : 'Madurai';
+      const lower = sku.toLowerCase();
+      const vehKey = lower.includes('tempo') ? 'tempo' : lower.includes('crysta') ? 'crysta' : lower.includes('innova') ? 'innova' : lower.includes('ertiga') ? 'ertiga' : 'sedan';
+      const est = computeOutstationRoundTripEstimate({ destinationText: dest, vehicleKey: vehKey, days: 2, tariffConfig: tc });
+      if (est && fields[7] !== `${est.totalFare}.00 INR`) {
+        console.error(`MISMATCH [chatgpt-product-catalog.csv]: ${sku} price is ${fields[7]}, expected ${est.totalFare}.00 INR`);
+        failures++;
+      }
+    }
   }
 }
 
 // 5. Verify LLM / AI / OpenAPI discovery files
 const discoveryChecks = [
-  { file: 'public/ai.txt', mustInclude: ['Kia Carens', '₹19/km', '₹2,000'] },
-  { file: 'public/llms.txt', mustInclude: ['Kia Carens', '₹19/km', 'Vintage'], mustExclude: ['undefined.'] },
-  { file: 'public/.well-known/llms.txt', mustInclude: ['Kia Carens', '₹19/km', 'Vintage'], mustExclude: ['undefined.'] },
-  { file: 'public/llms-full.txt', mustInclude: ['Kia Carens', '₹19/km', 'Vintage'] },
-  { file: 'public/openapi.json', mustInclude: ['Kia Carens', 'one_way_eligible', 'Vintage'] },
+  { file: 'public/ai.txt', mustInclude: ['Kia Carens', '₹19/km', '₹2,000', 'Bada Dost', '/mini-truck-rental-chennai/'] },
+  { file: 'public/llms.txt', mustInclude: ['Kia Carens', '₹19/km', 'Vintage', 'Bada Dost', '/mini-truck-rental-chennai/'], mustExclude: ['undefined.', '(undefined)', 'From ₹2,400', '₹42 / km'] },
+  { file: 'public/.well-known/llms.txt', mustInclude: ['Kia Carens', '₹19/km', 'Vintage', 'Bada Dost', '/mini-truck-rental-chennai/'], mustExclude: ['undefined.', '(undefined)', 'From ₹2,400', '₹42 / km'] },
+  { file: 'public/llms-full.txt', mustInclude: ['Kia Carens', '₹19/km', 'Vintage', 'Bada Dost', '/mini-truck-rental-chennai/'], mustExclude: ['(undefined)', 'from ₹2,400'] },
+  { file: 'public/openapi.json', mustInclude: ['Kia Carens', 'one_way_eligible', 'Vintage', 'Bada Dost', 'cargo_fleet'] },
+  { file: 'src/pages/api/fleet.json.ts', mustInclude: ['specialty_wedding_fleet', 'cargo_fleet', 'Bada Dost'] },
+  { file: 'src/pages/api/routes.json.ts', mustInclude: ['vintage-luxury-wedding-cars', 'Bada Dost', 'chennai-to-yelagiri-hills'] },
 ];
 for (const chk of discoveryChecks) {
   const p = path.join(root, chk.file);
@@ -114,6 +234,10 @@ for (const [label, src] of [['functions/api/ai-chat.js', aiJs], ['src/pages/api/
   }
   if (!src.includes('Vintage') || !src.includes('18,000')) {
     console.error(`MISMATCH [${label}]: missing Vintage Luxury Wedding Cars`);
+    failures++;
+  }
+  if (!src.includes('Bada Dost') || !src.includes('/mini-truck-rental-chennai/')) {
+    console.error(`MISMATCH [${label}]: missing Bada Dost i4 Cargo`);
     failures++;
   }
   if (!src.includes('8,400')) {

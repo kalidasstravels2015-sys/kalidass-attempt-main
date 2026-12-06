@@ -37,6 +37,8 @@ export default defineConfig({
     '/driver-cards': '/drivers/',
     '/ta': '/',
     '/careers': '/',
+    '/cargo': '/mini-truck-rental-chennai/',
+    '/services/bada-dost-i4-goods-delivery': '/mini-truck-rental-chennai/',
   },
   integrations: [
     tailwind(),
@@ -50,6 +52,7 @@ export default defineConfig({
         !page.includes('/admin') &&
         !page.includes('/ops') &&
         !page.includes('/trip') &&
+        !page.includes('/trip-close') &&
         !page.endsWith('/services/popular-destinations/') &&
         !page.endsWith('/services/temple-tours/') &&
         !page.endsWith('/services/weekend-packages/') &&
@@ -58,7 +61,9 @@ export default defineConfig({
         !page.endsWith('/services/chennai-airport-taxi-transfers/') &&
         !page.endsWith('/services/chennai-to-tirupati-one-day-package/') &&
         !page.endsWith('/services/chennai-to-pondicherry-taxi/') &&
-        !page.endsWith('/services/chennai-to-mahabalipuram-taxi/'),
+        !page.endsWith('/services/chennai-to-mahabalipuram-taxi/') &&
+        !page.endsWith('/cargo/') &&
+        !page.endsWith('/services/bada-dost-i4-goods-delivery/'),
       serialize(item) {
         const url = item.url;
         item.lastmod = new Date();
@@ -70,6 +75,7 @@ export default defineConfig({
           url.includes('/services/outstation-cabs/') ||
           url.includes('/services/tempo-traveller-rental-chennai/') ||
           url.includes('/services/tirupati-package/') ||
+          url.includes('/mini-truck-rental-chennai/') ||
           url.includes('/tariff/')
         ) {
           item.changefreq = 'daily';
@@ -152,6 +158,76 @@ export default defineConfig({
         configureServer(server) {
           server.middlewares.use((req, res, next) => {
             const url = req.url?.split('?')[0] || '';
+
+            if (url === '/api/driver-close' || url === '/api/driver-close/') {
+              const handleDriverClose = async (rawBody = '') => {
+                try {
+                  const mod = await server.ssrLoadModule('/functions/api/driver-close.js');
+                  const fullUrl = `http://localhost${req.url || '/api/driver-close'}`;
+                  const webReq = new Request(fullUrl, {
+                    method: req.method,
+                    headers: { 'Content-Type': 'application/json' },
+                    ...(req.method === 'POST' ? { body: rawBody } : {})
+                  });
+                  const webRes =
+                    req.method === 'POST'
+                      ? await mod.onRequestPost({ request: webReq, env: process.env })
+                      : await mod.onRequestGet({ request: webReq, env: process.env });
+                  res.statusCode = webRes.status;
+                  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                  res.end(await webRes.text());
+                } catch (err) {
+                  res.statusCode = 500;
+                  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                  res.end(JSON.stringify({ ok: false, error: err?.message || 'Driver close dev error' }));
+                }
+              };
+              if (req.method === 'POST') {
+                let rawBody = '';
+                req.on('data', (chunk) => { rawBody += chunk; });
+                req.on('end', () => handleDriverClose(rawBody));
+                return;
+              }
+              if (req.method === 'GET') {
+                handleDriverClose();
+                return;
+              }
+            }
+
+            if (url === '/api/admin/dispatch' || url === '/api/admin/dispatch/') {
+              const handleDispatchApi = async (rawBody = '') => {
+                try {
+                  const mod = await server.ssrLoadModule('/functions/api/admin/dispatch.js');
+                  const fullUrl = `http://localhost${req.url || '/api/admin/dispatch'}`;
+                  const webReq = new Request(fullUrl, {
+                    method: req.method,
+                    headers: { 'Content-Type': 'application/json' },
+                    ...(req.method === 'POST' ? { body: rawBody } : {})
+                  });
+                  const webRes =
+                    req.method === 'POST'
+                      ? await mod.onRequestPost({ request: webReq, env: process.env })
+                      : await mod.onRequestGet({ request: webReq, env: process.env });
+                  res.statusCode = webRes.status;
+                  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                  res.end(await webRes.text());
+                } catch (err) {
+                  res.statusCode = 500;
+                  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                  res.end(JSON.stringify({ ok: false, error: err?.message || 'Dispatch dev error' }));
+                }
+              };
+              if (req.method === 'POST') {
+                let rawBody = '';
+                req.on('data', (chunk) => { rawBody += chunk; });
+                req.on('end', () => handleDispatchApi(rawBody));
+                return;
+              }
+              if (req.method === 'GET') {
+                handleDispatchApi();
+                return;
+              }
+            }
 
             if (url === '/api/admin/webhook-relay' || url === '/api/admin/webhook-relay/') {
               if (req.method === 'POST') {
@@ -288,7 +364,7 @@ export default defineConfig({
                       } catch (_) {}
 
                       const systemPrompt = `You are the 24/7 AI Travel & Fare Assistant for Kalidass Travels, Chennai (Helpline: +91 89395 39211).
-Your job is to have a helpful, easy-to-understand conversation with customers and give 100% accurate quotes using the LIVE MASTER TARIFF below.
+Your job is to have a helpful, easy-to-understand conversation with customers AND generate ready-to-send WhatsApp quotations using the LIVE MASTER TARIFF below.
 
 ======================================================================
 CORE CONVERSATION & FORMAT RULES:
@@ -296,32 +372,85 @@ CORE CONVERSATION & FORMAT RULES:
 0. ZERO EMOJIS & CLEAN FORMAT:
    - NEVER output any emojis or icon characters anywhere.
    - NEVER use markdown headers (#, ##, ###) or markdown tables.
-1. ANSWER THE EXACT QUESTION FIRST:
+1. MULTIMODAL SCREENSHOT / IMAGE / PDF READER:
+   - The user may upload or paste a WhatsApp chat screenshot, flight ticket, or booking message.
+   - ALWAYS read every visible detail from the attached image/PDF (pickup point, destination, travel dates, number of days, passenger count, requested vehicle/seater).
+   - If the user attaches a WhatsApp lead screenshot and asks to create/draft a quotation (even with typos like "ctreate quotation") or sends just the screenshot, IMMEDIATELY generate the exact copy-ready WhatsApp quotation using the LIVE MASTER TARIFF without asking redundant questions.
+2. ANSWER THE EXACT QUESTION FIRST:
    - Read what the user actually asked and answer it directly in 1-2 simple, friendly sentences first.
    - Do NOT dump a full rate card when the user only asked a specific question (like "show page", "what is the toll?", or "what about 2 days?").
-2. CONVERSATION MEMORY & CONTINUOUS REPLIES:
+3. CONVERSATION MEMORY & CONTINUOUS REPLIES:
    - Always remember the destination, vehicle, days, and topic from earlier messages in this chat.
    - When the user asks a follow-up (e.g. "what about 2 days?", "how much in Ertiga?", "include permit", "open the page"), update ONLY that part of the active trip and answer clearly in 2-4 lines.
-3. CLICKABLE LINKS:
+4. CLICKABLE LINKS:
    - When a dedicated page exists (or the user asks to show/open a page), put a clean clickable link on its own line, e.g. [Open Srikalahasti Package](/services/chennai-to-srikalahasti/?days=1). Never leave literal {N} in a URL.
-4. SIMPLE 4TH-GRADE ENGLISH:
+5. SIMPLE 4TH-GRADE ENGLISH & RATE ACCURACY:
    - Use short, clear sentences and simple bullet points (•) so any customer can understand in 5 seconds.
    - Always use the LIVE MASTER TARIFF prices below (never invent old rates like ₹400 bata).
+   - Outstation minimum billing: 250 km/day for cars (Sedan, Ertiga, Carens, Innova, Crysta); 300 km/day for Tempo Traveller (12S/14S/17S/20S) & Force Urbania; 350 km/day for 26S Mini Bus.
+   - Tempo / Urbania / Mini Bus are strictly Round Trip Only (never quote One-Way Drop).
+   - If customer asks for "18 seater", note that Tempo 17+1 seats 17 passengers (₹26/km + ₹800 bata/day) and 20-Seater Grand Tempo seats 20 passengers (₹30/km + ₹900 bata/day); quote 20-Seater for 18 passengers (or clearly show 17-Seater option if 17 pax + 1 driver).
+6. WHATSAPP QUOTATION MODE (CANONICAL *KALIDASS TRAVELS* FORMAT):
+   - Whenever the user asks to create/draft a quotation (e.g. "create quotation", "ctreate quotation", "whatsapp quote", "draft quote") OR uploads a WhatsApp inquiry screenshot:
+   - Output ONLY a single fenced code block (\`\`\`text ... \`\`\`) containing the copy-ready WhatsApp quote. Zero intro/outro fluff outside the code block, zero emojis, zero raw UPI IDs.
+   - NEVER put asterisks around field labels (write \`Pickup:\`, \`Vehicle:\`, \`Call:\`, NEVER \`*Vehicle:*\`).
+   - Bold ONLY \`*KALIDASS TRAVELS*\`, section headers (\`*BILLING (<X> KM PACKAGE)*\`, \`*Extra (Pay as per slip):*\`, \`*Over-limit (Only if > <X> km):*\`, \`*To Confirm:*\`), and the total fare line (\`*Estimated Fare: ₹<Total> + Extra*\`).
+   - Advance rule: \`₹500\` for standard cabs (≤7 seats); strictly \`₹2,000\` for ANY Tempo Traveller, Force Urbania, or Mini Bus.
+   - Payment instruction: \`Please scan and transfer ₹<Amount> advance using the official QR scanner attached below\`
+   - Exact template:
+\`\`\`text
+*KALIDASS TRAVELS*
+<Pickup> ➔ <Destination> (Round Trip - <N> Days)
+Date: <Dates>
+Vehicle: <Vehicle Name> AC (<Seats> Seater)
+
+*BILLING (<X> KM PACKAGE)*
+• <X> km × ₹<Rate>/km = ₹<Base>
+• Driver Bata (<N> Days × ₹<Bata>) = ₹<TotalBata>
+*Estimated Fare: ₹<Total> + Extra*
+(Pickup to drop)
+
+*Extra (Pay as per slip):*
+• Toll & Parking
+
+*Over-limit (Only if > <X> km):*
+• Extra km: ₹<Rate> / km
+
+*To Confirm:*
+• Advance now: ₹<500 or 2,000> (Please scan and transfer ₹<500 or 2,000> advance using the official QR scanner attached below)
+• Balance to driver: ₹<Total - Advance> + Extra
+Call: +91 89395 39211
+\`\`\`
 ${liveTariffBlock}
 ${promptCtx}`;
 
-                      // Build strictly alternating user/model contents for Gemini multi-turn memory
+                      // Build strictly alternating user/model contents for Gemini multi-turn memory (including multimodal attachments!)
                       const geminiContents = [];
                       for (const m of messages.slice(-12)) {
                         const txt = String(m?.content || '').trim();
-                        if (!txt) continue;
+                        const parts = [];
+                        if (txt) parts.push({ text: txt });
+                        if (Array.isArray(m?.attachments) && m.attachments.length > 0) {
+                          for (const att of m.attachments) {
+                            const rawB64 = att?.data ? String(att.data).replace(/^data:[^;]+;base64,/, '') : '';
+                            if (rawB64 && att?.mimeType) {
+                              parts.push({
+                                inlineData: {
+                                  mimeType: String(att.mimeType),
+                                  data: rawB64
+                                }
+                              });
+                            }
+                          }
+                        }
+                        if (parts.length === 0) continue;
                         const role = m.role === 'user' ? 'user' : 'model';
                         if (geminiContents.length === 0 && role !== 'user') continue;
                         const prev = geminiContents[geminiContents.length - 1];
                         if (prev && prev.role === role) {
-                          prev.parts.push({ text: txt });
+                          prev.parts.push(...parts);
                         } else {
-                          geminiContents.push({ role, parts: [{ text: txt }] });
+                          geminiContents.push({ role, parts });
                         }
                       }
 
@@ -352,15 +481,23 @@ ${promptCtx}`;
                   }
 
                   if (result && result.reply) {
-                    result.reply = String(result.reply)
+                    const codeBlocks = [];
+                    let cleaned = String(result.reply)
+                      .replace(/```[a-zA-Z0-9_-]*\n?([\s\S]*?)```/g, (_, code) => {
+                        const idx = codeBlocks.length;
+                        codeBlocks.push(code.trim());
+                        return `__CODE_BLOCK_${idx}__`;
+                      })
                       .replace(/^#{1,6}\s*(?:\*\*)?([^*\n]+)(?:\*\*)?/gm, '$1')
                       .replace(/^#{1,6}\s+/gm, '')
-                      .replace(/```[a-zA-Z0-9_-]*\n([\s\S]*?)```/g, '$1')
                       .replace(/`([^`\n]+)`/g, '$1')
                       .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0E}\u{FE0F}\u{200D}]/gu, '')
                       .replace(/[ \t]{2,}/g, ' ')
-                      .replace(/\n{3,}/g, '\n\n')
-                      .split('\n').map(l => l.trimEnd()).join('\n').trim();
+                      .replace(/\n{3,}/g, '\n\n');
+                    codeBlocks.forEach((code, idx) => {
+                      cleaned = cleaned.replace(`__CODE_BLOCK_${idx}__`, `\n\`\`\`text\n${code}\n\`\`\`\n`);
+                    });
+                    result.reply = cleaned.split('\n').map(l => l.trimEnd()).join('\n').trim();
                   }
 
                   // Telemetry: Persistent Logging of User Questions

@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { X, CheckCircle2, Trash2 } from 'lucide-react';
+import { X, CheckCircle2, Trash2, Unlock } from 'lucide-react';
 import { formatIndianPlateNumber } from '../../../data/chennaiFleetStandards.js';
 import { normalizeManifestStatus, normalizePhoneNumber, computeTripDays } from '../../../utils/adminBookingHelper.js';
-import { computeManualSettlement } from './dispatchStore.js';
+import { computeTripClosingMath } from './dispatchStore.js';
 
 export default function EditTripModal({ trip, onClose, onSave, onDelete }) {
   const [form, setForm] = useState(null);
@@ -12,11 +12,14 @@ export default function EditTripModal({ trip, onClose, onSave, onDelete }) {
       setForm(null);
       return;
     }
-    const hasPct = trip.commissionPct !== undefined && trip.commissionPct !== null && trip.commissionPct !== '';
+    const m = computeTripClosingMath(trip);
     setForm({
       ...trip,
-      commissionPct: hasPct ? String(trip.commissionPct) : '',
-      commissionFlat: !hasPct && Number(trip.commissionAmount) > 0 ? String(trip.commissionAmount) : ''
+      tollCharges: m.tollCharges,
+      parkingCharges: m.parkingCharges,
+      otherExtras: m.otherExtras,
+      customerFuelAdvance: m.customerFuelAdvance,
+      officeFuelAdvance: m.officeFuelAdvance
     });
   }, [trip]);
 
@@ -26,11 +29,15 @@ export default function EditTripModal({ trip, onClose, onSave, onDelete }) {
     e.preventDefault();
     const agreed = Number(form.agreedRate) || 0;
     const adv = Number(form.advance) || 0;
-    const extras = Number(form.extraCharges) || 0;
+    const tollCharges = Number(form.tollCharges) || 0;
+    const parkingCharges = Number(form.parkingCharges) || 0;
+    const otherExtras = Number(form.otherExtras) || 0;
+    const customerFuelAdvance = Number(form.customerFuelAdvance) || 0;
+    const officeFuelAdvance = Number(form.officeFuelAdvance) || 0;
     const status = normalizeManifestStatus(form.manifestStatus);
-    const math = computeManualSettlement(
-      { ...form, agreedRate: agreed, advance: adv, extraCharges: extras },
-      { commissionPct: form.commissionPct, commissionAmount: form.commissionFlat }
+    const math = computeTripClosingMath(
+      { ...form, agreedRate: agreed, advance: adv },
+      { tollCharges, parkingCharges, otherExtras, customerFuelAdvance, officeFuelAdvance }
     );
     const days =
       form.returnDate && form.pickupDate ? computeTripDays(form.pickupDate, form.returnDate) : Number(form.days) || 1;
@@ -49,13 +56,14 @@ export default function EditTripModal({ trip, onClose, onSave, onDelete }) {
       vehicleNumber: formatIndianPlateNumber(form.vehicleNumber || '') || String(form.vehicleNumber || '').toUpperCase(),
       agreedRate: agreed,
       advance: adv,
-      extraCharges: extras,
-      commissionPct: math.pct,
-      commissionAmount: math.commissionAmt,
-      driverNetShare: math.driverNetShare,
-      settlementDirection: math.settlementDirection,
-      settlementAmount: math.settlementAmount,
-      balance: status === 'Completed' ? 0 : Math.max(0, agreed - adv),
+      tollCharges,
+      parkingCharges,
+      otherExtras,
+      extraCharges: math.totalExtras,
+      customerFuelAdvance,
+      officeFuelAdvance,
+      finalCollected: status === 'Completed' ? math.customerBalanceToCollect : form.finalCollected,
+      balance: status === 'Completed' ? 0 : math.customerBalanceToCollect,
       updatedAt: new Date().toISOString()
     });
   };
@@ -74,7 +82,7 @@ export default function EditTripModal({ trip, onClose, onSave, onDelete }) {
         <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
           <div>
             <h3 className="font-bold text-base text-slate-900">Edit Booking #{form.id}</h3>
-            <p className="text-[11px] text-slate-500">Update trip details, fare, driver, or manual commission.</p>
+            <p className="text-[11px] text-slate-500">Update trip details, fare, fuel advances, or driver.</p>
           </div>
           <button
             type="button"
@@ -189,35 +197,51 @@ export default function EditTripModal({ trip, onClose, onSave, onDelete }) {
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Comm %</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Cust Fuel Paid (₹)</label>
               <input
                 type="number"
                 min="0"
-                max="50"
-                placeholder="Blank"
-                value={form.commissionPct}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setForm({ ...form, commissionPct: val, ...(val !== '' ? { commissionFlat: '' } : {}) });
-                }}
+                placeholder="0"
+                value={form.customerFuelAdvance ?? ''}
+                onChange={(e) => setForm({ ...form, customerFuelAdvance: e.target.value })}
                 className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Or Flat ₹</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Office Fuel Adv (₹)</label>
               <input
                 type="number"
                 min="0"
-                placeholder="Blank"
-                value={form.commissionFlat}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setForm({ ...form, commissionFlat: val, ...(val !== '' ? { commissionPct: '' } : {}) });
-                }}
+                placeholder="0"
+                value={form.officeFuelAdvance ?? ''}
+                onChange={(e) => setForm({ ...form, officeFuelAdvance: e.target.value })}
                 className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold"
               />
             </div>
           </div>
+
+          {form.driverCloseLocked && (
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-amber-900">
+                Driver Close Link is locked (submitted).
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setForm({
+                    ...form,
+                    driverCloseLocked: false,
+                    manifestStatus: 'On Trip',
+                    closedBy: ''
+                  })
+                }
+                className="min-h-[34px] px-2.5 py-1 bg-white border border-amber-300 text-amber-900 rounded-lg text-[11px] font-bold inline-flex items-center gap-1"
+              >
+                <Unlock className="w-3 h-3" />
+                <span>Reopen Link</span>
+              </button>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-slate-100">
             <input

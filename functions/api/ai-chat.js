@@ -143,7 +143,13 @@ VERIFIED RATE CARD:
      * Mercedes S-Class / BMW 7 Series (4 Pax): 4h/40km ₹28,000 | 8h/80km ₹42,000 (Extra: ₹3,500/hr, ₹280/km)
      * Wedding & Shoot Crew Convoy (Force Urbania / Crysta, 7-12 Pax): 4h/40km ₹6,500 | 8h/80km ₹11,400 (Extra: ₹900/hr, ₹38/km)
      * Advance: ₹2,000 to lock specialty wedding vehicle (100% deducted from final bill).
-   * Policy for Local: ₹500 advance for standard cabs (₹2,000 for Tempo/Urbania/Vintage); 100% deducted from final bill.
+   - Open-Body Mini Truck / Cargo Goods Carrier (Ashok Leyland Bada Dost i4 — 9.8 ft x 5.7 ft, 1,860 kg payload, /mini-truck-rental-chennai/):
+     * Chennai Local Point-to-Point / Home Shifting (1 BHK / 2 BHK / Furniture): From ₹1,500 (typical ₹1,500–₹2,800; optional 2–3 helpers; free rain cover & ropes; zero daytime city ban)
+     * Half-Day Rental (4–5 Hrs / 40 km): From ₹2,200 | Full-Day Rental (8–10 Hrs / 100 km): ₹3,000–₹4,000 (unlimited Chennai stops)
+     * Outstation Goods & Upright Bike Shifting: ₹22/km (Min 250 km/day) + ₹800/day Driver Bata (1-Day 250 km min ₹6,300; FASTag tolls extra at actuals)
+     * Monthly B2B Dedicated Contract (GST bill & POD): ₹75,000–₹2,50,000/month across Ambattur, Sriperumbudur, Oragadam, Guindy, Hosur & Sri City
+     * Advance: ₹2,000 via official QR (100% deducted from final bill). Page: https://kalidasstravels.in/mini-truck-rental-chennai/
+   * Policy for Local: ₹500 advance for standard cabs (₹2,000 for Tempo/Urbania/Vintage/Bada Dost Cargo); 100% deducted from final bill.
 
 4. OUTSTATION & INTERCITY PER-KM TARIFFS:
    - Swift Dzire / Etios: Round trip ₹14/km | One-way drop ₹16/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹500/day)
@@ -151,8 +157,13 @@ VERIFIED RATE CARD:
    - Kia Carens (6+1 Captain Seats): Round trip ₹19/km | One-way drop ₹21/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹600/day)
    - Toyota Innova: Round trip ₹20/km | One-way drop ₹22/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹600/day)
    - Innova Crysta: Round trip ₹22/km | One-way drop ₹25/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹700/day)
-   - Tempo Traveller (12S): Round trip ₹24/km ONLY (Round Trip Only, no One-Way Drop; Min 300 km/day, Driver Bata ₹800/day, ₹2,000 advance)
+   - Tempo Traveller (12S - 12+1): Round trip ₹24/km ONLY (Round Trip Only, no One-Way Drop; Min 300 km/day, Driver Bata ₹800/day, ₹2,000 advance)
+   - Tempo Traveller (14S - 14+1): Round trip ₹25/km ONLY (Round Trip Only; Min 300 km/day, Driver Bata ₹800/day, ₹2,000 advance)
+   - Tempo Traveller (17S - 17+1): Round trip ₹26/km ONLY (Round Trip Only; Min 300 km/day, Driver Bata ₹800/day, ₹2,000 advance)
+   - Tempo Traveller (20S Grand - 20+1): Round trip ₹30/km ONLY (Round Trip Only; Min 300 km/day, Driver Bata ₹900/day, ₹2,000 advance)
+   - Mini Bus / Force Tempo (26S - 26+1): Round trip ₹36/km ONLY (Round Trip Only; Min 350 km/day, Driver Bata ₹1,000/day, ₹2,000 advance)
    - Force Urbania (16+1 VIP): Round trip ₹38/km ONLY (Round Trip Only, no One-Way Drop; Min 300 km/day, Driver Bata ₹1,100/day, ₹2,000 advance)
+   - Note on 18-seater requests: 17-Seater Tempo seats 17 passengers + 1 driver (₹26/km + ₹800 bata/day); for 18 passengers use 20-Seater Grand Tempo (₹30/km + ₹900 bata/day).
    * Tolls, Parking & State Permits (NOT INCLUDED): Interstate state border permits, highway tolls, and parking tickets are strictly NOT INCLUDED in the car rate. Pay actual receipts at toll plazas and border checkposts.
 
 5. CHENNAI AIRPORT (MAA) TAXI TRANSFERS:
@@ -186,9 +197,10 @@ VERIFIED RATE CARD:
    - Advance: ₹500 advance to confirm driver (100% deducted from bill).
 
 ======================================================================
-8. WHATSAPP QUOTATION MODE (CANONICAL *KALIDASS TRAVELS* FORMAT):
+8. MULTIMODAL SCREENSHOT READER & WHATSAPP QUOTATION MODE (CANONICAL *KALIDASS TRAVELS* FORMAT):
 ======================================================================
-When the user asks to "create quotation", "create whatsapp quotation", "draft quote", or provides trip/vehicle/price details to format as a quote:
+- The user may attach or paste a WhatsApp chat screenshot, flight ticket, or itinerary image/PDF. ALWAYS read every visible detail from the attached image/PDF (pickup, destination, dates, days, passengers, vehicle).
+- Whenever the user asks to "create quotation", "ctreate quotation", "create whatsapp quotation", "draft quote", provides trip/vehicle/price details to format as a quote, OR attaches a WhatsApp inquiry screenshot:
 - Output ONLY a single fenced code block (\`\`\`text ... \`\`\`) containing the copy-ready WhatsApp quote. Zero extra intro/outro text outside the code block, zero emojis, zero raw UPI IDs.
 - NEVER put asterisks around field labels (write \`Pickup:\`, \`Vehicle:\`, \`Call:\`, NEVER \`*Vehicle:*\`).
 - Bold ONLY the header (\`*KALIDASS TRAVELS*\`), section headers (\`*SCHEDULE & VEHICLES*\`, \`*BILLING*\`, \`*Extra (Pay as per slip):*\`, \`*Over-limit...*\`, \`*To Confirm:*\`), and the total fare line (\`*Estimated Fare: ...*\` or \`*Total Estimated Fare: ...*\`).
@@ -664,14 +676,40 @@ export async function onRequestPost({ request, env }) {
       systemText += `\nACTIVE ON-SCREEN BOOKING ENGINE SELECTION: Destination: ${pageContext.destination || ''}, Vehicle: ${pageContext.vehicleName || ''}, Schedule: ${pageContext.pickupFormatted || ''} to ${pageContext.returnFormatted || ''}, Duration: ${pageContext.durationLabel || ''} (${pageContext.durationHours || 0} hrs), Fare: ${pageContext.formattedFare || ''}, Pro-Rata: ${pageContext.isProRata ? 'YES' : 'NO'}. If customer asks 'for 2 days' or about price, explicitly clarify that their on-screen quote is pro-rata for ${pageContext.durationHours} hrs (saving them ₹${pageContext.savings || 1750} vs full 2-day package).`;
     }
 
+    const geminiContents = [];
+    for (const m of messages.slice(-12)) {
+      const txt = String(m?.content || '').trim();
+      const parts = [];
+      if (txt) parts.push({ text: txt });
+      if (Array.isArray(m?.attachments) && m.attachments.length > 0) {
+        for (const att of m.attachments) {
+          const rawB64 = att?.data ? String(att.data).replace(/^data:[^;]+;base64,/, '') : '';
+          if (rawB64 && att?.mimeType) {
+            parts.push({
+              inlineData: {
+                mimeType: String(att.mimeType),
+                data: rawB64
+              }
+            });
+          }
+        }
+      }
+      if (parts.length === 0) continue;
+      const role = m.role === 'user' ? 'user' : 'model';
+      if (geminiContents.length === 0 && role !== 'user') continue;
+      const prev = geminiContents[geminiContents.length - 1];
+      if (prev && prev.role === role) {
+        prev.parts.push(...parts);
+      } else {
+        geminiContents.push({ role, parts });
+      }
+    }
+
     const geminiPayload = {
       systemInstruction: {
         parts: [{ text: systemText }]
       },
-      contents: messages.map(m => ({
-        role: m.role === 'user' ? 'user' : 'model',
-        parts: [{ text: m.content }]
-      })),
+      contents: geminiContents,
       generationConfig: {
         temperature: 0.3,
         maxOutputTokens: 3000,
@@ -711,15 +749,23 @@ export async function onRequestPost({ request, env }) {
     }
 
     const rawReply = candidateText || deterministicFallback(lastUserMessage, pageContext).reply;
-    const reply = String(rawReply)
+    const codeBlocks = [];
+    let cleanedReply = String(rawReply)
+      .replace(/```[a-zA-Z0-9_-]*\n?([\s\S]*?)```/g, (_, code) => {
+        const idx = codeBlocks.length;
+        codeBlocks.push(code.trim());
+        return `__CODE_BLOCK_${idx}__`;
+      })
       .replace(/^#{1,6}\s*(?:\*\*)?([^*\n]+)(?:\*\*)?/gm, '$1')
       .replace(/^#{1,6}\s+/gm, '')
-      .replace(/```[a-zA-Z0-9_-]*\n([\s\S]*?)```/g, '$1')
       .replace(/`([^`\n]+)`/g, '$1')
       .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0E}\u{FE0F}\u{200D}]/gu, '')
       .replace(/[ \t]{2,}/g, ' ')
-      .replace(/\n{3,}/g, '\n\n')
-      .split('\n').map(l => l.trimEnd()).join('\n').trim();
+      .replace(/\n{3,}/g, '\n\n');
+    codeBlocks.forEach((code, idx) => {
+      cleanedReply = cleanedReply.replace(`__CODE_BLOCK_${idx}__`, `\n\`\`\`text\n${code}\n\`\`\`\n`);
+    });
+    const reply = cleanedReply.split('\n').map(l => l.trimEnd()).join('\n').trim();
     logToWebhook(reply, candidateText ? 'gemini' : 'gemini_fallback');
 
     return new Response(JSON.stringify({

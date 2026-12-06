@@ -20,6 +20,8 @@ export const DELETED_TRIP_IDS_KEY = 'kt_admin_deleted_trip_ids_v1';
 export const DRIVERS_STORAGE_KEY = 'kt_admin_drivers_roster_v2';
 export const DELETED_DRIVER_IDS_KEY = 'kt_admin_deleted_driver_ids_v1';
 export const SYNC_OUTBOX_KEY = 'kt_admin_sync_outbox_v1';
+export const OFFICE_QR_STORAGE_KEY = 'kt_admin_office_qr_v1';
+export const OFFICE_QR_RECORD_ID = '__KT_OFFICE_QR__';
 export const GOOGLE_REVIEW_URL = 'https://share.google/1IOq41QwMkhDJvrLY';
 
 export const DEFAULT_GOOGLE_SHEET_URL = '/api/admin/dispatch';
@@ -103,47 +105,111 @@ export function markDeletedId(id, key = DELETED_TRIP_IDS_KEY) {
 }
 
 /**
- * Manual-only settlement math. Commission is NEVER auto-calculated at 10% —
- * it stays blank unless the operator explicitly enters a % or flat ₹ amount.
+ * Generate a 12-char URL-safe cryptographically random token for Driver Self-Close links.
+ */
+export function generateCloseToken() {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  const bytes = new Uint8Array(12);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i++) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  let out = '';
+  for (let i = 0; i < bytes.length; i++) {
+    out += alphabet[bytes[i] % alphabet.length];
+  }
+  return out;
+}
+
+export function buildDriverCloseUrl(tripId, closeToken, originOverride = '') {
+  const origin =
+    originOverride ||
+    (typeof window !== 'undefined' && window.location?.origin ? window.location.origin : 'https://kalidasstravels.in');
+  const params = new URLSearchParams({
+    id: String(tripId || '').trim(),
+    k: String(closeToken || '').trim()
+  });
+  return `${origin.replace(/\/+$/, '')}/trip-close/?${params.toString()}`;
+}
+
+/**
+ * Customer-first trip closing & offline driver cash tracking math.
+ * Zero commission calculations in dispatch — driver commission is settled offline.
+ * Separates Customer Mid-Trip Fuel/Cash (deducted from customer balance) from
+ * Office Fuel Advance to Driver (internal only; never affects customer bill).
+ */
+export function computeTripClosingMath(trip, overrides = {}) {
+  const baseFare = Math.max(0, Number(overrides.agreedRate ?? trip?.agreedRate ?? 0) || 0);
+  const hasExplicitBreakdown =
+    overrides.tollCharges !== undefined ||
+    overrides.parkingCharges !== undefined ||
+    overrides.otherExtras !== undefined ||
+    Number(trip?.tollCharges || 0) > 0 ||
+    Number(trip?.parkingCharges || 0) > 0 ||
+    Number(trip?.otherExtras || 0) > 0;
+
+  const tollCharges = Math.max(0, Number(overrides.tollCharges ?? trip?.tollCharges ?? 0) || 0);
+  const parkingCharges = Math.max(0, Number(overrides.parkingCharges ?? trip?.parkingCharges ?? 0) || 0);
+  const legacyExtras = Math.max(0, Number(overrides.extraCharges ?? trip?.extraCharges ?? 0) || 0);
+  const otherExtras = hasExplicitBreakdown
+    ? Math.max(0, Number(overrides.otherExtras ?? trip?.otherExtras ?? 0) || 0)
+    : legacyExtras;
+
+  const totalExtras = tollCharges + parkingCharges + otherExtras;
+  const grossCustomerBill = baseFare + totalExtras;
+  const bookingAdvance = Math.max(0, Number(overrides.advance ?? trip?.advance ?? 0) || 0);
+  const customerFuelAdvance = Math.max(
+    0,
+    Number(overrides.customerFuelAdvance ?? trip?.customerFuelAdvance ?? 0) || 0
+  );
+  const officeFuelAdvance = Math.max(
+    0,
+    Number(overrides.officeFuelAdvance ?? trip?.officeFuelAdvance ?? 0) || 0
+  );
+  const customerPaidBeforeDrop = bookingAdvance + customerFuelAdvance;
+  const customerBalanceToCollect = Math.max(0, grossCustomerBill - customerPaidBeforeDrop);
+  const collector =
+    (overrides.paymentCollector ?? trip?.paymentCollector ?? 'Driver') === 'Office' ? 'Office' : 'Driver';
+
+  const driverCollectedAtDrop = collector === 'Driver' ? customerBalanceToCollect : 0;
+  const officeCollectedAtDrop = collector === 'Office' ? customerBalanceToCollect : 0;
+  const driverCollectedFromCustomer = customerFuelAdvance + driverCollectedAtDrop;
+  const totalCashWithDriver = driverCollectedFromCustomer + officeFuelAdvance;
+  const officeCollectedFromCustomer = bookingAdvance + officeCollectedAtDrop;
+
+  return {
+    baseFare,
+    tollCharges,
+    parkingCharges,
+    otherExtras,
+    totalExtras,
+    extras: totalExtras,
+    grossCustomerBill,
+    fare: grossCustomerBill,
+    bookingAdvance,
+    adv: bookingAdvance,
+    customerFuelAdvance,
+    officeFuelAdvance,
+    customerPaidBeforeDrop,
+    customerBalanceToCollect,
+    customerBalanceToDriver: customerBalanceToCollect,
+    collector,
+    driverCollectedAtDrop,
+    officeCollectedAtDrop,
+    driverCollectedFromCustomer,
+    totalCashWithDriver,
+    officeCollectedFromCustomer
+  };
+}
+
+/**
+ * Backward-compatible alias for legacy callers.
  */
 export function computeManualSettlement(trip, overrides = {}) {
-  const baseFare = Number(trip?.agreedRate || 0);
-  const extras = Number(overrides.extraCharges ?? trip?.extraCharges ?? 0);
-  const fare = baseFare + extras;
-  const adv = Number(trip?.advance || 0);
-  const rawPct = overrides.commissionPct ?? trip?.commissionPct;
-  const rawFlat = overrides.commissionAmount ?? trip?.commissionAmount;
-  const hasPct =
-    rawPct !== '' && rawPct !== null && rawPct !== undefined && !Number.isNaN(Number(rawPct));
-  const hasFlat =
-    !hasPct &&
-    rawFlat !== '' &&
-    rawFlat !== null &&
-    rawFlat !== undefined &&
-    !Number.isNaN(Number(rawFlat)) &&
-    Number(rawFlat) > 0;
-  const hasCommission = hasPct || hasFlat;
-  const pct = hasPct ? Math.max(0, Math.min(50, Number(rawPct))) : '';
-  const commissionAmt = hasPct ? Math.round((fare * pct) / 100) : hasFlat ? Math.round(Number(rawFlat)) : 0;
-  const driverNetShare = Math.max(0, fare - commissionAmt);
-  const collector = overrides.paymentCollector ?? trip?.paymentCollector ?? 'Driver';
-  const customerBalanceToDriver = Math.max(0, fare - adv);
-  const netDiff =
-    collector === 'Office' ? -driverNetShare : customerBalanceToDriver - driverNetShare;
-  return {
-    fare,
-    baseFare,
-    extras,
-    adv,
-    hasCommission,
-    pct,
-    commissionAmt,
-    driverNetShare,
-    customerBalanceToDriver,
-    collector,
-    settlementDirection: netDiff >= 0 ? 'DRIVER_PAYS_OFFICE' : 'OFFICE_PAYS_DRIVER',
-    settlementAmount: Math.abs(netDiff)
-  };
+  return computeTripClosingMath(trip, overrides);
 }
 
 function cleanSheetTime(t) {
@@ -205,7 +271,7 @@ export function decodeRemoteTrips(rows, deletedSet) {
 
 export function decodeRemoteDrivers(rows, deletedSet) {
   return (rows || [])
-    .filter((row) => row && (row.name || row.phone))
+    .filter((row) => row && row.id !== OFFICE_QR_RECORD_ID && (row.name || row.phone))
     .map((row, idx) => ({
       id: row.id || `DRV-${idx + 1}`,
       name: String(row.name || '').trim(),

@@ -171,6 +171,15 @@ const title = "Kalidass Travels — Operations Hub & Dispatch Console";
         -ms-overflow-style: none;
         scrollbar-width: none;
       }
+      dialog:modal {
+        overscroll-behavior: contain;
+      }
+      dialog::backdrop {
+        background: rgba(15, 23, 42, 0.65);
+        backdrop-filter: blur(4px);
+        overflow: hidden;
+        overscroll-behavior: contain;
+      }
 
       /* Google Places Autocomplete - High z-index to overlay cleanly over admin modals */
       .pac-container {

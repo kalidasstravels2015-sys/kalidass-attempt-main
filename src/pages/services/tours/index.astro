@@ -4,7 +4,10 @@ import Breadcrumbs from '../../../components/SEO/Breadcrumbs.astro';
 import OptimizedImage from '../../../components/OptimizedImage.astro';
 import { ArrowRight, Palmtree, MapPin, Sparkles, CheckCircle2 } from 'lucide-react';
 import tariffConfig from '../../../data/tariff_config.json';
+import locationImages from '../../../data/locationImages.json';
 import { computeOutstationRoundTripEstimate } from '../../../utils/outstationFareHelper';
+
+const slugImages: Record<string, string> = locationImages.bySlug;
 
 const getStartFare = (dest: string, days?: number) => {
   const est = computeOutstationRoundTripEstimate({ destinationText: dest, vehicleKey: 'sedan', days, tariffConfig });
@@ -22,27 +25,27 @@ const breadcrumbItems = [
 ];
 
 const templeHighlights = [
-  { name: "Tirupati Balaji Darshan", time: "1 Day (320 km)", fare: "From ₹6,000", slug: "tirupati-package", img: "/images/temple/tirupati-balaji.webp" },
-  { name: "Kanchipuram Temple & Silk Tour", time: "1 Day (150 km)", fare: "From ₹3,500", slug: "kanchipuram-temple-trip", img: "/images/temple/kanchipuram-temple.webp" },
-  { name: "Thiruvannamalai Girivalam", time: "1 Day (390 km)", fare: "From ₹6,500", slug: "thiruvannamalai-girivalam-trip", img: "/images/temple/thiruvannamalai-girivalam.webp" },
-  { name: "Kumbakonam 9 Navagraha", time: "2 Days (750 km)", fare: "From ₹12,000", slug: "navagraha-tour", img: "/images/temple/navagraha.webp" },
-  { name: "Rameswaram & Dhanushkodi", time: "2 Days (1,100 km)", fare: "From ₹18,500", slug: "rameswaram-2-days", img: "/images/temple/rameswaram.webp" },
-  { name: "Madurai Meenakshi Amman", time: "2–3 Days (924 km)", fare: "From ₹15,000", slug: "madurai-meenakshi-temple-tour", img: "/images/temple/madurai.webp" },
-  { name: "Velankanni Basilica Shrine", time: "1–2 Days (680 km)", fare: "From ₹10,020", slug: "chennai-to-velankanni", img: "/images/temple/velankanni.webp" },
-];
+  { name: "Tirupati Balaji Darshan", time: "1 Day (320 km)", fare: "From ₹6,000", slug: "tirupati-package" },
+  { name: "Kanchipuram Temple & Silk Tour", time: "1 Day (150 km)", fare: "From ₹3,500", slug: "kanchipuram-temple-trip" },
+  { name: "Thiruvannamalai Girivalam", time: "1 Day (390 km)", fare: "From ₹6,500", slug: "thiruvannamalai-girivalam-trip" },
+  { name: "Kumbakonam 9 Navagraha", time: "2 Days (750 km)", fare: "From ₹12,000", slug: "navagraha-tour" },
+  { name: "Rameswaram & Dhanushkodi", time: "2 Days (1,100 km)", fare: "From ₹18,500", slug: "rameswaram-2-days" },
+  { name: "Madurai Meenakshi Amman", time: "2–3 Days (924 km)", fare: "From ₹15,000", slug: "madurai-meenakshi-temple-tour" },
+  { name: "Velankanni Basilica Shrine", time: "1–2 Days (680 km)", fare: "From ₹10,020", slug: "chennai-to-velankanni" },
+].map((item) => ({ ...item, img: slugImages[item.slug] || "/images/services/temple-tours.webp" }));
 
 const holidayHighlights = [
-  { name: "Pondicherry Beach & Auroville", time: "1 or 2 Days (310 km)", fare: "From ₹4,500", slug: "pondicherry-one-day-trip", img: "/images/temple/pondicherry.webp" },
-  { name: "Mahabalipuram & ECR Coast", time: "1 Day (120 km)", fare: "From ₹2,200", slug: "mahabalipuram-ecr-temple-route", img: "/images/temple/mahabalipuram-ecr-temples.webp" },
-  { name: "Yelagiri Hills Weekend", time: "2 Days (460 km)", fare: getStartFare("Yelagiri Hills", 2), slug: "chennai-to-yelagiri-hills", img: "/images/hero/outstation-highway.webp" },
-  { name: "Yercaud Hill Station Retreat", time: "2–3 Days (720 km)", fare: getStartFare("Yercaud", 2), slug: "yercaud-hills-weekend", img: "/images/hero/outstation-highway.webp" },
-  { name: "Munnar Tea Hills (Kerala)", time: "3 Days (1,180 km)", fare: getStartFare("Munnar", 3), slug: "chennai-to-munnar", img: "/images/hero/munnar.webp" },
-  { name: "Coorg Coffee Estates (KA)", time: "3 Days (1,180 km)", fare: getStartFare("Coorg", 3), slug: "chennai-to-coorg", img: "/images/hero/coorg.webp" },
-  { name: "Kodaikanal Hill Station", time: "3 Days (1,056 km)", fare: getStartFare("Kodaikanal", 3), slug: "chennai-to-kodaikanal-taxi", img: "/images/hero/valparai.webp" },
-  { name: "Ooty Nilgiris Hills", time: "3 Days (1,110 km)", fare: getStartFare("Ooty", 3), slug: "chennai-to-ooty-taxi", img: "/images/hero/munnar.webp" },
-  { name: "Chennai City Sightseeing", time: "1 Day (12 Hrs / 120 km)", fare: `From ₹${(tariffConfig.vehicles?.['Swift Dzire']?.local_12hr_pkg || 3700).toLocaleString('en-IN')}`, slug: "one-day-chennai-city-tour", img: "/images/temple/chennai-city.webp" },
-  { name: "Bangalore & Mysore Highway", time: "2–3 Days (700+ km)", fare: "From ₹14/km", slug: "chennai-to-bangalore-taxi", img: "/images/hero/coimbatore.webp" },
-];
+  { name: "Pondicherry Beach & Auroville", time: "1 or 2 Days (310 km)", fare: "From ₹4,500", slug: "pondicherry-one-day-trip" },
+  { name: "Mahabalipuram & ECR Coast", time: "1 Day (120 km)", fare: "From ₹2,200", slug: "mahabalipuram-ecr-temple-route" },
+  { name: "Yelagiri Hills Weekend", time: "2 Days (460 km)", fare: getStartFare("Yelagiri Hills", 2), slug: "chennai-to-yelagiri-hills" },
+  { name: "Yercaud Hill Station Retreat", time: "2–3 Days (720 km)", fare: getStartFare("Yercaud", 2), slug: "yercaud-hills-weekend" },
+  { name: "Munnar Tea Hills (Kerala)", time: "3 Days (1,180 km)", fare: getStartFare("Munnar", 3), slug: "chennai-to-munnar" },
+  { name: "Coorg Coffee Estates (KA)", time: "3 Days (1,180 km)", fare: getStartFare("Coorg", 3), slug: "chennai-to-coorg" },
+  { name: "Kodaikanal Hill Station", time: "3 Days (1,056 km)", fare: getStartFare("Kodaikanal", 3), slug: "chennai-to-kodaikanal-taxi" },
+  { name: "Ooty Nilgiris Hills", time: "3 Days (1,110 km)", fare: getStartFare("Ooty", 3), slug: "chennai-to-ooty-taxi" },
+  { name: "Chennai City Sightseeing", time: "1 Day (12 Hrs / 120 km)", fare: `From ₹${(tariffConfig.vehicles?.['Swift Dzire']?.local_12hr_pkg || 3700).toLocaleString('en-IN')}`, slug: "one-day-chennai-city-tour" },
+  { name: "Bangalore & Mysore Highway", time: "2–3 Days (700+ km)", fare: "From ₹14/km", slug: "chennai-to-bangalore-taxi" },
+].map((item) => ({ ...item, img: slugImages[item.slug] || "/images/hero/outstation-highway.webp" }));
 
 const schema = {
   "@context": "https://schema.org",

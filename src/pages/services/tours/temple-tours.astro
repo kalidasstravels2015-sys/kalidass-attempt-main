@@ -10,6 +10,7 @@ import VehicleCard from '../../../components/VehicleCard.astro';
 import GoogleRatingBadge from '../../../components/GoogleRatingBadge.astro';
 import { ChevronRight, ArrowRight, ShieldCheck } from 'lucide-react';
 import tariffConfig from '../../../data/tariff_config.json';
+import locationImages from '../../../data/locationImages.json';
 import { computeOutstationRoundTripEstimate } from '../../../utils/outstationFareHelper';
 
 const estFare = (dest: string, vehicle = 'sedan') => {
@@ -444,23 +445,13 @@ const tourPackageSlugs: Record<string, string> = {
   palani: "chennai-to-palani",
 };
 
-const tourPackageImages: Record<string, string> = {
-  tirupati: "/images/temple/tirupati-balaji.webp",
-  navagraha: "/images/temple/navagraha.webp",
-  thiruvannamalai: "/images/temple/thiruvannamalai-girivalam.webp",
-  kanchipuram: "/images/temple/kanchipuram-temple.webp",
-  rameswaram: "/images/temple/rameswaram.webp",
-  tiruchendur: "/images/temple/tiruchendur-murugan.webp",
-  sabarimala: "/images/temple/sabarimala-temple.webp",
-  chidambaram: "/images/temple/chidambaram-natarajar-temple.webp",
-  vellore: "/images/temple/vellore-golden.webp",
-  madurai: "/images/temple/madurai.webp",
-  thirukadaiyur: "/images/services/temple-tours.webp",
-  velankanni: "/images/temple/velankanni.webp",
-  srikalahasti: "/images/temple/srikalahasti.webp",
-  kanipakam: "/images/temple/kanipakam.webp",
-  palani: "/images/temple/palani.webp",
-};
+const slugImages: Record<string, string> = locationImages.bySlug;
+const tourPackageImages: Record<string, string> = Object.fromEntries(
+  Object.entries(tourPackageSlugs).map(([id, slug]) => [
+    id,
+    slugImages[slug] || "/images/services/temple-tours.webp",
+  ])
+);
 
 const tourPackageImageAlts: Record<string, string> = {
   tirupati: "Chennai to Tirupati Balaji temple cab package",

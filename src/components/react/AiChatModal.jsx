@@ -348,13 +348,16 @@ export default function AiChatModal({
     setVoiceSupported(Boolean(SR));
   }, []);
 
-  // Persist history
+  // Persist history (omit base64 blobs from sessionStorage to avoid quota overflow)
   useEffect(() => {
     try {
       const compact = messages.map((m) => ({
         role: m.role,
         content: m.content,
         followups: m.followups,
+        attachmentNames: Array.isArray(m.attachments)
+          ? m.attachments.map((a) => a.name).filter(Boolean)
+          : m.attachmentNames,
       }));
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(compact.slice(-24)));
     } catch (_) {}
@@ -389,7 +392,7 @@ export default function AiChatModal({
 
     const userMsg = {
       role: 'user',
-      content: text || 'Please check this attachment and suggest the best cab & fare.',
+      content: text || 'Read this screenshot/attachment and create a ready-to-send WhatsApp quotation using Kalidass Travels rate card.',
       attachments: attachments.length > 0 ? attachments : undefined,
     };
 
@@ -507,25 +510,93 @@ export default function AiChatModal({
     inputRef.current?.focus();
   };
 
-  const handleFileChange = (e) => {
-    const files = Array.from(e.target.files || []).slice(0, 3);
-    files.forEach((file) => {
-      if (file.size > 4 * 1024 * 1024) return;
+  const compressImageToDataUrl = (file) =>
+    new Promise((resolve) => {
       const reader = new FileReader();
       reader.onload = () => {
-        setAttachments((prev) => [
-          ...prev.slice(-2),
-          {
-            name: file.name,
-            mimeType: file.type || 'application/octet-stream',
-            data: String(reader.result || ''),
-            size: file.size,
-          },
-        ]);
+        const rawUrl = String(reader.result || '');
+        if (!file.type?.startsWith('image/')) {
+          resolve({ data: rawUrl, mimeType: file.type || 'application/octet-stream' });
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 1600;
+          let { width, height } = img;
+          if (width <= maxDim && height <= maxDim && file.size <= 1.5 * 1024 * 1024) {
+            resolve({ data: rawUrl, mimeType: file.type || 'image/jpeg' });
+            return;
+          }
+          const scale = Math.min(1, maxDim / Math.max(width, height));
+          width = Math.round(width * scale);
+          height = Math.round(height * scale);
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve({ data: rawUrl, mimeType: file.type || 'image/jpeg' });
+            return;
+          }
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressed = canvas.toDataURL('image/jpeg', 0.85);
+          resolve({ data: compressed, mimeType: 'image/jpeg' });
+        };
+        img.onerror = () => resolve({ data: rawUrl, mimeType: file.type || 'image/jpeg' });
+        img.src = rawUrl;
       };
+      reader.onerror = () => resolve(null);
       reader.readAsDataURL(file);
     });
+
+  const processFiles = useCallback(async (fileList) => {
+    const files = Array.from(fileList || []).slice(0, 3);
+    for (const file of files) {
+      if (!file) continue;
+      const isImg = file.type?.startsWith('image/');
+      const isPdf = file.type === 'application/pdf' || file.name?.toLowerCase().endsWith('.pdf');
+      if (!isImg && !isPdf) continue;
+      if (isPdf && file.size > 8 * 1024 * 1024) continue;
+      const processed = await compressImageToDataUrl(file);
+      if (!processed || !processed.data) continue;
+      setAttachments((prev) => [
+        ...prev.slice(-2),
+        {
+          name: file.name || `screenshot-${Date.now()}.jpg`,
+          mimeType: processed.mimeType,
+          data: processed.data,
+          size: file.size,
+        },
+      ]);
+    }
+  }, []);
+
+  const handleFileChange = (e) => {
+    processFiles(e.target.files);
     e.target.value = '';
+  };
+
+  const handlePaste = (e) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    const imageFiles = [];
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type && items[i].type.startsWith('image/')) {
+        const f = items[i].getAsFile();
+        if (f) imageFiles.push(f);
+      }
+    }
+    if (imageFiles.length > 0) {
+      e.preventDefault();
+      processFiles(imageFiles);
+    }
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    if (e.dataTransfer?.files?.length) {
+      processFiles(e.dataTransfer.files);
+    }
   };
 
   const toggleVoice = () => {
@@ -569,7 +640,12 @@ export default function AiChatModal({
         if (e.target === e.currentTarget) closeModal();
       }}
     >
-      <div className="w-full sm:w-[440px] md:w-[470px] h-[90vh] sm:h-full flex flex-col bg-white dark:bg-[#131314] text-slate-900 dark:text-[#E3E3E3] rounded-t-3xl sm:rounded-none sm:rounded-l-3xl shadow-2xl overflow-hidden border-t sm:border-t-0 sm:border-l border-slate-200/80 dark:border-white/10">
+      <div
+        className="w-full sm:w-[440px] md:w-[470px] h-[90vh] sm:h-full flex flex-col bg-white dark:bg-[#131314] text-slate-900 dark:text-[#E3E3E3] rounded-t-3xl sm:rounded-none sm:rounded-l-3xl shadow-2xl overflow-hidden border-t sm:border-t-0 sm:border-l border-slate-200/80 dark:border-white/10"
+        onPaste={handlePaste}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={handleDrop}
+      >
         {/* Minimal Gemini Top Bar */}
         <header className="flex items-center justify-between px-4 py-3 border-b border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-[#131314]/95 shrink-0">
           <div className="flex items-center gap-2.5">
@@ -653,8 +729,43 @@ export default function AiChatModal({
                 return (
                   <div key={idx} className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}>
                     {isUser ? (
-                      <div className="max-w-[85%] px-3.5 py-2.5 rounded-2xl rounded-br-sm bg-[#0B57D0] text-white text-[13.5px] leading-relaxed shadow-xs">
-                        {msg.content}
+                      <div className="max-w-[85%] flex flex-col items-end gap-1.5">
+                        {Array.isArray(msg.attachments) && msg.attachments.length > 0 && (
+                          <div className="flex flex-wrap justify-end gap-1.5">
+                            {msg.attachments.map((att, aIdx) =>
+                              att.mimeType?.startsWith('image/') && att.data ? (
+                                <img
+                                  key={aIdx}
+                                  src={att.data}
+                                  alt={att.name || 'Screenshot'}
+                                  className="max-h-36 max-w-[220px] rounded-xl border border-slate-200 dark:border-white/15 object-cover shadow-xs"
+                                />
+                              ) : (
+                                <span
+                                  key={aIdx}
+                                  className="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-white/15 text-[11px] font-medium text-slate-700 dark:text-slate-200"
+                                >
+                                  {att.name || 'Attachment'}
+                                </span>
+                              )
+                            )}
+                          </div>
+                        )}
+                        {!msg.attachments && Array.isArray(msg.attachmentNames) && msg.attachmentNames.length > 0 && (
+                          <div className="flex flex-wrap justify-end gap-1">
+                            {msg.attachmentNames.map((name, aIdx) => (
+                              <span
+                                key={aIdx}
+                                className="px-2 py-0.5 rounded-md bg-slate-200 dark:bg-white/15 text-[10.5px] font-medium text-slate-600 dark:text-slate-300"
+                              >
+                                {name}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        <div className="px-3.5 py-2.5 rounded-2xl rounded-br-sm bg-[#0B57D0] text-white text-[13.5px] leading-relaxed shadow-xs">
+                          {msg.content}
+                        </div>
                       </div>
                     ) : (
                       <div className="w-full flex items-start gap-2.5">
@@ -706,22 +817,29 @@ export default function AiChatModal({
         {/* Clean Gemini Bottom Composer */}
         <footer className="p-3 bg-white dark:bg-[#131314] border-t border-slate-200/80 dark:border-white/10 shrink-0">
           {attachments.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mb-2">
+            <div className="flex flex-wrap gap-2 mb-2">
               {attachments.map((att, idx) => (
-                <span
+                <div
                   key={idx}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200"
+                  className="relative inline-flex items-center gap-1.5 px-2 py-1 rounded-xl text-[11px] font-medium bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/10"
                 >
-                  <span className="truncate max-w-[140px]">{att.name}</span>
+                  {att.mimeType?.startsWith('image/') && att.data && (
+                    <img
+                      src={att.data}
+                      alt={att.name}
+                      className="w-8 h-8 rounded-lg object-cover shrink-0"
+                    />
+                  )}
+                  <span className="truncate max-w-[130px]">{att.name}</span>
                   <button
                     type="button"
                     onClick={() => setAttachments((prev) => prev.filter((_, i) => i !== idx))}
-                    className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                    className="ml-0.5 px-1 text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer font-bold"
                     aria-label="Remove attachment"
                   >
                     ×
                   </button>
-                </span>
+                </div>
               ))}
             </div>
           )}
@@ -760,7 +878,7 @@ export default function AiChatModal({
                   sendMessage();
                 }
               }}
-              placeholder="Ask about fares, routes, or multi-day trips..."
+              placeholder="Ask fares, paste screenshot (Ctrl+V), or type quote..."
               className="flex-1 bg-transparent border-0 resize-none py-2 text-[13.5px] text-slate-900 dark:text-white placeholder-slate-500 focus:outline-none max-h-[110px]"
             />
 

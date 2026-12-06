@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Kalidass Travels Fleet, Routes & Booking API",
-    "version": "1.1.0",
-    "description": "Public fleet catalog (Swift Dzire, Toyota Etios, Maruti Ertiga, Kia Carens, Toyota Innova, Innova Crysta, Force Urbania, 12-26 Seater Tempo Travellers, and Vintage & Luxury Wedding Cars), curated route packages, and inquiry specification for Kalidass Travels — Chennai's premium outstation cab, Tempo Traveller, airport taxi, and pilgrimage travel operator. AI agents and LLM assistants may query vehicle specifications, capacities, base tariffs, and route packages.",
+    "version": "1.2.0",
+    "description": "Public fleet catalog (Swift Dzire, Toyota Etios, Maruti Ertiga, Kia Carens, Toyota Innova, Innova Crysta, Force Urbania, 12-26 Seater Tempo Travellers, Vintage & Luxury Wedding Cars, and Ashok Leyland Bada Dost i4 9.8 ft Open-Body Cargo Mini Truck), curated route packages, and inquiry specification for Kalidass Travels — Chennai's premium outstation cab, Tempo Traveller, airport taxi, pilgrimage, wedding car, and goods carrier operator. AI agents and LLM assistants may query vehicle specifications, capacities, base tariffs, and route packages.",
     "contact": {
       "name": "Kalidass Travels Support",
       "phone": "+91 89395 39211",
@@ -48,6 +48,14 @@
                         }
                       }
                     },
+                    "specialty_wedding_fleet": {
+                      "type": "array",
+                      "description": "Chauffeur-driven Vintage & Luxury Wedding Cars in Chennai (4h/40km & 8h/80km packages; ₹2,000 advance)"
+                    },
+                    "cargo_fleet": {
+                      "type": "array",
+                      "description": "Ashok Leyland Bada Dost i4 9.8 ft Open-Body Mini Truck (1,860 kg payload) for local shifting, day rentals, outstation ₹22/km, and monthly B2B contracts (/mini-truck-rental-chennai/)"
+                    },
                     "currency": { "type": "string", "example": "INR" },
                     "site": { "type": "string", "example": "https://kalidasstravels.in" }
                   }
@@ -86,6 +94,14 @@
                           "booking_whatsapp": { "type": "string" }
                         }
                       }
+                    },
+                    "specialty_wedding_fleet": {
+                      "type": "array",
+                      "description": "Chauffeur-driven Vintage & Luxury Wedding Cars in Chennai (4h/40km & 8h/80km packages; ₹2,000 advance)"
+                    },
+                    "cargo_fleet": {
+                      "type": "array",
+                      "description": "Ashok Leyland Bada Dost i4 9.8 ft Open-Body Mini Truck (1,860 kg payload) for local shifting, day rentals, outstation ₹22/km, and monthly B2B contracts (/mini-truck-rental-chennai/)"
                     },
                     "currency": { "type": "string", "example": "INR" },
                     "site": { "type": "string", "example": "https://kalidasstravels.in" }

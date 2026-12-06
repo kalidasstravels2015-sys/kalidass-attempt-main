@@ -1,6 +1,8 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import FAQAccordion from "../components/FAQAccordion.astro";
+import GoogleRatingBadge from "../components/GoogleRatingBadge.astro";
+import Reviews from "../components/Reviews.astro";
 import { WHATSAPP_CONFIG } from "../utils/whatsapp";
 import {
   Truck,
@@ -16,13 +18,29 @@ import {
   Film,
   Bike,
   Package,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
-const title = "Bada Dost i4 Open Body Truck Rental Chennai | Shifting, Day Rental & B2B Contracts";
+const title = "Open-Body Mini Truck On Rent Chennai (Bada Dost 9.8 ft) | Shifting & Daily Hire";
 const description =
-  "Book a dedicated Ashok Leyland Bada Dost i4 Open Body Truck (9.8 ft × 5.7 ft deck, 1,860 kg payload, 3,490 kg GVW all-day city entry) in Chennai. Point-to-point shifting, Half-Day / Full-Day rentals & Monthly B2B contracts.";
-const canonicalUrl = "https://kalidasstravels.in/cargo/";
-const heroImage = "/images/cargo/bada-dost-i4-open-body.jpg";
+  "Rent a 9.8 ft Bada Dost open-body mini truck in Chennai (carries up to 1,860 kg). Easy loading for home shifting, bikes, 8x4 plywood, shop goods & monthly business trips. Allowed on all city roads all day.";
+const canonicalUrl = "https://kalidasstravels.in/mini-truck-rental-chennai/";
+const heroImage = "/images/cargo/bada-dost-i4-open-body.webp";
+const sideProfileImage = "/images/cargo/bada-dost-i4-open-body-side.webp";
+
+const heroSlides = [
+  {
+    src: heroImage,
+    label: "Front 3/4 View",
+    alt: "Ashok Leyland Bada Dost i4 Open Body 9.8 ft mini truck — front 3/4 view",
+  },
+  {
+    src: sideProfileImage,
+    label: "9.8 ft Side Profile",
+    alt: "Ashok Leyland Bada Dost i4 Open Body 9.8 ft mini truck — full 9.8 ft side profile",
+  },
+];
 
 const tripDropChips = ["Velachery", "Tambaram", "Anna Nagar", "OMR", "Porur", "Bengaluru"];
 const dayHubChips = ["Koyambedu", "Parrys", "Ambattur", "Guindy", "Vanagaram", "T. Nagar"];
@@ -32,95 +50,95 @@ const tripUseCases = [
   {
     icon: "home",
     title: "1 BHK / 2 BHK Home Shifting",
-    desc: "Fits double cot, fridge, washing machine, sofa & 20 cartons in one trip. Waterproof rain paai & ropes included.",
+    desc: "Fits a double bed, fridge, washing machine, sofa and 20 boxes in one trip. Thick rain cover and ropes included.",
   },
   {
     icon: "package",
-    title: "Showroom / OLX Furniture Pickup",
-    desc: "Quick Chennai dispatch for wardrobes, dining tables, mattresses & appliances from any showroom or home.",
+    title: "Furniture & Appliance Pickup",
+    desc: "Quick pickup and drop in Chennai for wardrobes, dining tables, mattresses, and fridges from any shop or home.",
   },
   {
     icon: "bike",
-    title: "Two-Wheeler / Superbike Transport",
-    desc: "Open deck allows upright ratchet-strap tie-down for bikes & EV scooters across Chennai, BLR, CBE & MDU.",
+    title: "Bike & Scooter Shifting",
+    desc: "Because the truck is open-body, your bike stands upright and is tied tight with straps - safe to Bengaluru, Coimbatore & Madurai.",
   },
   {
     icon: "home",
-    title: "Outstation Intercity Shifting",
-    desc: "Direct door-to-door transit (₹22/km) to Bengaluru, Coimbatore, Madurai, Trichy & Pondicherry with zero part-load mixing.",
+    title: "Outstation Shifting (₹22/km)",
+    desc: "Your own full truck from Chennai to Bengaluru, Coimbatore, Madurai, Trichy & Pondicherry. Your goods never mix with others.",
   },
 ];
 
 const dayUseCases = [
   {
     icon: "clock",
-    title: "Half-Day Rental (4–5 Hrs / 40 km)",
-    desc: "From ₹2,200. Ideal for showroom multi-stop deliveries, Koyambedu/Parrys market rounds, or quick round-trip pickups.",
+    title: "Half-Day Rent (4–5 Hrs / 40 km)",
+    desc: "Starts at ₹2,200. Great for shop deliveries, Koyambedu/Parrys market rounds, or quick multi-stop pickups.",
   },
   {
     icon: "truck",
-    title: "Full-Day Rental (8–10 Hrs / 100 km)",
-    desc: "₹3,000–₹4,000/day. Dedicated truck + driver for full-day hardware, tiles, interior fit-out, or wholesale distribution.",
+    title: "Full-Day Rent (8–10 Hrs / 100 km)",
+    desc: "₹3,000–₹4,000 per day. Full truck with driver for hardware, tiles, interior work, or daily shop supply.",
   },
   {
     icon: "ruler",
-    title: "3,490 kg GVW — All-Day City Entry",
-    desc: "Enters Koyambedu, Parrys, and T. Nagar during daytime where heavy 6-ton/10-ton lorries face daytime no-entry bans.",
+    title: "Enters City Roads All Day",
+    desc: "No daytime truck ban. Goes into Koyambedu, Parrys, and T. Nagar anytime while big lorries have to wait till night.",
   },
   {
     icon: "package",
-    title: "8×4 ft Plywood, Glass & Catering",
-    desc: "Drop-side 9.8 ft × 5.7 ft open deck fits 8×4 ft sheets flat, wedding/catering vessels, and event stalls.",
+    title: "Open Sides Fit Tall & Wide Loads",
+    desc: "9.8 ft × 5.7 ft open truck carries 8×4 ft plywood flat, tall glass sheets, catering vessels, and event items easily.",
   },
 ];
 
 const b2bUseCases = [
   {
     icon: "factory",
-    title: "Factory, CNC & Crane Loading",
+    title: "Factory & Machine Parts",
     tag: "₹75k – ₹1.4L / mo",
-    desc: "Ambattur, Sriperumbudur, Oragadam & Guindy. Open-top forklift & overhead crane loading up to 1,860 kg.",
+    desc: "Daily pickup in Ambattur, Sriperumbudur, Oragadam & Guindy. Open top makes crane or forklift loading easy up to 1,860 kg.",
   },
   {
     icon: "sun",
-    title: "Solar EPC, Telecom & Civil Infra",
+    title: "Solar Panels, Pipes & Site Goods",
     tag: "₹80k – ₹1.8L / mo",
-    desc: "Carries 7–8 ft solar panels, HDPE pipe coils, cable drums, scaffolding & centering plates across sites.",
+    desc: "Open-body space carries 7–8 ft solar panels, pipe coils, cable drums, and building materials between work sites.",
   },
   {
     icon: "film",
-    title: "Film, Ad-Shoot & Event Schedules",
+    title: "Film Shoot & Event Equipment",
     tag: "₹85k – ₹2.0L+ / mo",
-    desc: "Multi-week production schedules for lighting rigs, camera tracks, generators, LED walls & tall stage trusses.",
+    desc: "Weekly or monthly truck with driver for lights, camera stands, generators, LED screens, and tall stage frames.",
   },
   {
     icon: "building",
-    title: "CHA Port / Air Cargo & Milk-Runs",
+    title: "Regular Warehouse & City Runs",
     tag: "₹1.0L – ₹2.5L / mo",
-    desc: "Chennai Port, Ennore & Meenambakkam LCL pallets or fixed Chennai ↔ Hosur/Sri City/BLR runs with e-Way Bill & POD.",
+    desc: "Fixed daily trips across Chennai, Hosur, Sri City & Bengaluru with GST bills and signed delivery proof.",
   },
 ];
 
 const faqs = [
   {
     q: "How do Half-Day and Full-Day rentals work in Chennai?",
-    a: "Half-Day covers 4–5 hours / 40 km (from ₹2,200) and Full-Day covers 8–10 hours / 100 km (₹3,000–₹4,000). You can make unlimited stops within the time/km slab across Chennai.",
+    a: "Half-Day gives you 4–5 hours / 40 km (from ₹2,200) and Full-Day gives you 8–10 hours / 100 km (₹3,000–₹4,000). You can make as many stops as you need in Chennai within your time and km limit.",
   },
   {
-    q: "Can this truck enter Koyambedu, Parrys, and T. Nagar during daytime?",
-    a: "Yes. The Bada Dost i4 has a 3,490 kg GVW (Light Commercial Vehicle class), allowing daytime city movement where heavy 6-ton/10-ton lorries face daytime no-entry restrictions.",
+    q: "Can this truck enter Koyambedu, Parrys, and T. Nagar during the day?",
+    a: "Yes. Unlike big lorries that are banned during daytime, our Bada Dost mini truck can enter Koyambedu, Parrys, T. Nagar, and all Chennai city roads at any hour.",
   },
   {
-    q: "What are the exact deck dimensions and payload?",
-    a: "9.8 ft (2,951 mm) long × 5.7 ft (1,750 mm) wide open drop-side deck with 1,825–1,860 kg certified payload.",
+    q: "How big is the open-body space and how much weight can it carry?",
+    a: "The open back is 9.8 ft long and 5.7 ft wide, and it carries up to 1,860 kg. Because there is no closed roof, tall items like fridges, cupboards, and bikes fit easily.",
   },
   {
-    q: "Can forklifts or overhead cranes load directly onto the truck?",
-    a: "Yes. Because it is an open-body drop-side LCV (not a closed container), overhead cranes and forklifts can load heavy machinery, CNC parts, and pallets from the top or sides.",
+    q: "Will my goods get wet if it rains, since it is an open-body truck?",
+    a: "No. Every trip comes with a thick waterproof rain cover and strong ropes at no extra cost, so your furniture, boxes, and goods stay dry and tightly tied.",
   },
   {
-    q: "Do you provide GST Tax Invoices, e-Way Bill support, and Monthly Contracts?",
-    a: "Yes. B2B and factory clients receive itemized GST Tax Invoices (SAC 996511) with e-Way Bill & POD support. Used personal household shifting for unregistered individuals follows statutory GST exemption norms.",
+    q: "Do you provide GST bills and helpers for loading?",
+    a: "Yes. You can add 2 or 3 helpers when booking if you need help carrying items. Business customers also get proper GST bills and signed delivery proof.",
   },
 ];
 
@@ -132,7 +150,10 @@ const schema = {
       "@id": `${canonicalUrl}#service`,
       name: "Bada Dost i4 Open Body Goods Carrier — Chennai",
       url: canonicalUrl,
-      image: `https://kalidasstravels.in${heroImage}`,
+      image: [
+        `https://kalidasstravels.in${heroImage}`,
+        `https://kalidasstravels.in${sideProfileImage}`,
+      ],
       telephone: WHATSAPP_CONFIG.formattedPhone,
       areaServed: ["Chennai", "Koyambedu", "Parrys", "Ambattur", "Sriperumbudur", "Oragadam", "Tamil Nadu", "Bengaluru"],
       description,
@@ -151,6 +172,15 @@ const schema = {
         acceptedAnswer: { "@type": "Answer", text: f.a },
       })),
     },
+    {
+      "@type": "BreadcrumbList",
+      "@id": `${canonicalUrl}#breadcrumb`,
+      isPartOf: { "@id": `${canonicalUrl}#webpage` },
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: "https://kalidasstravels.in/" },
+        { "@type": "ListItem", position: 2, name: "Mini Truck Rental Chennai", item: canonicalUrl },
+      ],
+    },
   ],
 };
 ---
@@ -162,84 +192,163 @@ const schema = {
   ogImage={heroImage}
   schema={schema}
   preloadHero={{ href: heroImage }}
-  whatsappMsg="Hi Fleet Supervisor, I would like to enquire about booking the Bada Dost i4 Open Body Truck."
+  whatsappMsg="Hi, I would like to book the 9.8 ft Bada Dost open-body mini truck."
 >
-  <!-- HERO SECTION: Matches Website's Deep Sapphire Navy (#041E49) + Floating White 3-Tab Engine Card -->
-  <section class="relative overflow-hidden bg-[#041E49] py-4 sm:py-8 lg:py-10">
-    <div class="absolute inset-0 z-0 hidden sm:block" aria-hidden="true">
-      <img
-        src={heroImage}
-        alt=""
-        class="w-full h-full object-cover object-center opacity-25"
-        loading="eager"
-        decoding="async"
-      />
-      <div class="absolute inset-0 bg-gradient-to-r from-[#041E49] via-[#041E49]/90 to-[#041E49]/75"></div>
-    </div>
-
+  <!-- HERO SECTION: Clean Deep Navy Gradient + Centered Header + 50/50 Equal-Height Photo & Booking Card -->
+  <section
+    id="cargo-hero"
+    class="relative overflow-hidden bg-gradient-to-b from-[#041E49] via-[#062456] to-[#0B2D66] py-5 sm:py-7 lg:py-8"
+  >
     <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-center">
-        <!-- Left Column: Compact Horizontal Strip on Mobile, Full Card on Desktop -->
-        <div class="lg:col-span-5 text-white">
-          <div class="flex lg:hidden items-center gap-3.5">
-            <div class="w-28 h-20 rounded-m3-xl overflow-hidden border border-white/25 shrink-0 bg-white/10 shadow-m3-1">
-              <img
-                src={heroImage}
-                alt="Ashok Leyland Bada Dost i4 Open Body 9.8 ft pickup truck"
-                width="320"
-                height="180"
-                fetchpriority="high"
-                decoding="async"
-                class="w-full h-full object-cover"
-              />
+      <!-- Single Centered Top Header (Mobile + Desktop H1 + Google Maps Rating Badge) -->
+      <header class="text-center max-w-3xl mx-auto mb-4 sm:mb-5 lg:mb-6">
+        <div class="mb-2 sm:mb-2.5 flex justify-center">
+          <GoogleRatingBadge variant="dark" />
+        </div>
+        <h1 class="text-xl sm:text-3xl lg:text-4xl font-extrabold font-heading tracking-tight leading-tight text-white">
+          Open-Body Mini Truck On Rent in Chennai
+        </h1>
+        <p class="text-xs sm:text-sm lg:text-base text-blue-100/90 mt-1.5 sm:mt-2 font-sans leading-relaxed">
+          Home shifting, bikes, shop deliveries &amp; monthly business trips • Allowed on all Chennai roads all day.
+        </p>
+      </header>
+
+      <!-- Equal-Height 50/50 Split on Desktop; Compact Truck Strip + Booking Card on Mobile -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-stretch">
+        <!-- Left Column: Interactive Truck Photo Carousel Card (Horizontal Strip on Mobile, Full-Height Carousel + 3-Spec Bar on Desktop) -->
+        <div class="lg:col-span-6 flex flex-col">
+          <div class="flex flex-row lg:flex-col flex-1 rounded-2xl lg:rounded-3xl overflow-hidden border border-white/15 bg-white/10 lg:bg-white/5 shadow-m3-1 lg:shadow-m3-3">
+            <!-- Scroll-Snap Photo Carousel (LCP first slide + lazy side profile slide) -->
+            <div
+              id="hero-carousel"
+              role="region"
+              aria-roledescription="carousel"
+              aria-label="Bada Dost open-body mini truck photos"
+              class="relative w-36 sm:w-48 lg:w-full min-h-[112px] lg:flex-1 lg:min-h-[280px] shrink-0 bg-[#031636]"
+            >
+              <!-- Previous / Next Controls (before track in DOM order) -->
+              <div class="absolute inset-0 z-20 pointer-events-none flex items-center justify-between px-1.5 lg:px-3">
+                <button
+                  type="button"
+                  id="hero-carousel-prev"
+                  data-direction="previous"
+                  aria-label="Previous truck photo"
+                  disabled
+                  class="hero-carousel-btn pointer-events-auto inline-flex items-center justify-center w-7 h-7 lg:w-9 lg:h-9 rounded-full bg-[#041E49]/80 hover:bg-[#041E49] text-white border border-white/30 shadow-md backdrop-blur-xs transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
+                  <ChevronLeft className="w-4 h-4 lg:w-5 lg:h-5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  id="hero-carousel-next"
+                  data-direction="next"
+                  aria-label="Next truck photo"
+                  class="hero-carousel-btn pointer-events-auto inline-flex items-center justify-center w-7 h-7 lg:w-9 lg:h-9 rounded-full bg-[#041E49]/80 hover:bg-[#041E49] text-white border border-white/30 shadow-md backdrop-blur-xs transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
+                  <ChevronRight className="w-4 h-4 lg:w-5 lg:h-5" aria-hidden="true" />
+                </button>
+              </div>
+
+              <!-- Native Horizontal Scroll-Snap Track -->
+              <div
+                id="hero-carousel-track"
+                tabindex="0"
+                role="group"
+                aria-label="Truck photo slides"
+                class="hero-carousel-track absolute inset-0 flex overflow-x-auto snap-x snap-mandatory"
+              >
+                {heroSlides.map((slide, idx) => (
+                  <div
+                    role="group"
+                    aria-roledescription="slide"
+                    aria-label={`${idx + 1} of ${heroSlides.length}: ${slide.label}`}
+                    data-slide-label={slide.label}
+                    class="hero-carousel-slide flex-none w-full h-full snap-center relative"
+                  >
+                    <img
+                      src={slide.src}
+                      alt={slide.alt}
+                      width="1024"
+                      height="767"
+                      loading={idx === 0 ? undefined : "lazy"}
+                      fetchpriority={idx === 0 ? "high" : "low"}
+                      decoding="async"
+                      class="w-full h-full object-cover object-center select-none"
+                      draggable="false"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <!-- Bottom Overlay: Active Slide Label + Marker Dots -->
+              <div class="absolute inset-x-0 bottom-0 z-20 pointer-events-none flex items-center justify-center lg:justify-between px-2 lg:px-3.5 py-1 lg:py-2 bg-gradient-to-t from-[#031636]/90 via-[#031636]/45 to-transparent">
+                <span
+                  id="hero-carousel-caption"
+                  class="hidden lg:inline-flex items-center gap-1.5 text-xs font-bold text-white/95 font-sans drop-shadow-xs"
+                >
+                  1 / {heroSlides.length} • {heroSlides[0].label}
+                </span>
+                <nav
+                  aria-label="Choose truck photo"
+                  class="flex items-center gap-0.5 pointer-events-auto"
+                >
+                  {heroSlides.map((slide, idx) => (
+                    <button
+                      type="button"
+                      class="hero-carousel-dot focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-full"
+                      data-slide-index={idx}
+                      aria-label={`View ${slide.label} (${idx + 1} of ${heroSlides.length})`}
+                      aria-current={idx === 0 ? "true" : "false"}
+                    />
+                  ))}
+                </nav>
+              </div>
+
+              <p id="hero-carousel-status" class="sr-only" role="status" aria-live="polite"></p>
             </div>
-            <div class="min-w-0">
-              <h1 class="text-lg font-extrabold font-heading tracking-tight leading-snug text-white">
-                Bada Dost i4 Open Body
-              </h1>
-              <p class="text-xs font-medium text-blue-100 mt-1 leading-snug">
-                9.8 ft × 5.7 ft • 1,860 kg Payload<br />
-                3,490 kg GVW (All-Day City Entry)
-              </p>
+
+            <!-- 3-Spec Strip: Stacked compact specs on mobile, 3-column bar on desktop -->
+            <div class="flex-1 lg:flex-none flex flex-col justify-center gap-1.5 px-3.5 py-2.5 lg:grid lg:grid-cols-3 lg:gap-0 lg:divide-x lg:divide-white/15 lg:bg-[#031636]/95 lg:border-t lg:border-white/15 lg:px-2 lg:py-3.5 lg:text-center">
+              <div class="flex items-baseline gap-1.5 lg:block lg:px-2">
+                <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                  9.8 × 5.7 ft
+                </div>
+                <div class="text-[11px] font-medium text-blue-200 font-sans">
+                  Open Body
+                </div>
+              </div>
+              <div class="flex items-baseline gap-1.5 lg:block lg:px-2">
+                <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                  1,860 kg
+                </div>
+                <div class="text-[11px] font-medium text-blue-200 font-sans">
+                  Max Payload
+                </div>
+              </div>
+              <div class="flex items-baseline gap-1.5 lg:block lg:px-2">
+                <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                  Rain Cover
+                </div>
+                <div class="text-[11px] font-medium text-blue-200 font-sans">
+                  &amp; Ropes Free
+                </div>
+              </div>
             </div>
           </div>
 
-          <!-- Desktop Rich Left Column -->
-          <div class="hidden lg:block space-y-4">
-            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-m3-full bg-white/10 border border-white/20 text-xs font-bold text-blue-100">
-              <span>9.8 ft × 5.7 ft Open Body</span>
-              <span>•</span>
-              <span>1,860 kg Payload</span>
-            </div>
-
-            <div class="text-3xl xl:text-4xl font-extrabold font-heading tracking-tight leading-tight text-white">
-              Bada Dost i4 Open Body Truck in Chennai
-            </div>
-
-            <p class="text-sm text-blue-100/90 leading-relaxed font-sans">
-              Point-to-point shifting, Half-Day / Full-Day Chennai market rentals, and ₹75k+/mo B2B factory contracts with all-day 3,490 kg GVW city entry.
-            </p>
-
-            <div class="rounded-m3-2xl overflow-hidden border border-white/20 shadow-m3-3 bg-white/5">
-              <img
-                src={heroImage}
-                alt="Ashok Leyland Bada Dost i4 Open Body 9.8 ft pickup truck"
-                width="1280"
-                height="720"
-                fetchpriority="high"
-                decoding="async"
-                class="w-full aspect-[16/9] object-cover"
-              />
-            </div>
+          <!-- Mobile Swipe Hint -->
+          <div class="flex items-center justify-center gap-1.5 text-[11px] font-medium text-blue-200/90 lg:hidden mt-1.5">
+            <span>👉 Swipe or tap arrows to view both truck angles</span>
           </div>
         </div>
 
-        <!-- Right Column: WHITE FLOATING M3 ENGINE CARD -->
-        <div class="lg:col-span-7">
-          <div class="bg-m3-surface-container-lowest text-m3-on-surface rounded-3xl shadow-m3-3 p-4 sm:p-6">
-            <div class="text-center font-extrabold font-heading text-base sm:text-lg text-m3-on-surface mb-3.5">
-              Book Your Bada Dost i4
-            </div>
+        <!-- Right Column: WHITE FLOATING M3 ENGINE CARD (50% Width, Equal Height) -->
+        <div class="lg:col-span-6 flex flex-col">
+          <div class="bg-m3-surface-container-lowest text-m3-on-surface rounded-3xl shadow-m3-3 p-4 sm:p-6 flex-1 flex flex-col justify-between">
+            <div>
+              <div class="text-center font-extrabold font-heading text-base sm:text-lg text-m3-on-surface mb-3.5">
+                Book Your Open-Body Mini Truck
+              </div>
 
             <!-- M3 Segmented 3-Tab Switcher -->
             <div
@@ -275,7 +384,7 @@ const schema = {
                 class="door-tab inline-flex items-center justify-center gap-1.5 py-2 px-2 rounded-m3-full text-xs font-bold font-sans transition-all cursor-pointer text-m3-on-surface-variant hover:text-m3-on-surface min-h-[40px]"
               >
                 <Building2 className="w-3.5 h-3.5 shrink-0 hidden sm:inline" aria-hidden="true" />
-                <span>Monthly B2B</span>
+                <span>Monthly Business</span>
               </button>
             </div>
 
@@ -331,26 +440,26 @@ const schema = {
 
                 <div class="grid grid-cols-2 gap-3">
                   <div>
-                    <label for="t-load" class="block text-xs font-bold text-m3-on-surface-variant mb-1.5 font-sans">Load Size</label>
+                    <label for="t-load" class="block text-xs font-bold text-m3-on-surface-variant mb-1.5 font-sans">What Are You Moving?</label>
                     <select
                       id="t-load"
                       class="w-full px-3 py-2.5 min-h-[44px] text-xs sm:text-sm rounded-m3-lg border border-m3-outline-variant bg-m3-surface-container-lowest text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary font-sans"
                     >
-                      <option value="1bhk">1 BHK Full Load</option>
-                      <option value="2bhk">2 BHK / Heavy Load</option>
+                      <option value="1bhk">1 BHK Home Items</option>
+                      <option value="2bhk">2 BHK / Heavy Items</option>
                       <option value="single">Single Item / Bike</option>
-                      <option value="outstation">Outstation (₹22/km)</option>
+                      <option value="outstation">Outstation Trip (₹22/km)</option>
                     </select>
                   </div>
                   <div>
-                    <label for="t-crew" class="block text-xs font-bold text-m3-on-surface-variant mb-1.5 font-sans">Loadmen</label>
+                    <label for="t-crew" class="block text-xs font-bold text-m3-on-surface-variant mb-1.5 font-sans">Need Helpers?</label>
                     <select
                       id="t-crew"
                       class="w-full px-3 py-2.5 min-h-[44px] text-xs sm:text-sm rounded-m3-lg border border-m3-outline-variant bg-m3-surface-container-lowest text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary font-sans"
                     >
-                      <option value="0">Truck Only (Self-Load)</option>
-                      <option value="2">+ 2 Loadmen (Ground / Lift)</option>
-                      <option value="3">+ 3 Loadmen (Stairs)</option>
+                      <option value="0">Truck Only (We Load)</option>
+                      <option value="2">+ 2 Helpers (Ground / Lift)</option>
+                      <option value="3">+ 3 Helpers (Stairs)</option>
                     </select>
                   </div>
                 </div>
@@ -364,7 +473,7 @@ const schema = {
                 </button>
 
                 <p id="t-estimate-text" class="text-center text-xs font-medium text-m3-on-surface-variant font-sans">
-                  Chennai Local: ₹1,500–₹2,800 (zone-based) • Waterproof paai &amp; ropes included
+                  Chennai Local: ₹1,500–₹2,800 • Rain cover &amp; ropes included free
                 </p>
               </form>
             </div>
@@ -437,7 +546,7 @@ const schema = {
                 </button>
 
                 <p id="d-estimate-text" class="text-center text-xs font-medium text-m3-on-surface-variant font-sans">
-                  Half-Day from ₹2,200 (4–5 Hrs / 40 km) • 3,490 kg GVW All-Day City Entry
+                  Half-Day from ₹2,200 (4–5 Hrs / 40 km) • Enters city roads all day
                 </p>
               </form>
             </div>
@@ -493,10 +602,10 @@ const schema = {
                       id="b-ind"
                       class="w-full px-3 py-2.5 min-h-[44px] text-xs sm:text-sm rounded-m3-lg border border-m3-outline-variant bg-m3-surface-container-lowest text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary font-sans"
                     >
-                      <option value="Factory / CNC (Crane Load)">Factory / CNC (Crane)</option>
-                      <option value="Solar / Telecom / Civil Infra">Solar / Telecom / Infra</option>
-                      <option value="Film / Ad-Shoot / Events">Film / Events</option>
-                      <option value="CHA Port / Air Cargo">CHA Port / Air Cargo</option>
+                      <option value="Factory / Machine Parts">Factory / Machine Parts</option>
+                      <option value="Solar Panels / Pipes / Site Goods">Solar / Pipes / Site Goods</option>
+                      <option value="Film Shoot / Events">Film Shoot / Events</option>
+                      <option value="Regular Shop / Warehouse Trips">Shop / Warehouse Trips</option>
                     </select>
                   </div>
                 </div>
@@ -505,14 +614,15 @@ const schema = {
                   type="submit"
                   class="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 min-h-[48px] rounded-m3-full bg-m3-primary hover:opacity-95 text-white font-bold text-sm sm:text-base shadow-m3-1 transition-all cursor-pointer font-sans"
                 >
-                  <span>Request B2B Proposal on WhatsApp</span>
+                  <span>Get Monthly Price on WhatsApp</span>
                   <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                 </button>
 
                 <p id="b-estimate-text" class="text-center text-xs font-medium text-m3-on-surface-variant font-sans">
-                  ₹75,000–₹2,50,000/mo • GST Tax Invoice (SAC 996511), e-Way Bill &amp; POD
+                  ₹75,000–₹2,50,000/mo • Proper GST bill &amp; delivery proof included
                 </p>
               </form>
+            </div>
             </div>
           </div>
         </div>
@@ -520,8 +630,13 @@ const schema = {
     </div>
   </section>
 
-  <!-- STICKY MID-PAGE 3-TAB SWITCHER BAR (Sits cleanly below Layout Navbar) -->
-  <div class="sticky top-14 sm:top-16 z-30 bg-m3-surface-container-lowest/95 backdrop-blur border-b border-m3-outline-variant shadow-xs">
+  <!-- SCROLL-REVEALED STICKY 3-TAB SWITCHER BAR (Hidden while hero is visible, 0.000 CLS) -->
+  <div
+    id="sticky-mode-bar"
+    aria-hidden="true"
+    inert
+    class="fixed top-14 sm:top-16 inset-x-0 z-30 bg-m3-surface-container-lowest/95 backdrop-blur border-b border-m3-outline-variant shadow-sm transition-all duration-200 opacity-0 -translate-y-2 pointer-events-none invisible"
+  >
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
       <span class="hidden sm:inline text-xs font-bold text-m3-on-surface-variant font-sans">
         Switch Mode:
@@ -546,7 +661,7 @@ const schema = {
           data-door="b2b"
           class="door-tab inline-flex items-center justify-center gap-1 py-2 px-2.5 rounded-m3-full text-xs font-bold font-sans transition-all cursor-pointer text-m3-on-surface-variant hover:text-m3-on-surface"
         >
-          <span>Monthly B2B</span>
+          <span>Monthly Business</span>
         </button>
       </div>
     </div>
@@ -558,10 +673,10 @@ const schema = {
       <div id="panel-trip" class="space-y-6">
         <div class="text-center sm:text-left">
           <h2 class="text-xl sm:text-2xl font-extrabold font-heading text-m3-on-surface">
-            Point-to-Point Shifting &amp; Intercity Trips
+            Why Choose Our Open-Body Truck for Shifting?
           </h2>
           <p class="text-sm text-m3-on-surface-variant mt-1.5 font-sans">
-            Dedicated 9.8 ft open-body truck—zero mixing with other customers' goods.
+            You get the whole 9.8 ft open-body truck for yourself — your goods never mix with anyone else's.
           </p>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
@@ -582,10 +697,10 @@ const schema = {
       <div id="panel-day" class="hidden space-y-6">
         <div class="text-center sm:text-left">
           <h2 class="text-xl sm:text-2xl font-extrabold font-heading text-m3-on-surface">
-            Half-Day &amp; Full-Day Chennai Rentals
+            Half-Day &amp; Full-Day Open-Body Truck Rent
           </h2>
           <p class="text-sm text-m3-on-surface-variant mt-1.5 font-sans">
-            Unlimited stops within Chennai city limits with 3,490 kg GVW all-day market entry.
+            Make as many stops as you need in Chennai — allowed on all city roads even during daytime.
           </p>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
@@ -607,10 +722,10 @@ const schema = {
       <div id="panel-b2b" class="hidden space-y-6">
         <div class="text-center sm:text-left">
           <h2 class="text-xl sm:text-2xl font-extrabold font-heading text-m3-on-surface">
-            Monthly B2B Contracts &amp; High-Ticket Projects
+            Monthly Open-Body Truck For Shops &amp; Factories
           </h2>
           <p class="text-sm text-m3-on-surface-variant mt-1.5 font-sans">
-            Forklift &amp; crane-friendly 9.8 ft × 5.7 ft open deck with itemized GST Tax Invoices (SAC 996511).
+            Easy top and side loading on our 9.8 ft × 5.7 ft open truck, with proper GST bills included.
           </p>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
@@ -635,6 +750,48 @@ const schema = {
       </div>
     </section>
 
+    <!-- ACTUAL VEHICLE PHOTOS -->
+    <section class="max-w-6xl mx-auto px-4 sm:px-6 space-y-5">
+      <div class="text-center sm:text-left">
+        <h2 class="text-xl sm:text-2xl font-extrabold font-heading text-m3-on-surface">
+          Actual Vehicle Photos — 9.8 ft Bada Dost Open Body
+        </h2>
+        <p class="text-sm text-m3-on-surface-variant mt-1.5 font-sans">
+          High-wall steel open cage (9.8 ft × 5.7 ft) with waterproof rain cover and lashing ropes included.
+        </p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+        <figure class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-xl overflow-hidden shadow-m3-1">
+          <img
+            src={heroImage}
+            alt="Ashok Leyland Bada Dost i4 Open Body mini truck — front three-quarter view"
+            width="1024"
+            height="767"
+            loading="lazy"
+            decoding="async"
+            class="w-full aspect-[4/3] object-cover"
+          />
+          <figcaption class="px-4 py-3 text-xs sm:text-sm font-semibold text-m3-on-surface font-sans">
+            Front &amp; Open-Body View • Ashok Leyland Bada Dost i4
+          </figcaption>
+        </figure>
+        <figure class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-xl overflow-hidden shadow-m3-1">
+          <img
+            src={sideProfileImage}
+            alt="Ashok Leyland Bada Dost i4 Open Body mini truck — full 9.8 ft side profile"
+            width="1024"
+            height="767"
+            loading="lazy"
+            decoding="async"
+            class="w-full aspect-[4/3] object-cover"
+          />
+          <figcaption class="px-4 py-3 text-xs sm:text-sm font-semibold text-m3-on-surface font-sans">
+            Full 9.8 ft Side Profile • High-Wall Steel Open Cage
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
     <!-- COMPACT TRUST & BILLING STRIP -->
     <section class="max-w-6xl mx-auto px-4 sm:px-6">
       <div class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-xl p-5 sm:p-7 shadow-m3-1 grid grid-cols-1 md:grid-cols-3 gap-5 text-xs sm:text-sm text-m3-on-surface-variant font-sans">
@@ -648,21 +805,26 @@ const schema = {
         <div class="flex items-start gap-3">
           <Receipt className="w-5 h-5 text-m3-primary shrink-0 mt-0.5" />
           <div>
-            <div class="font-bold font-heading text-m3-on-surface text-sm">Transparent Tolls &amp; GST</div>
-            <p class="mt-1 leading-relaxed">FASTag tolls &amp; Parivahan permits at actuals. B2B GST Invoice (SAC 996511).</p>
+            <div class="font-bold font-heading text-m3-on-surface text-sm">Clear Tolls &amp; GST Bill</div>
+            <p class="mt-1 leading-relaxed">Tolls paid with clear receipts. Proper GST bill available for business trips.</p>
           </div>
         </div>
         <div class="flex items-start gap-3">
           <Ruler className="w-5 h-5 text-m3-primary shrink-0 mt-0.5" />
           <div>
-            <div class="font-bold font-heading text-m3-on-surface text-sm">9.8 ft × 5.7 ft • 1,860 kg</div>
-            <p class="mt-1 leading-relaxed">Drop-side open body with waterproof paai &amp; nylon lashing ropes.</p>
+            <div class="font-bold font-heading text-m3-on-surface text-sm">9.8 ft × 5.7 ft Open Body</div>
+            <p class="mt-1 leading-relaxed">Carries up to 1,860 kg. Thick rain cover and strong ropes included free.</p>
           </div>
         </div>
       </div>
     </section>
+  </div>
 
-    <!-- WEBSITE'S NATIVE M3 FAQ ACCORDION -->
+  <!-- VERIFIED GOOGLE MAPS CUSTOMER REVIEWS -->
+  <Reviews />
+
+  <!-- WEBSITE'S NATIVE M3 FAQ ACCORDION -->
+  <div class="bg-m3-surface py-10 sm:py-14">
     <section class="max-w-4xl mx-auto px-4 sm:px-6">
       <h2 class="text-xl sm:text-2xl font-extrabold font-heading text-m3-on-surface mb-5 text-center">
         Frequently Asked Questions
@@ -675,6 +837,61 @@ const schema = {
 <style>
   .cargo-input:user-invalid {
     border-color: #b45309;
+  }
+
+  .hero-carousel-track {
+    overscroll-behavior-x: contain;
+    touch-action: manipulation;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .hero-carousel-track::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-carousel-track {
+      scroll-behavior: smooth;
+    }
+  }
+
+  .hero-carousel-btn {
+    touch-action: manipulation;
+  }
+
+  .hero-carousel-dot {
+    position: relative;
+    min-width: 24px;
+    min-height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .hero-carousel-dot::before {
+    content: "";
+    display: block;
+    height: 7px;
+    width: 7px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.55);
+    transition: width 180ms ease, background-color 180ms ease;
+  }
+
+  .hero-carousel-dot:hover::before {
+    background: rgba(255, 255, 255, 0.85);
+  }
+
+  .hero-carousel-dot[aria-current="true"]::before {
+    width: 22px;
+    background: #ffffff;
+    box-shadow: 0 0 0 1px rgba(4, 30, 73, 0.45);
   }
 </style>
 
@@ -728,13 +945,13 @@ const schema = {
   const tEstText = document.getElementById("t-estimate-text");
   function updateTripEst() {
     if (!tEstText || !tLoad || !tCrew) return;
-    const crewNote = tCrew.value === "0" ? "" : tCrew.value === "2" ? " + 2 Loadmen" : " + 3 Loadmen";
+    const crewNote = tCrew.value === "0" ? "" : tCrew.value === "2" ? " + 2 Helpers" : " + 3 Helpers";
     if (tLoad.value === "outstation") {
-      tEstText.textContent = `Outstation: ₹22/km (Min. 250 km/day) + ₹800/day Bata${crewNote}`;
+      tEstText.textContent = `Outstation: ₹22/km (Min. 250 km/day) + ₹800/day Driver Bata${crewNote}`;
     } else if (tLoad.value === "single") {
-      tEstText.textContent = `Chennai Local Single-Item: ₹1,500–₹2,000 (zone-based)${crewNote}`;
+      tEstText.textContent = `Chennai Local Single-Item: ₹1,500–₹2,000${crewNote}`;
     } else {
-      tEstText.textContent = `Chennai Local: ₹1,500–₹2,800 (zone-based)${crewNote} • Paai & ropes included`;
+      tEstText.textContent = `Chennai Local: ₹1,500–₹2,800${crewNote} • Rain cover & ropes included`;
     }
   }
   tLoad?.addEventListener("change", updateTripEst);
@@ -745,11 +962,11 @@ const schema = {
   dPkg?.addEventListener("change", () => {
     if (!dEstText || !dPkg) return;
     if (dPkg.value === "half") {
-      dEstText.textContent = "Half-Day from ₹2,200 (4–5 Hrs / 40 km) • 3,490 kg GVW All-Day City Entry";
+      dEstText.textContent = "Half-Day from ₹2,200 (4–5 Hrs / 40 km) • Enters city roads all day";
     } else if (dPkg.value === "full") {
       dEstText.textContent = "Full-Day ₹3,000–₹4,000 (8–10 Hrs / 100 km) • Unlimited Chennai Stops";
     } else {
-      dEstText.textContent = "Extended Day (12 Hrs / 120 km) • Dedicated Truck + Driver";
+      dEstText.textContent = "Extended Day (12 Hrs / 120 km) • Full Truck + Driver";
     }
   });
 
@@ -758,15 +975,15 @@ const schema = {
   bSched?.addEventListener("change", () => {
     if (!bEstText || !bSched) return;
     if (bSched.value === "weekly") {
-      bEstText.textContent = "Weekly / Event Schedule (3–7 Days) • GST Invoice (SAC 996511) & POD";
+      bEstText.textContent = "Weekly / Event Trips (3–7 Days) • GST Bill & Delivery Proof Included";
     } else if (bSched.value === "milkrun") {
-      bEstText.textContent = "Intercity Milk-Run (Hosur / Sri City / BLR) • Fixed Weekly Retainer";
+      bEstText.textContent = "Regular Outstation Trips (Hosur / Sri City / BLR) • Fixed Weekly Rate";
     } else {
-      bEstText.textContent = "₹75,000–₹2,50,000/mo • GST Tax Invoice (SAC 996511), e-Way Bill & POD";
+      bEstText.textContent = "₹75,000–₹2,50,000/mo • Proper GST bill & delivery proof included";
     }
   });
 
-  function hookForm(formId, requiredIds, errIds, buildMsg) {
+  function hookForm(formId, requiredIds, errIds, buildMsg, getConversionMeta) {
     const form = document.getElementById(formId);
     requiredIds.forEach((id, idx) => {
       const inp = document.getElementById(id);
@@ -796,39 +1013,249 @@ const schema = {
         first.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
+      if (typeof window.reportGoogleAdsConversion === "function") {
+        const meta = typeof getConversionMeta === "function" ? getConversionMeta(vals) : {};
+        window.reportGoogleAdsConversion("whatsapp", {
+          event_label: meta.label || `Cargo Form - ${formId}`,
+          value: meta.value || 1500,
+          service_category: "bada_dost_i4_open_body",
+        });
+      }
       const msg = buildMsg(vals);
       window.open(`https://wa.me/${whatsappPhone}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
     });
   }
 
-  hookForm("trip-form", ["t-pickup", "t-drop"], ["t-pickup-err", "t-drop-err"], ([pickup, drop]) => [
-    "BADA DOST i4 OPEN BODY — TRIP / SHIFTING QUOTE",
-    `Load: ${tLoad?.options[tLoad.selectedIndex]?.text || "1 BHK"}`,
-    `Pickup: ${pickup}`,
-    `Drop: ${drop}`,
-    `Crew: ${tCrew?.options[tCrew.selectedIndex]?.text || "Truck Only"}`,
-    "Please confirm availability and final fare.",
-  ].join("\n"));
+  hookForm(
+    "trip-form",
+    ["t-pickup", "t-drop"],
+    ["t-pickup-err", "t-drop-err"],
+    ([pickup, drop]) => [
+      "BADA DOST i4 OPEN BODY — TRIP / SHIFTING QUOTE",
+      `Load: ${tLoad?.options[tLoad.selectedIndex]?.text || "1 BHK"}`,
+      `Pickup: ${pickup}`,
+      `Drop: ${drop}`,
+      `Crew: ${tCrew?.options[tCrew.selectedIndex]?.text || "Truck Only"}`,
+      "Please confirm availability and final fare.",
+    ].join("\n"),
+    () => ({
+      label: tLoad?.value === "outstation" ? "Cargo Outstation WhatsApp Quote" : "Cargo Local Shifting WhatsApp Quote",
+      value: tLoad?.value === "outstation" ? 5000 : 1800,
+    })
+  );
 
-  hookForm("day-form", ["d-area"], ["d-area-err"], ([area]) => {
-    const dUse = document.getElementById("d-use");
-    return [
-      "BADA DOST i4 OPEN BODY — DAY RENTAL QUOTE",
-      `Package: ${dPkg?.options[dPkg.selectedIndex]?.text || "Half-Day"}`,
-      `Reporting Area: ${area}`,
-      `Purpose: ${dUse?.value || "Commercial / Shifting"}`,
-      "Please share availability and day rental rate.",
-    ].join("\n");
-  });
+  hookForm(
+    "day-form",
+    ["d-area"],
+    ["d-area-err"],
+    ([area]) => {
+      const dUse = document.getElementById("d-use");
+      return [
+        "BADA DOST i4 OPEN BODY — DAY RENTAL QUOTE",
+        `Package: ${dPkg?.options[dPkg.selectedIndex]?.text || "Half-Day"}`,
+        `Reporting Area: ${area}`,
+        `Purpose: ${dUse?.value || "Commercial / Shifting"}`,
+        "Please share availability and day rental rate.",
+      ].join("\n");
+    },
+    () => ({
+      label: "Cargo Day Rental WhatsApp Quote",
+      value: dPkg?.value === "full" ? 3500 : dPkg?.value === "half" ? 2200 : 4500,
+    })
+  );
 
-  hookForm("b2b-form", ["b-area"], ["b-area-err"], ([area]) => {
-    const bInd = document.getElementById("b-ind");
-    return [
-      "BADA DOST i4 OPEN BODY — MONTHLY B2B / PROJECT ENQUIRY",
-      `Schedule: ${bSched?.options[bSched.selectedIndex]?.text || "Monthly"}`,
-      `Industry: ${bInd?.value || "Factory / Commercial"}`,
-      `Hub / Company Area: ${area}`,
-      "Please share B2B contract tariff & GST proposal.",
-    ].join("\n");
-  });
+  hookForm(
+    "b2b-form",
+    ["b-area"],
+    ["b-area-err"],
+    ([area]) => {
+      const bInd = document.getElementById("b-ind");
+      return [
+        "BADA DOST i4 OPEN BODY — MONTHLY B2B / PROJECT ENQUIRY",
+        `Schedule: ${bSched?.options[bSched.selectedIndex]?.text || "Monthly"}`,
+        `Industry: ${bInd?.value || "Factory / Commercial"}`,
+        `Hub / Company Area: ${area}`,
+        "Please share B2B contract tariff & GST proposal.",
+      ].join("\n");
+    },
+    () => ({
+      label: "Cargo Monthly B2B WhatsApp Quote",
+      value: 25000,
+    })
+  );
+
+  // Deep-link support for Google Ads ad groups (?mode=trip|day|b2b&load=1bhk|2bhk|single|outstation)
+  const urlParams = new URLSearchParams(window.location.search);
+  const modeParam = (urlParams.get("mode") || urlParams.get("tab") || "").toLowerCase();
+  if (modeParam === "day" || modeParam === "b2b" || modeParam === "trip") {
+    setActiveDoor(modeParam);
+  }
+  const loadParam = (urlParams.get("load") || "").toLowerCase();
+  if (loadParam && tLoad && Array.from(tLoad.options).some((opt) => opt.value === loadParam)) {
+    tLoad.value = loadParam;
+    updateTripEst();
+  }
+
+  // Reveal sticky mode bar only after scrolling past the hero section (0.000 CLS)
+  const cargoHero = document.getElementById("cargo-hero");
+  const stickyModeBar = document.getElementById("sticky-mode-bar");
+  if (cargoHero && stickyModeBar && "IntersectionObserver" in window) {
+    const heroObserver = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        const showBar = !entry.isIntersecting && entry.boundingClientRect.bottom <= 64;
+        if (showBar) {
+          stickyModeBar.removeAttribute("inert");
+          stickyModeBar.setAttribute("aria-hidden", "false");
+          stickyModeBar.classList.remove("opacity-0", "-translate-y-2", "pointer-events-none", "invisible");
+          stickyModeBar.classList.add("opacity-100", "translate-y-0", "pointer-events-auto", "visible");
+        } else {
+          if (stickyModeBar.contains(document.activeElement) && document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+          }
+          stickyModeBar.setAttribute("inert", "");
+          stickyModeBar.setAttribute("aria-hidden", "true");
+          stickyModeBar.classList.add("opacity-0", "-translate-y-2", "pointer-events-none", "invisible");
+          stickyModeBar.classList.remove("opacity-100", "translate-y-0", "pointer-events-auto", "visible");
+        }
+      },
+      { threshold: 0, rootMargin: "-64px 0px 0px 0px" }
+    );
+    heroObserver.observe(cargoHero);
+  }
+
+  // Hero Truck Photo Carousel (CSS scroll-snap + accessible controls & status updates)
+  const carouselTrack = document.getElementById("hero-carousel-track");
+  const prevBtn = document.getElementById("hero-carousel-prev");
+  const nextBtn = document.getElementById("hero-carousel-next");
+  const captionEl = document.getElementById("hero-carousel-caption");
+  const statusEl = document.getElementById("hero-carousel-status");
+  const dotButtons = Array.from(document.querySelectorAll(".hero-carousel-dot"));
+  const slideEls = carouselTrack ? Array.from(carouselTrack.querySelectorAll(".hero-carousel-slide")) : [];
+
+  if (carouselTrack && slideEls.length > 1) {
+    let settledIndex = 0;
+    let activeMarkerIndex = 0;
+    let pendingIndex = null;
+    let scrollRaf = 0;
+    let scrollFallbackTimer = 0;
+    const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    function getNearestIndex() {
+      const center = carouselTrack.scrollLeft + carouselTrack.clientWidth / 2;
+      let nearest = 0;
+      let minDist = Infinity;
+      slideEls.forEach((slide, idx) => {
+        const slideCenter = slide.offsetLeft + slide.offsetWidth / 2;
+        const dist = Math.abs(slideCenter - center);
+        if (dist < minDist) {
+          minDist = dist;
+          nearest = idx;
+        }
+      });
+      return nearest;
+    }
+
+    function updateMarkersAndCaption(idx) {
+      if (idx === activeMarkerIndex) return;
+      activeMarkerIndex = idx;
+      dotButtons.forEach((btn, i) => {
+        btn.setAttribute("aria-current", i === idx ? "true" : "false");
+      });
+      const label = slideEls[idx]?.getAttribute("data-slide-label") || "";
+      if (captionEl) {
+        captionEl.textContent = `${idx + 1} / ${slideEls.length} • ${label}`;
+      }
+    }
+
+    function updateButtonStates(idx) {
+      if (!prevBtn || !nextBtn) return;
+      const prevDisabled = idx <= 0;
+      const nextDisabled = idx >= slideEls.length - 1;
+
+      if (prevDisabled && document.activeElement === prevBtn) {
+        nextBtn.focus();
+      } else if (nextDisabled && document.activeElement === nextBtn) {
+        prevBtn.focus();
+      }
+
+      prevBtn.disabled = prevDisabled;
+      nextBtn.disabled = nextDisabled;
+    }
+
+    function goToSlide(targetIdx) {
+      const clamped = Math.max(0, Math.min(slideEls.length - 1, targetIdx));
+      const targetSlide = slideEls[clamped];
+      if (!targetSlide) return;
+      pendingIndex = clamped;
+      updateMarkersAndCaption(clamped);
+      updateButtonStates(clamped);
+      carouselTrack.scrollTo({
+        left: targetSlide.offsetLeft,
+        behavior: reducedMotionQuery.matches ? "auto" : "smooth",
+      });
+      if (reducedMotionQuery.matches) {
+        handleScrollSettled(true);
+      }
+    }
+
+    function handleScrollSettled(announce) {
+      const current = getNearestIndex();
+      if (pendingIndex !== null && current !== pendingIndex) {
+        return;
+      }
+      pendingIndex = null;
+      updateMarkersAndCaption(current);
+      updateButtonStates(current);
+      if (announce && current !== settledIndex) {
+        const label = slideEls[current]?.getAttribute("data-slide-label") || "";
+        if (statusEl) {
+          statusEl.textContent = `Slide ${current + 1} of ${slideEls.length}: ${label}`;
+        }
+      }
+      settledIndex = current;
+    }
+
+    prevBtn?.addEventListener("click", () => {
+      const base = pendingIndex !== null ? pendingIndex : getNearestIndex();
+      goToSlide(base - 1);
+    });
+
+    nextBtn?.addEventListener("click", () => {
+      const base = pendingIndex !== null ? pendingIndex : getNearestIndex();
+      goToSlide(base + 1);
+    });
+
+    dotButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.getAttribute("data-slide-index"));
+        if (!Number.isNaN(idx)) goToSlide(idx);
+      });
+    });
+
+    carouselTrack.addEventListener(
+      "scroll",
+      () => {
+        if (pendingIndex === null && !scrollRaf) {
+          scrollRaf = window.requestAnimationFrame(() => {
+            scrollRaf = 0;
+            updateMarkersAndCaption(getNearestIndex());
+          });
+        }
+        if (!("onscrollend" in window)) {
+          window.clearTimeout(scrollFallbackTimer);
+          scrollFallbackTimer = window.setTimeout(() => handleScrollSettled(true), 120);
+        }
+      },
+      { passive: true }
+    );
+
+    if ("onscrollend" in window) {
+      carouselTrack.addEventListener("scrollend", () => handleScrollSettled(true));
+    }
+
+    // Initial silent sync
+    updateButtonStates(0);
+  }
 </script>

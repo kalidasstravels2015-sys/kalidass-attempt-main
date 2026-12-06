@@ -26,6 +26,7 @@ import HeroVisualCard from '../../components/HeroVisualCard.astro';
 import { buildWhatsAppUrl, WHATSAPP_CONFIG } from '../../utils/whatsapp';
 import { getFleetImageDimensions } from '../../utils/vehicleMetadata';
 import tariffConfig from '../../data/tariff_config.json';
+import locationImages from '../../data/locationImages.json';
 import {
   computeOutstationRoundTripEstimate,
   resolveEngineVehicleKey,
@@ -151,71 +152,7 @@ const guideLabels = isTempleTour ? {
   tipsTitle: "Important Guidelines & Checklist"
 };
 
-const tourImages: Record<string, string> = {
-  "tirupati-package": "/images/temple/tirupati-balaji.webp",
-  "thiruvannamalai-girivalam-trip": "/images/temple/thiruvannamalai-girivalam.webp",
-  "rameswaram-2-days": "/images/temple/rameswaram.webp",
-  "tiruchendur-temple-tour": "/images/temple/tiruchendur-murugan.webp",
-  "navagraha-tour": "/images/temple/navagraha.webp",
-  "kanchipuram-temple-trip": "/images/temple/kanchipuram-temple.webp",
-  "chidambaram-temple-trip": "/images/temple/chidambaram-natarajar-temple.webp",
-  "sabarimala-trip": "/images/temple/sabarimala-temple.webp",
-  "pondicherry-one-day-trip": "/images/temple/pondicherry.webp",
-  "vellore-golden-temple": "/images/temple/vellore-golden.webp",
-  "mahabalipuram-ecr-temple-route": "/images/temple/mahabalipuram-ecr-temples.webp",
-  "one-day-chennai-city-tour": "/images/temple/chennai-city.webp",
-  "yercaud-hills-weekend": "/images/hero/airavatesvara.webp",
-  "chennai-to-velankanni": "/images/temple/velankanni.webp",
-  "chennai-to-munnar": "/images/hero/munnar.webp",
-  "chennai-to-coorg": "/images/hero/coorg.webp",
-  "chennai-to-srikalahasti": "/images/temple/srikalahasti.webp",
-  "chennai-to-kanipakam": "/images/temple/kanipakam.webp",
-  "chennai-to-palani": "/images/temple/palani.webp",
-  "chennai-to-hogenakkal": "/images/hero/hogenakkal.webp",
-  "chennai-to-kolli-hills": "/images/hero/kolli-hills.webp",
-  "chennai-to-valparai": "/images/hero/valparai.webp",
-  "chennai-to-pollachi": "/images/hero/pollachi.webp",
-  "chennai-to-courtallam": "/images/hero/courtallam.webp",
-  "chennai-to-wayanad": "/images/hero/wayanad.webp",
-  "chennai-to-thekkady": "/images/hero/munnar.webp",
-  "chennai-to-alleppey": "/images/hero/alleppey.webp",
-  "chennai-to-kanyakumari": "/images/hero/kanyakumari.webp",
-  "chennai-to-thanjavur": "/images/hero/airavatesvara.webp",
-  "chennai-to-karaikudi": "/images/hero/madurai.webp",
-  "chennai-to-coimbatore": "/images/hero/coimbatore.webp",
-  "chennai-to-salem": "/images/hero/outstation-highway.webp",
-  "chennai-to-erode": "/images/hero/outstation-highway.webp",
-  "chennai-to-tirunelveli": "/images/hero/kanyakumari.webp",
-  "chennai-to-kochi": "/images/hero/alleppey.webp",
-  "chennai-to-vijayawada": "/images/hero/outstation-highway.webp",
-  "chennai-to-hyderabad": "/images/hero/outstation-highway.webp",
-  "chennai-to-nellore": "/images/hero/outstation-highway.webp",
-  "chennai-to-ooty-taxi": "/images/hero/munnar.webp",
-  "chennai-to-kodaikanal-taxi": "/images/hero/valparai.webp",
-  "chennai-to-mysore-taxi": "/images/hero/coorg.webp",
-  "chennai-to-trichy-taxi": "/images/hero/airavatesvara.webp",
-  "chennai-to-madurai-taxi": "/images/hero/madurai.webp",
-  "chennai-to-pondicherry-taxi": "/images/temple/pondicherry.webp",
-  "chennai-to-tirupati-one-day-package": "/images/temple/tirupati-balaji.webp",
-  "medavakkam-taxi-service": "/images/services/airport-transfer.webp",
-  "velachery-airport-taxi": "/images/services/airport-transfer.webp",
-  "omr-corporate-cabs": "/images/services/corporate.webp",
-  "tambaram-airport-taxi": "/images/services/airport-transfer.webp",
-  "t-nagar-airport-taxi": "/images/services/airport-transfer.webp",
-  "anna-nagar-airport-taxi": "/images/services/airport-transfer.webp",
-  "sholinganallur-airport-taxi": "/images/services/airport-transfer.webp",
-  "porur-airport-taxi": "/images/services/airport-transfer.webp",
-  "chennai-to-bangalore-taxi": "/images/hero/coimbatore.webp",
-  "chennai-to-mahabalipuram-taxi": "/images/temple/mahabalipuram-ecr-temples.webp",
-  "madurai-meenakshi-temple-tour": "/images/hero/madurai.webp",
-  "acting-driver-within-chennai": "/images/services/acting-drivers.webp",
-  "acting-driver-outstation-round-trip": "/images/services/acting-drivers.webp",
-  "acting-driver-outstation-one-way": "/images/services/acting-drivers.webp",
-  "monthly-car-with-driver-corporate": "/images/services/corporate.webp",
-  "employee-pickup-drop": "/images/services/corporate.webp",
-  "driver-car-for-weddings": "/images/fleet/innova-crysta.webp",
-  "local-hourly-cabs": "/images/temple/chennai-city.webp"
-};
+const tourImages: Record<string, string> = locationImages.bySlug;
 
 const serviceShortNames: Record<string, string> = {
   "tirupati-package": "Tirupati Balaji",
@@ -285,17 +222,7 @@ const serviceShortNames: Record<string, string> = {
 
 const shortName = serviceShortNames[service.slug] || service.destination || service.title;
 
-const categoryImages: Record<string, string> = {
-  "Acting Drivers": "/images/services/acting-drivers.webp",
-  "Acting Driver Services": "/images/services/acting-drivers.webp",
-  "Corporate Mobility": "/images/services/corporate.webp",
-  "Corporate Travel": "/images/services/corporate.webp",
-  "Airport Transfers": "/images/services/airport-transfer.webp",
-  "Temple Tours": "/images/services/temple-tours.webp",
-  "Outstation Cabs": "/images/temple/mahabalipuram-ecr-temples.webp",
-  "Popular Destinations": "/images/temple/mahabalipuram-ecr-temples.webp",
-  "Premium Fleet Rental": "/images/services/corporate.webp"
-};
+const categoryImages: Record<string, string> = locationImages.byCategory;
 
 const heroImage = tourImages[service.slug] || categoryImages[service.category] || null;
 
@@ -1826,7 +1753,7 @@ const categorySlug = categorySlugMap[service.category] || 'acting-drivers';
 const breadcrumbCategory = isTempleTour
   ? { name: 'Temple Tours', item: '/services/tours/temple-tours/' }
   : isWeekendTrip
-  ? { name: 'Weekend & Outstation', item: '/services/tours/weekend-packages/' }
+  ? { name: 'Weekend & Outstation', item: '/services/outstation-cabs/' }
   : { name: service.category, item: `/services/${categorySlug}/` };
 
 const breadcrumbItems = [
@@ -1834,6 +1761,32 @@ const breadcrumbItems = [
   breadcrumbCategory,
   { name: service.title, item: `/services/${service.slug}/` },
 ];
+
+const fullBreadcrumbItems = [
+  { name: 'Home', item: '/' },
+  ...breadcrumbItems,
+];
+
+const formatBreadcrumbUrl = (path: string) => {
+  if (!path) return 'https://kalidasstravels.in/';
+  if (path.startsWith('http')) return path;
+  const clean = path.startsWith('/') ? path : `/${path}`;
+  return clean.endsWith('/') ? `https://kalidasstravels.in${clean}` : `https://kalidasstravels.in${clean}/`;
+};
+
+pageSchemas.push({
+  "@type": "BreadcrumbList",
+  "@id": `https://kalidasstravels.in/services/${service.slug}/#breadcrumb`,
+  "isPartOf": {
+    "@id": `https://kalidasstravels.in/services/${service.slug}/#webpage`,
+  },
+  "itemListElement": fullBreadcrumbItems.map((b, idx) => ({
+    "@type": "ListItem",
+    "position": idx + 1,
+    "name": b.name,
+    "item": formatBreadcrumbUrl(b.item),
+  })),
+});
 
 // Parsed Darshan Timings (handles multi-line and pipe-separated slots like "Morning: ... | Evening: ...")
 const timingItems = service.travelGuide?.timings 
@@ -1966,8 +1919,98 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
 >
   <main class="bg-m3-surface-container-low text-m3-on-surface min-h-screen pb-16 font-sans">
     
-    <!-- Hero Section: Unified Core 2-Column Navy Hero with Initial-View Booking Engine -->
-    {heroImage ? (
+    <!-- Hero Section: Sample Centered-Title 50/50 Carousel Hero for Tirupati; Standard Hero for Other Services -->
+    {isTirupati && heroImage ? (
+      <section
+        id="tour-hero"
+        class="relative overflow-hidden bg-gradient-to-b from-[#041E49] via-[#062456] to-[#0B2D66] pt-2 pb-5 sm:pb-7 lg:pt-3 lg:pb-8 border-b border-white/10"
+      >
+        <div class="relative z-20 max-w-6xl mx-auto px-3 sm:px-6 lg:px-8">
+          <!-- Breadcrumbs -->
+          <div class="w-full -mt-0.5 mb-2 sm:mb-3">
+            <Breadcrumbs items={breadcrumbItems} variant="dark" skipSchema={true} />
+          </div>
+
+          <!-- Single Centered Top Header (Google Maps Badge + H1 + 1-Line Subtitle) -->
+          <header class="text-center max-w-4xl mx-auto mb-4 sm:mb-5 lg:mb-6">
+            <div class="mb-2 sm:mb-2.5 flex justify-center">
+              <GoogleRatingBadge variant="dark" />
+            </div>
+            <h1
+              data-speakable="true"
+              class="text-xl sm:text-3xl lg:text-[32px] font-extrabold font-heading tracking-tight leading-tight text-white [text-wrap:balance]"
+            >
+              {service.title}
+            </h1>
+            <p
+              data-speakable="true"
+              class="text-xs sm:text-sm text-blue-100/90 mt-1.5 sm:mt-2 font-sans leading-relaxed max-w-3xl mx-auto"
+            >
+              Private AC car from Chennai to Tirupati and back • Tolls covered on 1-Day tours.
+            </p>
+          </header>
+
+          <!-- Equal-Height 50/50 Split on Desktop; Compact Temple Photo + Key Points + Booking Engine on Mobile -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-stretch">
+            <!-- Left Column: Single Tirumala Temple Photo + 3 Essential Customer Points -->
+            <div class="lg:col-span-6 flex flex-col">
+              <div class="flex flex-row lg:flex-col flex-1 rounded-2xl overflow-hidden border border-white/15 bg-white/10 lg:bg-white/5 shadow-m3-1 lg:shadow-m3-3">
+                <!-- Single LCP Temple Photo -->
+                <div class="relative w-32 sm:w-44 lg:w-full min-h-[112px] lg:flex-1 lg:min-h-[300px] shrink-0 bg-[#031636]">
+                  <img
+                    src={heroImage}
+                    alt="Tirumala Sri Venkateswara Swamy Temple — Chennai to Tirupati Balaji Darshan Cab Package"
+                    width="960"
+                    height="640"
+                    fetchpriority="high"
+                    decoding="async"
+                    class="absolute inset-0 w-full h-full object-cover object-center"
+                  />
+                </div>
+
+                <!-- 3 High-Value Customer Points: Cleanly stacked beside photo on mobile, 3-column bar underneath on desktop -->
+                <div class="flex-1 lg:flex-none flex flex-col justify-center gap-1.5 px-3.5 py-2 lg:grid lg:grid-cols-3 lg:gap-0 lg:divide-x lg:divide-white/15 lg:bg-[#031636]/95 lg:border-t lg:border-white/15 lg:px-2 lg:py-3.5 lg:text-center">
+                  <div class="lg:px-2">
+                    <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                      Car &amp; Driver Only
+                    </div>
+                    <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
+                      Darshan tickets not included
+                    </div>
+                  </div>
+                  <div class="lg:px-2">
+                    <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                      Home Pickup &amp; Drop
+                    </div>
+                    <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
+                      Anywhere in Chennai
+                    </div>
+                  </div>
+                  <div class="lg:px-2">
+                    <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                      Starts ₹4,835
+                    </div>
+                    <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
+                      4 to 26 seater AC vehicles
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Tirupati Booking Engine (50% Width, Stretched to Match Left Card) -->
+            <div class="lg:col-span-6 w-full flex flex-col relative z-30">
+              <section id="booking" aria-label={`Book ${service.title}`} class="scroll-mt-28 w-full flex-1 flex flex-col">
+                <TirupatiBookingEngine
+                  client:idle
+                  serviceTitle={service.title}
+                />
+              </section>
+            </div>
+          </div>
+        </div>
+      </section>
+    ) : heroImage ? (
       <section
         id="tour-hero"
         class="relative overflow-hidden bg-[#041E49] pt-2 pb-5 sm:pb-7 lg:pt-3 lg:pb-10 border-b border-white/10"
@@ -2142,7 +2185,7 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
       <div>
         <!-- Desktop Breadcrumbs -->
         <div class="block">
-          <Breadcrumbs items={breadcrumbItems} />
+          <Breadcrumbs items={breadcrumbItems} skipSchema={true} />
         </div>
 
         <!-- Fallback M3 HERO SECTION for non-cinematic or general services -->

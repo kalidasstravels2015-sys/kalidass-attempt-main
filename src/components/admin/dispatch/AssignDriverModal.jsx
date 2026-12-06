@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { X, Plus, CheckCircle2, Phone, MessageCircle } from 'lucide-react';
 import ContactPickerControl from '../ContactPickerControl.jsx';
 import { formatIndianPlateNumber, normalizeVehicleCategory } from '../../../data/chennaiFleetStandards.js';
-import { buildWhatsAppUrl, normalizeManifestStatus } from '../../../utils/adminBookingHelper.js';
-import { computeManualSettlement } from './dispatchStore.js';
+import { buildWhatsAppUrl } from '../../../utils/adminBookingHelper.js';
+import { computeTripClosingMath } from './dispatchStore.js';
 
 export default function AssignDriverModal({
   trip,
@@ -18,7 +18,7 @@ export default function AssignDriverModal({
   const [driverName, setDriverName] = useState('');
   const [driverPhone, setDriverPhone] = useState('');
   const [vehicleNumber, setVehicleNumber] = useState('');
-  const [commissionPct, setCommissionPct] = useState('');
+  const [officeFuelAdvance, setOfficeFuelAdvance] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [vehicleFilter, setVehicleFilter] = useState('ALL');
   const [showQuickAdd, setShowQuickAdd] = useState(false);
@@ -33,11 +33,7 @@ export default function AssignDriverModal({
     setDriverName(trip.driverName || '');
     setDriverPhone(trip.driverPhone || '');
     setVehicleNumber(trip.vehicleNumber || '');
-    setCommissionPct(
-      trip.commissionPct !== undefined && trip.commissionPct !== null && trip.commissionPct !== ''
-        ? String(trip.commissionPct)
-        : ''
-    );
+    setOfficeFuelAdvance(Number(trip.officeFuelAdvance) > 0 ? String(trip.officeFuelAdvance) : '');
     setSearchQuery('');
     setVehicleFilter('ALL');
     setShowQuickAdd(false);
@@ -50,7 +46,7 @@ export default function AssignDriverModal({
   if (!trip) return null;
 
   const isChanging = Boolean(String(trip.driverName || '').trim());
-  const math = computeManualSettlement(trip, { commissionPct });
+  const math = computeTripClosingMath(trip, { officeFuelAdvance: Number(officeFuelAdvance) || 0 });
 
   const filteredDrivers = (drivers || []).filter((d) => {
     const cat = d.category || normalizeVehicleCategory(d.vehicle || '');
@@ -90,7 +86,7 @@ export default function AssignDriverModal({
       phone: cleanPhone,
       vehicle: newVehicle.trim() || trip.vehicle || 'Swift Dzire',
       plate: cleanPlate,
-      commissionPct
+      officeFuelAdvance: Number(officeFuelAdvance) || 0
     });
   };
 
@@ -118,7 +114,7 @@ Reply YES to confirm.`;
       driverName: driverName.trim(),
       driverPhone: driverPhone.replace(/\D/g, '').slice(-10) || driverPhone.trim(),
       vehicleNumber: cleanPlate,
-      commissionPct
+      officeFuelAdvance: Number(officeFuelAdvance) || 0
     });
   };
 
@@ -236,29 +232,29 @@ Reply YES to confirm.`;
           )}
         </div>
 
-        {/* Manual Commission (Blank by Default) */}
+        {/* Fare & Optional Office Fuel Advance (Internal Only) */}
         <div className="bg-slate-900 text-white rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div>
             <span className="text-slate-400">Fare: </span>
-            <strong className="font-mono">₹{math.fare.toLocaleString('en-IN')}</strong>
-            <span className="text-slate-400 ml-2">Bal: </span>
-            <strong className="font-mono text-emerald-300">₹{math.customerBalanceToDriver.toLocaleString('en-IN')}</strong>
-            {math.hasCommission && (
-              <span className="ml-2 text-amber-300 font-mono">
-                (Comm {math.pct}%: ₹{math.commissionAmt.toLocaleString('en-IN')})
-              </span>
-            )}
+            <strong className="font-mono">₹{math.grossCustomerBill.toLocaleString('en-IN')}</strong>
+            <span className="text-slate-400 ml-2">Cust Bal: </span>
+            <strong className="font-mono text-emerald-300">
+              ₹{math.customerBalanceToCollect.toLocaleString('en-IN')}
+            </strong>
           </div>
           <div className="flex items-center gap-1.5">
-            <label className="text-[11px] text-slate-300">Comm % (optional):</label>
+            <label htmlFor="assign-office-fuel" className="text-[11px] text-slate-300">
+              Office Fuel Adv (₹):
+            </label>
             <input
-              type="number"
-              min="0"
-              max="50"
-              placeholder="Blank"
-              value={commissionPct}
-              onChange={(e) => setCommissionPct(e.target.value)}
-              className="w-16 bg-slate-950 text-amber-300 font-mono font-bold text-xs px-2 py-1 rounded-lg border border-slate-700 text-center"
+              id="assign-office-fuel"
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              placeholder="0"
+              value={officeFuelAdvance}
+              onChange={(e) => setOfficeFuelAdvance(e.target.value.replace(/[^\d]/g, '').slice(0, 6))}
+              className="w-20 bg-slate-950 text-amber-300 font-mono font-bold text-xs px-2 py-1.5 rounded-lg border border-slate-700 text-center"
             />
           </div>
         </div>
@@ -340,7 +336,7 @@ Reply YES to confirm.`;
                           driverName: d.name,
                           driverPhone: d.phone,
                           vehicleNumber: d.plate,
-                          commissionPct
+                          officeFuelAdvance: Number(officeFuelAdvance) || 0
                         })
                       }
                       className="min-h-[38px] px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold"

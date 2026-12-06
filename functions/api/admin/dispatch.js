@@ -3,6 +3,8 @@
 
 import { supabaseRequest, getSupabaseConfig } from '../_supabase.js';
 
+const OFFICE_QR_RECORD_ID = '__KT_OFFICE_QR__';
+
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store'
@@ -76,13 +78,23 @@ export async function onRequestGet({ env }) {
     );
   }
 
+  const rawDrivers = Array.isArray(driversRes.data) ? driversRes.data : [];
+  const qrRow = rawDrivers.find((r) => r && r.id === OFFICE_QR_RECORD_ID);
+  const officeQrUrl = qrRow?.data?.officeQrUrl ? String(qrRow.data.officeQrUrl) : '';
+
   return new Response(
     JSON.stringify({
       ok: true,
       configured: true,
       backend: 'supabase',
       trips: (Array.isArray(tripsRes.data) ? tripsRes.data : []).map(unwrapTripRow).filter(Boolean),
-      drivers: (Array.isArray(driversRes.data) ? driversRes.data : []).map(unwrapDriverRow).filter(Boolean)
+      drivers: rawDrivers
+        .filter((r) => r && r.id !== OFFICE_QR_RECORD_ID)
+        .map(unwrapDriverRow)
+        .filter(Boolean),
+      settings: {
+        officeQrUrl
+      }
     }),
     { status: 200, headers: JSON_HEADERS }
   );
@@ -162,6 +174,36 @@ export async function onRequestPost({ request, env }) {
       body: row
     });
     return new Response(JSON.stringify({ ok: res.ok, error: res.error }), {
+      status: res.ok ? 200 : 500,
+      headers: JSON_HEADERS
+    });
+  }
+
+  if (action === 'SAVE_OFFICE_QR') {
+    const officeQrUrl = String(body?.officeQrUrl || '').trim();
+    if (officeQrUrl && officeQrUrl.length > 350000) {
+      return new Response(
+        JSON.stringify({ ok: false, error: 'QR image too large. Please use an image under 250 KB.' }),
+        { status: 413, headers: JSON_HEADERS }
+      );
+    }
+    const nowIso = new Date().toISOString();
+    const row = {
+      id: OFFICE_QR_RECORD_ID,
+      name: 'KT_OFFICE_QR_SETTING',
+      phone: '',
+      category: 'SETTING',
+      vehicle: '',
+      plate: '',
+      data: { officeQrUrl, updatedAt: nowIso },
+      updated_at: nowIso
+    };
+    const res = await supabaseRequest(env, 'dispatch_drivers?on_conflict=id', {
+      method: 'POST',
+      prefer: 'resolution=merge-duplicates,return=minimal',
+      body: row
+    });
+    return new Response(JSON.stringify({ ok: res.ok, error: res.error, officeQrUrl }), {
       status: res.ok ? 200 : 500,
       headers: JSON_HEADERS
     });

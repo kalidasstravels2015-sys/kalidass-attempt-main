@@ -6,6 +6,7 @@ import { readFileSync, existsSync, mkdirSync, writeFileSync, statSync } from "fs
 import { createHash } from "crypto";
 import path from "path";
 import serviceDetails from "../../data/serviceDetails.json";
+import locationImages from "../../data/locationImages.json";
 
 const OG_CACHE_DIR = path.resolve("./node_modules/.astro/og-cache");
 
@@ -215,6 +216,20 @@ const categoryHubs: Record<string, {
       "24/7 Breakdown Backup & Doorstep Dispatch"
     ],
     heroImage: "/images/services/corporate.webp"
+  },
+  "chennai-to-yelagiri-hills": {
+    slug: "chennai-to-yelagiri-hills",
+    title: "Chennai to Yelagiri Hills Cab & Weekend Package",
+    category: "Popular Destinations",
+    route: "Chennai → Yelagiri Hills",
+    startingPrice: "₹7,500",
+    priceSub: "2-Day Package",
+    includes: [
+      "14 Hairpin Bends Certified Hill Chauffeurs",
+      "Punganoor Lake, Swamimalai & Jalagamparai Falls",
+      "AC Sedan, Ertiga, Innova Crysta & Tempo Traveller"
+    ],
+    heroImage: locationImages.bySlug["chennai-to-yelagiri-hills"]
   }
 };
 
@@ -231,67 +246,9 @@ export function getStaticPaths() {
 
 export const prerender = true;
 
-// ─── Image Map ───────────────────────────────────────────────────────────────
-const tourImages: Record<string, string> = {
-  "tirupati-package": "/images/temple/tirupati-balaji.webp",
-  "thiruvannamalai-girivalam-trip": "/images/temple/thiruvannamalai-girivalam.webp",
-  "rameswaram-2-days": "/images/temple/rameswaram.webp",
-  "tiruchendur-temple-tour": "/images/temple/tiruchendur-murugan.webp",
-  "navagraha-tour": "/images/temple/navagraha.webp",
-  "kanchipuram-temple-trip": "/images/temple/kanchipuram-temple.webp",
-  "chidambaram-temple-trip": "/images/temple/chidambaram-natarajar-temple.webp",
-  "sabarimala-trip": "/images/temple/sabarimala-temple.webp",
-  "pondicherry-one-day-trip": "/images/temple/pondicherry.webp",
-  "vellore-golden-temple": "/images/temple/vellore-golden.webp",
-  "mahabalipuram-ecr-temple-route": "/images/temple/mahabalipuram-ecr-temples.webp",
-  "one-day-chennai-city-tour": "/images/temple/chennai-city.webp",
-  "driver-car-for-weddings": "/images/services/corporate.webp",
-  "chennai-airport-taxi-transfers": "/images/services/airport-transfer.webp",
-  "chennai-to-yelagiri-hills": "/images/hero/coimbatore.webp",
-  "yercaud-hills-weekend": "/images/hero/coimbatore.webp",
-  "chennai-to-velankanni": "/images/temple/velankanni.webp",
-  "chennai-to-munnar": "/images/hero/munnar.webp",
-  "chennai-to-coorg": "/images/hero/coorg.webp",
-  "chennai-to-srikalahasti": "/images/temple/srikalahasti.webp",
-  "chennai-to-kanipakam": "/images/temple/kanipakam.webp",
-  "chennai-to-palani": "/images/temple/palani.webp",
-  "chennai-to-hogenakkal": "/images/hero/hogenakkal.webp",
-  "chennai-to-kolli-hills": "/images/hero/kolli-hills.webp",
-  "chennai-to-valparai": "/images/hero/valparai.webp",
-  "chennai-to-pollachi": "/images/hero/pollachi.webp",
-  "chennai-to-courtallam": "/images/hero/courtallam.webp",
-  "chennai-to-wayanad": "/images/hero/wayanad.webp",
-  "chennai-to-thekkady": "/images/hero/munnar.webp",
-  "chennai-to-alleppey": "/images/hero/alleppey.webp",
-  "chennai-to-kanyakumari": "/images/hero/kanyakumari.webp",
-  "chennai-to-thanjavur": "/images/hero/airavatesvara.webp",
-  "chennai-to-karaikudi": "/images/hero/madurai.webp",
-  "chennai-to-coimbatore": "/images/hero/coimbatore.webp",
-  "chennai-to-salem": "/images/hero/outstation-highway.webp",
-  "chennai-to-erode": "/images/hero/outstation-highway.webp",
-  "chennai-to-tirunelveli": "/images/hero/kanyakumari.webp",
-  "chennai-to-kochi": "/images/hero/alleppey.webp",
-  "chennai-to-vijayawada": "/images/hero/outstation-highway.webp",
-  "chennai-to-hyderabad": "/images/hero/outstation-highway.webp",
-  "chennai-to-nellore": "/images/hero/outstation-highway.webp",
-  "chennai-to-ooty-taxi": "/images/hero/munnar.webp",
-  "chennai-to-kodaikanal-taxi": "/images/hero/valparai.webp",
-  "chennai-to-mysore-taxi": "/images/hero/coorg.webp",
-  "chennai-to-trichy-taxi": "/images/hero/airavatesvara.webp",
-  "chennai-to-madurai-taxi": "/images/hero/madurai.webp",
-};
-
-const categoryImages: Record<string, string> = {
-  "Acting Drivers": "/images/services/acting-drivers.webp",
-  "Acting Driver Services": "/images/services/acting-drivers.webp",
-  "Outstation Cabs": "/images/temple/mahabalipuram-ecr-temples.webp",
-  "Popular Destinations": "/images/hero/coimbatore.webp",
-  "Temple Tours": "/images/services/temple-tours.webp",
-  "Corporate Mobility": "/images/services/corporate.webp",
-  "Corporate Travel": "/images/services/corporate.webp",
-  "Airport Transfers": "/images/services/airport-transfer.webp",
-  "Premium Fleet Rental": "/images/services/corporate.webp"
-};
+// ─── Image Map (Single Source of Truth: src/data/locationImages.json) ────────
+const tourImages: Record<string, string> = locationImages.bySlug;
+const categoryImages: Record<string, string> = locationImages.byCategory;
 
 // ─── Category Accent Themes ───────────────────────────────────────────────────
 function getAccentTheme(category: string): { primary: string; glow: string; chipBg: string; chipBorder: string; chipText: string; priceBorder: string; priceBg: string } {

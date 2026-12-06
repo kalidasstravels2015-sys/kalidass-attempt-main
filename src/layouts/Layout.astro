@@ -22,7 +22,6 @@ import BookingEnquiryModal from "../components/BookingEnquiryModal.astro";
 import AiFareAssistantModal from "../components/AiFareAssistantModal.astro";
 import SiteSearchModal from "../components/SiteSearchModal.jsx";
 import ExitIntentModal from "../components/ExitIntentModal.astro";
-import AndroidPhoneIcon from "../components/AndroidPhoneIcon.astro";
 import GoogleRatingBadge from "../components/GoogleRatingBadge.astro";
 import { Phone, Menu, CheckCircle2, ShieldCheck, MapPin, Mail } from "lucide-react";
 import tariffConfig from "../data/tariff_config.json";
@@ -118,6 +117,7 @@ const pathname = Astro.url.pathname.endsWith("/")
   ? Astro.url.pathname
   : `${Astro.url.pathname}/`;
 const isHome = pathname === "/" || pathname === "";
+const is404 = pathname === "/404/" || pathname === "/404.html/";
 const isTamilPage = pathname.startsWith("/ta");
 const canonicalURL = new URL(pathname, siteUrl).href;
 
@@ -730,7 +730,7 @@ const webPageSchema = {
   },
   ...(isHome ? {
     hasPart: { "@id": "https://kalidasstravels.in/#faq" },
-  } : {
+  } : is404 ? {} : {
     breadcrumb: {
       "@id": `${canonicalURL}#breadcrumb`,
     },
@@ -2152,94 +2152,42 @@ const unifiedSchemaGraph = {
 
           </div>
 
-          <!-- M3 Desktop Action Button & Mobile Hamburger -->
+          <!-- M3 Desktop Search Pill & Mobile Actions -->
           <div class="flex items-center gap-1.5 sm:gap-2 xl:gap-2.5 shrink-0">
-            <!-- M3 Desktop Search & Browse All Destinations Pill -->
+            <!-- M3 Desktop Search & Browse All Destinations Bar -->
             <button
               id="desktop-search-btn"
               type="button"
               onclick="window.openSiteSearch?.()"
-              class="hidden lg:inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high text-m3-on-surface-variant hover:text-m3-on-surface border border-m3-outline-variant/60 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary cursor-pointer whitespace-nowrap shrink-0"
+              class="hidden lg:inline-flex items-center justify-between gap-3 px-4 xl:px-5 h-10 xl:h-11 min-w-[155px] xl:min-w-[200px] 2xl:min-w-[260px] rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high text-m3-on-surface-variant hover:text-m3-on-surface border border-m3-outline-variant/70 text-[13px] xl:text-sm font-normal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary cursor-pointer whitespace-nowrap shrink-0"
               aria-label="Search & Browse All Destinations (Ctrl+K)"
               title="Search & Browse all 44+ destinations, tours & cabs"
             >
-              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <span class="xl:hidden text-m3-on-surface-variant/80">Search routes...</span>
+              <span class="hidden xl:inline 2xl:hidden text-m3-on-surface-variant/80">Search destinations...</span>
+              <span class="hidden 2xl:inline text-m3-on-surface-variant/80">Search destinations, tours &amp; cabs...</span>
+              <svg class="w-4 h-4 xl:w-[18px] xl:h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="8"/>
                 <path d="m21 21-4.3-4.3"/>
               </svg>
-              <span>Search</span>
             </button>
 
-            <!-- M3 Mobile Search & Browse Destinations Button -->
+            <!-- M3 Mobile & Tablet Search Bar Button -->
             <button
               id="mobile-search-btn"
               type="button"
               onclick="window.openSiteSearch?.()"
-              class="lg:hidden text-m3-on-surface hover:bg-m3-surface-container p-2.5 rounded-m3-full min-h-[48px] min-w-[48px] flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary cursor-pointer"
+              class="lg:hidden inline-flex items-center justify-center min-[410px]:justify-between gap-2.5 px-3 min-[410px]:px-3.5 sm:px-4 h-11 min-w-[48px] sm:min-w-[220px] rounded-m3-full bg-m3-surface-container hover:bg-m3-surface-container-high text-m3-on-surface-variant hover:text-m3-on-surface border border-m3-outline-variant/70 font-normal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary cursor-pointer whitespace-nowrap shrink-0"
               aria-label="Search destinations, tours & cabs"
               title="Search & Browse all destinations"
             >
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <span class="hidden min-[410px]:inline sm:hidden text-xs font-normal text-m3-on-surface-variant/80">Search</span>
+              <span class="hidden sm:inline text-sm font-normal text-m3-on-surface-variant/80">Search destinations, cabs...</span>
+              <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="8"/>
                 <path d="m21 21-4.3-4.3"/>
               </svg>
             </button>
-
-            <!-- Desktop Executive Call CTA with Multi-Number Quick Popover -->
-            <div class="relative group hidden sm:block shrink-0">
-              <a
-                href="tel:+918939539211"
-                class="inline-flex items-center gap-1.5 px-2.5 xl:px-3.5 py-2 bg-m3-primary hover:bg-m3-primary/90 text-m3-on-primary text-xs xl:text-[13px] font-semibold rounded-m3-full shadow-m3-1 hover:shadow-m3-2 transition-all transform hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary focus-visible:ring-offset-2 border border-white/20 whitespace-nowrap shrink-0"
-                aria-label="Call 89395 39211 - 24/7 Helpline"
-              >
-                <AndroidPhoneIcon className="w-3.5 h-3.5 xl:w-4 xl:h-4 text-white shrink-0" />
-                <span class="text-xs xl:text-[13px] font-bold tracking-tight whitespace-nowrap">89395 39211</span>
-                <svg class="w-3 h-3 xl:w-3.5 xl:h-3.5 text-white/80 group-hover:rotate-180 transition-transform duration-200 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
-                </svg>
-              </a>
-
-              <!-- Multi-Number Popover Menu -->
-              <div class="absolute right-0 top-full pt-2 w-64 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-all duration-200 z-50">
-                <div class="bg-m3-surface-container-lowest text-m3-on-surface rounded-2xl shadow-m3-3 border border-m3-outline-variant/50 p-2 space-y-1">
-                  <div class="px-3 py-1.5 text-[10px] font-bold text-m3-on-surface-variant uppercase tracking-wider">
-                    24/7 Booking Helplines
-                  </div>
-                  <a
-                    href="tel:+918939539211"
-                    class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold hover:bg-m3-surface-container transition-colors"
-                  >
-                    <div class="flex items-center gap-2">
-                      <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                      <span class="font-bold text-m3-on-surface">+91 89395 39211</span>
-                    </div>
-                    <span class="text-[10px] text-m3-primary font-medium">Primary</span>
-                  </a>
-                  <a
-                    href="tel:+916381939769"
-                    class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold hover:bg-m3-surface-container transition-colors"
-                  >
-                    <div class="flex items-center gap-2">
-                      <span class="w-2 h-2 rounded-full bg-blue-500"></span>
-                      <span class="font-bold text-m3-on-surface">+91 63819 39769</span>
-                    </div>
-                    <span class="text-[10px] text-m3-secondary font-medium">Helpline 2</span>
-                  </a>
-                  <a
-                    href="tel:+919092303060"
-                    class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold hover:bg-m3-surface-container transition-colors"
-                  >
-                    <div class="flex items-center gap-2">
-                      <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-                      <span class="font-bold text-m3-on-surface">+91 90923 03060</span>
-                    </div>
-                    <span class="text-[10px] text-m3-tertiary font-medium">Helpline 3</span>
-                  </a>
-                </div>
-              </div>
-            </div>
-
-
 
             <!-- Mobile Icon Button (M3 Standard Icon Button) -->
             <button

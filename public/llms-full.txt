@@ -246,7 +246,7 @@ All rates are in Indian Rupees (INR). Vehicles are commercial yellow-plate regis
     - URL: https://kalidasstravels.in/services/mahabalipuram-ecr-temple-route/
     - Distance: 60 km one way (140 km round trip).
     - Highlights: Shore Temple, Pancha Rathas, Arjuna's Penance, Krishna's Butterball, Kovalam surf beach.
-    - Pricing: 1-Day Round Trip from ₹2,400 flat all-inclusive or per-km from ₹14/km.
+    - Pricing: Sedan ₹4,075 | Ertiga ₹4,825 | Innova ₹5,675 | Innova Crysta ₹6,275 | Tempo ₹8,255 (250 km cars / 300 km Tempo, all-inclusive with tolls & driver bata).
 
 16. **Chennai to Yelagiri Hills Outstation Cab**
     - URL: https://kalidasstravels.in/services/chennai-to-yelagiri-hills/
@@ -362,22 +362,22 @@ All rates are in Indian Rupees (INR). Vehicles are commercial yellow-plate regis
 ---
 
 ### 4.13 Extended Outstation, Temple & Acting Driver Directory
-  - **Acting Driver in Chennai – Hourly & Daily Car Chauffeur Service** (undefined)
+  - **Acting Driver in Chennai – Hourly & Daily Car Chauffeur Service** (4 Hrs / 8 Hrs / 12 Hrs)
     - Overview: Professional background-verified acting driver service for your personal car within Chennai city limits. Ideal for shopping in T. Nagar, hospital visits, family functions, airport drops, and stress-free city traffic navigation.
     - Pricing: 4 Hours Short Duty Unlimited stops within Chennai Metro. ₹120/extra hr., 8 Hours Full Day Duty Standard full day duty across all Chennai zones. ₹120/extra hr., 12 Hours Extended Day Ideal for full-day weddings, multiple client visits., Night Duty Allowance (10 PM – 5 AM) Applicable only if duty extends into late night hours.
     - URL: https://kalidasstravels.in/services/acting-driver-within-chennai/
 
-  - **Outstation Acting Driver from Chennai – Round Trip Chauffeur** (undefined)
+  - **Outstation Acting Driver from Chennai – Round Trip Chauffeur** (Per Calendar Day)
     - Overview: Experienced highway acting driver accompanies your personal car for the entire outstation trip. Ideal for family temple pilgrimages, family road trips, outstation weddings, and business tours across South India.
     - Pricing: Hatchback & Sedan (Dzire, Etios, City, Verna) ₹1,700 / day, Compact SUV / MPV (Ertiga, Creta, Carens, Seltos) ₹1,800 / day, Premium SUV / MPV (Innova, Crysta, Fortuner, XUV700) ₹1,900 / day, Luxury European Cars (BMW, Audi, Mercedes, Volvo) ₹2,200 / day
     - URL: https://kalidasstravels.in/services/acting-driver-outstation-round-trip/
 
-  - **Outstation One-Way Car Relocation & Drop Driver from Chennai** (undefined)
+  - **Outstation One-Way Car Relocation & Drop Driver from Chennai** (One-Way Drop)
     - Overview: Professional driver safely drives and relocates your personal vehicle from Chennai to any destination across South India (Bangalore, Coimbatore, Madurai, Trichy, Hyderabad). Features digital pre-trip inspection and video handover.
     - Pricing: Short Drop Bata (≤ 250 km) Pondicherry, Tirupati, Vellore, Tiruvannamalai (same-day return)., Medium-Long Bata (251–450 km) Trichy, Salem, Thanjavur, Bangalore (6–8h drive + 6–8h return bus)., Long Overnight Bata (451–650 km) Madurai, Coimbatore, Ooty, Kodaikanal, Tirunelveli (overnight sleeper return)., Return SETC Bus + Food Allowance Pondicherry: ₹200 Bus | Trichy/Salem: ₹370–₹380 Bus | Bangalore: ₹420 Bus | Madurai: ₹500 Bus | Coimbatore: ₹550 Bus.
     - URL: https://kalidasstravels.in/services/acting-driver-outstation-one-way/
 
-  - **Monthly Car Rental with Driver in Chennai (Corporate Executive Retainer)** (undefined)
+  - **Monthly Car Rental with Driver in Chennai (Corporate Executive Retainer)** (26 Days / Monthly)
     - Overview: Monthly corporate car rental with dedicated chauffeur in Chennai. Packages cover 26 days and 2,500 km. 100% GST compliant invoicing with zero surge pricing and replacement vehicle SLA.
     - Pricing: Sedan 10 hrs/day, SUV (Ertiga/XL6) 10 hrs/day, Innova 10 hrs/day
     - URL: https://kalidasstravels.in/services/monthly-car-with-driver-corporate/
@@ -592,11 +592,11 @@ Toll Gate Fees (FASTag):                               Extra as per slip
 Parking Charges:                                       Extra as per slip
 ------------------------------------------------------------
 Estimated Total Fare (1800 km):                        ₹77,500
-Advance to Reserve Cab (deducted in final invoice):    ₹500
-Net Balance Payable to Chauffeur at Trip End:          ₹77,000
+Advance to Reserve Van (deducted in final invoice):    ₹2,000
+Net Balance Payable to Chauffeur at Trip End:          ₹75,500
 ------------------------------------------------------------
 PAYMENT & BILLING RULES:
-• ₹500 advance to reserve cab (deducted in final invoice)
+• ₹2,000 advance to reserve Force Urbania / Tempo Traveller (deducted in final invoice)
 • Pay balance to chauffeur at trip end (UPI / Cash)
 • Doorstep odometer reading • Extra km: ₹38/km
 • Free cancellation up to 6 hours before pickup
@@ -620,6 +620,21 @@ Dedicated Service Page: https://kalidasstravels.in/services/vintage-luxury-weddi
 - Ultra-Luxury Flagship (Mercedes S-Class / BMW 7 Series, 4 Passengers): ₹28,000 (4 Hrs / 40 Km) | ₹42,000 (8 Hrs / 80 Km) | Extra: ₹3,500/hr, ₹280/km
 - Wedding & Shoot Crew Convoy (Force Urbania VIP / Innova Crysta, 7–12 Passengers): ₹6,500 (4 Hrs / 40 Km) | ₹11,400 (8 Hrs / 80 Km) | Extra: ₹900/hr, ₹38/km
 - Terms: 100% chauffeur-driven (no self-drive), 30-min early staging, paint-safe floral mounts, 100% GST invoicing for film/ad shoots & corporate shows. ₹2,000 advance locks specialty vehicle (100% deducted from final bill, refundable up to 24h prior).
+
+---
+
+## 6C. Open-Body Mini Truck & Cargo Goods Carrier (Ashok Leyland Bada Dost i4 — 9.8 ft)
+
+Dedicated Service Page: https://kalidasstravels.in/mini-truck-rental-chennai/
+
+- Load Body & Payload: 9.8 ft × 5.7 ft open-body deck, carries up to 1,860 kg. Carries 8×4 ft plywood flat, tall fridges/cupboards, upright strapped bikes/scooters, solar panels, machinery, and 1 BHK/2 BHK home shifting in one trip.
+- City Access & Weather Protection: Zero daytime Chennai city truck ban (enters Koyambedu, Parrys, T. Nagar, Ambattur anytime). Thick waterproof tarpaulin rain cover & strong ropes included free.
+- Chennai Local Shifting / Point-to-Point: From ₹1,500 (typical ₹1,500–₹2,800; optional 2 or 3 helpers available).
+- Half-Day Rental (4–5 Hrs / 40 km): From ₹2,200 (unlimited Chennai stops).
+- Full-Day Rental (8–10 Hrs / 100 km): ₹3,000–₹4,000 (unlimited Chennai stops).
+- Outstation Goods & Bike Shifting: ₹22/km (Min 250 km/day) + ₹800/day driver bata (1-Day 250 km minimum starts at ₹6,300; FASTag tolls at actuals). Dedicated full truck to Bengaluru, Coimbatore, Madurai, Trichy & Pondicherry.
+- Monthly B2B Dedicated Contract: ₹75,000–₹2,50,000/month across Ambattur, Sriperumbudur, Oragadam, Guindy, Hosur & Sri City with crane/forklift open-top loading, GST bills, and signed delivery proof (POD).
+- Confirmation: ₹2,000 advance via official QR (100% deducted from final bill, refundable if cancelled 6+ hours prior).
 
 ---
 

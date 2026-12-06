@@ -8,7 +8,8 @@ import {
   Send,
   Users,
   IndianRupee,
-  CheckCircle2
+  CheckCircle2,
+  Link2
 } from 'lucide-react';
 import {
   formatShortDate,
@@ -17,7 +18,7 @@ import {
   isOverdueWithoutDriver,
   getCleanNotes
 } from '../../../utils/adminBookingHelper.js';
-import { computeManualSettlement } from './dispatchStore.js';
+import { computeTripClosingMath } from './dispatchStore.js';
 
 export default function TripCard({
   trip,
@@ -25,6 +26,7 @@ export default function TripCard({
   onAssignDriver,
   onStartTrip,
   onCompleteTrip,
+  onSendCloseLink,
   onEditTrip,
   onSendDutySlip,
   onSendGuestInfo,
@@ -35,14 +37,14 @@ export default function TripCard({
   const stage = normalizeManifestStatus(trip.manifestStatus);
   const hasDriver = Boolean(String(trip.driverName || '').trim());
   const overdue = isOverdueWithoutDriver(trip);
-  const math = computeManualSettlement(trip);
+  const math = computeTripClosingMath(trip);
   const cleanNote = getCleanNotes(trip.notes);
-  const totalPaid = (Number(trip.agreedRate) || 0) + (Number(trip.extraCharges) || 0);
+  const driverSettled = Boolean(trip.driverSettledOffline || trip.commissionSettled);
 
   return (
     <div
       className={`bg-white rounded-2xl p-3.5 shadow-xs border space-y-2.5 transition ${
-        overdue ? 'border-red-300 ring-1 ring-red-100' : 'border-slate-200'
+        overdue ? 'border-amber-400 ring-1 ring-amber-200' : 'border-slate-200'
       }`}
     >
       {/* Header */}
@@ -54,8 +56,17 @@ export default function TripCard({
               #{trip.id}
             </span>
             {stage === 'Confirmed' && !hasDriver && (
-              <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${overdue ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}`}>
+              <span
+                className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                  overdue ? 'bg-amber-200 text-amber-950' : 'bg-amber-100 text-amber-800'
+                }`}
+              >
                 {overdue ? 'OVERDUE' : 'NEEDS CAB'}
+              </span>
+            )}
+            {stage === 'Completed' && trip.closedBy === 'driver' && (
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800">
+                Driver Submitted
               </span>
             )}
           </div>
@@ -72,16 +83,21 @@ export default function TripCard({
 
         <div className="text-right shrink-0">
           {stage === 'Completed' ? (
-            <span className="inline-block px-2 py-0.5 bg-emerald-100 text-emerald-800 font-bold text-xs rounded-lg font-mono">
-              ₹{totalPaid.toLocaleString('en-IN')}
-            </span>
+            <>
+              <span className="inline-block px-2 py-0.5 bg-emerald-100 text-emerald-900 font-bold text-xs rounded-lg font-mono">
+                ₹{math.grossCustomerBill.toLocaleString('en-IN')}
+              </span>
+              <div className="text-[10px] text-slate-500 font-mono mt-0.5">
+                {math.collector === 'Office' ? 'Office QR' : 'Driver Cash/UPI'}
+              </div>
+            </>
           ) : (
             <>
               <div className="font-mono font-extrabold text-sm text-slate-900">
-                Bal: ₹{math.customerBalanceToDriver.toLocaleString('en-IN')}
+                Bal: ₹{math.customerBalanceToCollect.toLocaleString('en-IN')}
               </div>
               <div className="text-[10px] text-slate-500 font-mono">
-                Adv: ₹{math.adv.toLocaleString('en-IN')} / ₹{math.fare.toLocaleString('en-IN')}
+                Adv: ₹{math.bookingAdvance.toLocaleString('en-IN')} / ₹{math.grossCustomerBill.toLocaleString('en-IN')}
               </div>
             </>
           )}
@@ -106,11 +122,18 @@ export default function TripCard({
               <span className="font-bold text-slate-900 truncate block">
                 {trip.driverName} {trip.vehicleNumber ? `(${trip.vehicleNumber})` : ''}
               </span>
-              <span className="text-[11px] text-slate-500">
-                {math.hasCommission
-                  ? `Comm${math.pct !== '' ? ` (${math.pct}%)` : ''}: ₹${math.commissionAmt.toLocaleString('en-IN')}`
-                  : 'Comm: Manual'}
-              </span>
+              <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                {math.officeFuelAdvance > 0 && (
+                  <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200">
+                    Office Fuel Adv: ₹{math.officeFuelAdvance.toLocaleString('en-IN')}
+                  </span>
+                )}
+                {math.customerFuelAdvance > 0 && (
+                  <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-800">
+                    Cust Fuel to Drv: ₹{math.customerFuelAdvance.toLocaleString('en-IN')}
+                  </span>
+                )}
+              </div>
             </div>
             {trip.driverPhone && (
               <a
@@ -123,8 +146,22 @@ export default function TripCard({
           </div>
         )}
 
+        {/* Offline Driver Cash Summary on Completed Cards */}
+        {stage === 'Completed' && (
+          <div className="pt-1.5 mt-1 border-t border-slate-200/80 text-[11px] font-mono text-slate-700 space-y-0.5">
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-500">Final Bal ({math.collector === 'Office' ? 'Office QR' : 'Driver'}):</span>
+              <strong className="text-slate-900">₹{math.customerBalanceToCollect.toLocaleString('en-IN')}</strong>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-500">Total Cash w/ Driver:</span>
+              <strong className="text-slate-900">₹{math.totalCashWithDriver.toLocaleString('en-IN')}</strong>
+            </div>
+          </div>
+        )}
+
         {cleanNote && (
-          <div className="text-[11px] text-amber-700 italic pt-1 border-t border-slate-200/60 line-clamp-2">
+          <div className="text-[11px] text-amber-800 italic pt-1 border-t border-slate-200/60 line-clamp-2">
             {cleanNote}
           </div>
         )}
@@ -164,7 +201,7 @@ export default function TripCard({
             type="button"
             onClick={() => onAssignDriver(trip)}
             className={`flex-1 min-h-[46px] px-3 py-2 font-bold text-xs rounded-xl text-white flex items-center justify-center gap-1.5 ${
-              overdue ? 'bg-red-600 hover:bg-red-500' : 'bg-blue-600 hover:bg-blue-500'
+              overdue ? 'bg-amber-600 hover:bg-amber-500' : 'bg-blue-600 hover:bg-blue-500'
             }`}
           >
             <Users className="w-4 h-4" />
@@ -235,19 +272,19 @@ export default function TripCard({
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
+              onClick={() => onSendCloseLink(trip)}
+              className="min-h-[42px] px-2.5 py-1.5 bg-blue-50 text-blue-800 border border-blue-200 rounded-xl text-xs font-bold flex items-center justify-center gap-1"
+            >
+              <Link2 className="w-3.5 h-3.5" />
+              <span>Send Close Link</span>
+            </button>
+            <button
+              type="button"
               onClick={() => onSendDutySlip(trip)}
               className="min-h-[42px] px-2.5 py-1.5 bg-slate-100 text-slate-800 rounded-xl text-xs font-bold flex items-center justify-center gap-1"
             >
               <Send className="w-3.5 h-3.5" />
               <span>Duty Slip</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onAssignDriver(trip)}
-              className="min-h-[42px] px-2.5 py-1.5 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold flex items-center justify-center gap-1"
-            >
-              <ArrowLeftRight className="w-3.5 h-3.5" />
-              <span>Change Driver</span>
             </button>
           </div>
           <div className="flex items-center gap-1.5">
@@ -257,7 +294,15 @@ export default function TripCard({
               className="flex-1 min-h-[46px] px-3 py-2 bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1"
             >
               <IndianRupee className="w-4 h-4" />
-              <span>End Trip &amp; Settle</span>
+              <span>Close Trip (1 Min)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onAssignDriver(trip)}
+              className="min-h-[46px] px-2.5 py-2 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold flex items-center justify-center"
+              title="Change Driver"
+            >
+              <ArrowLeftRight className="w-4 h-4" />
             </button>
             <button
               type="button"
@@ -277,12 +322,12 @@ export default function TripCard({
             type="button"
             onClick={() => onTogglePaid(trip)}
             className={`flex-1 min-h-[44px] px-2.5 py-2 rounded-xl text-xs font-bold border ${
-              trip.commissionSettled
+              driverSettled
                 ? 'bg-emerald-100 text-emerald-900 border-emerald-200'
                 : 'bg-amber-50 text-amber-900 border-amber-200'
             }`}
           >
-            {trip.commissionSettled ? 'Settled ✓' : 'Mark Paid'}
+            {driverSettled ? 'Driver Settled ✓' : 'Driver Pending'}
           </button>
           <button
             type="button"
@@ -294,7 +339,7 @@ export default function TripCard({
             }`}
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>{trip.reviewSent ? 'Review Sent ✓' : 'Review'}</span>
+            <span>{trip.reviewSent ? 'Bill & Review ✓' : 'Bill & Review'}</span>
           </button>
           <button
             type="button"

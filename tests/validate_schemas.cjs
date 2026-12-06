@@ -85,7 +85,22 @@ function validateNode(node, file, errors) {
   // Check BreadcrumbList
   if (type && type.includes('BreadcrumbList')) {
     if (!node.itemListElement || !Array.isArray(node.itemListElement) || node.itemListElement.length === 0) {
-      errors.push(`${file}: BreadcrumbList has empty itemListElement`);
+      errors.push(`${file}: BreadcrumbList has empty or missing itemListElement`);
+    } else {
+      node.itemListElement.forEach((el, idx) => {
+        if (!el || el['@type'] !== 'ListItem') {
+          errors.push(`${file}: BreadcrumbList itemListElement[${idx}] must have @type 'ListItem'`);
+        }
+        if (el && el.position !== idx + 1) {
+          errors.push(`${file}: BreadcrumbList itemListElement[${idx}] has position '${el.position}', expected ${idx + 1}`);
+        }
+        if (!el || !el.name || !String(el.name).trim()) {
+          errors.push(`${file}: BreadcrumbList itemListElement[${idx}] missing non-empty 'name'`);
+        }
+        if (!el || !el.item || !/^https?:\/\//.test(String(el.item))) {
+          errors.push(`${file}: BreadcrumbList itemListElement[${idx}] missing valid absolute 'item' URL`);
+        }
+      });
     }
   }
 
@@ -122,6 +137,9 @@ async function runValidation() {
     const content = fs.readFileSync(file, 'utf8');
     const matches = content.match(/<script[^>]*type=[\x22']application\/ld\+json[\x22'][^>]*>([\s\S]*?)<\/script>/gi) || [];
 
+    const pageBreadcrumbRefs = [];
+    const pageBreadcrumbLists = [];
+
     for (const m of matches) {
       totalScripts++;
       const jsonStr = m.replace(/<script[^>]*>/i, '').replace(/<\/script>/i, '').trim();
@@ -137,15 +155,30 @@ async function runValidation() {
         errors.push(`${relPath}: Missing '@context' in JSON-LD script`);
       }
 
-      if (parsed['@graph'] && Array.isArray(parsed['@graph'])) {
-        for (const item of parsed['@graph']) {
-          totalNodes++;
-          validateNode(item, relPath, errors);
-        }
-      } else {
+      const nodes = parsed['@graph'] && Array.isArray(parsed['@graph']) ? parsed['@graph'] : [parsed];
+      for (const item of nodes) {
         totalNodes++;
-        validateNode(parsed, relPath, errors);
+        validateNode(item, relPath, errors);
+        if (item && typeof item === 'object') {
+          if (item.breadcrumb && item.breadcrumb['@id']) {
+            pageBreadcrumbRefs.push(item.breadcrumb['@id']);
+          }
+          const t = Array.isArray(item['@type']) ? item['@type'] : [item['@type']];
+          if (t.includes('BreadcrumbList')) {
+            pageBreadcrumbLists.push(item);
+          }
+        }
       }
+    }
+
+    for (const refId of pageBreadcrumbRefs) {
+      const matched = pageBreadcrumbLists.find((b) => b['@id'] === refId);
+      if (!matched) {
+        errors.push(`${relPath}: Dangling breadcrumb @id reference '${refId}' with no matching BreadcrumbList (triggers GSC 'Missing field "itemListElement"')`);
+      }
+    }
+    if (pageBreadcrumbLists.length > 1) {
+      errors.push(`${relPath}: Duplicate BreadcrumbList nodes found (${pageBreadcrumbLists.length})`);
     }
   }
 

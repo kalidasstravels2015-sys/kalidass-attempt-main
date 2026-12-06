@@ -464,17 +464,30 @@ export function encodeTripForSheet(trip) {
     meta.quotedFare = Number(trip.quotedFare);
   }
   if (trip.tourKey) meta.tourKey = String(trip.tourKey).trim();
-  if (trip.commissionPct !== undefined && trip.commissionPct !== null && trip.commissionPct !== '') {
-    meta.commissionPct = Number(trip.commissionPct);
-  }
   if (Number(trip.extraCharges) > 0) meta.extraCharges = Number(trip.extraCharges);
+  if (Number(trip.tollCharges) > 0) meta.tollCharges = Number(trip.tollCharges);
+  if (Number(trip.parkingCharges) > 0) meta.parkingCharges = Number(trip.parkingCharges);
+  if (Number(trip.otherExtras) > 0) meta.otherExtras = Number(trip.otherExtras);
+  if (Number(trip.customerFuelAdvance) > 0) meta.customerFuelAdvance = Number(trip.customerFuelAdvance);
+  if (Number(trip.officeFuelAdvance) > 0) meta.officeFuelAdvance = Number(trip.officeFuelAdvance);
   if (trip.extraChargesNote) meta.extraChargesNote = String(trip.extraChargesNote).trim();
   if (trip.finalCollected !== undefined && trip.finalCollected !== null && trip.finalCollected !== '') {
     meta.finalCollected = Number(trip.finalCollected);
   }
   if (trip.paymentCollector) meta.paymentCollector = String(trip.paymentCollector).trim();
-  if (trip.commissionSettled) meta.commissionSettled = true;
-  if (trip.commissionSettledAt) meta.commissionSettledAt = String(trip.commissionSettledAt);
+  if (trip.closeToken) meta.closeToken = String(trip.closeToken).trim();
+  if (trip.closedBy) meta.closedBy = String(trip.closedBy).trim();
+  if (trip.driverSubmittedAt) meta.driverSubmittedAt = String(trip.driverSubmittedAt);
+  if (trip.driverCloseLocked) meta.driverCloseLocked = true;
+  if (trip.driverSettledOffline || trip.commissionSettled) {
+    meta.driverSettledOffline = true;
+    meta.commissionSettled = true;
+  }
+  if (trip.driverSettledAt || trip.commissionSettledAt) {
+    const settledTs = String(trip.driverSettledAt || trip.commissionSettledAt);
+    meta.driverSettledAt = settledTs;
+    meta.commissionSettledAt = settledTs;
+  }
   if (trip.reviewSent) meta.reviewSent = true;
   if (trip.reviewSentAt) meta.reviewSentAt = String(trip.reviewSentAt);
   if (trip.startedAt) meta.startedAt = String(trip.startedAt);
@@ -553,13 +566,28 @@ export function decodeTripFromSheet(row) {
     driverBata: Number(meta.driverBata ?? row.driverBata) || 0,
     quotedFare: Number(meta.quotedFare ?? row.quotedFare) || 0,
     tourKey: String(meta.tourKey ?? row.tourKey ?? ''),
-    commissionPct: meta.commissionPct !== undefined ? Number(meta.commissionPct) : (row.commissionPct !== undefined ? Number(row.commissionPct) : 10),
-    extraCharges: Number(meta.extraCharges || row.extraCharges || 0),
+    commissionPct: '',
+    extraCharges: Number(meta.extraCharges ?? row.extraCharges ?? 0) || 0,
+    tollCharges: Number(meta.tollCharges ?? row.tollCharges ?? 0) || 0,
+    parkingCharges: Number(meta.parkingCharges ?? row.parkingCharges ?? 0) || 0,
+    otherExtras: Number(meta.otherExtras ?? row.otherExtras ?? 0) || 0,
+    customerFuelAdvance: Number(meta.customerFuelAdvance ?? row.customerFuelAdvance ?? 0) || 0,
+    officeFuelAdvance: Number(meta.officeFuelAdvance ?? row.officeFuelAdvance ?? 0) || 0,
     extraChargesNote: String(meta.extraChargesNote || row.extraChargesNote || ''),
     finalCollected: meta.finalCollected !== undefined ? Number(meta.finalCollected) : (row.finalCollected !== undefined ? Number(row.finalCollected) : undefined),
     paymentCollector: String(meta.paymentCollector || row.paymentCollector || 'Driver'),
-    commissionSettled: Boolean(meta.commissionSettled || row.commissionSettled),
-    commissionSettledAt: String(meta.commissionSettledAt || row.commissionSettledAt || ''),
+    closeToken: String(meta.closeToken || row.closeToken || ''),
+    closedBy: String(meta.closedBy || row.closedBy || ''),
+    driverSubmittedAt: String(meta.driverSubmittedAt || row.driverSubmittedAt || ''),
+    driverCloseLocked: Boolean(meta.driverCloseLocked || row.driverCloseLocked),
+    driverSettledOffline: Boolean(
+      meta.driverSettledOffline || row.driverSettledOffline || meta.commissionSettled || row.commissionSettled
+    ),
+    commissionSettled: Boolean(
+      meta.driverSettledOffline || row.driverSettledOffline || meta.commissionSettled || row.commissionSettled
+    ),
+    driverSettledAt: String(meta.driverSettledAt || row.driverSettledAt || meta.commissionSettledAt || row.commissionSettledAt || ''),
+    commissionSettledAt: String(meta.driverSettledAt || row.driverSettledAt || meta.commissionSettledAt || row.commissionSettledAt || ''),
     reviewSent: Boolean(meta.reviewSent || row.reviewSent),
     reviewSentAt: String(meta.reviewSentAt || row.reviewSentAt || ''),
     startedAt: String(meta.startedAt || row.startedAt || ''),
@@ -1242,6 +1270,77 @@ export function buildEnhancedDriverDutySlipWA(trip, math = null) {
   lines.push(``);
   lines.push(`Dispatch: +91 89395 39211`);
 
+  return lines.join('\n');
+}
+
+export function buildDriverCloseLinkWA(trip, closeUrl) {
+  const unifiedId = normalizeUnifiedTripId(trip.id || trip.quoteRef) || trip.id;
+  const routeText =
+    trip.pickupLocation || trip.dropLocation
+      ? `${trip.pickupLocation || 'Chennai'} -> ${trip.dropLocation || trip.route || 'Destination'}`
+      : trip.route || '';
+
+  const lines = [
+    `*KALIDASS TRAVELS — CLOSE TRIP LINK*`,
+    `Ref: ${unifiedId}`,
+    `Guest: ${trip.customerName || 'Customer'}`,
+    ...(routeText ? [`Route: ${routeText}`] : []),
+    ``,
+    `Open this link after drop to enter Toll/Parking, collect customer balance, and close the trip:`,
+    closeUrl,
+    ``,
+    `Dispatch: +91 89395 39211`
+  ];
+  return lines.join('\n');
+}
+
+export function buildCustomerFinalBillAndReviewWA(trip, math, reviewUrl = '') {
+  const unifiedId = normalizeUnifiedTripId(trip.id || trip.quoteRef) || trip.id;
+  const routeText =
+    trip.pickupLocation || trip.dropLocation
+      ? `${trip.pickupLocation || 'Chennai'} -> ${trip.dropLocation || trip.route || 'Destination'}`
+      : trip.route || '';
+  const paidMethod = math.collector === 'Office' ? 'Office QR' : 'Driver Cash/UPI';
+
+  const lines = [
+    `*KALIDASS TRAVELS — FINAL TRIP BILL*`,
+    `Ref: ${unifiedId}`,
+    `Guest: ${trip.customerName || 'Customer'}`,
+    `Vehicle: ${trip.vehicle || 'Cab'}${trip.vehicleNumber ? ` (${trip.vehicleNumber})` : ''}`,
+    ...(routeText ? [`Route: ${routeText}`] : []),
+    ``,
+    `*BILL SUMMARY*`,
+    `Base Fare: ₹${Number(math.baseFare || 0).toLocaleString('en-IN')}`
+  ];
+
+  if (Number(math.tollCharges) > 0) {
+    lines.push(`Toll: ₹${Number(math.tollCharges).toLocaleString('en-IN')}`);
+  }
+  if (Number(math.parkingCharges) > 0) {
+    lines.push(`Parking: ₹${Number(math.parkingCharges).toLocaleString('en-IN')}`);
+  }
+  if (Number(math.otherExtras) > 0) {
+    lines.push(`Other / Extra Km: ₹${Number(math.otherExtras).toLocaleString('en-IN')}`);
+  }
+  lines.push(`Total Bill: ₹${Number(math.grossCustomerBill || 0).toLocaleString('en-IN')}`);
+  if (Number(math.bookingAdvance) > 0) {
+    lines.push(`Booking Advance: -₹${Number(math.bookingAdvance).toLocaleString('en-IN')}`);
+  }
+  if (Number(math.customerFuelAdvance) > 0) {
+    lines.push(`Mid-Trip Fuel/Cash Paid: -₹${Number(math.customerFuelAdvance).toLocaleString('en-IN')}`);
+  }
+  if (trip.extraChargesNote) {
+    lines.push(`Note: ${String(trip.extraChargesNote).trim()}`);
+  }
+  lines.push(
+    `*Final Balance Paid: ₹${Number(math.customerBalanceToCollect || 0).toLocaleString('en-IN')} (${paidMethod})*`
+  );
+
+  if (reviewUrl) {
+    lines.push(``);
+    lines.push(`Google Review: ${reviewUrl}`);
+  }
+  lines.push(`Helpline: +91 89395 39211`);
   return lines.join('\n');
 }
 

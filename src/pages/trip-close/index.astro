@@ -1,0 +1,64 @@
+---
+// Driver Self-Close Trip Page — Kalidass Travels Chennai (Strictly No-Index)
+import DriverCloseTrip from '../../components/trip/DriverCloseTrip.jsx';
+
+const title = 'Kalidass Travels — Close Trip & Collect Payment';
+---
+
+<!doctype html>
+<html lang="en" class="h-full bg-slate-100 text-slate-900 antialiased">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="theme-color" content="#0F172A" />
+    <link rel="icon" type="image/png" href="/images/favicon.png" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <style is:global>
+      :root {
+        color-scheme: light;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        font-style: normal;
+        font-weight: 400 800;
+        font-display: swap;
+        src: url('/fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+      }
+      body {
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      }
+      .font-mono {
+        font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      }
+      .pb-safe {
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      dialog:modal {
+        overscroll-behavior: contain;
+      }
+      dialog::backdrop {
+        background: rgba(15, 23, 42, 0.72);
+        backdrop-filter: blur(4px);
+        overflow: hidden;
+        overscroll-behavior: contain;
+      }
+      input:focus-visible,
+      button:focus-visible {
+        outline: 3px solid #0b57d0;
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body class="min-h-full bg-slate-100 text-slate-900 flex flex-col">
+    <DriverCloseTrip client:load />
+  </body>
+</html>

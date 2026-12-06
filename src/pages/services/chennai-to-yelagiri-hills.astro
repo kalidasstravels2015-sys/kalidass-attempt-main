@@ -10,6 +10,9 @@ import VehicleCard from '../../components/VehicleCard.astro';
 import HeroVisualCard from '../../components/HeroVisualCard.astro';
 import { buildWhatsAppUrl, WHATSAPP_CONFIG } from '../../utils/whatsapp';
 import tariffConfig from '../../data/tariff_config.json';
+import locationImages from '../../data/locationImages.json';
+
+const heroImage = locationImages.bySlug["chennai-to-yelagiri-hills"];
 import { computeOutstationRoundTripEstimate } from '../../utils/outstationFareHelper';
 import {
   ShieldCheck,
@@ -336,7 +339,7 @@ const tripSchema = {
       "@id": `${canonicalURL}#service`,
       "name": "Chennai to Yelagiri Hills Cab Package",
       "description": description,
-      "image": "https://kalidasstravels.in/images/hero/outstation-highway.webp",
+      "image": `https://kalidasstravels.in${heroImage}`,
       "provider": {
         "@id": "https://kalidasstravels.in/#localbusiness"
       },
@@ -372,7 +375,7 @@ const tripSchema = {
       "@id": `${canonicalURL}#trip`,
       "name": "Chennai to Yelagiri Hills Cab & 2-Day Weekend Tour Package",
       "description": description,
-      "image": "https://kalidasstravels.in/images/hero/outstation-highway.webp",
+      "image": `https://kalidasstravels.in${heroImage}`,
       "url": canonicalURL,
       "touristType": ["Families", "Couples", "Corporate Groups", "Weekend Travelers"],
       "itinerary": {
@@ -418,6 +421,8 @@ const tripSchema = {
   description={description}
   keywords={keywords}
   canonicalURL={canonicalURL}
+  image={heroImage}
+  ogImage="/og/chennai-to-yelagiri-hills.jpg"
   schema={tripSchema}
 >
   <!-- 1. HERO SECTION + EMBEDDED YELAGIRI BOOKING ENGINE -->
@@ -465,8 +470,8 @@ const tripSchema = {
           </div>
 
           <HeroVisualCard
-            src="/images/hero/outstation-highway.webp"
-            alt="Chennai to Yelagiri Hills Outstation Cab - Kalidass Travels"
+            src={heroImage}
+            alt="Chennai to Yelagiri Hills 14 Hairpin Bends & Punganoor Lake - Kalidass Travels"
             objectPosition="center center"
             badge="100% Commercial Yellow-Board Fleet"
             headline="Yelagiri Hills • 14 Hairpin Bends Certified Chauffeurs"
