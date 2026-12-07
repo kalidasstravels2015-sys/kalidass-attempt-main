@@ -52,6 +52,12 @@ export function buildWhatsAppUrl(message?: string, customPhone?: string): string
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
 
+export function buildWhatsAppShareUrl(message?: string): string {
+  const rawText = message && message.trim().length > 0 ? message.trim() : WHATSAPP_CONFIG.defaultGreeting;
+  const text = stripWhatsAppIcons(rawText);
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
 /**
  * Builds Google Maps deep-links for pickup pin and route directions.
  * All links are free — no API key required.

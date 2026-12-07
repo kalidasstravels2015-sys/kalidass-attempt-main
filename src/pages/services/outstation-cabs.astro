@@ -4,6 +4,7 @@ import Breadcrumbs from '../../components/SEO/Breadcrumbs.astro';
 import FAQAccordion from '../../components/FAQAccordion.astro';
 import OptimizedImage from '../../components/OptimizedImage.astro';
 import GoogleRatingBadge from '../../components/GoogleRatingBadge.astro';
+import Reviews from '../../components/Reviews.astro';
 import WhatsAppButton from '../../components/WhatsAppButton.astro';
 import WhatsAppIcon from '../../components/WhatsAppIcon.astro';
 import VehicleCard from '../../components/VehicleCard.astro';
@@ -443,65 +444,83 @@ const faqSchema = {
   ogImage="/og/outstation-cabs.jpg"
   schema={[taxiServiceSchema, faqSchema]}
 >
-  <!-- Hero Section: Unified Framed Visual Card on Desktop, Clean App-First Hero on Mobile -->
+  <!-- Hero Section: Centered-Header 50/50 Equal-Height Hero -->
   <section
     id="outstation-hero"
-    class="relative overflow-hidden bg-m3-surface lg:bg-[#041E49] pt-2 pb-5 sm:pb-7 lg:pt-3 lg:pb-10 border-b border-m3-outline-variant/60 lg:border-white/10"
+    class="relative overflow-hidden bg-gradient-to-b from-[#041E49] via-[#062456] to-[#0B2D66] pt-2 pb-5 sm:pb-7 lg:pt-3 lg:pb-8 border-b border-white/10"
   >
     <div class="relative z-20 max-w-6xl mx-auto px-3 sm:px-6 lg:px-8">
-      <!-- Breadcrumbs (Light on mobile, Dark on desktop) -->
+      <!-- Breadcrumbs -->
       <div class="w-full -mt-0.5 mb-2 sm:mb-3">
-        <div class="block lg:hidden">
-          <Breadcrumbs items={breadcrumbItems} />
-        </div>
-        <div class="hidden lg:block">
-          <Breadcrumbs items={breadcrumbItems} variant="dark" skipSchema={true} />
-        </div>
+        <Breadcrumbs items={breadcrumbItems} variant="dark" skipSchema={true} />
       </div>
 
-      <!-- Mobile ONLY Heading + Separate Google Rating Row -->
-      <div class="block lg:hidden text-center max-w-xl mx-auto mb-3">
-        <p role="heading" aria-level="1" data-speakable="true" class="text-xl sm:text-2xl font-extrabold text-m3-on-surface font-heading tracking-tight leading-tight">
+      <!-- Single Centered Top Header (Google Maps Badge + H1 + 1-Line Subtitle) -->
+      <header class="text-center max-w-4xl mx-auto mb-4 sm:mb-5 lg:mb-6">
+        <div class="mb-2 sm:mb-2.5 flex justify-center">
+          <GoogleRatingBadge variant="dark" />
+        </div>
+        <h1
+          data-speakable="true"
+          class="text-xl sm:text-3xl lg:text-[32px] font-extrabold font-heading tracking-tight leading-tight text-white [text-wrap:balance]"
+        >
           Chennai Outstation Cabs &amp; Intercity Taxi
+        </h1>
+        <p
+          data-speakable="true"
+          class="text-xs sm:text-sm text-blue-100/90 mt-1.5 sm:mt-2 font-sans leading-relaxed max-w-3xl mx-auto"
+        >
+          Private AC cabs from Chennai across South India • Round trip and one-way drop available.
         </p>
-        <div class="mt-2 flex justify-center">
-          <GoogleRatingBadge />
-        </div>
-      </div>
+      </header>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
-        
-        <!-- Left Column: Visible on Desktop (lg+) with Title, Rating, Overview, Visual Card & Helpline CTA -->
-        <div class="hidden lg:flex lg:col-span-5 flex-col justify-between text-white pt-1">
-          <div>
-            <!-- Google Rating Eyebrow Badge -->
-            <div class="mb-2 sm:mb-2.5">
-              <GoogleRatingBadge variant="dark" />
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-stretch">
+        <!-- Left Column: Single Highway Photo + 3 Honest Plain-English Points -->
+        <div class="lg:col-span-6 flex flex-col">
+          <div class="flex flex-row lg:flex-col flex-1 rounded-2xl overflow-hidden border border-white/15 bg-white/10 lg:bg-white/5 shadow-m3-1 lg:shadow-m3-3">
+            <div class="relative w-32 sm:w-44 lg:w-full min-h-[112px] lg:flex-1 lg:min-h-[300px] shrink-0 bg-[#031636]">
+              <img
+                src="/images/hero/outstation-highway.webp"
+                alt="Kalidass Travels Outstation Cab — Commercial Yellow Board AC cab on highway"
+                width="960"
+                height="640"
+                fetchpriority="high"
+                decoding="async"
+                class="absolute inset-0 w-full h-full object-cover object-[center_60%]"
+              />
             </div>
 
-            <!-- Desktop H1 -->
-            <h1 data-speakable="true" class="text-xl min-[380px]:text-2xl sm:text-3xl lg:text-[32px] font-extrabold text-white tracking-tight leading-[1.18] font-heading mb-2 sm:mb-3 drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]">
-              Chennai Outstation Cabs &amp; Intercity Taxi
-            </h1>
-
-            <p data-speakable="true" class="hidden sm:block text-xs sm:text-sm text-white/90 leading-relaxed font-normal max-w-xl drop-shadow-sm mb-3 sm:mb-4">
-              Doorstep outstation cabs across South India. Round-trip rates: <strong>₹14/km (Sedan)</strong> • <strong>₹17/km (Ertiga)</strong> • <strong>₹20/km (Innova)</strong> • <strong>₹22/km (Crysta)</strong>. Fuel &amp; AC included, FASTag tolls at actuals, and zero surge pricing.
-            </p>
+            <div class="flex-1 lg:flex-none flex flex-col justify-center gap-1.5 px-3.5 py-2 lg:grid lg:grid-cols-3 lg:gap-0 lg:divide-x lg:divide-white/15 lg:bg-[#031636]/95 lg:border-t lg:border-white/15 lg:px-2 lg:py-3.5 lg:text-center">
+              <div class="lg:px-2">
+                <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                  Starts ₹14/km
+                </div>
+                <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
+                  Sedan, Ertiga, Innova &amp; Tempo
+                </div>
+              </div>
+              <div class="lg:px-2">
+                <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                  Home Pickup &amp; Drop
+                </div>
+                <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
+                  Anywhere in Chennai
+                </div>
+              </div>
+              <div class="lg:px-2">
+                <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                  Tolls &amp; Parking Extra
+                </div>
+                <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
+                  Paid as per actual receipts
+                </div>
+              </div>
+            </div>
           </div>
-
-          <!-- Desktop Hero Framed Visual Card -->
-          <HeroVisualCard
-            src="/images/hero/outstation-highway.webp"
-            alt="Kalidass Travels Outstation Cab - Commercial Yellow Board Toyota Innova on ECR Highway"
-            objectPosition="center 60%"
-            badge="100% Commercial Yellow-Board Fleet"
-            headline="Verified Highway Chauffeurs • Doorstep Pickup Across Chennai"
-            points={["Zero Surge Pricing", "Pay Balance Post-Trip", "80–90 km/h Safe Cruising"]}
-          />
         </div>
 
-        <!-- Right Column: Elevated Booking Engine Card -->
-        <div class="lg:col-span-7 w-full max-w-2xl mx-auto lg:max-w-none flex flex-col relative z-30">
+        <!-- Right Column: Elevated Booking Engine Card (50% Width, Equal Height) -->
+        <div class="lg:col-span-6 w-full flex flex-col relative z-30">
           <div id="booking-section" class="scroll-mt-28 w-full flex-1 flex flex-col">
             <div class="w-full flex-1">
               <BookingEngine 
@@ -514,7 +533,6 @@ const faqSchema = {
             </div>
           </div>
         </div>
-
       </div>
     </div>
   </section>
@@ -963,6 +981,11 @@ const faqSchema = {
           </div>
         </div>
       </section>
+
+      <!-- 6.5 VERIFIED GOOGLE MAPS CUSTOMER REVIEWS -->
+      <div class="my-12 rounded-m3-2xl overflow-hidden border border-m3-outline-variant shadow-m3-1">
+        <Reviews />
+      </div>
 
       <!-- 7. FREQUENTLY ASKED QUESTIONS (Matching Airport FAQ Section) -->
       <section id="faqs" class="max-w-3xl mx-auto my-14 sm:my-20 scroll-mt-28">

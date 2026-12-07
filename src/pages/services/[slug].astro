@@ -23,6 +23,7 @@ import DriverFeeEstimator from '../../components/DriverFeeEstimator.jsx';
 import VehicleCard from '../../components/VehicleCard.astro';
 import GoogleRatingBadge from '../../components/GoogleRatingBadge.astro';
 import HeroVisualCard from '../../components/HeroVisualCard.astro';
+import Reviews from '../../components/Reviews.astro';
 import { buildWhatsAppUrl, WHATSAPP_CONFIG } from '../../utils/whatsapp';
 import { getFleetImageDimensions } from '../../utils/vehicleMetadata';
 import tariffConfig from '../../data/tariff_config.json';
@@ -295,6 +296,106 @@ function extractStartingPrice(svc: any): string | null {
 }
 
 const startingPrice = extractStartingPrice(service);
+
+// Unified Hero Subtitle & 3 Honest Plain-English Points (Rule #13 & Rule #21 compliant)
+const isOneDayTollIncluded =
+  isTirupati ||
+  isThiruvannamalai ||
+  isKanchipuram ||
+  isPondicherry ||
+  isVellore ||
+  isChidambaram ||
+  isMahabalipuram;
+
+const isMultiDayTemple =
+  isNavagraha ||
+  isRameswaram ||
+  isSabarimala ||
+  isTiruchendur ||
+  isThirukadaiyur ||
+  isVelankanni ||
+  service.slug === 'madurai-meenakshi-temple-tour' ||
+  service.slug === 'chennai-to-palani';
+
+const isAirportCorridor =
+  !isTour && (service.category === 'Airport Transfers' || service.slug.includes('airport'));
+
+const isCorporateOrGeneral =
+  service.category === 'Corporate Travel' ||
+  service.category === 'Corporate Mobility' ||
+  service.slug === 'driver-car-for-weddings' ||
+  service.slug === 'local-hourly-cabs' ||
+  service.slug === 'medavakkam-taxi-service';
+
+const formattedStartPrice = startingPrice
+  ? Number(startingPrice) < 100
+    ? `Starts ₹${startingPrice}/km`
+    : `Starts ₹${Number(startingPrice).toLocaleString('en-IN')}`
+  : 'Clear Fixed Rates';
+
+const heroSubtitle = isTirupati
+  ? 'Private AC car from Chennai to Tirupati and back • Tolls covered on 1-Day tours.'
+  : isActingDriver
+  ? 'Experienced call driver for your own car in Chennai • Local hourly or outstation trips.'
+  : isAirportCorridor
+  ? `Private AC cab between ${shortName.replace(/ Airport Taxi/i, '')} and Chennai Airport (MAA) • 24/7 pickup & drop.`
+  : isCorporateOrGeneral
+  ? `Private AC car with driver in Chennai • Clean yellow-board vehicles and clear billing.`
+  : isMultiDayTemple
+  ? `Private AC car from Chennai to ${shortName} and back • Multi-day round trip with driver.`
+  : isTempleTour
+  ? `Private AC car from Chennai to ${shortName} and back • ${isOneDayTollIncluded ? 'Tolls covered on 1-Day tours.' : 'Tolls & parking as per actuals.'}`
+  : isPondicherry || isMahabalipuram || isChennaiCity
+  ? `Private AC car for ${shortName} • ${isOneDayTollIncluded ? 'Tolls covered on 1-Day tours.' : 'Full-day Chennai city sightseeing.'}`
+  : `Private AC car from Chennai to ${shortName} • Round trip or one-way drop with driver.`;
+
+const heroPoints: Array<{ title: string; sub: string }> = isTirupati
+  ? [
+      { title: 'Car & Driver Only', sub: 'Darshan tickets not included' },
+      { title: 'Home Pickup & Drop', sub: 'Anywhere in Chennai' },
+      { title: formattedStartPrice, sub: '4 to 26 seater AC vehicles' },
+    ]
+  : isActingDriver
+  ? [
+      { title: 'Driver Only', sub: 'For your own car' },
+      { title: 'Home Pickup', sub: 'Anywhere in Chennai' },
+      { title: formattedStartPrice, sub: 'Manual & automatic cars' },
+    ]
+  : isAirportCorridor
+  ? [
+      { title: 'Home or Airport Pickup', sub: '24/7 day & night cabs' },
+      { title: 'Clear Fixed Fare', sub: 'No surge pricing' },
+      { title: formattedStartPrice, sub: 'Sedan, Ertiga & Innova AC' },
+    ]
+  : isCorporateOrGeneral
+  ? [
+      { title: 'Car & Driver Included', sub: 'Clean AC vehicles' },
+      { title: 'Home or Office Pickup', sub: 'Anywhere in Chennai' },
+      { title: formattedStartPrice, sub: 'GST bill available' },
+    ]
+  : isMultiDayTemple
+  ? [
+      { title: 'Car & Driver Only', sub: 'Tickets & stay not included' },
+      { title: 'Home Pickup & Drop', sub: 'Tolls & parking extra' },
+      { title: formattedStartPrice, sub: '4 to 26 seater AC vehicles' },
+    ]
+  : isTempleTour
+  ? [
+      { title: 'Car & Driver Only', sub: 'Temple tickets not included' },
+      { title: 'Home Pickup & Drop', sub: 'Anywhere in Chennai' },
+      { title: formattedStartPrice, sub: '4 to 26 seater AC vehicles' },
+    ]
+  : isPondicherry || isMahabalipuram || isChennaiCity
+  ? [
+      { title: 'Car & Driver Only', sub: 'Entry tickets not included' },
+      { title: 'Home Pickup & Drop', sub: 'Anywhere in Chennai' },
+      { title: formattedStartPrice, sub: '4 to 26 seater AC vehicles' },
+    ]
+  : [
+      { title: 'Home Pickup & Drop', sub: 'Anywhere in Chennai' },
+      { title: 'Tolls & Parking Extra', sub: 'Paid as per actual receipts' },
+      { title: formattedStartPrice, sub: '4 to 26 seater AC vehicles' },
+    ];
 
 // Helper to categorize vehicles and choose appropriate vehicle badges
 const getVehicleBadge = (name: string) => {
@@ -1919,8 +2020,8 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
 >
   <main class="bg-m3-surface-container-low text-m3-on-surface min-h-screen pb-16 font-sans">
     
-    <!-- Hero Section: Sample Centered-Title 50/50 Carousel Hero for Tirupati; Standard Hero for Other Services -->
-    {isTirupati && heroImage ? (
+    <!-- Hero Section: Unified Centered-Header 50/50 Equal-Height Hero (All Dynamic Service Pages) -->
+    {heroImage ? (
       <section
         id="tour-hero"
         class="relative overflow-hidden bg-gradient-to-b from-[#041E49] via-[#062456] to-[#0B2D66] pt-2 pb-5 sm:pb-7 lg:pt-3 lg:pb-8 border-b border-white/10"
@@ -1931,7 +2032,7 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
             <Breadcrumbs items={breadcrumbItems} variant="dark" skipSchema={true} />
           </div>
 
-          <!-- Single Centered Top Header (Google Maps Badge + H1 + 1-Line Subtitle) -->
+          <!-- Single Centered Top Header (Google Maps Badge + H1 + 1-Line Plain-English Subtitle) -->
           <header class="text-center max-w-4xl mx-auto mb-4 sm:mb-5 lg:mb-6">
             <div class="mb-2 sm:mb-2.5 flex justify-center">
               <GoogleRatingBadge variant="dark" />
@@ -1946,20 +2047,20 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
               data-speakable="true"
               class="text-xs sm:text-sm text-blue-100/90 mt-1.5 sm:mt-2 font-sans leading-relaxed max-w-3xl mx-auto"
             >
-              Private AC car from Chennai to Tirupati and back • Tolls covered on 1-Day tours.
+              {heroSubtitle}
             </p>
           </header>
 
-          <!-- Equal-Height 50/50 Split on Desktop; Compact Temple Photo + Key Points + Booking Engine on Mobile -->
+          <!-- Equal-Height 50/50 Split on Desktop; Compact Photo + 3 Plain-English Points + Booking Engine on Mobile -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-stretch">
-            <!-- Left Column: Single Tirumala Temple Photo + 3 Essential Customer Points -->
+            <!-- Left Column: Single Destination/Service Photo + 3 Honest Plain-English Points -->
             <div class="lg:col-span-6 flex flex-col">
               <div class="flex flex-row lg:flex-col flex-1 rounded-2xl overflow-hidden border border-white/15 bg-white/10 lg:bg-white/5 shadow-m3-1 lg:shadow-m3-3">
-                <!-- Single LCP Temple Photo -->
+                <!-- Single LCP Photo -->
                 <div class="relative w-32 sm:w-44 lg:w-full min-h-[112px] lg:flex-1 lg:min-h-[300px] shrink-0 bg-[#031636]">
                   <img
                     src={heroImage}
-                    alt="Tirumala Sri Venkateswara Swamy Temple — Chennai to Tirupati Balaji Darshan Cab Package"
+                    alt={`${service.title} — Kalidass Travels`}
                     width="960"
                     height="640"
                     fetchpriority="high"
@@ -1968,125 +2069,25 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
                   />
                 </div>
 
-                <!-- 3 High-Value Customer Points: Cleanly stacked beside photo on mobile, 3-column bar underneath on desktop -->
+                <!-- 3 Honest Plain-English Points: Stacked beside photo on mobile, 3-column bar underneath on desktop -->
                 <div class="flex-1 lg:flex-none flex flex-col justify-center gap-1.5 px-3.5 py-2 lg:grid lg:grid-cols-3 lg:gap-0 lg:divide-x lg:divide-white/15 lg:bg-[#031636]/95 lg:border-t lg:border-white/15 lg:px-2 lg:py-3.5 lg:text-center">
-                  <div class="lg:px-2">
-                    <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
-                      Car &amp; Driver Only
+                  {heroPoints.map((pt) => (
+                    <div class="lg:px-2">
+                      <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                        {pt.title}
+                      </div>
+                      <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
+                        {pt.sub}
+                      </div>
                     </div>
-                    <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
-                      Darshan tickets not included
-                    </div>
-                  </div>
-                  <div class="lg:px-2">
-                    <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
-                      Home Pickup &amp; Drop
-                    </div>
-                    <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
-                      Anywhere in Chennai
-                    </div>
-                  </div>
-                  <div class="lg:px-2">
-                    <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
-                      Starts ₹4,835
-                    </div>
-                    <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
-                      4 to 26 seater AC vehicles
-                    </div>
-                  </div>
+                  ))}
                 </div>
               </div>
             </div>
 
-            <!-- Right Column: Tirupati Booking Engine (50% Width, Stretched to Match Left Card) -->
+            <!-- Right Column: Dedicated Booking Engine (50% Width, Stretched to Match Left Card) -->
             <div class="lg:col-span-6 w-full flex flex-col relative z-30">
               <section id="booking" aria-label={`Book ${service.title}`} class="scroll-mt-28 w-full flex-1 flex flex-col">
-                <TirupatiBookingEngine
-                  client:idle
-                  serviceTitle={service.title}
-                />
-              </section>
-            </div>
-          </div>
-        </div>
-      </section>
-    ) : heroImage ? (
-      <section
-        id="tour-hero"
-        class="relative overflow-hidden bg-[#041E49] pt-2 pb-5 sm:pb-7 lg:pt-3 lg:pb-10 border-b border-white/10"
-      >
-        <div class="relative z-20 max-w-6xl mx-auto px-3 sm:px-6 lg:px-8">
-          <!-- Breadcrumbs -->
-          <div class="w-full -mt-0.5 mb-2 sm:mb-3">
-            <Breadcrumbs items={breadcrumbItems} variant="dark" skipSchema={true} />
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-start">
-            
-            <!-- Left Column: Single Visible H1 (Mobile & Desktop) + Overview & HeroVisualCard (Desktop) -->
-            <div class="lg:col-span-5 flex flex-col justify-between text-white text-center lg:text-left max-w-xl mx-auto lg:max-w-none lg:mx-0 pt-0 lg:pt-1">
-              <div>
-                <!-- Google Rating Eyebrow Badge -->
-                <div class="mb-2 sm:mb-2.5 flex justify-center lg:justify-start">
-                  <GoogleRatingBadge variant="dark" />
-                </div>
-
-                <!-- Display Headline with High Contrast & Drop Shadow -->
-                <h1
-                  data-speakable="true"
-                  class="text-xl min-[380px]:text-2xl sm:text-3xl lg:text-[32px] font-extrabold text-white tracking-tight leading-snug lg:leading-[1.18] font-heading mb-1.5 lg:mb-3 drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]"
-                >
-                  {service.title}
-                </h1>
-
-                <!-- Direct Overview Text (Desktop) -->
-                <p data-speakable="true" class="hidden lg:block text-xs sm:text-sm text-white/90 leading-relaxed font-normal max-w-xl drop-shadow-sm mb-3 sm:mb-4">
-                  {isTirupati
-                    ? "Doorstep Chennai to Tirupati round-trip private cab rental with driver. Flat rates from ₹6,000 (Sedan), ₹7,500 (Ertiga), ₹8,500 (Innova) covering 300 km, highway tolls, AP entry permit & driver bata."
-                    : isThiruvannamalai
-                    ? "Doorstep Chennai to Thiruvannamalai round-trip private cab rental with verified chauffeur. Flat rates from ₹6,500 (Sedan), 14 km Pournami Girivalam car standby, NH tolls & driver bata included."
-                    : isKanchipuram
-                    ? "Doorstep Chennai to Kanchipuram round-trip private cab rental with verified chauffeur. Flat rates from ₹4,155 (Sedan) covering 250 km, Kamakshi Amman darshan, silk weaver shopping wait & NH 48 tolls."
-                    : isNavagraha
-                    ? "Doorstep Chennai to Kumbakonam 9 Navagraha temples round-trip cab rental with verified chauffeur. Flat rates from ₹12,000 (Sedan) covering ~750 km 2-day parikrama route with zero surge pricing."
-                    : isRameswaram
-                    ? "Doorstep Chennai to Rameswaram & Dhanushkodi round-trip cab rental with verified chauffeur. Flat rates from ₹18,500 (Sedan) covering ~1,200 km, 22 holy theertham baths & Pamban bridge transit."
-                    : isTiruchendur
-                    ? "Senior-friendly doorstep Chennai to Tiruchendur Murugan Temple round-trip AC cab with Satvik chauffeur. Flat seashore temple (zero hill climbing) • 2-Day Express from ₹19,500, 3-Day Senior Pace + Nava Tirupathi from ₹23,000. Includes Kulasekarapattinam & Vanathirupathi."
-                    : isSabarimala
-                    ? "Doorstep Chennai to Sabarimala round-trip cab rental with satvik teetotaler chauffeur. Flat rates from ₹26,500 (Ertiga SUV) covering ~1,350 km, Nilakkal parking guidance & transparent billing."
-                    : isChidambaram
-                    ? "Doorstep Chennai to Chidambaram Natarajar Temple & Pichavaram round-trip cab rental with verified chauffeur. Flat rates from ₹7,400 (Sedan) covering ~450 km via ECR & mangrove boating stop."
-                    : isVellore
-                    ? "Doorstep Chennai to Vellore Sripuram Golden Temple round-trip cab rental with verified chauffeur. Flat rates from ₹4,800 (Sedan) covering ~300 km, NH 48 tolls, Fort & Jalakandeswarar stop."
-                    : isPondicherry
-                    ? "Doorstep Chennai to Pondicherry round-trip private cab rental via scenic ECR. Flat rates from ₹4,500 (Sedan) covering 320 km, Auroville, French White Town, Promenade Beach & ECR tolls."
-                    : isYercaud
-                    ? "Doorstep Chennai to Yercaud Hill Station round-trip weekend getaway with ghat-road chauffeur. Flat rates from ₹11,500 (Sedan) covering 720 km, Emerald Lake & coffee plantation viewpoints."
-                    : isMahabalipuram
-                    ? "Doorstep Chennai to Mahabalipuram round-trip coastal ECR day tour with private chauffeur. Flat rates from ₹2,200 (Sedan) covering Shore Temple, Pancha Rathas & Butter Ball."
-                    : isChennaiCity
-                    ? "Doorstep full-day Chennai city sightseeing tour with private AC cab. Flat 12-Hr / 120 Km rates from ₹3,700 (Sedan) covering Marina Beach, San Thome Basilica, Kapaleeshwarar Temple & museum."
-                    : service.overview}
-                </p>
-              </div>
-
-              <!-- Desktop Hero Framed Visual Card (single photo, no full-bleed backdrop) -->
-              <div class="hidden lg:block">
-                <HeroVisualCard
-                  src={heroImage}
-                  alt={`${service.title} - Kalidass Travels`}
-                  objectPosition="center center"
-                  badge="100% Commercial Yellow-Board Fleet"
-                  headline={`${shortName} • Doorstep Pickup Across Chennai`}
-                  points={["Zero Surge Pricing", "Transparent Billing", isWeekendTrip ? "Experienced Highway Chauffeur" : "Verified Satvik Chauffeur"]}
-                />
-              </div>
-            </div>
-
-            <!-- Right Column: Booking Engine (At the very top in initial view!) -->
-            <div class="lg:col-span-7 w-full max-w-2xl mx-auto lg:max-w-none flex flex-col relative z-30">
-              <section id="booking" aria-label={`Book ${service.title}`} class="scroll-mt-28 w-full flex-1">
                 {isActingDriver ? (
                   <DriverFeeEstimator
                     client:idle
@@ -3746,6 +3747,11 @@ Please share availability and confirmed quote.`;
         </section>
       )}
 
+      <!-- 3.5 VERIFIED GOOGLE MAPS CUSTOMER REVIEWS -->
+      <div class="rounded-m3-2xl overflow-hidden border border-m3-outline-variant shadow-m3-1">
+        <Reviews />
+      </div>
+
       <!-- 4. FAQS -->
       {service.faq && (
         <section
@@ -3836,7 +3842,7 @@ Please share availability and confirmed quote.`;
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 shrink-0"></span> Doorstep Chennai Pickup
             </span>
             <span class="flex items-center gap-1.5">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 shrink-0"></span> Tolls &amp; Permits Included
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 shrink-0"></span> {isOneDayTollIncluded ? "Tolls Covered on 1-Day Tours" : "Tolls & Parking at Actuals"}
             </span>
             <span class="flex items-center gap-1.5">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 shrink-0"></span> Police-Verified Chauffeurs

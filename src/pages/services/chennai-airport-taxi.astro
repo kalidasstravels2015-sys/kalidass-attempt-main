@@ -5,6 +5,7 @@ import FAQAccordion from '../../components/FAQAccordion.astro';
 import BookingEngine from '../../components/BookingEngine.jsx';
 import OptimizedImage from '../../components/OptimizedImage.astro';
 import GoogleRatingBadge from '../../components/GoogleRatingBadge.astro';
+import Reviews from '../../components/Reviews.astro';
 import WhatsAppButton from '../../components/WhatsAppButton.astro';
 import WhatsAppIcon from '../../components/WhatsAppIcon.astro';
 import AndroidPhoneIcon from '../../components/AndroidPhoneIcon.astro';
@@ -16,9 +17,83 @@ import {
   Info, 
   Phone
 } from 'lucide-react';
+import { calculateAirportTransferFare } from '../../utils/airportTransferFare.js';
+import { calculateExactRouteToll, KNOWN_DESTINATIONS } from '../../utils/routeDistanceAndToll.js';
 
-const title = "Chennai Airport Taxi (MAA) from ₹650";
-const description = "Book 24/7 Chennai airport arrival taxi from ₹650. Transparent flat fares, live flight tracking, verified chauffeurs & pay after arrival. 5.0★ Google Maps rated.";
+const fmtInr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
+
+function buildAirportZoneRow({
+  id,
+  category,
+  zone,
+  destinations,
+  destText,
+  passengerKm,
+  totalGarageLoopKm,
+  distance,
+  eta,
+  popular = false,
+  knownKey = null,
+}: {
+  id: string;
+  category: 'city' | 'highway';
+  zone: string;
+  destinations: string;
+  destText: string;
+  passengerKm?: number;
+  totalGarageLoopKm?: number;
+  distance: string;
+  eta: string;
+  popular?: boolean;
+  knownKey?: string | null;
+}) {
+  const known = knownKey ? (KNOWN_DESTINATIONS as Record<string, any>)[knownKey] : null;
+  const pKm = passengerKm ?? known?.oneWayKm ?? undefined;
+  const stateCode = known?.stateCode ?? 'TN';
+
+  const priceFor = (vehicleKey: string) => {
+    const tollResult =
+      pKm && pKm > 50
+        ? calculateExactRouteToll({
+            destinationText: knownKey || destText,
+            originText: 'Chennai',
+            vehicleNameOrId: vehicleKey,
+            tripType: 'round',
+            durationHours: 12,
+            days: 1,
+          })
+        : null;
+    const res = calculateAirportTransferFare({
+      vehicleKey,
+      destText,
+      passengerKm: pKm,
+      totalGarageLoopKm,
+      tollResult,
+      stateCode,
+    });
+    return fmtInr(res.totalFare);
+  };
+
+  return {
+    id,
+    category,
+    zone,
+    destinations,
+    destText,
+    sedan: priceFor('Swift Dzire'),
+    ertiga: priceFor('Maruti Ertiga'),
+    innova: priceFor('Innova'),
+    crysta: priceFor('Innova Crysta'),
+    tempo: priceFor('Tempo Traveller'),
+    distance,
+    eta,
+    popular,
+    whatsappPickup: `Hi Kalidass Travels, I need a Chennai Airport (MAA) arrival pickup to ${zone}. Flight No: , Landing Date & Time: `,
+  };
+}
+
+const title = "Chennai Airport Taxi (MAA) from ₹950";
+const description = "Book 24/7 Chennai airport arrival pickup taxi from ₹950. Fixed airport transfer fares across Chennai city & highways, verified chauffeurs & ₹500 advance to lock cab. 5.0★ Google Maps rated.";
 const keywords = "chennai airport taxi, chennai airport taxi fare, chennai airport taxi booking, book airport transfer taxi in chennai, taxi in chennai airport, airport taxi chennai, chennai airport arrival taxi, chennai airport taxi rates, taxi from chennai airport, taxi service at chennai airport, chennai airport cab service, chennai airport cab, chennai airport taxi charges, airport arrival pickup chennai, chennai airport arrival cab, chennai airport transfers, airport taxi in chennai, chennai airport pickup charges, chennai airport arrival pick up, chennai airport taxi service, cabs at chennai airport, taxi at chennai airport, chennai international airport prepaid taxi, prepaid taxi at chennai airport, chennai airport prepaid taxi, chennai prepaid taxi, chennai cab service airport, prepaid taxi chennai airport, chennai airport prepaid taxi booking, cab service in chennai airport, prepaid taxi in chennai airport, taxis in chennai airport, chennai international airport taxi service";
 
 const breadcrumbItems = [
@@ -28,104 +103,111 @@ const breadcrumbItems = [
 ];
 
 const zoneTariffs = [
-  {
-    id: "zone-pondy",
-    category: "outstation",
-    zone: "Pondicherry & Auroville Direct",
-    destinations: "Auroville, White Town, Promenade Beach, French Quarter (Direct Non-Stop Expressway)",
-    sedan: "₹3,466",
-    innova: "₹4,219",
-    crysta: "₹5,425",
-    tempo: "₹9,070",
-    distance: "151 km",
-    eta: "2.5–3 hrs",
+  buildAirportZoneRow({
+    id: "zone-south",
+    category: "city",
+    zone: "South Chennai (Medavakkam, Velachery & Tambaram)",
+    destinations: "Medavakkam, Sithalapakkam, Velachery, Tambaram, Guindy, Pallavaram, Chromepet",
+    destText: "Sithalapakkam",
+    passengerKm: 18,
+    totalGarageLoopKm: 40,
+    distance: "4–20 km",
+    eta: "15–40 mins",
     popular: true,
-    whatsappPickup: "Hi Kalidass Travels, I need a Direct Highway Airport PICKUP from Chennai Airport (MAA) to Pondicherry / Auroville. Flight No: , Landing Date & Time: "
-  },
-  {
+  }),
+  buildAirportZoneRow({
+    id: "zone-central",
+    category: "city",
+    zone: "Central Chennai (T. Nagar, Adyar & Egmore)",
+    destinations: "T. Nagar, Adyar, Besant Nagar, Mylapore, Nungambakkam, Egmore, Chennai Central",
+    destText: "T. Nagar",
+    passengerKm: 16,
+    totalGarageLoopKm: 52,
+    distance: "14–21 km",
+    eta: "35–50 mins",
+    popular: true,
+  }),
+  buildAirportZoneRow({
+    id: "zone-omr",
+    category: "city",
+    zone: "OMR IT Corridor (Perungudi, Sholinganallur & Siruseri)",
+    destinations: "Perungudi, Thoraipakkam, Karapakkam, Sholinganallur, Navalur, Siruseri SIPCOT",
+    destText: "Sholinganallur",
+    passengerKm: 22,
+    totalGarageLoopKm: 52,
+    distance: "16–31 km",
+    eta: "35–55 mins",
+    popular: true,
+  }),
+  buildAirportZoneRow({
+    id: "zone-ecr",
+    category: "city",
+    zone: "ECR Coastal Belt (Neelankarai, Akkarai & Kovalam)",
+    destinations: "Palavakkam, Neelankarai, Injambakkam, Akkarai, Muttukadu, Kovalam",
+    destText: "Akkarai",
+    passengerKm: 28,
+    totalGarageLoopKm: 68,
+    distance: "18–39 km",
+    eta: "45–65 mins",
+    popular: false,
+  }),
+  buildAirportZoneRow({
+    id: "zone-northwest",
+    category: "city",
+    zone: "North & West Chennai (Anna Nagar, Porur & Ambattur)",
+    destinations: "Anna Nagar, Mogappair, Porur, Ambattur, Avadi, Kolathur, Madhavaram",
+    destText: "Ambattur",
+    passengerKm: 28,
+    totalGarageLoopKm: 80,
+    distance: "18–34 km",
+    eta: "45–70 mins",
+    popular: false,
+  }),
+  buildAirportZoneRow({
+    id: "zone-sriperumbudur",
+    category: "city",
+    zone: "Sriperumbudur & Oragadam Industrial SIPCOT",
+    destinations: "Hyundai, Foxconn, Saint-Gobain, Renault-Nissan, Dell, Oragadam Tech Parks",
+    destText: "Sriperumbudur",
+    passengerKm: 36,
+    totalGarageLoopKm: 94,
+    distance: "36–42 km",
+    eta: "50–65 mins",
+    popular: false,
+  }),
+  buildAirportZoneRow({
+    id: "zone-mahabs",
+    category: "highway",
+    zone: "Mahabalipuram & ECR Beach Resorts (Direct Transfer)",
+    destinations: "Sheraton Grand, InterContinental, Radisson Blu, Mahabalipuram Resorts",
+    destText: "Mahabalipuram",
+    knownKey: "mahabalipuram",
+    distance: "55 km",
+    eta: "60–75 mins",
+    popular: false,
+  }),
+  buildAirportZoneRow({
     id: "zone-vellore",
-    category: "outstation",
-    zone: "Vellore CMC Hospital & VIT University",
-    destinations: "CMC Hospital Town Campus, CMC Ranipet Campus, VIT University (Direct Highway)",
-    sedan: "₹2,840",
-    innova: "₹3,260",
-    crysta: "₹4,300",
-    tempo: "₹7,555",
+    category: "highway",
+    zone: "Vellore CMC Hospital & VIT (Direct Airport Transfer)",
+    destinations: "CMC Hospital Town Campus, CMC Ranipet Campus, VIT University",
+    destText: "Vellore",
+    knownKey: "vellore",
     distance: "140 km",
     eta: "2.5–3 hrs",
     popular: true,
-    whatsappPickup: "Hi Kalidass Travels, I need a Direct Highway Airport PICKUP from Chennai Airport (MAA) to CMC Vellore / VIT. Flight No: , Landing Date & Time: "
-  },
-  {
-    id: "zone-tirupati",
-    category: "outstation",
-    zone: "Tirupati Balaji Temple Darshan",
-    destinations: "Tirupati Base Town, Alipiri Foot, Sri Venkateswara Temple (Direct Highway)",
-    sedan: "₹3,280",
-    innova: "₹4,035",
-    crysta: "₹6,095",
-    tempo: "₹10,595",
-    distance: "135 km",
-    eta: "3–3.5 hrs",
+  }),
+  buildAirportZoneRow({
+    id: "zone-pondy",
+    category: "highway",
+    zone: "Pondicherry & Auroville (Direct Airport Transfer)",
+    destinations: "White Town, Auroville, Promenade Beach, French Quarter",
+    destText: "Pondicherry",
+    knownKey: "pondicherry",
+    distance: "151 km",
+    eta: "2.5–3 hrs",
     popular: true,
-    whatsappPickup: "Hi Kalidass Travels, I need a Direct Highway Airport PICKUP from Chennai Airport (MAA) to Tirupati Balaji Temple. Flight No: , Landing Date & Time: "
-  },
-  {
-    id: "zone-mahabs",
-    category: "outstation",
-    zone: "Mahabalipuram & ECR Beach Resorts",
-    destinations: "Sheraton Grand, InterContinental, Radisson Blu, Shore Temple UNESCO",
-    sedan: "₹2,630",
-    innova: "₹3,020",
-    crysta: "₹4,000",
-    tempo: "₹7,470",
-    distance: "55 km",
-    eta: "50–60 mins",
-    popular: true,
-    whatsappPickup: "Hi Kalidass Travels, I need an airport pickup from Chennai Airport (MAA) to Mahabalipuram / ECR Resorts. Flight No: , Date & Time: "
-  },
-  {
-    id: "zone-sriperumbudur",
-    category: "outstation",
-    zone: "Sriperumbudur & Oragadam Industrial SIPCOT",
-    destinations: "Hyundai, Foxconn, Saint-Gobain, Renault-Nissan, Dell, Irungattukottai Tech Parks",
-    sedan: "₹1,400",
-    innova: "₹2,100",
-    crysta: "₹2,600",
-    tempo: "₹3,800",
-    distance: "42 km",
-    eta: "45–55 mins",
-    popular: false,
-    whatsappPickup: "Hi Kalidass Travels, I need a Direct Airport PICKUP from Chennai Airport (MAA) to Sriperumbudur / Oragadam SIPCOT. Flight No: , Landing Date & Time: "
-  },
-  {
-    id: "zone-kanchipuram",
-    category: "outstation",
-    zone: "Kanchipuram Silk Sarees & Temples",
-    destinations: "Kamakshi Amman Temple, Ekambareswarar, Gandhi Road Silk Weavers Society",
-    sedan: "₹2,630",
-    innova: "₹3,020",
-    crysta: "₹4,000",
-    tempo: "₹7,470",
-    distance: "75 km",
-    eta: "1.5–1.8 hrs",
-    popular: false,
-    whatsappPickup: "Hi Kalidass Travels, I need a Direct Highway Airport PICKUP from Chennai Airport (MAA) to Kanchipuram Silk Stores. Flight No: , Landing Date & Time: "
-  },
-  {
-    id: "zone-tiruvannamalai",
-    category: "outstation",
-    zone: "Tiruvannamalai Ramana Ashram & Temple",
-    destinations: "Sri Ramana Maharshi Ashram, Arunachaleswarar Temple, Girivalam Path",
-    sedan: "₹3,765",
-    innova: "₹4,350",
-    crysta: "₹5,720",
-    tempo: "₹7,535",
-    distance: "195 km",
-    eta: "3.5–4 hrs",
-    popular: false,
-    whatsappPickup: "Hi Kalidass Travels, I need a Direct Highway Airport PICKUP from Chennai Airport (MAA) to Tiruvannamalai Ramana Ashram. Flight No: , Landing Date & Time: "
-  }
+  }),
 ];
 
 
@@ -137,7 +219,7 @@ const airportFleet = [
     subtitle: "Compact & Economical • Dedicated Boot",
     image: "/images/fleet/swift-dzire.webp",
     badge: "BEST VALUE SEDAN",
-    price: "₹650",
+    price: "₹950",
     caps: "4 Passengers + Chauffeur",
     capsShort: "4 Seats",
     luggage: "2 Suitcases + 2 Handbags",
@@ -147,7 +229,7 @@ const airportFleet = [
       "Zero Delay Waiting Charges"
     ],
     bookingText: `*Kalidass Travels - Chennai Airport Transfer*
-• Vehicle: Sedan (Dzire / Etios) - From ₹650
+• Vehicle: Sedan (Dzire / Etios) - From ₹950
 • Transfer Type: Airport Arrival Pickup
 • Travel Date: 
 • Flight Time / Pickup Time: 
@@ -163,17 +245,17 @@ Please share availability and confirmed fare.`
     subtitle: "Spacious 6-Seater • Extra Legroom",
     image: "/images/fleet/maruti-ertiga.webp",
     badge: "FAMILY FAVORITE",
-    price: "₹1,150",
+    price: "₹1,400",
     caps: "6 Passengers + Chauffeur",
     capsShort: "6 Seats",
-    luggage: "4 Suitcases + Handbags",
+    luggage: "3 Suitcases + Handbags",
     details: [
       "Ample Boot Space for Family Bags",
       "Comfortable 3-Row Family Seating",
       "Zero Delay Waiting Charges"
     ],
     bookingText: `*Kalidass Travels - Chennai Airport Transfer*
-• Vehicle: SUV (Maruti Ertiga) - From ₹1,150
+• Vehicle: SUV (Maruti Ertiga) - From ₹1,400
 • Transfer Type: Airport Arrival Pickup
 • Travel Date: 
 • Flight Time / Pickup Time: 
@@ -189,7 +271,7 @@ Please share availability and confirmed fare.`
     subtitle: "Plush Leather Captain Seats & Armrests",
     image: "/images/fleet/innova-crysta.webp",
     badge: "EXECUTIVE LUXURY",
-    price: "₹1,500",
+    price: "₹2,000",
     caps: "7 Passengers + Chauffeur",
     capsShort: "7 Seats",
     luggage: "5 Suitcases + Handbags",
@@ -199,7 +281,7 @@ Please share availability and confirmed fare.`
       "Zero Delay Waiting Charges"
     ],
     bookingText: `*Kalidass Travels - Chennai Airport Transfer*
-• Vehicle: Toyota Innova Crysta - From ₹1,500
+• Vehicle: Toyota Innova Crysta - From ₹2,000
 • Transfer Type: Airport Arrival Pickup
 • Travel Date: 
 • Flight Time / Pickup Time: 
@@ -215,17 +297,17 @@ Please share availability and confirmed fare.`
     subtitle: "Standing Height • Pushback Seats",
     image: "/images/fleet/tempo.webp",
     badge: "GROUP COACH",
-    price: "₹2,400",
+    price: "₹2,800",
     caps: "12–14 Passengers + Driver",
     capsShort: "12 Seats",
-    luggage: "12+ Large Suitcases",
+    luggage: "10+ Large Suitcases",
     details: [
       "Full Standing Height & Wide Aisle",
       "Massive Rear Luggage Space",
       "Zero Delay Waiting Charges"
     ],
     bookingText: `*Kalidass Travels - Chennai Airport Transfer*
-• Vehicle: Tempo Traveller (12-14 Seats) - From ₹2,400
+• Vehicle: Tempo Traveller (12-14 Seats) - From ₹2,800
 • Transfer Type: Airport Arrival Pickup
 • Travel Date: 
 • Flight Time / Pickup Time: 
@@ -239,15 +321,15 @@ Please share availability and confirmed fare.`
 const faqs = [
   {
     q: "What is the Chennai airport taxi fare to different parts of Chennai?",
-    a: "Chennai airport taxi fares with Kalidass Travels start from ₹650 for South Chennai (Tambaram, Guindy, Pallavaram, Medavakkam, Velachery) in an AC Sedan (Dzire / Etios). Central Chennai (T. Nagar, US Consulate, Anna Nagar, Central Railway Station) is ₹950. OMR IT Corridor (Perungudi, Sholinganallur, Siruseri) is ₹1,250. ECR and Mahabalipuram is ₹1,650. SUV options (Ertiga / Innova Crysta) start from ₹1,150. All rates are 100% fixed with zero surge pricing."
+    a: "Chennai airport arrival pickup fares with Kalidass Travels start from ₹950 for South Chennai (Medavakkam, Sithalapakkam, Velachery, Tambaram, Guindy, Pallavaram) in an AC Sedan (Dzire / Etios). Central Chennai (T. Nagar, Adyar, Egmore, Mylapore) and OMR IT Corridor (Perungudi, Sholinganallur, Siruseri) start from ₹1,150. ECR Coastal starts from ₹1,400, and North/West Chennai (Anna Nagar, Ambattur, Avadi) starts from ₹1,600. SUV options start from ₹1,400 (Ertiga), ₹1,750 (Innova), ₹2,000 (Innova Crysta), and ₹2,800 (12-Seater Tempo Traveller). All city transfer fares are fixed with zero surge; airport parking and tolls are extra at actuals."
   },
   {
     q: "Is prepaid taxi available at Chennai airport, and should I choose prepaid or pre-book online?",
-    a: "Yes, Chennai International Airport (MAA) has an Aviation Authority (AAI) prepaid taxi counter inside the arrival concourse. However, prepaid counters frequently have 20–40 minute queues during peak domestic and international arrival banks, unpredictable vehicle conditions, and limited 6-seater/7-seater SUV availability. By pre-booking online with Kalidass Travels, your chauffeur waits right outside the arrival gate holding a personalized name placard, tracks your flight radar live with zero waiting charges, provides a guaranteed clean AC vehicle of your choice, and requires only a nominal ₹500 advance to confirm (100% deducted from your final fare)."
+    a: "Yes, Chennai International Airport (MAA) has an Airport Authority (AAI) prepaid taxi counter inside the arrival concourse. However, prepaid counters frequently have 20–40 minute queues during peak domestic and international arrival banks, unpredictable vehicle conditions, and limited 6-seater/7-seater SUV availability. By pre-booking online with Kalidass Travels, your chauffeur waits right outside the arrival gate holding a name placard, adjusts pickup timing if your flight is delayed with zero waiting charges, provides a guaranteed clean AC vehicle of your choice, and requires ₹500 advance to confirm for cars (₹2,000 for Tempo Traveller / Urbania; 100% deducted from your final fare)."
   },
   {
     q: "Do you provide airport taxi drop services from Chennai city to the airport?",
-    a: "No, Kalidass Travels specializes 100% exclusively in Airport Arrival Pickups directly from Chennai International Airport (MAA Terminals 1, 2 & 4) to any destination across Chennai city, suburbs, or outstation corridors (Pondicherry, Vellore, Tirupati, etc.). We do not provide city-to-airport drops, ensuring all our vehicles and chauffeurs are dedicated to tracking incoming flights and providing guaranteed meet-and-greet pickup service."
+    a: "No, Kalidass Travels focuses exclusively on Airport Arrival Pickups directly from Chennai International Airport (MAA Terminals 1, 2 & 4) to any destination across Chennai city, suburbs, or direct highway cities (Vellore, Pondicherry, Mahabalipuram, Sriperumbudur). We do not provide city-to-airport drops, ensuring our chauffeurs are dedicated to flight arrivals and reliable meet-and-greet pickup service."
   },
   {
     q: "Where does the chauffeur meet me for Chennai airport arrival pick up?",
@@ -255,23 +337,23 @@ const faqs = [
   },
   {
     q: "When do I receive my driver and cab details for an airport arrival pickup?",
-    a: "We allot your driver and send chauffeur details (driver name, mobile number, and yellow-board cab registration) to your WhatsApp before you take off from your origin airport (not 24 hours prior or after you land). This guarantees complete peace of mind before boarding your flight, knowing your cab is locked in and your driver is tracking your flight live."
+    a: "We allot your driver and send chauffeur details (driver name, mobile number, and yellow-board cab registration) to your WhatsApp before you take off from your origin airport (not 24 hours prior or after you land). This guarantees complete peace of mind before boarding your flight, knowing your cab is locked in."
   },
   {
     q: "Can I book a midnight (1:00 AM – 4:00 AM) or early morning Chennai airport arrival pickup?",
-    a: "Yes! 24/7 midnight arrival pickups and early morning flight arrivals are our specialty. Chauffeur details and vehicle registration numbers are sent to your WhatsApp before your flight takes off. Our operations desk tracks your flight live on radar, so even if your flight lands at 2:00 AM or 3:30 AM, your chauffeur is already waiting outside the arrival gate with zero waiting charges."
+    a: "Yes! 24/7 midnight arrival pickups and early morning flight arrivals are our specialty. Chauffeur details and vehicle registration numbers are sent to your WhatsApp before your flight takes off. Even if your flight lands at 2:00 AM or 3:30 AM, your chauffeur is waiting outside the arrival gate with zero waiting charges."
   },
   {
     q: "What happens if my arrival flight to Chennai is delayed by several hours?",
-    a: "Flight delays are completely beyond your control. We track your flight in real time using automated flight radar. Whether your flight touches down early or is delayed by 2, 4, or 6+ hours, your chauffeur automatically adjusts pickup timing. Waiting time is 100% free with zero hourly waiting penalties or delay surcharges."
+    a: "Flight delays are completely beyond your control. Share your flight number while booking and our dispatch desk checks your updated arrival time. Whether your flight touches down early or is delayed by 2, 4, or 6+ hours, your chauffeur adjusts pickup timing with zero waiting penalty."
   },
   {
     q: "How fast can a cab pick me up at Chennai International Airport (MAA)?",
-    a: "Our dispatch fleet is pre-stationed directly in the airport perimeter corridor (Pallavaram / Guindy / Medavakkam belt). Cabs can reach Terminal 1 (Domestic) and Terminals 2 & 4 (International) within 5 to 10 minutes flat, eliminating long terminal taxi queues."
+    a: "Our dispatch fleet operates from our Medavakkam hub in South Chennai near the airport corridor. Pre-booked cabs arrive at Terminal 1 (Domestic) and Terminals 2 & 4 (International) ahead of your landing time, eliminating terminal taxi queues."
   },
   {
-    q: "I am flying from abroad (US, UK, Gulf, Singapore). How does international airport pickup work?",
-    a: "International bookings are completely frictionless. Reserve with your flight number and international WhatsApp number (+1, +44, +65, +971, etc.). We allot your chauffeur and share driver details to your WhatsApp before you take off from your origin airport. Chauffeur tracks your flight radar live, coordinates via WhatsApp on terminal Wi-Fi, waits outside Terminal 2 / 4 international arrival exit holding your name placard, and assists with luggage. A nominal ₹500 advance locks your cab (100% credited against your final fare), with balance payable after reaching your destination."
+    q: "I am flying from abroad (US, UK, Australia, Gulf, Singapore). How does international airport pickup work?",
+    a: "International bookings are completely frictionless. Reserve with your flight number and international WhatsApp number (+1, +44, +61, +65, +971, etc.). We allot your chauffeur and share driver details to your WhatsApp before you take off from your origin airport. Your chauffeur coordinates via WhatsApp on terminal Wi-Fi, waits outside Terminal 2 / 4 international arrival exit holding your name placard, and assists with luggage. ₹500 advance locks cars (₹2,000 for Tempo/Urbania), 100% deducted from your final fare, with balance payable after reaching your destination."
   },
   {
     q: "Can international tourists pay in foreign currency or Bitcoin?",
@@ -279,23 +361,23 @@ const faqs = [
   },
   {
     q: "Do I need to pay an advance when booking early, or can I pay after the trip?",
-    a: "Only a nominal ₹500 advance is required to confirm and lock your cab (100% deducted from your final fare). The remaining balance is payable after reaching your destination via UPI, Cash, or Card."
+    a: "₹500 advance locks any car (Sedan, Ertiga, Carens, Innova, Crysta) and ₹2,000 advance locks a Tempo Traveller, Force Urbania, or Mini Bus (100% deducted from your final bill; fully refundable if cancelled 6+ hours prior). The remaining balance is payable after reaching your destination via UPI or Cash."
   },
   {
     q: "Which vehicle models are available for Chennai airport transfers, and how much luggage can they carry?",
-    a: "We offer: 1) Swift Dzire / Toyota Etios Sedan (4 Passengers, 2 Suitcases + 2 Handbags, 350L boot), 2) Maruti Ertiga SUV (6 Passengers, 4 Suitcases), 3) Toyota Innova Crysta Executive (7 Passengers, 5+ Suitcases, captain seats), and 4) Tempo Traveller (12–14 Passengers, 12+ large suitcases with rear luggage deck). All vehicles are 100% commercial yellow-board with working AC."
+    a: "We offer: 1) Swift Dzire / Toyota Etios Sedan (4 Passengers, 2 Suitcases + 2 Handbags), 2) Maruti Ertiga / Kia Carens SUV (6 Passengers, 3–4 Suitcases), 3) Toyota Innova / Innova Crysta (7 Passengers, 4–5 Suitcases), and 4) Tempo Traveller (12–26 Passengers, 10+ large suitcases). All vehicles are 100% commercial yellow-board with working AC."
   },
   {
-    q: "Can I book a direct highway transfer between MAA Airport and Pondicherry, Vellore, or Tirupati?",
-    a: "Yes! We provide direct non-stop highway airport transfers to/from Pondicherry (₹3,466), Tirupati Balaji (₹3,280), and Vellore CMC Hospital (₹2,840) including NHAI tolls and state entry permits. For complete Tirupati darshan packages with return tolls and AP permit included, check our all-inclusive <a href=\"/services/tirupati-package/\" class=\"text-m3-primary font-bold hover:underline\">Chennai to Tirupati Cab Package</a>."
+    q: "Can I book a direct airport transfer to any custom address, suburb, or highway city outside Chennai?",
+    a: "Yes! Enter any street, hotel, hospital, industrial park, or highway city (like Pondicherry, Vellore CMC, Sriperumbudur, Mahabalipuram, or any town across Tamil Nadu) in the calculator above. Our system calculates the exact road distance automatically and shows your fixed transparent transfer fare upfront."
   },
   {
     q: "Are Chennai airport transfer rates fixed or subject to rain/traffic surge pricing?",
-    a: "Our flat zone rates are 100% fixed for Chennai airport arrival pickups. Rain, morning peak office hours, or midnight arrivals never alter your flat agreed fare. Official airport parking receipts and highway toll tickets are billed at exact actual cost with zero hidden markups."
+    a: "Our airport transfer fares are fixed with zero rain, peak-hour, or midnight surge pricing. Official airport parking slips and highway FASTag tolls are billed at exact actual cost with zero hidden markups."
   },
   {
     q: "Do you provide corporate GST invoices for company travel reimbursement?",
-    a: "Yes. Kalidass Travels (GSTIN: 33COVPM0531D1Z4) provides 100% itemized GST tax invoices featuring your corporate entity name and GST number, making corporate expense claims and input tax credit (ITC) claims seamless."
+    a: "Yes. Kalidass Travels (GSTIN: 33COVPM0531D1Z4) provides 100% itemized GST tax invoices (+5% GST) featuring your corporate entity name and GST number, making corporate expense claims and input tax credit (ITC) claims seamless."
   }
 ];
 
@@ -348,8 +430,8 @@ const taxiServiceSchema = {
   "offers": {
     "@type": "AggregateOffer",
     "priceCurrency": "INR",
-    "lowPrice": "650",
-    "highPrice": "3765",
+    "lowPrice": "950",
+    "highPrice": "5500",
     "offerCount": zoneTariffs.length.toString(),
     "offers": zoneTariffs.map((z) => ({
       "@type": "Offer",
@@ -514,72 +596,89 @@ const tripListSchema = {
   ogImage="/og/chennai-airport-taxi.jpg"
   schema={[taxiServiceSchema, faqSchema, tripListSchema]}
 >
-  <!-- Hero Section: Unified Framed Visual Card on Desktop, Clean App-First Hero on Mobile -->
+  <!-- Hero Section: Centered-Header 50/50 Equal-Height Hero -->
   <section
     id="airport-hero"
-    class="relative overflow-hidden bg-m3-surface lg:bg-[#041E49] pt-2 pb-5 sm:pb-7 lg:pt-3 lg:pb-10 border-b border-m3-outline-variant/60 lg:border-white/10"
+    class="relative overflow-hidden bg-gradient-to-b from-[#041E49] via-[#062456] to-[#0B2D66] pt-2 pb-5 sm:pb-7 lg:pt-3 lg:pb-8 border-b border-white/10"
   >
     <div class="relative z-20 max-w-6xl mx-auto px-3 sm:px-6 lg:px-8">
-      <!-- Breadcrumbs (Light on mobile, Dark on desktop) -->
+      <!-- Breadcrumbs -->
       <div class="w-full -mt-0.5 mb-2 sm:mb-3">
-        <div class="block lg:hidden">
-          <Breadcrumbs items={breadcrumbItems} />
-        </div>
-        <div class="hidden lg:block">
-          <Breadcrumbs items={breadcrumbItems} variant="dark" skipSchema={true} />
-        </div>
+        <Breadcrumbs items={breadcrumbItems} variant="dark" skipSchema={true} />
       </div>
 
-      <!-- Mobile ONLY Heading + Separate Google Rating Row -->
-      <div class="block lg:hidden text-center max-w-xl mx-auto mb-3">
-        <p role="heading" aria-level="1" data-speakable="true" class="text-xl sm:text-2xl font-extrabold text-m3-on-surface font-heading tracking-tight leading-tight">
+      <!-- Single Centered Top Header (Google Maps Badge + H1 + 1-Line Subtitle) -->
+      <header class="text-center max-w-4xl mx-auto mb-4 sm:mb-5 lg:mb-6">
+        <div class="mb-2 sm:mb-2.5 flex justify-center">
+          <GoogleRatingBadge variant="dark" />
+        </div>
+        <h1
+          data-speakable="true"
+          class="text-xl sm:text-3xl lg:text-[32px] font-extrabold font-heading tracking-tight leading-tight text-white [text-wrap:balance]"
+        >
           Chennai Airport Taxi &amp; Cab Booking
+        </h1>
+        <p
+          data-speakable="true"
+          class="text-xs sm:text-sm text-blue-100/90 mt-1.5 sm:mt-2 font-sans leading-relaxed max-w-3xl mx-auto"
+        >
+          Private AC cab arrival pickup from Chennai Airport (T1, T2 &amp; T4) • 24/7 day and night service.
         </p>
-        <div class="mt-2 flex justify-center">
-          <GoogleRatingBadge />
-        </div>
-      </div>
+      </header>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
-        
-        <!-- Left Column: Visible on Desktop (lg+) with Title, Rating, Overview, Visual Card & Helpline CTA -->
-        <div class="hidden lg:flex lg:col-span-5 flex-col justify-between text-white pt-1">
-          <div>
-            <!-- Google Rating Eyebrow Badge -->
-            <div class="mb-2 sm:mb-2.5">
-              <GoogleRatingBadge variant="dark" />
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-stretch">
+        <!-- Left Column: Single Airport Photo + 3 Honest Plain-English Points -->
+        <div class="lg:col-span-6 flex flex-col">
+          <div class="flex flex-row lg:flex-col flex-1 rounded-2xl overflow-hidden border border-white/15 bg-white/10 lg:bg-white/5 shadow-m3-1 lg:shadow-m3-3">
+            <div class="relative w-32 sm:w-44 lg:w-full min-h-[112px] lg:flex-1 lg:min-h-[300px] shrink-0 bg-[#031636]">
+              <img
+                src="/images/services/airport-transfer.webp"
+                alt="Kalidass Travels Chennai Airport Taxi — Arrival Terminal pickup at MAA"
+                width="960"
+                height="640"
+                fetchpriority="high"
+                decoding="async"
+                class="absolute inset-0 w-full h-full object-cover object-top"
+              />
             </div>
 
-            <!-- Desktop H1 -->
-            <h1 data-speakable="true" class="text-xl min-[380px]:text-2xl sm:text-3xl lg:text-[32px] font-extrabold text-white tracking-tight leading-[1.18] font-heading mb-2 sm:mb-3 drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]">
-              Chennai Airport Taxi &amp; Cab Booking
-            </h1>
-
-            <p data-speakable="true" class="hidden sm:block text-xs sm:text-sm text-white/90 leading-relaxed font-normal max-w-xl drop-shadow-sm mb-3 sm:mb-4">
-              24/7 arrival pickups across T1, T2 &amp; T4 directly to your doorstep. Fixed zone fares: <strong>₹650 (Sedan)</strong> • <strong>₹1,150 (Ertiga)</strong> • <strong>₹1,500 (Innova Crysta)</strong>. Includes automated flight delay tracking, 60-min free arrival wait, and zero hidden charges.
-            </p>
+            <div class="flex-1 lg:flex-none flex flex-col justify-center gap-1.5 px-3.5 py-2 lg:grid lg:grid-cols-3 lg:gap-0 lg:divide-x lg:divide-white/15 lg:bg-[#031636]/95 lg:border-t lg:border-white/15 lg:px-2 lg:py-3.5 lg:text-center">
+              <div class="lg:px-2">
+                <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                  Starts ₹950
+                </div>
+                <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
+                  Sedan, Ertiga &amp; Innova AC
+                </div>
+              </div>
+              <div class="lg:px-2">
+                <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                  All Terminals
+                </div>
+                <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
+                  T1, T2 &amp; T4 arrival pickup
+                </div>
+              </div>
+              <div class="lg:px-2">
+                <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                  Clear Fixed Fare
+                </div>
+                <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
+                  No surge pricing
+                </div>
+              </div>
+            </div>
           </div>
-
-          <!-- Desktop Hero Framed Visual Card -->
-          <HeroVisualCard
-            src="/images/services/airport-transfer.webp"
-            alt="Kalidass Travels Chennai Airport Taxi - Arrival Terminal pickup at MAA"
-            objectPosition="top center"
-            badge="Official MAA Terminal Arrival Pickup"
-            headline="Meet & Greet at T1, T2 & T4 • Live Flight Tracking"
-            points={["Zero Surge Pricing", "60-Min Free Wait", "Fixed Zone Fares"]}
-          />
         </div>
 
-        <!-- Right Column: Elevated Booking Engine Card -->
-        <div class="lg:col-span-7 w-full max-w-2xl mx-auto lg:max-w-none flex flex-col relative z-30">
+        <!-- Right Column: Elevated Booking Engine Card (50% Width, Equal Height) -->
+        <div class="lg:col-span-6 w-full flex flex-col relative z-30">
           <div id="booking-section" class="scroll-mt-28 w-full flex-1 flex flex-col">
             <div class="w-full flex-1">
               <BookingEngine client:idle initialTab="airport" allowedTabs={['airport']} showHeader={false} variant="card" />
             </div>
           </div>
         </div>
-
       </div>
     </div>
   </section>
@@ -599,8 +698,8 @@ const tripListSchema = {
           <a href="#fleet-section" class="px-3.5 py-1.5 rounded-m3-full bg-m3-surface-container text-m3-on-surface hover:bg-m3-surface-container-high transition-colors shrink-0 font-medium">
             Vehicle Fleet
           </a>
-          <a href="#outstation-fares" class="px-3.5 py-1.5 rounded-m3-full bg-m3-surface-container text-m3-on-surface hover:bg-m3-surface-container-high transition-colors shrink-0 font-medium">
-            Outstation Fares
+          <a href="#zone-tariffs" class="px-3.5 py-1.5 rounded-m3-full bg-m3-surface-container text-m3-on-surface hover:bg-m3-surface-container-high transition-colors shrink-0 font-medium">
+            Transfer Fares
           </a>
           <a href="#prepaid-taxi-comparison" class="px-3.5 py-1.5 rounded-m3-full bg-m3-surface-container text-m3-on-surface hover:bg-m3-surface-container-high transition-colors shrink-0 font-medium">
             Prepaid Comparison
@@ -718,8 +817,8 @@ const tripListSchema = {
                   badge={vehicle.badge}
                   seats={seats}
                   baggage={luggageShort}
-                  priceLabel="Airport Flat"
-                  priceSubtext="Airport Parking & Tolls Inc."
+                  priceLabel="Airport Transfer"
+                  priceSubtext="Tolls & Airport Parking Extra"
                   price={vehicle.price}
                   actionText={`Book ${vehicle.shortName}`}
                   actionClass="spec-book-vehicle-btn"
@@ -772,20 +871,20 @@ const tripListSchema = {
         </div>
       </section>
 
-      <!-- 4. OUTSTATION TARIFF CHART -->
+      <!-- 4. CHENNAI AIRPORT TRANSFER FARE CHART -->
       <section id="outstation-fares" class="pt-6 sm:pt-8 mt-6 sm:mt-8 border-t border-m3-outline-variant mb-10 sm:mb-14 scroll-mt-28">
         <div id="highway-corridors" class="scroll-mt-28"></div>
         <div id="zone-tariffs" class="scroll-mt-28"></div>
 
         <div id="all-zones-container" class="mt-2 mb-6">
-          <!-- Section Header (Matching Outstation Cabs Top Routes) -->
+          <!-- Section Header -->
           <div class="mb-6 sm:mb-8 pb-3 border-b border-m3-outline-variant flex items-center justify-between gap-3 flex-wrap">
             <div class="min-w-0">
               <h2 class="text-xl sm:text-2xl md:text-3xl font-bold text-m3-on-surface font-heading leading-tight">
-                Chennai Airport Outstation Taxi Fare &amp; Rates Chart
+                Chennai Airport (MAA) Transfer Fare Chart
               </h2>
               <p class="text-xs sm:text-sm text-m3-on-surface-variant mt-0.5">
-                Fixed flat taxi rates from Chennai Airport (MAA) Arrivals to popular destinations across Tamil Nadu, Puducherry &amp; Andhra Pradesh · Includes NHAI tolls &amp; state permit · Airport parking at actuals.
+                Fixed point-to-point arrival transfer fares from Chennai Airport (MAA) to Chennai city zones &amp; direct highway drops · Airport parking &amp; tolls as per actuals.
               </p>
             </div>
             <span class="text-xs font-bold text-m3-on-surface bg-m3-surface-container-low px-3 py-1.5 rounded-full border border-m3-outline-variant shrink-0 hidden sm:inline-block">
@@ -828,7 +927,7 @@ const tripListSchema = {
                   <div class="grid grid-cols-4 gap-1.5 text-center mb-2">
                     <button
                       type="button"
-                      data-corridor={t.zone.split('&')[0].trim()}
+                      data-corridor={t.destText}
                       data-vehicle="Swift Dzire"
                       data-pax="4"
                       data-fare={t.sedan}
@@ -842,21 +941,21 @@ const tripListSchema = {
                     </button>
                     <button
                       type="button"
-                      data-corridor={t.zone.split('&')[0].trim()}
-                      data-vehicle="Maruti Ertiga"
-                      data-pax="6"
+                      data-corridor={t.destText}
+                      data-vehicle="Innova"
+                      data-pax="7"
                       data-fare={t.innova}
                       data-distance={t.distance}
                       data-eta={t.eta}
                       class="highway-vehicle-select-btn rounded-xl bg-white hover:border-[#1a73e8] border border-slate-200 p-1.5 cursor-pointer transition-all active:scale-[0.98] shadow-2xs"
                     >
-                      <span class="text-xs text-m3-on-surface-variant block leading-tight font-medium">Ertiga</span>
+                      <span class="text-xs text-m3-on-surface-variant block leading-tight font-medium">Innova</span>
                       <strong class="text-xs font-bold text-m3-on-surface block mt-0.5 leading-tight">{t.innova}</strong>
                       <span class="text-xs text-m3-primary font-bold block mt-0.5">Select →</span>
                     </button>
                     <button
                       type="button"
-                      data-corridor={t.zone.split('&')[0].trim()}
+                      data-corridor={t.destText}
                       data-vehicle="Innova Crysta"
                       data-pax="7"
                       data-fare={t.crysta}
@@ -870,7 +969,7 @@ const tripListSchema = {
                     </button>
                     <button
                       type="button"
-                      data-corridor={t.zone.split('&')[0].trim()}
+                      data-corridor={t.destText}
                       data-vehicle="Tempo Traveller"
                       data-pax="12"
                       data-fare={t.tempo}
@@ -883,7 +982,7 @@ const tripListSchema = {
                       <span class="text-xs text-m3-primary font-bold block mt-0.5">Select →</span>
                     </button>
                   </div>
-                  <!-- 1-Tap Call & WhatsApp Direct Actions -->
+                  <!-- 1-Tap Call & Calculate Actions -->
                   <div class="grid grid-cols-2 gap-2 mt-2.5 pt-2 border-t border-slate-200/80">
                     <a
                       href="tel:+918939539211"
@@ -895,15 +994,14 @@ const tripListSchema = {
                     </a>
                     <button
                       type="button"
-                      data-corridor={t.zone.split('&')[0].trim()}
+                      data-corridor={t.destText}
                       data-vehicle="Swift Dzire"
                       data-pax="4"
                       data-fare={t.sedan}
                       data-distance={t.distance}
                       data-eta={t.eta}
-                      class="highway-vehicle-select-btn min-h-[44px] h-11 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-full bg-[#25D366] hover:bg-[#20ba5a] active:bg-[#1da851] text-white shadow-xs text-xs font-bold transition-all select-none cursor-pointer active:scale-[0.98]"
+                      class="highway-vehicle-select-btn min-h-[44px] h-11 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] active:bg-[#124ca0] text-white shadow-xs text-xs font-bold transition-all select-none cursor-pointer active:scale-[0.98]"
                     >
-                      <WhatsAppIcon variant="brand" className="w-4 h-4 shrink-0 brightness-0 invert" />
                       <span>Calculate Fare</span>
                     </button>
                   </div>
@@ -922,7 +1020,7 @@ const tripListSchema = {
                       <th class="px-4 py-3" id="table-col-location">Destination &amp; Landmarks</th>
                       <th class="px-3 py-3 text-center">Drive &amp; Distance</th>
                       <th class="px-3 py-3 text-center">Sedan (4 Seats)</th>
-                      <th class="px-3 py-3 text-center">Innova (6 Seats)</th>
+                      <th class="px-3 py-3 text-center">Innova (7 Seats)</th>
                       <th class="px-3 py-3 text-center">Innova Crysta</th>
                       <th class="px-3 py-3 text-center">Tempo (12 Seats)</th>
                       <th class="px-4 py-3 text-right">Instant Action</th>
@@ -956,7 +1054,7 @@ const tripListSchema = {
                         <td class="px-3 py-3 text-center">
                           <button
                             type="button"
-                            data-corridor={t.zone.split('&')[0].trim()}
+                            data-corridor={t.destText}
                             data-vehicle="Swift Dzire"
                             data-pax="4"
                             data-fare={t.sedan}
@@ -970,9 +1068,9 @@ const tripListSchema = {
                         <td class="px-3 py-3 text-center">
                           <button
                             type="button"
-                            data-corridor={t.zone.split('&')[0].trim()}
-                            data-vehicle="Maruti Ertiga"
-                            data-pax="6"
+                            data-corridor={t.destText}
+                            data-vehicle="Innova"
+                            data-pax="7"
                             data-fare={t.innova}
                             data-distance={t.distance}
                             data-eta={t.eta}
@@ -984,7 +1082,7 @@ const tripListSchema = {
                         <td class="px-3 py-3 text-center">
                           <button
                             type="button"
-                            data-corridor={t.zone.split('&')[0].trim()}
+                            data-corridor={t.destText}
                             data-vehicle="Innova Crysta"
                             data-pax="7"
                             data-fare={t.crysta}
@@ -998,7 +1096,7 @@ const tripListSchema = {
                         <td class="px-3 py-3 text-center">
                           <button
                             type="button"
-                            data-corridor={t.zone.split('&')[0].trim()}
+                            data-corridor={t.destText}
                             data-vehicle="Tempo Traveller"
                             data-pax="12"
                             data-fare={t.tempo}
@@ -1012,7 +1110,7 @@ const tripListSchema = {
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                           <button
                             type="button"
-                            data-corridor={t.zone.split('&')[0].trim()}
+                            data-corridor={t.destText}
                             data-vehicle="Swift Dzire"
                             data-pax="4"
                             data-fare={t.sedan}
@@ -1029,38 +1127,6 @@ const tripListSchema = {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </div>
-
-          <!-- Cross-Navigation: Looking for Outstation Cabs or Tour Packages? -->
-          <div class="mt-6 p-4 sm:p-5 rounded-2xl bg-m3-surface-container-lowest border border-m3-outline-variant shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div class="space-y-1 text-center sm:text-left">
-              <h3 class="text-sm sm:text-base font-bold text-m3-on-surface font-heading">
-                Planning an Intercity Journey or Temple Tour from MAA Airport?
-              </h3>
-              <p class="text-xs text-m3-on-surface-variant">
-                Explore our fixed per-km outstation cabs and dedicated darshan packages with all tolls, permits, and driver allowances included upfront.
-              </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2 shrink-0">
-              <a 
-                href="/services/outstation-cabs/" 
-                class="px-3 py-1.5 rounded-full bg-m3-tertiary-container hover:bg-m3-tertiary-container text-m3-on-tertiary-container border border-m3-tertiary/40 text-xs font-bold transition-all shadow-xs"
-              >
-                Outstation Cabs (₹14/km) &rarr;
-              </a>
-              <a 
-                href="/services/tirupati-package/" 
-                class="px-3 py-1.5 rounded-full bg-m3-tertiary-container/30 hover:bg-m3-tertiary-container text-m3-on-tertiary-container border border-m3-tertiary/30 text-xs font-bold transition-all shadow-xs"
-              >
-                Tirupati Package (₹6,000) &rarr;
-              </a>
-              <a 
-                href="/services/tours/temple-tours/" 
-                class="px-3 py-1.5 rounded-full bg-m3-surface-container hover:bg-m3-surface-container-high text-m3-on-surface text-xs font-semibold transition-all"
-              >
-                Temple Tours &rarr;
-              </a>
             </div>
           </div>
         </div>
@@ -1105,7 +1171,7 @@ const tripListSchema = {
                 </tr>
                 <tr class="hover:bg-m3-surface-container-low transition-colors">
                   <td class="p-3 sm:p-4 font-semibold align-top">Flight Delay Handling</td>
-                  <td class="p-3 sm:p-4 bg-m3-success-container/15 font-bold text-m3-on-surface align-top">100% Free live flight radar tracking; driver waits</td>
+                  <td class="p-3 sm:p-4 bg-m3-success-container/15 font-bold text-m3-on-surface align-top">100% Free flight delay waiting; driver adjusts timing</td>
                   <td class="p-3 sm:p-4 text-m3-on-surface-variant align-top">Manual queueing only after landing</td>
                 </tr>
                 <tr class="hover:bg-m3-surface-container-low transition-colors">
@@ -1138,6 +1204,11 @@ const tripListSchema = {
           </div>
         </div>
       </section>
+
+      <!-- 5.5 VERIFIED GOOGLE MAPS CUSTOMER REVIEWS -->
+      <div class="my-12 rounded-m3-2xl overflow-hidden border border-m3-outline-variant shadow-m3-1">
+        <Reviews />
+      </div>
 
       <!-- 6. FREQUENTLY ASKED QUESTIONS (FAQPage Schema) -->
       <section id="airport-faq" class="max-w-3xl mx-auto my-14 sm:my-20 scroll-mt-28">
@@ -1201,12 +1272,9 @@ const tripListSchema = {
           if (fareFinder) {
             fareFinder.scrollIntoView({ behavior: 'smooth', block: 'center' });
             setTimeout(() => {
-              const fromInput = document.getElementById('airport-from-input') as HTMLInputElement | null;
-              const toInput = document.getElementById('airport-to-input') as HTMLInputElement | null;
-              if (fromInput && !fromInput.readOnly) {
-                fromInput.focus();
-              } else if (toInput && !toInput.readOnly) {
-                toInput.focus();
+              const destInput = document.getElementById('airport-dest-input') as HTMLInputElement | null;
+              if (destInput && !destInput.readOnly) {
+                destInput.focus();
               }
             }, 400);
           }

@@ -6,6 +6,7 @@ import WhatsAppButton from '../../components/WhatsAppButton.astro';
 import DriverFeeEstimator from '../../components/DriverFeeEstimator.jsx';
 import OptimizedImage from '../../components/OptimizedImage.astro';
 import GoogleRatingBadge from '../../components/GoogleRatingBadge.astro';
+import Reviews from '../../components/Reviews.astro';
 import HeroVisualCard from '../../components/HeroVisualCard.astro';
 import { Phone } from 'lucide-react';
 
@@ -300,67 +301,99 @@ const tariffListSchema = {
   ogImage="/og/acting-drivers.jpg"
   schema={[chauffeurServiceSchema, faqSchema, tariffListSchema]}
 >
-  <Breadcrumbs items={breadcrumbItems} />
+  <!-- HERO SECTION: Centered-Header 50/50 Equal-Height Hero -->
+  <section
+    id="acting-driver-hero"
+    class="relative overflow-hidden bg-gradient-to-b from-[#041E49] via-[#062456] to-[#0B2D66] pt-2 pb-5 sm:pb-7 lg:pt-3 lg:pb-8 border-b border-white/10"
+  >
+    <div class="relative z-20 max-w-6xl mx-auto px-3 sm:px-6 lg:px-8">
+      <!-- Breadcrumbs -->
+      <div class="w-full -mt-0.5 mb-2 sm:mb-3">
+        <Breadcrumbs items={breadcrumbItems} variant="dark" skipSchema={true} />
+      </div>
 
-  <main class="bg-m3-surface text-m3-on-surface font-sans pb-10">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6">
-
-      <!-- Top Hero Section (M3 Adaptive: 2-Column Split on Desktop, App-First on Mobile) -->
-      <section class="mb-5 sm:mb-7">
-        <!-- Mobile ONLY Heading + Separate Google Rating Row -->
-        <div class="block lg:hidden text-center max-w-xl mx-auto mb-3">
-          <p role="heading" aria-level="1" data-speakable="true" class="text-xl sm:text-2xl font-extrabold text-m3-on-surface font-heading tracking-tight leading-tight">
-            Hire An Acting Driver For Your Own Car
-          </p>
-          <div class="mt-2 flex justify-center">
-            <GoogleRatingBadge />
-          </div>
+      <!-- Single Centered Top Header (Google Maps Badge + H1 + 1-Line Subtitle) -->
+      <header class="text-center max-w-4xl mx-auto mb-4 sm:mb-5 lg:mb-6">
+        <div class="mb-2 sm:mb-2.5 flex justify-center">
+          <GoogleRatingBadge variant="dark" />
         </div>
+        <h1
+          data-speakable="true"
+          class="text-xl sm:text-3xl lg:text-[32px] font-extrabold font-heading tracking-tight leading-tight text-white [text-wrap:balance]"
+        >
+          Hire An Acting Driver For Your Own Car
+        </h1>
+        <p
+          data-speakable="true"
+          class="text-xs sm:text-sm text-blue-100/90 mt-1.5 sm:mt-2 font-sans leading-relaxed max-w-3xl mx-auto"
+        >
+          Experienced call drivers in Chennai for your own car • Local hourly and outstation trips.
+        </p>
+      </header>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
-          
-          <!-- Left Column: Visible on Desktop (lg+) with Hero Image -->
-          <div class="hidden lg:flex lg:col-span-5 flex-col justify-between pt-1">
-            <div>
-              <!-- Desktop H1 + Separate Google Star Rating Row -->
-              <h1 data-speakable="true" class="text-3xl lg:text-[34px] font-extrabold text-m3-on-surface font-heading tracking-tight leading-[1.15] mb-2.5">
-                Hire An Acting Driver For Your Own Car
-              </h1>
-              <div class="mb-2.5">
-                <GoogleRatingBadge />
-              </div>
-
-              <p data-speakable="true" class="text-sm text-m3-on-surface-variant leading-relaxed">
-                Police-verified personal car drivers in Chennai for Manual, Automatic &amp; EV cars. City duty: <strong>₹750 (4 Hrs)</strong> • <strong>₹1,200 (8 Hrs)</strong>. Outstation: <strong>₹1,400/day + ₹300 food bata</strong>. Doorstep reporting in 30–45 mins with transparent billing.
-              </p>
-            </div>
-
-            <!-- Desktop Hero Framed Visual Card -->
-            <HeroVisualCard
-              src="/images/services/acting-drivers.webp"
-              alt="Kalidass Travels police-verified acting driver for personal cars in Chennai"
-              objectPosition="top center"
-              badge="100% Police-Verified Chauffeurs"
-              headline="Manual, Automatic & EV Certified • Doorstep in 30–45 Mins"
-              points={["Zero Surge Pricing", "Pay Balance Post-Trip", "All 38 TN Districts"]}
-            />
-          </div>
-
-          <!-- Right Column: Elevated Estimator Engine Card -->
-          <div class="lg:col-span-7 w-full max-w-2xl mx-auto lg:max-w-none flex flex-col">
-            <div id="trip-estimator" class="scroll-mt-28 w-full flex-1">
-              <DriverFeeEstimator 
-                client:idle
-                title="Acting Driver Cost Calculator"
-                subtitle="Bata · Food · Stay · Return Bus Ticket"
-                embedded={true}
-                showHeader={false}
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-stretch">
+        <!-- Left Column: Single Driver Photo + 3 Honest Plain-English Points -->
+        <div class="lg:col-span-6 flex flex-col">
+          <div class="flex flex-row lg:flex-col flex-1 rounded-2xl overflow-hidden border border-white/15 bg-white/10 lg:bg-white/5 shadow-m3-1 lg:shadow-m3-3">
+            <div class="relative w-32 sm:w-44 lg:w-full min-h-[112px] lg:flex-1 lg:min-h-[300px] shrink-0 bg-[#031636]">
+              <img
+                src="/images/services/acting-drivers.webp"
+                alt="Kalidass Travels acting driver for personal cars in Chennai"
+                width="960"
+                height="640"
+                fetchpriority="high"
+                decoding="async"
+                class="absolute inset-0 w-full h-full object-cover object-top"
               />
             </div>
-          </div>
 
+            <div class="flex-1 lg:flex-none flex flex-col justify-center gap-1.5 px-3.5 py-2 lg:grid lg:grid-cols-3 lg:gap-0 lg:divide-x lg:divide-white/15 lg:bg-[#031636]/95 lg:border-t lg:border-white/15 lg:px-2 lg:py-3.5 lg:text-center">
+              <div class="lg:px-2">
+                <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                  Driver Only
+                </div>
+                <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
+                  For your own car
+                </div>
+              </div>
+              <div class="lg:px-2">
+                <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                  Home Pickup
+                </div>
+                <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
+                  Manual, automatic &amp; EV cars
+                </div>
+              </div>
+              <div class="lg:px-2">
+                <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                  Starts ₹750
+                </div>
+                <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
+                  4 hrs city • ₹1,400/day outstation
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-      </section>
+
+        <!-- Right Column: Elevated Estimator Engine Card (50% Width, Equal Height) -->
+        <div class="lg:col-span-6 w-full flex flex-col relative z-30">
+          <div id="trip-estimator" class="scroll-mt-28 w-full flex-1 flex flex-col">
+            <DriverFeeEstimator 
+              client:idle
+              title="Acting Driver Cost Calculator"
+              subtitle="Bata · Food · Stay · Return Bus Ticket"
+              embedded={true}
+              showHeader={false}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="bg-m3-surface text-m3-on-surface font-sans pb-10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4">
 
       <!-- STICKY QUICK-NAV JUMP BAR -->
       <nav 
@@ -864,6 +897,11 @@ const tariffListSchema = {
           </div>
         </div>
       </section>
+
+      <!-- 4.5 VERIFIED GOOGLE MAPS CUSTOMER REVIEWS -->
+      <div class="my-8 rounded-m3-2xl overflow-hidden border border-m3-outline-variant shadow-m3-1">
+        <Reviews />
+      </div>
 
       <!-- 5. FREQUENTLY ASKED QUESTIONS (Schema: FAQPage) -->
       <section id="driver-faqs" class="my-6 sm:my-8 max-w-3xl mx-auto scroll-mt-28">

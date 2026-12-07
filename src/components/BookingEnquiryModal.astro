@@ -71,9 +71,9 @@ import WhatsAppIcon from "./react/WhatsAppIcon.jsx";
               Flat Tariff
             </span>
             <strong id="sheetHeroPrice" class="text-base sm:text-lg font-extrabold text-m3-on-surface font-heading leading-tight block">
-              ₹650
+              ₹950
             </strong>
-            <span class="text-[9px] text-m3-on-surface-variant font-medium">All-Inclusive</span>
+            <span class="text-[9px] text-m3-on-surface-variant font-medium">Fixed Transfer</span>
             <span id="sheetAdvanceBadge" class="text-[9px] text-emerald-700 font-bold block">₹500 Advance to Lock</span>
           </div>
         </div>
@@ -90,7 +90,7 @@ import WhatsAppIcon from "./react/WhatsAppIcon.jsx";
 
         <div class="mt-2 pt-2 border-t border-m3-outline-variant/40">
           <p id="sheetInclusionsText" class="text-[10px] sm:text-[11px] text-m3-on-surface-variant font-medium leading-relaxed">
-            Fuel, Highway FASTag Tolls, Airport Parking &amp; Chauffeur Bata Included
+            Fuel &amp; Chauffeur Duty Included • Tolls &amp; Airport Parking Extra (Actuals)
           </p>
         </div>
       </div>
@@ -323,10 +323,10 @@ import WhatsAppIcon from "./react/WhatsAppIcon.jsx";
     var quickBookingContext = {
       packageTitle: 'Chennai Airport Taxi',
       vehicleName: 'Swift Dzire / Toyota Etios (Sedan)',
-      price: '₹650',
-      duration: 'Direct Doorstep Transfer',
+      price: '₹950',
+      duration: 'Direct Airport Transfer',
       days: 1,
-      inclusions: 'Fuel, Tolls, Airport Ramp Drop & Driver Bata Included',
+      inclusions: 'Fuel & Chauffeur Duty Included • Tolls & Airport Parking Extra',
       slug: 'chennai-airport-taxi',
       isAirport: false,
       direction: 'pickup',
@@ -1074,19 +1074,19 @@ Ref: ${quickBookingContext.bookingId}`;
         (rates && rates.length > 0 ? rates[0].price : null) ||
         (card !== document ? card.querySelector('.tariff-hero-price, td:nth-child(3)')?.textContent?.trim() : null) ||
         (card !== document ? card.getAttribute('data-price') : null) ||
-        '₹650';
+        '₹950';
 
       var duration = 
         btn.getAttribute('data-duration') ||
         (card !== document ? card.getAttribute('data-duration') : null) ||
         (card !== document ? card.querySelector('.tirupati-stay-select')?.value : null) ||
-        (isAirportPage ? 'Direct Doorstep Transfer' : '1 Day (Same Day Return)');
+        (isAirportPage ? 'Direct Airport Transfer' : '1 Day (Same Day Return)');
 
       var inclusions = 
         btn.getAttribute('data-inclusions') ||
         (card !== document ? card.getAttribute('data-inclusions') : null) ||
         (card !== document ? card.querySelector('.tariff-inclusions-text')?.textContent?.trim() : null) ||
-        (isAirportPage ? 'Fuel, FASTag Tolls, Airport Parking & Chauffeur Bata Included' : 'Fuel, Highway Tolls & Driver Bata Included');
+        (isAirportPage ? 'Fuel & Chauffeur Duty Included • Tolls & Airport Parking Extra' : 'Fuel, Highway Tolls & Driver Bata Included');
 
       var slug = 
         btn.getAttribute('data-slug') ||

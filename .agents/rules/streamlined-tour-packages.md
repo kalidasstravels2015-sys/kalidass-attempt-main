@@ -7,13 +7,20 @@ When optimizing, refactoring, or adding tour package pages (`src/pages/services/
 - Structured data (`TaxiService`, `TouristTrip`, `Product`, `AggregateOffer`, `FAQPage`, `BreadcrumbList`) must always be synthesized directly from canonical backend data models (`serviceDetails.json`, `service.tariff.rows`, `PILGRIM_ROUTES`, and `service.faq`).
 - Even if visual vehicle cards are replaced by an interactive booking engine or horizontal carousel, the `Product` schema with `AggregateOffer` and `TaxiService` offers MUST remain completely populated with valid pricing, currency, seller, and price specifications.
 
-## Invariant 2: Split-Hero Architecture Above the Fold
-- **Desktop (sm+)**: Use a 2-column layout:
-  - **Left Column**: Category chip, SLA badge, H1, concise 1-2 sentence overview, visual monument photo card with starting rate pill, and desktop Inclusions Matrix.
-  - **Right Column**: Interactive dedicated booking engine positioned in the initial viewport for immediate engagement (`Book Chennai to [Destination]`).
-- **Mobile (<sm)**:
-  - Compact title & photo card with starting fare badge.
-  - **Mobile Trust Strip**: Single compact bar (`✓ ₹0 Advance • ✓ Tolls Included • ✓ Standby / Hill Road`) replacing repetitive text blocks.
+## Invariant 2: Centered-Header 50/50 Equal-Height Hero Standard
+- **Backdrop**: Use a clean deep navy gradient (`bg-gradient-to-b from-[#041E49] via-[#062456] to-[#0B2D66]`). Never repeat the hero photo as a faded ghost watermark behind the cards.
+- **Centered Top Header (Mobile + Desktop)**:
+  - Render `<GoogleRatingBadge variant="dark" />` centered above a single visible `<h1>` (`[text-wrap:balance]`) and a concise 1-line subtitle spanning across both columns. Never duplicate the `<h1>` as a desktop `<div>`, and never add redundant top spec pills.
+- **Desktop (`lg+`) 50/50 Equal-Height Split (`lg:col-span-6` / `lg:col-span-6`, `items-stretch`)**:
+  - **Left Column**: Photo card filling available height (`flex-1`) with a dark-navy 3-column highlight strip (`bg-[#031636]/95`) anchored along the bottom so left and right cards share exact equal height.
+  - **Right Column**: Floating white booking engine card positioned in the initial viewport above the fold.
+- **Mobile (`<lg`) Compact Stack**:
+  - Centered header → compact horizontal card (left photo thumbnail + right 3 stacked highlight points with each bold title directly above its sub-label to prevent orphan wraps) → white booking card immediately below.
+- **Hero Media Rules (Single Destination Photo vs. Multi-Angle Vehicle Carousel)**:
+  - **Tour, Pilgrimage & Destination Pages**: Show **ONLY ONE** crisp destination/temple photo in the hero. **NEVER** insert car/fleet studio cutouts into a tour hero carousel, and **NEVER** display a swipe hint when only one photo is shown (vehicles belong in the Fleet section below).
+  - **Dedicated Vehicle Rental Pages** (e.g., `/mini-truck-rental-chennai/` with multiple real-world angles of the same physical vehicle): Use a native CSS scroll-snap carousel (`overscroll-behavior-x: contain`) with Previous/Next buttons, morphing pill/dot markers, `fetchpriority="high"` on Slide 1 + `loading="lazy" fetchpriority="low"` on Slide 2+, and a mobile swipe hint.
+- **Google Maps Social Proof Parity**: Every landing and service page must include `<GoogleRatingBadge variant="dark" />` in the hero header and render `<Reviews />` (Google Maps Customer Experiences) on the page.
+- **Scroll-Triggered Sticky Mode Switchers (`0.000 CLS`)**: When a page has a sticky tab/mode bar below the hero, keep it hidden (`opacity-0`, `invisible`, `inert`, `aria-hidden="true"`) while the hero is visible and reveal it as a `fixed` bar via `IntersectionObserver` only after scrolling past the hero—never show duplicate mode tabs directly underneath the booking card on load.
 
 ## Invariant 3: Calibrated `#facts` Direct Answer Block (Google AI / Rich Snippet)
 - Include a cut-and-dried `<p data-speakable="true">` snippet directly answering user search intent (e.g., "What is the [Service] Fare & Inclusions?").

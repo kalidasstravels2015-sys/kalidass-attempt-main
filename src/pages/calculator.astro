@@ -117,7 +117,7 @@ const faqItems = [
   },
   {
     q: "How does Chennai Airport flat rate taxi pricing work?",
-    a: "Chennai Airport (MAA) taxi fares are based on fixed zone slabs starting from ₹650 for South Chennai (Guindy, Tambaram, Medavakkam), ₹950 for Central Chennai (T. Nagar, Anna Nagar), ₹1,250 for OMR IT Corridor, and ₹1,650 for ECR/Mahabalipuram. Our flat rate includes 60 minutes free waiting time and automated flight delay tracking with zero extra waiting fee."
+    a: "Chennai Airport (MAA) arrival pickup fares are calculated from our Medavakkam hub starting from ₹950 for South Chennai (Medavakkam, Sithalapakkam, Guindy, Tambaram, Velachery), ₹1,150 for Central Chennai & OMR, ₹1,400 for ECR, and ₹1,600 for North/West Chennai in an AC Sedan. SUVs start from ₹1,400 (Ertiga), ₹1,750 (Innova), and ₹2,000 (Crysta). Airport parking and highway tolls are extra at actuals."
   },
   {
     q: "What is included in the Chennai Local Hourly Rental Packages?",
@@ -161,10 +161,10 @@ const serviceSchemas = [
     "name": "Chennai Airport Flat Tariff Taxi Transfers",
     "serviceType": "Airport Taxi Transfer",
     "provider": { "@id": "https://kalidasstravels.in/#localbusiness" },
-    "description": "Pre-booked flat zone fares between Chennai International Airport (MAA) and all Chennai neighborhoods starting from ₹650 with flight delay tracking.",
+    "description": "Pre-booked fixed transfer fares from Chennai International Airport (MAA) across Chennai neighborhoods starting from ₹950 with flight delay waiting buffer.",
     "offers": {
       "@type": "Offer",
-      "price": "650",
+      "price": "950",
       "priceCurrency": "INR"
     }
   },
@@ -231,7 +231,7 @@ const serviceSchemas = [
 
 <Layout
   title="Chennai Taxi Fare Calculator | Kalidass Travels"
-  description="Calculate instant Chennai taxi fares: Airport cabs from ₹650, outstation from ₹14/km, local hourly packages & acting drivers. 100% zero surge."
+  description="Calculate instant Chennai taxi fares: Airport cabs from ₹950, outstation from ₹14/km, local hourly packages & acting drivers. 100% zero surge."
   ogImage="/og/calculator.jpg"
   keywords="taxi fare calculator chennai, outstation cab fare calculator chennai, travel cost calculator, trip amount calculator, km calculator car rent chennai, local taxi package calculator, chennai airport taxi calculator, acting driver charges calculator, vehicle relocation cost calculator, kalidass travels fare calculator"
   schema={[webAppSchema, faqSchema, ...serviceSchemas]}
@@ -247,7 +247,7 @@ const serviceSchemas = [
           Chennai Taxi Fare &amp; Outstation Cab <span class="text-m3-primary">Cost Calculator</span>
         </h1>
         <p class="text-xs sm:text-sm text-m3-on-surface-variant max-w-2xl mx-auto font-normal leading-relaxed font-sans">
-          Instant fare estimates for Chennai airport drops (from ₹650), local city packages (from 5h/50km), outstation trips (from ₹14/km), acting drivers, and car relocation.
+          Instant fare estimates for Chennai airport pickups (from ₹950), local city packages (from 4h/40km), outstation trips (from ₹14/km), acting drivers, and car relocation.
         </p>
       </header>
 
@@ -567,26 +567,26 @@ const serviceSchemas = [
                 <h3 class="font-bold text-m3-on-surface font-heading text-base min-w-0">Chennai Airport Flat Tariff Formula</h3>
               </div>
               <div class="bg-m3-surface-container-low p-3 rounded-m3-lg font-mono text-xs text-m3-on-surface mb-3 border border-m3-outline-variant/60 leading-relaxed">
-                Total = Fixed Zone Slab Rate<br/>
-                <span class="text-micro text-m3-on-surface-variant">(Sedan from ₹650 / ₹950 / ₹1,250 / ₹1,650; SUV &amp; Crysta scaled)</span>
+                Total = Base Slab (≤40 km loop) + Extra Loop km<br/>
+                <span class="text-micro text-m3-on-surface-variant">(Sedan from ₹950 / Ertiga ₹1,400 / Innova ₹1,750 / Crysta ₹2,000)</span>
               </div>
               <ul class="space-y-2 text-xs text-m3-on-surface-variant font-sans">
                 <li class="flex items-start gap-2">
                   <span class="w-1.5 h-1.5 rounded-full bg-m3-primary mt-1.5 shrink-0"></span>
-                  <span><strong>Neighborhood Zone Slabs:</strong> South Chennai / Guindy from ₹650 (Sedan) / ₹1,150 (SUV); Central Chennai from ₹950 / ₹1,550; OMR IT Parks from ₹1,250 / ₹1,850; ECR Coastal from ₹1,650 / ₹2,400.</span>
+                  <span><strong>Transparent Distance Slabs:</strong> South Chennai from ₹950 (Sedan) / ₹1,750 (Innova); Central Chennai &amp; OMR from ₹1,150 / ₹2,000; ECR Coastal from ₹1,400 / ₹2,350; North/West Chennai from ₹1,600 / ₹2,650.</span>
                 </li>
                 <li class="flex items-start gap-2">
                   <span class="w-1.5 h-1.5 rounded-full bg-m3-primary mt-1.5 shrink-0"></span>
-                  <span><strong>All-Inclusive Flat Tariff:</strong> Covers commercial AC vehicle, fuel, driver allowance, airport entry toll, and MAA terminal parking.</span>
+                  <span><strong>Clear Fixed Transfer Fare:</strong> Covers commercial AC vehicle, fuel, and driver duty. Airport parking &amp; highway tolls payable at actual receipts.</span>
                 </li>
                 <li class="flex items-start gap-2">
                   <span class="w-1.5 h-1.5 rounded-full bg-m3-primary mt-1.5 shrink-0"></span>
-                  <span><strong>Complimentary Flight Delay Buffer:</strong> We monitor live ATC flight status; chauffeur waits up to 60 mins post touchdown with zero waiting fees.</span>
+                  <span><strong>Complimentary Flight Delay Buffer:</strong> Share your flight number and your chauffeur adjusts pickup timing with zero waiting fee.</span>
                 </li>
               </ul>
             </div>
             <div class="mt-4 pt-3 border-t border-m3-outline-variant/40 text-micro text-m3-success font-semibold flex items-center justify-between">
-              <span>MAA Terminal Parking Included</span>
+              <span>Zero Surge • Tolls &amp; Parking at Actuals</span>
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
             </div>
           </div>

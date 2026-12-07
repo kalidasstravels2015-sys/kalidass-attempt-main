@@ -46,7 +46,7 @@
    - **Pre-Cleared Parivahan E-Permits & Zero Cash Demands:** Chauffeurs and dispatchers must pre-pay and print Andhra Pradesh, Kerala, or Karnataka state tourist vehicle permits online via Parivahan before rollout. Zero checkpost delays and zero cash demands from passengers on the road. Only monument/temple parking slips are paid at actuals by the passenger.
    - **Doorstep vs. Garage Origin Radius:** Zero garage fees for pickups within Medavakkam, Velachery, Tambaram, Pallavaram, and Chennai Airport (MAA). Flat ₹500 vehicle positioning charge for pickups north of Koyambedu / Anna Nagar.
    - **Chauffeur Vetting Protocol:** Minimum 5+ years commercial HPV license badge; strictly satvik, teetotaler, non-smoking chauffeurs assigned to temple tours (Tirupati, Sabarimala, Navagraha).
-   - **Booking Advance Standard (Strict Vehicle Differentiation):** Standard cabs (Sedan, Ertiga, Innova) require ₹500 advance to lock booking. ANY booking involving a **Tempo Traveller, Force Urbania, or Mini Bus** strictly requires a **₹2,000 booking advance** (100% credited against final bill; fully refundable if cancelled 6+ hours prior). Never quote ₹500 when a Tempo is involved.
+   - **Booking Advance Standard (Flat ₹500 Across All Vehicles):** Flat **₹500 booking advance** applies across ALL vehicles (Sedan, Ertiga, Innova, Crysta, Tempo Traveller, Force Urbania, and Mini Bus) — 100% credited against final bill; fully refundable if cancelled 6+ hours prior. Never quote ₹2,000.
    - **One-Way Drop Eligibility (Cars ≤7 Seaters Only):** Outstation One-Way Drop trips are strictly limited to cars up to **7 passenger seats** (Sedan 4+1, Ertiga 6+1, Innova / Innova Crysta 7+1). Larger vehicles (**Tempo Traveller, Force Urbania, Mini Bus, 12–26 Seaters**) cannot return empty and **must never be quoted as One-Way Drop** — always quote them as **Round Trip** (or offer 2 cars if the customer insists on one-way).
 
 12. **Vector SVG Icon Standardization (Lucide React vs. Material Symbols Font):**
@@ -103,8 +103,13 @@
     - **Zero AI Narrative / Preamble:** Never generate AI fluff, empathy scripts, or conversational storytelling in quotation drafts or operational dispatches.
     - **Receipt-Style Structure:** Quotes must present strictly factual billing lines: Route, Vehicle, Timings, Fare, Inclusions, and Exclusions.
 
-20. **Advance Payment Method: QR Scanner Attached (Never Text UPI ID):**
-    - **Zero Raw UPI Text Invariant:** In all customer messages, quotes, and advance requests, NEVER type out raw UPI IDs (e.g. `8939539211@okbizaxis`).
-    - **Standard Copy:** Always instruct `"Please scan and transfer [₹Amount] advance using the official QR scanner attached below"` (dispatched alongside the company QR image).
+20. **Advance Payment Method (Official UPI ID):**
+    - **Official UPI ID:** `saravn.appu@okhdfcbank`.
+    - **Standard Copy:** Always include `Advance now: ₹500 (UPI: saravn.appu@okhdfcbank)` in quotes and instruct customers to share the payment screenshot on WhatsApp `+91 89395 39211` for instant confirmation.
+
+21. **Centered-Header 50/50 Hero, Single-Photo Tour Rule & Honest Plain-English Copy:**
+    - Use a centered top header (`<GoogleRatingBadge variant="dark" />` + single `<h1>` + 1-line subtitle) on a clean deep navy gradient above an equal-height 50/50 split (left photo + 3-point strip, right booking card), with `<Reviews />` included on the page and any sticky mode bar revealed only after scrolling past the hero.
+    - Tour/pilgrimage pages show **only 1 destination photo** in the hero (never car/fleet cutouts or swipe hints); multi-angle carousels apply only to dedicated vehicle rental pages with multiple angles of the same physical vehicle.
+    - Never over-promise operationally unguaranteed claims, always use simple everyday English understood by everyone, and never repeat subtitle facts in the 3 hero points. See [.agents/rules/streamlined-tour-packages.md](./.agents/rules/streamlined-tour-packages.md) and [.agents/rules/communication-tone.md](./.agents/rules/communication-tone.md).
 
 See [docs/03_RULES.md](./docs/03_RULES.md) for full quality standards.

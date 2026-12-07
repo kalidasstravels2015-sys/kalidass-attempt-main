@@ -7,6 +7,7 @@ import FAQAccordion from "../../components/FAQAccordion.astro";
 import OptimizedImage from "../../components/OptimizedImage.astro";
 import HeroVisualCard from "../../components/HeroVisualCard.astro";
 import GoogleRatingBadge from "../../components/GoogleRatingBadge.astro";
+import Reviews from "../../components/Reviews.astro";
 import { WHATSAPP_CONFIG, buildWhatsAppUrl } from "../../utils/whatsapp";
 import {
   CheckCircle2,
@@ -429,78 +430,84 @@ const breadcrumbSchema = {
   preloadHero={{ href: "/images/vintage/royal-white-vintage-wedding-car.webp" }}
   schema={[serviceSchema, howToSchema, faqSchema, breadcrumbSchema]}
 >
-  <!-- SECTION 1: M3 DEEP SAPPHIRE HERO + INSTANT QUOTE CARD -->
+  <!-- SECTION 1: CENTERED-HEADER 50/50 EQUAL-HEIGHT HERO + INSTANT QUOTE CARD -->
   <section
     id="vintage-hero"
-    class="relative overflow-hidden bg-m3-surface lg:bg-[#041E49] pt-2 pb-6 sm:pb-8 lg:pt-3 lg:pb-10 border-b border-m3-outline-variant/60 lg:border-white/10"
+    class="relative overflow-hidden bg-gradient-to-b from-[#041E49] via-[#062456] to-[#0B2D66] pt-2 pb-6 sm:pb-8 lg:pt-3 lg:pb-8 border-b border-white/10"
   >
     <div class="relative z-20 max-w-6xl mx-auto px-3 sm:px-6 lg:px-8">
       <!-- Breadcrumbs -->
       <div class="w-full -mt-0.5 mb-2 sm:mb-3">
-        <div class="block lg:hidden">
-          <Breadcrumbs items={breadcrumbItems} variant="light" skipSchema={true} />
-        </div>
-        <div class="hidden lg:block">
-          <Breadcrumbs items={breadcrumbItems} variant="dark" skipSchema={true} />
-        </div>
+        <Breadcrumbs items={breadcrumbItems} variant="dark" skipSchema={true} />
       </div>
 
-      <!-- Mobile ONLY Heading + Google Rating -->
-      <div class="block lg:hidden text-center max-w-xl mx-auto mb-3.5">
-        <p role="heading" aria-level="1" data-speakable="true" class="text-xl sm:text-2xl font-bold text-m3-on-surface font-heading tracking-tight leading-tight">
+      <!-- Single Centered Top Header (Google Maps Badge + H1 + 1-Line Subtitle) -->
+      <header class="text-center max-w-4xl mx-auto mb-4 sm:mb-5 lg:mb-6">
+        <div class="mb-2 sm:mb-2.5 flex justify-center">
+          <GoogleRatingBadge variant="dark" />
+        </div>
+        <h1
+          data-speakable="true"
+          class="text-xl sm:text-3xl lg:text-[32px] font-extrabold font-heading tracking-tight leading-tight text-white [text-wrap:balance]"
+        >
           Wedding, Vintage &amp; Luxury Car Rental in Chennai
+        </h1>
+        <p
+          data-speakable="true"
+          class="text-xs sm:text-sm text-blue-100/90 mt-1.5 sm:mt-2 font-sans leading-relaxed max-w-3xl mx-auto"
+        >
+          Chauffeur-driven vintage cars, convertibles, and luxury sedans for weddings, events, and shoots.
         </p>
-        <div class="mt-2 flex justify-center">
-          <GoogleRatingBadge />
-        </div>
-      </div>
+      </header>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-        <!-- Left Column: Desktop H1, Key Rates & HeroVisualCard -->
-        <div class="hidden lg:flex lg:col-span-5 flex-col justify-between text-white pt-1">
-          <div>
-            <div class="mb-2.5">
-              <GoogleRatingBadge variant="dark" />
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-stretch">
+        <!-- Left Column: Single Royal Vintage Car Photo + 3 Honest Plain-English Points -->
+        <div class="lg:col-span-6 flex flex-col">
+          <div class="flex flex-row lg:flex-col flex-1 rounded-2xl overflow-hidden border border-white/15 bg-white/10 lg:bg-white/5 shadow-m3-1 lg:shadow-m3-3">
+            <div class="relative w-32 sm:w-44 lg:w-full min-h-[112px] lg:flex-1 lg:min-h-[300px] shrink-0 bg-[#031636]">
+              <img
+                src="/images/vintage/royal-white-vintage-wedding-car.webp"
+                alt="Royal White Open-Top Vintage Wedding Car in Chennai"
+                width="1024"
+                height="768"
+                fetchpriority="high"
+                decoding="async"
+                class="absolute inset-0 w-full h-full object-cover object-center"
+              />
             </div>
 
-            <h1 data-speakable="true" class="text-3xl lg:text-[32px] font-bold text-white tracking-tight leading-[1.18] font-heading mb-2.5">
-              Wedding, Vintage &amp; Luxury Car Rental in Chennai
-            </h1>
-
-            <p data-speakable="true" class="text-sm text-white/90 leading-relaxed mb-4">
-              Chauffeur-driven open-top vintage cars, luxury convertibles, Mercedes &amp; BMW sedans, and wedding guest vans for marriages, corporate events, and film shoots.
-            </p>
-
-            <!-- Key Starting Rates Strip -->
-            <div class="grid grid-cols-3 gap-2.5 mb-4 text-center">
-              <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-m3-md p-2.5">
-                <div class="text-lg font-bold text-amber-300 tabular-nums">₹12,000</div>
-                <div class="text-[11px] text-white/85 font-medium">Contessa 4h</div>
+            <div class="flex-1 lg:flex-none flex flex-col justify-center gap-1.5 px-3.5 py-2 lg:grid lg:grid-cols-3 lg:gap-0 lg:divide-x lg:divide-white/15 lg:bg-[#031636]/95 lg:border-t lg:border-white/15 lg:px-2 lg:py-3.5 lg:text-center">
+              <div class="lg:px-2">
+                <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                  Car &amp; Driver Only
+                </div>
+                <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
+                  No self-drive • Flower decor extra
+                </div>
               </div>
-              <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-m3-md p-2.5">
-                <div class="text-lg font-bold text-amber-300 tabular-nums">₹18,000</div>
-                <div class="text-[11px] text-white/85 font-medium">Royal Vintage 4h</div>
+              <div class="lg:px-2">
+                <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                  4 Hr &amp; 8 Hr Plans
+                </div>
+                <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
+                  Weddings, events &amp; film shoots
+                </div>
               </div>
-              <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-m3-md p-2.5">
-                <div class="text-lg font-bold text-amber-300 tabular-nums">₹22,000</div>
-                <div class="text-[11px] text-white/85 font-medium">Audi Cabriolet 4h</div>
+              <div class="lg:px-2">
+                <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                  Starts ₹12,000
+                </div>
+                <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
+                  Contessa, Vintage, Audi &amp; Mercedes
+                </div>
               </div>
             </div>
           </div>
-
-          <HeroVisualCard
-            src="/images/vintage/royal-white-vintage-wedding-car.webp"
-            alt="Royal White Open-Top Vintage Wedding Car in Chennai"
-            objectPosition="center center"
-            badge="100% Chauffeur-Driven • Zero Self-Drive"
-            headline="Uniformed Chauffeur • 30-Min Early Venue Arrival"
-            points={["Weddings & Receptions", "Film & Pre-Wedding Shoots", "GST Invoice Available"]}
-          />
         </div>
 
-        <!-- Right Column: Elevated M3 Quote Card (Content-Fitted, Aligned M3 Outlined Controls) -->
-        <div id="event-estimator" class="lg:col-span-7 w-full max-w-2xl mx-auto lg:max-w-none scroll-mt-24">
-          <div class="bg-m3-surface-container-lowest rounded-m3-2xl border border-m3-outline-variant/80 shadow-m3-3 p-5 sm:p-6">
+        <!-- Right Column: Elevated M3 Quote Card (50% Width, Equal Height) -->
+        <div id="event-estimator" class="lg:col-span-6 w-full flex flex-col scroll-mt-24">
+          <div class="bg-m3-surface-container-lowest rounded-m3-2xl border border-m3-outline-variant/80 shadow-m3-3 p-5 sm:p-6 flex-1 flex flex-col">
             <div class="pb-3.5 mb-4 border-b border-m3-outline-variant/60">
               <span class="text-xs font-bold uppercase tracking-wider text-m3-primary">Instant Event &amp; Shoot Quote</span>
               <h2 class="font-heading text-lg sm:text-xl font-bold text-m3-on-surface mt-0.5">
@@ -938,6 +945,9 @@ const breadcrumbSchema = {
         </div>
       </div>
     </section>
+
+    <!-- SECTION 4.5: VERIFIED GOOGLE MAPS CUSTOMER REVIEWS -->
+    <Reviews />
 
     <!-- SECTION 5: 2-COLUMN FAQ ACCORDION -->
     <section id="event-faqs" class="py-10 sm:py-14 bg-m3-surface border-t border-m3-outline-variant/70 scroll-mt-24">

@@ -250,6 +250,13 @@ if (aiJs.includes('Driver Bata ₹400') || aiJs.includes('driver bata ₹400') |
   failures++;
 }
 
+// 7. Verify Airport Garage-Loop Pricing (zero loss on Medavakkam -> MAA -> Drop -> Medavakkam)
+const airportPageSrc = fs.readFileSync(path.join(root, 'src/pages/services/chennai-airport-taxi.astro'), 'utf8');
+if (airportPageSrc.includes('₹650') || airportPageSrc.includes('Airport Parking & Tolls Inc.')) {
+  console.error('STALE RATE [chennai-airport-taxi.astro]: found old ₹650 or misleading Tolls Inc copy');
+  failures++;
+}
+
 if (failures > 0) {
   console.error(`\nVerification FAILED with ${failures} mismatch(es).`);
   process.exit(1);

@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { computeOutstationRoundTripEstimate } from '../src/utils/outstationFareHelper.js';
+import { calculateAirportTransferFare } from '../src/utils/airportTransferFare.js';
 
 const root = process.cwd();
 const tcPath = path.join(root, 'src/data/tariff_config.json');
@@ -137,6 +138,84 @@ for (const s of serviceDetails) {
     sdUpdated++;
   }
 }
+
+// 1b. Sync Chennai neighborhood airport transfer pages to Option A (Medavakkam Garage-Loop Formula)
+const AIRPORT_NEIGHBORHOOD_LOCATIONS = {
+  'medavakkam-taxi-service': 'medavakkam',
+  'velachery-airport-taxi': 'velachery',
+  'tambaram-airport-taxi': 'tambaram',
+  't-nagar-airport-taxi': 't. nagar',
+  'anna-nagar-airport-taxi': 'anna nagar',
+  'sholinganallur-airport-taxi': 'sholinganallur',
+  'porur-airport-taxi': 'porur',
+};
+
+for (const s of serviceDetails) {
+  const loc = AIRPORT_NEIGHBORHOOD_LOCATIONS[s.slug];
+  if (!loc || !s.tariff?.rows) continue;
+
+  const fareFor = (vKey) =>
+    calculateAirportTransferFare({ vehicleKey: vKey, destText: loc, tariffConfig }).totalFare;
+  const sedanFare = fareFor('Swift Dzire');
+  const ertigaFare = fareFor('Maruti Ertiga');
+  const innovaFare = fareFor('Innova');
+  const crystaFare = fareFor('Innova Crysta');
+  const tempoFare = fareFor('Tempo Traveller');
+
+  for (const row of s.tariff.rows) {
+    const vLower = String(row[0] || '').toLowerCase();
+    const rowFare =
+      vLower.includes('tempo') ? tempoFare :
+      vLower.includes('crysta') ? crystaFare :
+      vLower.includes('innova') ? innovaFare :
+      vLower.includes('ertiga') ? ertigaFare :
+      sedanFare;
+
+    if (s.slug === 'medavakkam-taxi-service') {
+      const rtRate =
+        vLower.includes('tempo') ? 24 :
+        vLower.includes('crysta') ? 22 :
+        vLower.includes('innova') ? 20 :
+        vLower.includes('ertiga') ? 17 :
+        14;
+      row[2] = `₹${rtRate}/km RT • ${fmt(rowFare)} Airport`;
+    } else if (typeof row[2] === 'string' && row[2].trim().startsWith('₹')) {
+      row[2] = fmt(rowFare);
+    }
+  }
+
+  const replaceSedanPrice = (str) =>
+    typeof str === 'string'
+      ? str
+          .replace(/(from\s+)₹[\d,]+(?!\s*\/)/gi, `$1${fmt(sedanFare)}`)
+          .replace(/(airport drops \()₹[\d,]+(\))/gi, `$1${fmt(sedanFare)}$2`)
+          .replace(/(fixed at\s+)₹[\d,]+/gi, `$1${fmt(sedanFare)}`)
+          .replace(/(Flat\s+)₹[\d,]+(\s+fare)/gi, `$1${fmt(sedanFare)}$2`)
+      : str;
+
+  s.overview = replaceSedanPrice(s.overview);
+  s.metaTitle = replaceSedanPrice(s.metaTitle);
+  s.metaDescription = replaceSedanPrice(s.metaDescription);
+  if (Array.isArray(s.travelGuide?.tips)) {
+    s.travelGuide.tips = s.travelGuide.tips.map((tip) =>
+      /acting driver/i.test(tip) ? tip : replaceSedanPrice(tip)
+    );
+  }
+  if (Array.isArray(s.faq)) {
+    for (const item of s.faq) {
+      if (/fare|cost|rate|charge/i.test(item.q || '')) {
+        const syncedAns =
+          s.slug === 'medavakkam-taxi-service'
+            ? `Our fixed airport transfer fare is ${fmt(sedanFare)} for an AC Sedan (Dzire / Etios), ${fmt(ertigaFare)} for a Maruti Ertiga SUV, ${fmt(innovaFare)} for a Toyota Innova, ${fmt(crystaFare)} for an Innova Crysta, and ${fmt(tempoFare)} for a 12-seater Tempo Traveller with zero surge pricing. Airport parking & tolls are extra at actuals.`
+            : `Our fixed airport transfer fare is ${fmt(sedanFare)} for an AC Sedan (Swift Dzire / Etios), ${fmt(ertigaFare)} for a Maruti Ertiga SUV, ${fmt(innovaFare)} for a Toyota Innova, ${fmt(crystaFare)} for an Innova Crysta, and ${fmt(tempoFare)} for a 12-seater Tempo Traveller. All fares are fixed with zero surge pricing; airport parking & tolls are extra at actuals.`;
+        item.a = syncedAns;
+        if ('answer' in item) item.answer = syncedAns;
+      }
+    }
+  }
+  sdUpdated++;
+}
+
 fs.writeFileSync(sdPath, JSON.stringify(serviceDetails, null, 2) + '\n', 'utf8');
 
 // 2. Sync chatgpt-product-catalog.csv (KT-TOUR-*, KT-SVC-*, KT-ROUTE-*, Tempo/Urbania policy, Vintage Wedding Cars & Bada Dost i4 Cargo)

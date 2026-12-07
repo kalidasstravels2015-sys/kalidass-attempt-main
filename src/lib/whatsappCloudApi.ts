@@ -122,9 +122,10 @@ ${tempoLines}
 ${permitLines}
 * 1-Day fixed tour packages (Tirupati, Pondicherry, Thiruvannamalai, Kanchipuram, Vellore, Chidambaram, Mahabalipuram) include highway tolls & State Entry Permits upfront (₹0 extra).
 
-4. CHENNAI AIRPORT (MAA) TRANSFERS:
+4. CHENNAI AIRPORT (MAA) TRANSFERS (Medavakkam Garage-Loop Minimums — Tolls & Airport Parking Extra):
 ${airportZones}
-* Ertiga: +₹250 over Sedan | Innova: +₹500 over Sedan | Zero waiting charges for flight delays.
+* City Base Floors (<=40 km total garage loop): Sedan ₹950 | Ertiga ₹1,400 | Carens ₹1,500 | Innova ₹1,750 | Crysta ₹2,000 | Tempo 12S ₹2,800 (₹2,000 advance for Tempo/Urbania).
+* Zero waiting charges for flight delays.
 
 5. ACTING DRIVERS (Personal Car):
 • City Duty: 4hr ₹750 | 8hr ₹1,200 (Extra hr: ₹120)

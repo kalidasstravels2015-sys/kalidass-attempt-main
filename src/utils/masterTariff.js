@@ -400,25 +400,39 @@ export function estimateRoadExtrasFromMaster(
 }
 
 /**
- * Computes the flat Chennai city airport transfer fare from the Single Master Tariff.
+ * Computes the flat Chennai city airport transfer fare from the Single Master Tariff
+ * using Medavakkam garage-to-garage loop slabs (base 40 km loop + extra loop km).
  */
 export function getCityAirportFlatFareFromMaster(locText = '', selectedVeh = 'Swift Dzire', tariffOverride = null) {
   const master = tariffOverride || getMasterTariff();
   const airportConfig = master.airport_tariffs || baseTariffConfig.airport_tariffs;
   const zones = airportConfig?.city_zones || {};
-  const mults = airportConfig?.vehicle_multipliers || {
-    sedan: 1.0,
-    ertiga: 1.5,
-    innova: 1.8,
-    crysta: 2.0,
-    tempo: 2.8,
-    tempo_min_fare: 2400
-  };
+  const slabs = airportConfig?.city_vehicle_slabs || {};
+  const baseLoopKm = Number(airportConfig?.base_loop_km) || 40;
 
   const t = (locText || '').toLowerCase();
-  let baseSedan = zones.south?.sedan_base || 650;
+  let loopKm = zones.south?.typical_loop_km || 40;
 
   if (
+    t.includes('ambattur') ||
+    t.includes('avadi') ||
+    t.includes('madhavaram') ||
+    t.includes('redhills') ||
+    t.includes('red hills') ||
+    t.includes('kolathur') ||
+    t.includes('puzhal')
+  ) {
+    loopKm = zones.north_west?.typical_loop_km || 80;
+  } else if (
+    t.includes('ecr') ||
+    t.includes('kovalam') ||
+    t.includes('muttukadu') ||
+    t.includes('kanathur') ||
+    t.includes('akkarai') ||
+    t.includes('injambakkam')
+  ) {
+    loopKm = zones.ecr?.typical_loop_km || 68;
+  } else if (
     t.includes('omr') ||
     t.includes('sholinganallur') ||
     t.includes('siruseri') ||
@@ -427,15 +441,7 @@ export function getCityAirportFlatFareFromMaster(locText = '', selectedVeh = 'Sw
     t.includes('thoraipakkam') ||
     t.includes('kelambakkam')
   ) {
-    baseSedan = zones.omr?.sedan_base || 1250;
-  } else if (
-    t.includes('ecr') ||
-    t.includes('kovalam') ||
-    t.includes('muttukadu') ||
-    t.includes('kanathur') ||
-    t.includes('akkarai')
-  ) {
-    baseSedan = zones.ecr?.sedan_base || 1400;
+    loopKm = zones.omr?.typical_loop_km || 52;
   } else if (
     t.includes('central') ||
     t.includes('t nagar') ||
@@ -452,19 +458,9 @@ export function getCityAirportFlatFareFromMaster(locText = '', selectedVeh = 'Sw
     t.includes('koyambedu') ||
     t.includes('kilpauk') ||
     t.includes('royapettah') ||
-    t.includes('tiruvalluvar nagar') ||
     t.includes('thiruvanmiyur')
   ) {
-    baseSedan = zones.central?.sedan_base || 950;
-  } else if (
-    t.includes('ambattur') ||
-    t.includes('avadi') ||
-    t.includes('madhavaram') ||
-    t.includes('redhills') ||
-    t.includes('red hills') ||
-    t.includes('kolathur')
-  ) {
-    baseSedan = zones.north_west?.sedan_base || 1150;
+    loopKm = zones.central?.typical_loop_km || 52;
   } else if (
     t.includes('tambaram') ||
     t.includes('guindy') ||
@@ -473,21 +469,30 @@ export function getCityAirportFlatFareFromMaster(locText = '', selectedVeh = 'Sw
     t.includes('alandur') ||
     t.includes('velachery') ||
     t.includes('medavakkam') ||
+    t.includes('sithalapakkam') ||
     t.includes('madipakkam') ||
-    t.includes('porur') ||
-    t.includes('poonamallee')
+    t.includes('porur')
   ) {
-    baseSedan = zones.south?.sedan_base || 650;
+    loopKm = zones.south?.typical_loop_km || 40;
   } else {
-    baseSedan = zones.central?.sedan_base || 950;
+    loopKm = zones.central?.typical_loop_km || 52;
   }
 
-  const v = String(selectedVeh || '');
-  if (v.includes('Ertiga')) return Math.round((baseSedan * (mults.ertiga || 1.5)) / 50) * 50;
-  if (v.includes('Innova Crysta')) return Math.round((baseSedan * (mults.crysta || 2.0)) / 50) * 50;
-  if (v.includes('Innova')) return Math.round((baseSedan * (mults.innova || 1.8)) / 50) * 50;
-  if (v.includes('Tempo') || v.includes('Urbania')) {
-    return Math.max(mults.tempo_min_fare || 2400, Math.round((baseSedan * (mults.tempo || 2.8)) / 50) * 50);
-  }
-  return baseSedan;
+  const v = String(selectedVeh || '').toLowerCase();
+  const slabKey =
+    v.includes('urbania') ? 'Force Urbania VIP Luxury' :
+    v.includes('26') || v.includes('mini bus') ? '26-Seater Mini Bus / Force Tempo' :
+    v.includes('20') ? '20-Seater Grand Force Tempo' :
+    v.includes('17') ? '17-Seater Executive Force Tempo' :
+    v.includes('14') ? '14-Seater Executive Force Tempo' :
+    v.includes('tempo') || v.includes('traveller') ? 'Tempo Traveller' :
+    v.includes('crysta') ? 'Innova Crysta' :
+    v.includes('innova') ? 'Innova' :
+    v.includes('carens') ? 'Kia Carens' :
+    v.includes('ertiga') || v.includes('xl6') ? 'Maruti Ertiga' :
+    'Swift Dzire';
+
+  const slab = slabs[slabKey] || { base_fare: 950, extra_loop_km_rate: 16 };
+  const extraKm = Math.max(0, loopKm - baseLoopKm);
+  return Math.round((slab.base_fare + extraKm * slab.extra_loop_km_rate) / 50) * 50;
 }

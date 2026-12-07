@@ -695,35 +695,69 @@
     }
   },
   "airport_tariffs": {
+    "garage_origin": {
+      "name": "Medavakkam Registered Office, Chennai",
+      "lat": 12.9171,
+      "lng": 80.1923,
+      "leg1_to_maa_km": 16
+    },
+    "maa_airport": {
+      "name": "Chennai International Airport (MAA)",
+      "lat": 12.9941,
+      "lng": 80.1709
+    },
+    "city_max_passenger_km": 50,
+    "base_loop_km": 40,
+    "city_vehicle_slabs": {
+      "Swift Dzire": { "base_fare": 950, "extra_loop_km_rate": 16, "advance": 500 },
+      "Toyota Etios": { "base_fare": 950, "extra_loop_km_rate": 16, "advance": 500 },
+      "Maruti Ertiga": { "base_fare": 1400, "extra_loop_km_rate": 19, "advance": 500 },
+      "Kia Carens": { "base_fare": 1500, "extra_loop_km_rate": 21, "advance": 500 },
+      "Innova": { "base_fare": 1750, "extra_loop_km_rate": 22, "advance": 500 },
+      "Innova Crysta": { "base_fare": 2000, "extra_loop_km_rate": 25, "advance": 500 },
+      "Tempo Traveller": { "base_fare": 2800, "extra_loop_km_rate": 26, "advance": 2000 },
+      "12-Seater Luxury Force Tempo": { "base_fare": 2800, "extra_loop_km_rate": 26, "advance": 2000 },
+      "14-Seater Executive Force Tempo": { "base_fare": 3000, "extra_loop_km_rate": 27, "advance": 2000 },
+      "17-Seater Executive Force Tempo": { "base_fare": 3200, "extra_loop_km_rate": 29, "advance": 2000 },
+      "20-Seater Grand Force Tempo": { "base_fare": 3600, "extra_loop_km_rate": 33, "advance": 2000 },
+      "26-Seater Mini Bus / Force Tempo": { "base_fare": 4400, "extra_loop_km_rate": 40, "advance": 2000 },
+      "Force Urbania": { "base_fare": 4800, "extra_loop_km_rate": 42, "advance": 2000 },
+      "Force Urbania VIP Luxury": { "base_fare": 4800, "extra_loop_km_rate": 42, "advance": 2000 }
+    },
     "city_zones": {
       "south": {
-        "label": "South Chennai (Tambaram, Guindy, Pallavaram, Velachery, Medavakkam, Porur)",
-        "sedan_base": 650
+        "label": "South Chennai (Medavakkam, Sithalapakkam, Tambaram, Guindy, Velachery, Pallavaram)",
+        "sedan_base": 950,
+        "typical_loop_km": 40
       },
       "central": {
-        "label": "Central Chennai (T. Nagar, Anna Nagar, Egmore, Adyar, Mylapore, Koyambedu)",
-        "sedan_base": 950
-      },
-      "north_west": {
-        "label": "North / West Chennai (Ambattur, Avadi, Madhavaram, Red Hills, Kolathur)",
-        "sedan_base": 1150
+        "label": "Central Chennai (T. Nagar, Adyar, Egmore, Mylapore, Nungambakkam, Besant Nagar)",
+        "sedan_base": 1150,
+        "typical_loop_km": 52
       },
       "omr": {
         "label": "OMR IT Corridor (Perungudi, Thoraipakkam, Sholinganallur, Navalur, Siruseri)",
-        "sedan_base": 1250
+        "sedan_base": 1150,
+        "typical_loop_km": 52
       },
       "ecr": {
-        "label": "ECR Coastal Belt (Akkarai, Injambakkam, Muttukadu, Kovalam)",
-        "sedan_base": 1400
+        "label": "ECR Coastal Belt (Neelankarai, Akkarai, Injambakkam, Muttukadu, Kovalam)",
+        "sedan_base": 1400,
+        "typical_loop_km": 68
+      },
+      "north_west": {
+        "label": "North / West Chennai (Anna Nagar, Porur, Ambattur, Avadi, Madhavaram, Kolathur)",
+        "sedan_base": 1600,
+        "typical_loop_km": 80
       }
     },
     "vehicle_multipliers": {
       "sedan": 1,
-      "ertiga": 1.5,
-      "innova": 1.8,
-      "crysta": 2,
-      "tempo": 2.8,
-      "tempo_min_fare": 2400
+      "ertiga": 1.47,
+      "innova": 1.84,
+      "crysta": 2.11,
+      "tempo": 2.95,
+      "tempo_min_fare": 2800
     },
     "published_outstation_drops": {
       "pondicherry": {

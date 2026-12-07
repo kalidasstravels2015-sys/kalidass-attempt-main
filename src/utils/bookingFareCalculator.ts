@@ -8,6 +8,7 @@ import {
 } from './routeDistanceAndToll';
 import { getEffectiveOutstationMinDailyKm } from './outstationFareHelper';
 import { getStatePermitBreakdown } from './masterTariff';
+import { calculateAirportTransferFare } from './airportTransferFare';
 
 export interface QuoteRequest {
   service?: 'outstation' | 'local' | 'airport' | 'acting-drivers' | 'corporate' | string;
@@ -135,13 +136,13 @@ export const LOCAL_PACKAGES: Record<string, { hours: number; km: number; label: 
   '12': { hours: 12, km: 120, label: '12 Hrs / 120 KM (Extended Day)', configKey: 'local_12hr_pkg' }
 };
 
-// Chennai Airport Zones
+// Chennai Airport Reference Zones (Medavakkam Garage-to-Garage Loop Minimums)
 export const AIRPORT_ZONES = [
-  { key: 'south', label: 'South Chennai (Medavakkam, Tambaram, Guindy, Velachery)', sedan: 650, km: 15 },
-  { key: 'central', label: 'Central Chennai (T. Nagar, Anna Nagar, Egmore, Adyar)', sedan: 950, km: 22 },
-  { key: 'north_west', label: 'North / West Chennai (Ambattur, Avadi, Madhavaram)', sedan: 1150, km: 32 },
-  { key: 'omr', label: 'OMR IT Corridor (Perungudi, Thoraipakkam, Siruseri)', sedan: 1250, km: 30 },
-  { key: 'ecr', label: 'ECR Coastal (Akkarai, Injambakkam, Mahabalipuram)', sedan: 1400, km: 40 }
+  { key: 'south', label: 'South Chennai (Medavakkam, Sithalapakkam, Tambaram, Guindy, Velachery)', sedan: 950, km: 15 },
+  { key: 'central', label: 'Central Chennai (T. Nagar, Adyar, Egmore, Mylapore, Nungambakkam)', sedan: 1150, km: 20 },
+  { key: 'omr', label: 'OMR IT Corridor (Perungudi, Thoraipakkam, Sholinganallur, Siruseri)', sedan: 1150, km: 25 },
+  { key: 'ecr', label: 'ECR Coastal (Akkarai, Injambakkam, Muttukadu, Kovalam)', sedan: 1400, km: 32 },
+  { key: 'north_west', label: 'North / West Chennai (Anna Nagar, Ambattur, Avadi, Madhavaram)', sedan: 1600, km: 32 }
 ];
 
 export function resolveVehicle(vName?: string) {
@@ -154,8 +155,8 @@ export function resolveVehicle(vName?: string) {
       category: 'coach',
       seats: 12,
       isLarge: true,
-      airportMultiplier: 4.5,
-      airportMinFare: 4500
+      airportMultiplier: 5.05,
+      airportMinFare: 4800
     };
   }
   if (norm.includes('26') || norm.includes('mini bus')) {
@@ -166,8 +167,8 @@ export function resolveVehicle(vName?: string) {
       category: 'coach',
       seats: 26,
       isLarge: true,
-      airportMultiplier: 4.2,
-      airportMinFare: 4000
+      airportMultiplier: 4.63,
+      airportMinFare: 4400
     };
   }
   if (norm.includes('20')) {
@@ -178,8 +179,8 @@ export function resolveVehicle(vName?: string) {
       category: 'coach',
       seats: 20,
       isLarge: true,
-      airportMultiplier: 3.6,
-      airportMinFare: 3200
+      airportMultiplier: 3.79,
+      airportMinFare: 3600
     };
   }
   if (norm.includes('17')) {
@@ -190,8 +191,8 @@ export function resolveVehicle(vName?: string) {
       category: 'coach',
       seats: 17,
       isLarge: true,
-      airportMultiplier: 3.2,
-      airportMinFare: 2800
+      airportMultiplier: 3.37,
+      airportMinFare: 3200
     };
   }
   if (norm.includes('14')) {
@@ -202,8 +203,8 @@ export function resolveVehicle(vName?: string) {
       category: 'tempo',
       seats: 14,
       isLarge: true,
-      airportMultiplier: 3.0,
-      airportMinFare: 2600
+      airportMultiplier: 3.16,
+      airportMinFare: 3000
     };
   }
   if (norm.includes('tempo') || norm.includes('12-seater') || norm.includes('traveller')) {
@@ -214,8 +215,8 @@ export function resolveVehicle(vName?: string) {
       category: 'tempo',
       seats: 12,
       isLarge: true,
-      airportMultiplier: 2.8,
-      airportMinFare: 2400
+      airportMultiplier: 2.95,
+      airportMinFare: 2800
     };
   }
   if (norm.includes('crysta')) {
@@ -226,8 +227,8 @@ export function resolveVehicle(vName?: string) {
       category: 'muv',
       seats: 7,
       isLarge: false,
-      airportMultiplier: 2.0,
-      airportMinFare: 1800
+      airportMultiplier: 2.11,
+      airportMinFare: 2000
     };
   }
   if (norm.includes('innova')) {
@@ -238,8 +239,8 @@ export function resolveVehicle(vName?: string) {
       category: 'muv',
       seats: 7,
       isLarge: false,
-      airportMultiplier: 1.8,
-      airportMinFare: 1600
+      airportMultiplier: 1.84,
+      airportMinFare: 1750
     };
   }
   if (norm.includes('carens') || norm.includes('kia')) {
@@ -250,7 +251,7 @@ export function resolveVehicle(vName?: string) {
       category: 'suv',
       seats: 6,
       isLarge: false,
-      airportMultiplier: 1.65,
+      airportMultiplier: 1.58,
       airportMinFare: 1500
     };
   }
@@ -262,7 +263,7 @@ export function resolveVehicle(vName?: string) {
       category: 'suv',
       seats: 6,
       isLarge: false,
-      airportMultiplier: 1.5,
+      airportMultiplier: 1.47,
       airportMinFare: 1400
     };
   }
@@ -275,7 +276,7 @@ export function resolveVehicle(vName?: string) {
     seats: 4,
     isLarge: false,
     airportMultiplier: 1.0,
-    airportMinFare: 650
+    airportMinFare: 950
   };
 }
 
@@ -382,30 +383,42 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
   }
 
   // ═════════════════════════════════════════════════════════════════════════
-  // 2. AIRPORT TRANSFERS
+  // 2. AIRPORT TRANSFERS (Unified Medavakkam Garage-Loop Formula)
   // ═════════════════════════════════════════════════════════════════════════
   if (service === 'airport' || service === 'chennai-airport-taxi') {
-    const rawDest = (req.dest || req.destination || req.airportAddress || 'Central Chennai').toLowerCase();
+    const rawDestInput = req.dest || req.destination || req.airportAddress || 'Medavakkam';
+    const rawDest = rawDestInput.toLowerCase();
     const matchedOutstation = Object.keys(KNOWN_DESTINATIONS).find(k => rawDest.includes(k));
+    const destObj = matchedOutstation ? KNOWN_DESTINATIONS[matchedOutstation] : null;
 
-    if (matchedOutstation) {
-      const dest = KNOWN_DESTINATIONS[matchedOutstation];
-      const minDropKm = vConfig.min_drop_km || (vehicle.category === 'tempo' || vehicle.category === 'coach' ? 250 : 130);
-      const billedKm = Math.max(dest.oneWayKm, minDropKm);
-      const ratePerKm = vConfig.one_way_rate || (vConfig.round_trip_rate ? vConfig.round_trip_rate + 2 : 16);
-      const kmCost = billedKm * ratePerKm;
-      const driverBata = vConfig.driver_bata || 500;
-      const stateCode = dest.stateCode;
-      const isInterstate = Boolean(stateCode && stateCode !== 'TN');
-      const statePermit = isInterstate ? getStatePermitBreakdown(stateCode, vehicle.category, 1, tariffConfig).statePermit : 0;
-      const baseSubtotal = kmCost + driverBata + statePermit;
-      const taxableAmount = kmCost + driverBata;
-      const gstAmount = needGst ? Math.round(taxableAmount * 0.05) : 0;
-      const totalFare = baseSubtotal + gstAmount;
-      const netBalance = totalFare - advance;
+    const airportFare = calculateAirportTransferFare({
+      vehicleKey: vehicle.key,
+      destText: rawDestInput,
+      passengerKm: destObj?.oneWayKm ?? null,
+      stateCode: destObj?.stateCode ?? null,
+      needGst,
+      tariffConfig,
+    });
+
+    const effectiveAdvance = airportFare.advance || (vehicle.isLarge ? 2000 : 500);
+
+    if (airportFare.resolved && airportFare.isHighwayTransfer) {
+      const destLabel = destObj?.name || rawDestInput;
+      const billedKm = airportFare.billedKm;
+      const ratePerKm = airportFare.ratePerKm || 14;
+      const kmCost = airportFare.kmCost;
+      const driverBata = airportFare.driverBata;
+      const stateCode = airportFare.stateCode;
+      const isInterstate = airportFare.isInterstate;
+      const statePermit = airportFare.statePermit;
+      const baseSubtotal = airportFare.baseSubtotal;
+      const taxableAmount = airportFare.taxableAmount;
+      const gstAmount = airportFare.gstAmount;
+      const totalFare = airportFare.totalFare;
+      const netBalance = airportFare.netBalance;
 
       const lineItems: LineItem[] = [
-        { label: `${vehicle.fullName} (${billedKm} km @ ₹${ratePerKm}/km)`, amount: `₹${kmCost.toLocaleString('en-IN')}` },
+        { label: `${vehicle.fullName} (${billedKm} km loop @ ₹${ratePerKm}/km)`, amount: `₹${kmCost.toLocaleString('en-IN')}` },
         { label: 'Driver Bata', amount: `₹${driverBata.toLocaleString('en-IN')}` }
       ];
       if (statePermit > 0) {
@@ -415,8 +428,8 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
       lineItems.push({ label: 'Airport Parking Charges', amount: 'Extra as per slip' });
 
       const restaurantBill = [
-        `Chennai Airport ➔ ${dest.name}`,
-        `Outstation Airport Drop • ~${billedKm} km`,
+        `Chennai Airport (MAA) ➔ ${destLabel}`,
+        `Airport Highway Transfer • ~${billedKm} km full loop`,
         `------------------------------------------------------------`,
         `${vehicle.fullName} (${billedKm} km @ ₹${ratePerKm}/km):`.padEnd(52) + `₹${kmCost.toLocaleString('en-IN')}`,
         `Driver Bata:`.padEnd(52) + `₹${driverBata.toLocaleString('en-IN')}`,
@@ -425,19 +438,19 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
         `Airport Parking:`.padEnd(52) + `Extra as per slip`,
         `------------------------------------------------------------`,
         `Estimated Total Fare:`.padEnd(52) + `₹${totalFare.toLocaleString('en-IN')}`,
-        `Advance to Reserve:`.padEnd(52) + `₹${advance.toLocaleString('en-IN')}`,
+        `Advance to Reserve:`.padEnd(52) + `₹${effectiveAdvance.toLocaleString('en-IN')}`,
         `Net Balance to Chauffeur:`.padEnd(52) + `₹${netBalance.toLocaleString('en-IN')}`
       ].filter(Boolean).join('\n');
 
-      const deepLinkUrl = `https://kalidasstravels.in/services/chennai-airport-taxi/?dest=${encodeURIComponent(dest.name)}&vehicle=${encodeURIComponent(vehicle.name)}`;
+      const deepLinkUrl = `https://kalidasstravels.in/services/chennai-airport-taxi/?dest=${encodeURIComponent(destLabel)}&vehicle=${encodeURIComponent(vehicle.name)}`;
 
       return {
         service: 'airport',
         vehicle,
         tripDetails: {
           origin: 'Chennai Airport (MAA)',
-          destination: dest.name,
-          tripType: 'Outstation Airport Drop',
+          destination: destLabel,
+          tripType: 'Airport Transfer',
           days: 1
         },
         billedKm,
@@ -451,71 +464,66 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
         taxableAmount,
         gstAmount,
         totalFare,
-        advance,
+        advance: effectiveAdvance,
         netBalance,
         lineItems,
         paymentRules: [
-          `₹${advance.toLocaleString('en-IN')} advance to reserve cab (deducted in final invoice)`,
+          `₹${effectiveAdvance.toLocaleString('en-IN')} advance to reserve cab (deducted in final invoice)`,
           'Pay balance to chauffeur at trip end (UPI / Cash)',
           'Free flight tracking & flight delay buffer included'
         ],
         restaurantBill,
         deepLinkUrl,
-        bookingWhatsAppUrl: buildWhatsAppUrl(`Hi Kalidass Travels, I want to book an Airport Outstation Taxi from Chennai Airport to ${dest.name} (${vehicle.fullName}). Please confirm.`)
+        bookingWhatsAppUrl: buildWhatsAppUrl(`Hi Kalidass Travels, I want to book an Airport Transfer from Chennai Airport to ${destLabel} (${vehicle.fullName}). Please confirm.`)
       };
     }
 
-    // Chennai City Zone Flat Fare
-    let matchedZone = AIRPORT_ZONES[0];
-    if (rawDest.includes('central') || rawDest.includes('t nagar') || rawDest.includes('anna nagar') || rawDest.includes('egmore') || rawDest.includes('adyar')) {
-      matchedZone = AIRPORT_ZONES[1];
-    } else if (rawDest.includes('ambattur') || rawDest.includes('avadi') || rawDest.includes('madhavaram')) {
-      matchedZone = AIRPORT_ZONES[2];
-    } else if (rawDest.includes('omr') || rawDest.includes('perungudi') || rawDest.includes('thoraipakkam') || rawDest.includes('siruseri')) {
-      matchedZone = AIRPORT_ZONES[3];
-    } else if (rawDest.includes('ecr') || rawDest.includes('injambakkam') || rawDest.includes('mahabalipuram')) {
-      matchedZone = AIRPORT_ZONES[4];
-    }
+    // Chennai City & Suburb Airport Transfer (Garage-Loop Flat Fare)
+    const fallbackCityFare = airportFare.resolved
+      ? airportFare
+      : calculateAirportTransferFare({
+          vehicleKey: vehicle.key,
+          destText: 'T. Nagar',
+          needGst,
+          tariffConfig,
+        });
 
-    let fare = Math.round(matchedZone.sedan * vehicle.airportMultiplier);
-    if (vehicle.airportMinFare && fare < vehicle.airportMinFare) {
-      fare = vehicle.airportMinFare;
-    }
-    const gstAmount = needGst ? Math.round(fare * 0.05) : 0;
-    const totalFare = fare + gstAmount;
-    const netBalance = totalFare - advance;
+    const fare = fallbackCityFare.kmCost;
+    const gstAmount = fallbackCityFare.gstAmount;
+    const totalFare = fallbackCityFare.totalFare;
+    const netBalance = fallbackCityFare.netBalance;
 
     const lineItems: LineItem[] = [
-      { label: `Flat Zone Transfer (${matchedZone.label.split('(')[0].trim()})`, amount: `₹${fare.toLocaleString('en-IN')}` }
+      { label: `Airport Transfer (${rawDestInput})`, amount: `₹${fare.toLocaleString('en-IN')}` }
     ];
     if (needGst) lineItems.push({ label: 'GST (5% ITC Invoice)', amount: `₹${gstAmount.toLocaleString('en-IN')}` });
     lineItems.push({ label: 'Airport Parking / Toll Plaza', amount: 'Extra as per slip' });
 
     const restaurantBill = [
-      `Chennai Airport Transfer (${matchedZone.label.split('(')[0].trim()})`,
+      `Chennai Airport Transfer (${rawDestInput})`,
       `${vehicle.fullName}`,
       `------------------------------------------------------------`,
-      `Zone Transfer Fare:`.padEnd(52) + `₹${fare.toLocaleString('en-IN')}`,
+      `Transfer Fare:`.padEnd(52) + `₹${fare.toLocaleString('en-IN')}`,
       needGst ? `GST (5%):`.padEnd(52) + `₹${gstAmount.toLocaleString('en-IN')}` : null,
       `Airport Parking Fees:`.padEnd(52) + `Extra as per slip`,
       `------------------------------------------------------------`,
       `Estimated Total Fare:`.padEnd(52) + `₹${totalFare.toLocaleString('en-IN')}`,
-      `Advance to Reserve:`.padEnd(52) + `₹${advance.toLocaleString('en-IN')}`,
+      `Advance to Reserve:`.padEnd(52) + `₹${effectiveAdvance.toLocaleString('en-IN')}`,
       `Net Balance to Chauffeur:`.padEnd(52) + `₹${netBalance.toLocaleString('en-IN')}`
     ].filter(Boolean).join('\n');
 
-    const deepLinkUrl = `https://kalidasstravels.in/services/chennai-airport-taxi/?zone=${matchedZone.key}&vehicle=${encodeURIComponent(vehicle.name)}`;
+    const deepLinkUrl = `https://kalidasstravels.in/services/chennai-airport-taxi/?dest=${encodeURIComponent(rawDestInput)}&vehicle=${encodeURIComponent(vehicle.name)}`;
 
     return {
       service: 'airport',
       vehicle,
       tripDetails: {
         origin: 'Chennai Airport (MAA)',
-        destination: matchedZone.label,
+        destination: rawDestInput,
         tripType: 'City Airport Transfer',
         days: 1
       },
-      billedKm: matchedZone.km,
+      billedKm: fallbackCityFare.passengerKm || 15,
       kmCost: fare,
       driverBata: 0,
       isInterstate: false,
@@ -525,17 +533,17 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
       taxableAmount: fare,
       gstAmount,
       totalFare,
-      advance,
+      advance: effectiveAdvance,
       netBalance,
       lineItems,
       paymentRules: [
-        `₹${advance.toLocaleString('en-IN')} advance to reserve cab (deducted in final invoice)`,
+        `₹${effectiveAdvance.toLocaleString('en-IN')} advance to reserve cab (deducted in final invoice)`,
         'Pay balance to chauffeur at trip end (UPI / Cash)',
-        'Free 45-minute flight delay buffer included'
+        'Free flight delay buffer included • Airport parking & tolls at actuals'
       ],
       restaurantBill,
       deepLinkUrl,
-      bookingWhatsAppUrl: buildWhatsAppUrl(`Hi Kalidass Travels, I want to book an Airport Taxi in Chennai (${matchedZone.label}, ${vehicle.fullName}). Please confirm.`)
+      bookingWhatsAppUrl: buildWhatsAppUrl(`Hi Kalidass Travels, I want to book a Chennai Airport Transfer to ${rawDestInput} (${vehicle.fullName}). Please confirm availability.`)
     };
   }
 

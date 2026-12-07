@@ -90,15 +90,22 @@ async function geocodePlace(text) {
   return { lat, lng };
 }
 
+const MEDAVAKKAM_GARAGE = { lat: 12.9171, lng: 80.1923 };
+const MAA_AIRPORT = { lat: 12.9941, lng: 80.1709 };
+
 export async function onRequestGet({ request }) {
   try {
     const url = new URL(request.url);
+    const isAirportLoop = url.searchParams.get('airportLoop') === '1';
     let originLat = parseFloat(url.searchParams.get('originLat') || '');
     let originLng = parseFloat(url.searchParams.get('originLng') || '');
     let destLat = parseFloat(url.searchParams.get('destLat') || '');
     let destLng = parseFloat(url.searchParams.get('destLng') || '');
 
-    if (!Number.isFinite(originLat) || !Number.isFinite(originLng)) {
+    if (isAirportLoop) {
+      originLat = MAA_AIRPORT.lat;
+      originLng = MAA_AIRPORT.lng;
+    } else if (!Number.isFinite(originLat) || !Number.isFinite(originLng)) {
       const originText = url.searchParams.get('originText') || 'Chennai';
       const geoOrigin = await geocodePlace(originText);
       if (geoOrigin) {
@@ -124,6 +131,66 @@ export async function onRequestGet({ request }) {
         status: 400,
         headers: { 'Content-Type': 'application/json' },
       });
+    }
+
+    if (isAirportLoop) {
+      // Single FREE OSRM 3-leg request: Medavakkam Office -> MAA Airport -> Destination -> Medavakkam Office
+      const loopCoordsStr = [
+        `${MEDAVAKKAM_GARAGE.lng},${MEDAVAKKAM_GARAGE.lat}`,
+        `${MAA_AIRPORT.lng},${MAA_AIRPORT.lat}`,
+        `${destLng},${destLat}`,
+        `${MEDAVAKKAM_GARAGE.lng},${MEDAVAKKAM_GARAGE.lat}`,
+      ].join(';');
+      const loopUrl = `https://router.project-osrm.org/route/v1/driving/${loopCoordsStr}?overview=simplified&geometries=geojson`;
+      const loopRes = await fetch(loopUrl, {
+        headers: { 'User-Agent': 'KalidassTravels/1.0' },
+      });
+
+      if (!loopRes.ok) {
+        return new Response(JSON.stringify({ error: 'Routing service unavailable' }), {
+          status: 502,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      const loopData = await loopRes.json();
+      const route = loopData?.routes?.[0];
+      const legs = Array.isArray(route?.legs) ? route.legs : [];
+      if (!route || !(route.distance > 0) || legs.length < 3) {
+        return new Response(JSON.stringify({ error: 'No driving loop found' }), {
+          status: 404,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      const leg1GarageToAirportKm = Math.max(1, Math.round((legs[0]?.distance || 0) / 1000));
+      const leg2PassengerKm = Math.max(1, Math.round((legs[1]?.distance || 0) / 1000));
+      const leg3DropToGarageKm = Math.max(1, Math.round((legs[2]?.distance || 0) / 1000));
+      const totalGarageLoopKm = leg1GarageToAirportKm + leg2PassengerKm + leg3DropToGarageKm;
+      const polyCoords = route.geometry?.coordinates || [];
+      const plazas = matchPlazasOnPolyline(polyCoords);
+
+      return new Response(
+        JSON.stringify({
+          oneWayKm: leg2PassengerKm,
+          leg1GarageToAirportKm,
+          leg2PassengerKm,
+          leg3DropToGarageKm,
+          totalGarageLoopKm,
+          durationMinutes: Math.round((legs[1]?.duration || 0) / 60),
+          destCoords: { lat: destLat, lng: destLng },
+          plazas,
+          verified: polyCoords.length >= 2,
+          source: 'osrm-loop',
+        }),
+        {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json',
+            'Cache-Control': 'public, max-age=86400',
+          },
+        }
+      );
     }
 
     // Free public OSRM routing with simplified GeoJSON geometry for plaza matching
@@ -155,6 +222,7 @@ export async function onRequestGet({ request }) {
       JSON.stringify({
         oneWayKm: Math.round(route.distance / 1000),
         durationMinutes: Math.round((route.duration || 0) / 60),
+        destCoords: { lat: destLat, lng: destLng },
         plazas,
         verified: polyCoords.length >= 2,
         source: 'osrm',

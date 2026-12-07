@@ -30,14 +30,13 @@
    - Cut straight to the numbers, vehicle, route, and exact rate card line items.
    - Structure customer quotes strictly as a clean, cut-and-dried dispatch bill: Vehicle, Route, Timing, Fare, Inclusions, and Exclusions. Zero storytelling.
 
-6. **Booking Advance Rules (Strict Vehicle Differentiation)**:
-   - Standard cabs (Sedan, Ertiga, Innova): ₹500 advance.
-   - Any booking involving a **Tempo Traveller, Force Urbania, or Mini Bus**: strictly **₹2,000 advance** (100% credited against final bill; fully refundable if cancelled 6+ hours prior). Never quote ₹500 when a Tempo is involved.
+6. **Booking Advance Rules (Flat ₹500 Across All Vehicles)**:
+   - Flat **₹500 advance** across ALL vehicles (Sedan, Ertiga, Innova, Crysta, Tempo Traveller, Force Urbania, Mini Bus) — 100% credited against final bill; fully refundable if cancelled 6+ hours prior. Never quote ₹2,000.
    - **One-Way Drop Eligibility (Cars ≤7 Seaters Only)**: One-Way Drop trips are strictly for cars up to **7 passenger seats** (Sedan, Ertiga, Innova, Innova Crysta). **NEVER quote One-Way Drop for Tempo Traveller, Force Urbania, Mini Bus, or any >7-seater vehicle** (big vehicles cannot return empty). For >7 passengers requesting one-way, quote **Round Trip** or **2 separate ≤7-seater cars**.
 
-7. **Advance Payment Method: QR Scanner Attached (Never Text UPI ID)**:
-   - In all customer messages and quotation drafts, NEVER print raw text UPI IDs (e.g., `8939539211@okbizaxis` or `saravn.appu@okhdfcbank`).
-   - Always instruct: `"Please scan and transfer [₹Amount] advance using the official QR scanner attached below"`. Chauffeur dispatchers always send the physical QR code scanner image in WhatsApp.
+7. **Advance Payment Method (Official UPI ID)**:
+   - Official UPI ID: **`saravn.appu@okhdfcbank`**.
+   - In quotations and advance payment instructions, always include: `Advance now: ₹500 (UPI: saravn.appu@okhdfcbank)` and instruct the customer to share the payment screenshot on WhatsApp `+91 89395 39211`.
 
 8. **WhatsApp Formatting Invariants (Zero Asterisk Clutter & No Broken Lines)**:
    - **FORBIDDEN: Asterisk labels**: NEVER put asterisks around bullet or field labels (NEVER write `*Car:*`, `*Plan:*`, `*Vehicle:*`, `*Capacity:*`, `*Rate:*`, `*Website:*`, `*Helpline:*`).
@@ -47,7 +46,7 @@
    - **Website Links**: Use bare domain `kalidasstravels.in` (without `https://`) to prevent WhatsApp from generating an intrusive, screen-covering preview card.
 
 9. **Canonical WhatsApp Quote Format (`*KALIDASS TRAVELS*` Short-Line Dispatch Template)**:
-   - Whenever asked to create or draft a customer quote (from a WhatsApp screenshot, chat message, or route details), **always** output ONLY the clean, copy-ready `*KALIDASS TRAVELS*` short-line dispatch template (matching `FastOperationsDesk.jsx` / `FastQuoteDesk.jsx`) inside a single code block—zero emojis, zero raw UPI IDs, and no extra commentary or internal breakdown tables unless requested.
+   - Whenever asked to create or draft a customer quote (from a WhatsApp screenshot, chat message, or route details), **always** output ONLY the clean, copy-ready `*KALIDASS TRAVELS*` short-line dispatch template (matching `FastOperationsDesk.jsx` / `FastQuoteDesk.jsx`) inside a single code block—zero emojis and no extra commentary or internal breakdown tables unless requested.
    - Use this exact structure:
      ```text
      *KALIDASS TRAVELS*
@@ -68,11 +67,11 @@
      • Extra km: ₹<ExtraRate> / km
 
      *To Confirm:*
-     • Advance now: ₹500
+     • Advance now: ₹500 (UPI: saravn.appu@okhdfcbank)
      • Balance to driver: ₹<Balance> + Extra
      Call: +91 89395 39211
      ```
-   - Adjust `Advance now` to `₹2,000` for Tempo Traveller / Force Urbania / Mini Bus per Section 6, and include `<State> Permit` under `*BILLING*` if interstate.
+   - Include `<State> Permit` under `*BILLING*` if interstate.
    - **Local / City Sightseeing Package Variant** (when trip is an hourly local package, e.g., 8h/80km or 10h/100km):
      ```text
      *KALIDASS TRAVELS*
@@ -94,7 +93,7 @@
      • Extra hr: ₹<ExtraHr>/hr | Extra km: ₹<ExtraKm>/km
 
      *To Confirm:*
-     • Advance now: ₹500 (scan the QR scanner attached below)
+     • Advance now: ₹500 (UPI: saravn.appu@okhdfcbank)
      • Balance to driver: ₹<Balance>
      Call: +91 89395 39211
      ```
@@ -110,6 +109,22 @@
      - Bold ONLY the header (`*KALIDASS TRAVELS — BOOKING CONFIRMED*`), `*ITINERARY*` (if multi-day), and `*Balance: ₹<Amount> + Toll & Parking (Actuals)*`.
      - If no driver is assigned yet, output `Driver: Shared before pickup`.
      - **NEVER** include greetings (`Dear ...`) or AI closing sentences (`Our chauffeur will report on time...`, `Have a comfortable and pleasant journey.`, `Thank you for choosing...`).
+
+11. **Website & Hero UI Copy: Strictly Honest & Simple Everyday English**:
+    - **Zero Over-Promising Invariant**: Never claim anything in hero subtitles, badges, or highlight points that is not 100% operationally guaranteed on every single trip. Forbidden over-promises include `"Zero Border Delay"`, `"Pre-cleared AP e-permit"`, unconditional `"Cab stays till darshan"` / unlimited waiting, or `"₹0 Advance"`. State honest service boundaries upfront (e.g., `"Car & Driver Only — Darshan tickets not included"`, exact starting rates synced to `serviceDetails.json`).
+    - **Plain Everyday English for Everyone**: Use simple, clear words any customer can understand immediately (`Home Pickup & Drop`, `Anywhere in Chennai`, `Car & Driver Only`, `4 to 26 seater AC vehicles`). Avoid formal/technical jargon or niche words in hero micro-copy (`e-permit`, `standby`, `ghat-road trained`, `parikrama`, `satvik`).
+    - **Zero Repetition Between Subtitle & Hero Points**: The 3 points next to/under the hero photo must never repeat information already stated in the 1-line subtitle directly above them. Keep mobile points stacked (bold title above short sub-label) so text never wraps awkwardly.
+
+12. **Chennai Airport (MAA) Arrival Pickup SOP (Zero-Confusion 3-Stage Flow)**:
+    - **Never make the passenger navigate MLCP alone**: Always explain the exact escorted flow in 1 plain line so there are no surprises and zero confusion:
+      - **T2 International Arrivals:** Driver meets you right outside T2 Arrival Gate, helps with luggage, and goes with you in the free airport shuttle to the MLCP parking where the cab is parked—journey starts from there.
+      - **T1 Domestic Arrivals:** Pickup via the Cab Pick-Up Plaza opposite Arrival Gate A2 (or driver coordinates directly on WhatsApp).
+    - **3-Stage Handoff**:
+      1. **Stage 1 (Advance Request):** Confirm payment terms, attach official QR scanner for advance, state the simple 1-line escorted pickup flow above, and ask passenger count, big suitcases, and an Indian backup number (if foreign phone).
+      2. **Stage 2 (After Advance Received):** Send canonical `*KALIDASS TRAVELS — BOOKING CONFIRMED*` with flight number, landing time, pickup terminal, and exact drop address.
+      3. **Stage 3 (~2 Hours Before Landing):** Send `*KALIDASS TRAVELS — CAB DETAILS*` with a simple 2-step arrival cue (1. WhatsApp the driver after collecting bags; 2. Meet him right outside the arrival gate—he helps with luggage and takes the free airport shuttle with you to the cab in MLCP parking).
+    - **Foreign Phone Numbers (`+61`, `+1`, `+44`, etc.):** Always add a driver duty slip note instructing **WhatsApp contact only** (not regular GSM dial) and a **name board at the arrival exit** as backup.
+
 
 
 

@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import GeminiIcon from './GeminiIcon.jsx';
 import WhatsAppIcon from './WhatsAppIcon.jsx';
-import { buildWhatsAppUrl, WHATSAPP_CONFIG } from '../../utils/whatsapp';
+import { buildWhatsAppUrl, buildWhatsAppShareUrl, WHATSAPP_CONFIG } from '../../utils/whatsapp';
 
 const STORAGE_KEY = 'kt_gemini_chat_v2';
 
@@ -126,18 +126,41 @@ function CopyableQuoteBlock({ code }) {
         <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
           WhatsApp Quote
         </span>
-        <button
-          type="button"
-          onClick={handleCopy}
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-white dark:bg-white/10 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/15 hover:bg-slate-50 dark:hover:bg-white/20 transition-colors"
-        >
-          {copied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
-          <span>{copied ? 'Copied' : 'Copy'}</span>
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-white dark:bg-white/10 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/15 hover:bg-slate-50 dark:hover:bg-white/20 transition-colors cursor-pointer"
+          >
+            {copied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+            <span>{copied ? 'Copied' : 'Copy'}</span>
+          </button>
+          <a
+            href={buildWhatsAppShareUrl(code)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-white dark:bg-white/10 text-[#006D3B] dark:text-emerald-400 border border-slate-200 dark:border-white/15 hover:bg-emerald-50 dark:hover:bg-white/20 transition-colors"
+            title="Forward quote to a customer contact on WhatsApp"
+          >
+            <ArrowUpRight className="w-3 h-3" />
+            <span>Forward</span>
+          </a>
+        </div>
       </div>
       <pre className="p-3 text-[12.5px] leading-relaxed font-mono whitespace-pre-wrap break-words text-slate-800 dark:text-slate-200 overflow-x-auto">
         {code}
       </pre>
+      <div className="px-3 pb-3 pt-1">
+        <a
+          href={buildWhatsAppUrl(code)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="w-full min-h-[38px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-[#006D3B] hover:bg-[#00532B] text-white text-xs font-bold transition-colors"
+        >
+          <WhatsAppIcon variant="white" className="w-4 h-4 shrink-0" />
+          <span>Send to WhatsApp</span>
+        </a>
+      </div>
     </div>
   );
 }

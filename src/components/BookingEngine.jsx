@@ -32,12 +32,17 @@ import {
   ROUTE_REALISTIC_HOURS,
   computeRoundTripPackageKm,
   resolveExactRouteDistance,
+  resolveAirportLoopDistance,
   calculateExactRouteToll,
   matchKnownDestination,
   resolveEffectivePermitState,
   isChennaiOrigin,
   isVehicleEligibleForOneWay
 } from '../utils/routeDistanceAndToll';
+import {
+  calculateAirportTransferFare,
+  MAA_AIRPORT_COORDS,
+} from '../utils/airportTransferFare';
 import { getEffectiveOutstationMinDailyKm } from '../utils/outstationFareHelper';
 import { getHillChargeForRoute, detectDestinationStateCode, getStatePermitBreakdown } from '../utils/masterTariff';
 import { buildBookingRateSummarySchema } from '../utils/bookingRateSchema';
@@ -183,13 +188,13 @@ const LOCAL_PACKAGES = [
   { key: 'local_12hr_pkg', hours: 12, km: 120, label: '12 Hrs / 120 KM (Extended Day)' }
 ];
 
-// Chennai Airport Zones
+// Chennai Airport Reference Zones (Medavakkam Garage-to-Garage Loop Minimums)
 const AIRPORT_ZONES = [
-  { key: 'south', label: 'South Chennai (Medavakkam, Tambaram, Guindy, Velachery)', sedan: 650, km: 15 },
-  { key: 'central', label: 'Central Chennai (T. Nagar, Anna Nagar, Egmore, Adyar)', sedan: 950, km: 22 },
-  { key: 'north_west', label: 'North / West Chennai (Ambattur, Avadi, Madhavaram)', sedan: 1150, km: 32 },
-  { key: 'omr', label: 'OMR IT Corridor (Perungudi, Thoraipakkam, Siruseri)', sedan: 1250, km: 30 },
-  { key: 'ecr', label: 'ECR Coastal (Akkarai, Injambakkam, Mahabalipuram)', sedan: 1400, km: 40 }
+  { key: 'south', label: 'South Chennai (Medavakkam, Sithalapakkam, Tambaram, Guindy, Velachery)', sedan: 950, km: 15 },
+  { key: 'central', label: 'Central Chennai (T. Nagar, Adyar, Egmore, Mylapore, Nungambakkam)', sedan: 1150, km: 20 },
+  { key: 'omr', label: 'OMR IT Corridor (Perungudi, Thoraipakkam, Sholinganallur, Siruseri)', sedan: 1150, km: 25 },
+  { key: 'ecr', label: 'ECR Coastal (Akkarai, Injambakkam, Muttukadu, Kovalam)', sedan: 1400, km: 32 },
+  { key: 'north_west', label: 'North / West Chennai (Anna Nagar, Ambattur, Avadi, Madhavaram)', sedan: 1600, km: 32 }
 ];
 
 // Comparison vehicles for horizontal 1-tap switcher strip
@@ -205,7 +210,8 @@ const VEHICLE_SWITCHER_LIST = [
     sizeTag: 'Compact 4S',
     image: '/images/fleet/swift-dzire.webp',
     category: 'sedan',
-    airportMultiplier: 1.0
+    airportMultiplier: 1.0,
+    airportMinFare: 950
   },
   {
     key: 'Maruti Ertiga',
@@ -218,7 +224,8 @@ const VEHICLE_SWITCHER_LIST = [
     sizeTag: 'Mid SUV 6S',
     image: '/images/fleet/maruti-ertiga.webp',
     category: 'suv',
-    airportMultiplier: 1.5
+    airportMultiplier: 1.47,
+    airportMinFare: 1400
   },
   {
     key: 'Kia Carens',
@@ -232,7 +239,8 @@ const VEHICLE_SWITCHER_LIST = [
     sizeTag: 'Exec MPV 6S',
     image: '/images/fleet/kia-carens.webp',
     category: 'suv',
-    airportMultiplier: 1.65
+    airportMultiplier: 1.58,
+    airportMinFare: 1500
   },
   {
     key: 'Innova',
@@ -245,7 +253,8 @@ const VEHICLE_SWITCHER_LIST = [
     sizeTag: 'Large SUV 7S',
     image: '/images/fleet/toyota-innova.webp',
     category: 'muv',
-    airportMultiplier: 1.8
+    airportMultiplier: 1.84,
+    airportMinFare: 1750
   },
   {
     key: 'Innova Crysta',
@@ -258,7 +267,8 @@ const VEHICLE_SWITCHER_LIST = [
     sizeTag: 'Premium SUV 7S',
     image: '/images/fleet/innova-crysta.webp',
     category: 'muv',
-    airportMultiplier: 2.0
+    airportMultiplier: 2.11,
+    airportMinFare: 2000
   },
   {
     key: 'Tempo Traveller',
@@ -271,8 +281,8 @@ const VEHICLE_SWITCHER_LIST = [
     sizeTag: 'Group Van 12S',
     image: '/images/fleet/tempo-12.webp',
     category: 'tempo',
-    airportMultiplier: 2.8,
-    airportMinFare: 2400
+    airportMultiplier: 2.95,
+    airportMinFare: 2800
   },
   {
     key: 'Force Urbania VIP Luxury',
@@ -286,8 +296,8 @@ const VEHICLE_SWITCHER_LIST = [
     sizeTag: 'Luxury Coach 12S',
     image: '/images/fleet/force-urbania.webp',
     category: 'coach',
-    airportMultiplier: 4.5,
-    airportMinFare: 4500
+    airportMultiplier: 5.05,
+    airportMinFare: 4800
   },
   {
     key: '14-Seater Executive Force Tempo',
@@ -301,8 +311,8 @@ const VEHICLE_SWITCHER_LIST = [
     sizeTag: 'Exec Van 14S',
     image: '/images/fleet/tempo-12.webp',
     category: 'tempo',
-    airportMultiplier: 3.0,
-    airportMinFare: 2600
+    airportMultiplier: 3.16,
+    airportMinFare: 3000
   },
   {
     key: '17-Seater Executive Force Tempo',
@@ -316,8 +326,8 @@ const VEHICLE_SWITCHER_LIST = [
     sizeTag: 'Group Coach 17S',
     image: '/images/fleet/tempo-17.webp',
     category: 'coach',
-    airportMultiplier: 3.2,
-    airportMinFare: 2800
+    airportMultiplier: 3.37,
+    airportMinFare: 3200
   },
   {
     key: '20-Seater Grand Force Tempo',
@@ -331,8 +341,8 @@ const VEHICLE_SWITCHER_LIST = [
     sizeTag: 'Grand Coach 20S',
     image: '/images/fleet/tempo-17.webp',
     category: 'coach',
-    airportMultiplier: 3.6,
-    airportMinFare: 3200
+    airportMultiplier: 3.79,
+    airportMinFare: 3600
   },
   {
     key: '26-Seater Mini Bus / Force Tempo',
@@ -346,8 +356,8 @@ const VEHICLE_SWITCHER_LIST = [
     sizeTag: 'Mini Bus 26S',
     image: '/images/fleet/tempo.webp',
     category: 'coach',
-    airportMultiplier: 4.2,
-    airportMinFare: 4000
+    airportMultiplier: 4.63,
+    airportMinFare: 4400
   }
 ];
 
@@ -365,8 +375,8 @@ const TEMPO_SWITCHER_LIST = [
     image: '/images/fleet/tempo-12.webp',
     imgClass: 'w-28 sm:w-32 h-14 sm:h-16',
     category: 'tempo',
-    airportMultiplier: 2.8,
-    airportMinFare: 2400
+    airportMultiplier: 2.95,
+    airportMinFare: 2800
   },
   {
     key: 'Force Urbania VIP Luxury',
@@ -380,8 +390,8 @@ const TEMPO_SWITCHER_LIST = [
     image: '/images/fleet/force-urbania.webp',
     imgClass: 'w-28 sm:w-32 h-14 sm:h-16',
     category: 'coach',
-    airportMultiplier: 4.5,
-    airportMinFare: 4500
+    airportMultiplier: 5.05,
+    airportMinFare: 4800
   },
   {
     key: '14-Seater Executive Force Tempo',
@@ -395,8 +405,8 @@ const TEMPO_SWITCHER_LIST = [
     image: '/images/fleet/tempo-12.webp',
     imgClass: 'w-28 sm:w-32 h-14 sm:h-16',
     category: 'tempo',
-    airportMultiplier: 3.0,
-    airportMinFare: 2600
+    airportMultiplier: 3.16,
+    airportMinFare: 3000
   },
   {
     key: '17-Seater Executive Force Tempo',
@@ -410,8 +420,8 @@ const TEMPO_SWITCHER_LIST = [
     image: '/images/fleet/tempo-17.webp',
     imgClass: 'w-28 sm:w-32 h-14 sm:h-16',
     category: 'coach',
-    airportMultiplier: 3.2,
-    airportMinFare: 2800
+    airportMultiplier: 3.37,
+    airportMinFare: 3200
   },
   {
     key: '20-Seater Grand Force Tempo',
@@ -425,8 +435,8 @@ const TEMPO_SWITCHER_LIST = [
     image: '/images/fleet/tempo-17.webp',
     imgClass: 'w-28 sm:w-32 h-14 sm:h-16',
     category: 'coach',
-    airportMultiplier: 3.6,
-    airportMinFare: 3200
+    airportMultiplier: 3.79,
+    airportMinFare: 3600
   },
   {
     key: '26-Seater Mini Bus / Force Tempo',
@@ -440,8 +450,8 @@ const TEMPO_SWITCHER_LIST = [
     image: '/images/fleet/tempo.webp',
     imgClass: 'w-28 sm:w-36 h-16 sm:h-20',
     category: 'coach',
-    airportMultiplier: 4.2,
-    airportMinFare: 4000
+    airportMultiplier: 4.63,
+    airportMinFare: 4400
   }
 ];
 
@@ -1282,10 +1292,8 @@ export default function BookingEngine({
       </div>
     );
   };
-  const [resolvedAirportDistance, setResolvedAirportDistance] = useState({ oneWayKm: null, plazas: [], verified: false, source: 'none' });
+  const [resolvedAirportDistance, setResolvedAirportDistance] = useState({ resolved: false, oneWayKm: null, totalGarageLoopKm: null, plazas: [], verified: false, source: 'none' });
   const [isResolvingRoute, setIsResolvingRoute] = useState(false);
-
-  const MAA_AIRPORT_COORDS = { lat: 12.9941, lng: 80.1709 };
 
   useEffect(() => {
     if (activeTab !== 'outstation') return;
@@ -1320,29 +1328,62 @@ export default function BookingEngine({
     if (activeTab !== 'airport') return;
     const addr = (airportDropAddress || '').trim();
     if (!addr && !airportCoords) {
-      setResolvedAirportDistance({ oneWayKm: null, plazas: [], verified: false, source: 'none' });
+      setResolvedAirportDistance({ resolved: false, oneWayKm: null, totalGarageLoopKm: null, plazas: [], verified: false, source: 'none' });
       return;
     }
 
     let cancelled = false;
     const timer = setTimeout(async () => {
-      const result = await resolveExactRouteDistance({
-        originText: 'Chennai Airport (MAA)',
+      const result = await resolveAirportLoopDistance({
         destText: addr,
-        originCoords: MAA_AIRPORT_COORDS,
         destCoords: airportCoords,
       });
       if (!cancelled && result) {
         setResolvedAirportDistance(result);
         setSelectedRouteIndex(0);
       }
-    }, 350);
+    }, 300);
 
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
   }, [activeTab, airportDropAddress, airportCoords]);
+
+  // Listen for airport page table/fleet quick-select events
+  useEffect(() => {
+    if (typeof window === 'undefined' || !allowedTabs.includes('airport')) return;
+    const onSetVehicle = (e) => {
+      const veh = e?.detail?.vehicle;
+      if (veh) {
+        setActiveTab('airport');
+        setSelectedVehicleKey(veh);
+      }
+    };
+    const onSetLocation = async (e) => {
+      const loc = e?.detail?.location;
+      const veh = e?.detail?.vehicle;
+      if (!loc) return;
+      setActiveTab('airport');
+      if (veh) setSelectedVehicleKey(veh);
+      setAirportDropAddress(loc);
+      setAirportCoords(null);
+      setValidationError('');
+      const res = await resolveAirportLoopDistance({ destText: loc, destCoords: null });
+      if (res && res.resolved && res.totalGarageLoopKm) {
+        setResolvedAirportDistance(res);
+        if (e?.detail?.autoCalculate) {
+          setViewMode('results');
+        }
+      }
+    };
+    window.addEventListener('airport-set-vehicle', onSetVehicle);
+    window.addEventListener('airport-set-location', onSetLocation);
+    return () => {
+      window.removeEventListener('airport-set-vehicle', onSetVehicle);
+      window.removeEventListener('airport-set-location', onSetLocation);
+    };
+  }, [allowedTabs]);
 
   const effectiveAirportDistance = useMemo(() => {
     const alts = resolvedAirportDistance?.alternatives;
@@ -1760,156 +1801,125 @@ export default function BookingEngine({
         metaDateStr: `Pickup: ${formattedPickupDate} • City Rental • ${pkg.label}`
       };
     } else {
-      // Airport Tab — supports both Chennai City Flat Zones and any South India Outstation transfer
+      // Airport Tab — Unified Medavakkam Garage-to-Garage Loop Pricing (Band 1 <= 50 km city, Band 2 > 50 km highway)
       const rawDest = (airportDropAddress || '').toLowerCase();
       const matchedOutstationKey = Object.keys(KNOWN_DESTINATIONS).find(k => rawDest.includes(k));
       const matchedOutstation = matchedOutstationKey ? KNOWN_DESTINATIONS[matchedOutstationKey] : null;
       const liveOneWayKm = Number(effectiveAirportDistance?.oneWayKm) || 0;
-      const isOutstationAirport = (liveOneWayKm > 50) || Boolean(matchedOutstation);
+      const effectivePassengerKm = (liveOneWayKm > 0 && effectiveAirportDistance?.source !== 'known')
+        ? liveOneWayKm
+        : (matchedOutstation?.oneWayKm || liveOneWayKm || null);
 
-      if (isOutstationAirport) {
-        const effectiveOneWayKm = (liveOneWayKm > 0 && effectiveAirportDistance?.source !== 'known')
-          ? liveOneWayKm
-          : (matchedOutstation?.oneWayKm || liveOneWayKm);
-        const minDropKm = vConfig.min_drop_km || (vehicleMeta.category === 'tempo' ? 250 : 130);
-        const minPackageKm = minDropKm;
-        const billedKm = Math.max(effectiveOneWayKm, minDropKm);
-        const remainingKm = Math.max(0, billedKm - minPackageKm);
-        // Airport outstation transfers cover empty return via a 1.5x round-trip per-km rate on actual one-way km
-        const ratePerKm = vConfig.airport_outstation_rate || Math.round((vConfig.round_trip_rate || 14) * 1.5);
-        const minPackageCost = minPackageKm * ratePerKm;
-        const remainingKmCost = remainingKm * ratePerKm;
-        const kmCost = minPackageCost + remainingKmCost;
-        const driverBata = vConfig.driver_bata || 500;
-        const tollResult = calculateExactRouteToll({
-          plazas: effectiveAirportDistance?.plazas,
-          verified: effectiveAirportDistance?.verified,
-          destinationText: airportDropAddress || matchedOutstation?.name || '',
-          originText: 'Chennai',
-          vehicleNameOrId: vKey,
-          tripType: 'oneway',
-          durationHours: 12,
-          days: 1,
-        });
-        const includedToll = tollResult.verified ? tollResult.exactToll : 0;
-        const baseStateCode = matchedOutstation?.stateCode || detectDestinationStateCode(airportDropAddress || '', tariffConfig);
-        const stateCode = resolveEffectivePermitState(baseStateCode, effectiveAirportDistance);
-        const isInterstate = Boolean(stateCode && stateCode !== 'TN');
-        const vehicleCategory = vehicleMeta.category || 'sedan';
-        const permitBreakdown = isInterstate ? getStatePermitBreakdown(stateCode, vehicleCategory, 1, tariffConfig) : null;
-        const statePermit = permitBreakdown?.statePermit || 0;
-        const hillInfo = getHillChargeForRoute(
-          airportDropAddress || matchedOutstation?.name || '',
-          vKey,
-          null,
-          airportCoords || effectiveAirportDistance?.destCoords || null,
-          effectiveAirportDistance
-        );
-        const hillCharge = hillInfo.hillCharge || 0;
-        const baseSubtotal = kmCost + driverBata + statePermit + includedToll + hillCharge;
-        const taxableAmount = kmCost + driverBata + includedToll + hillCharge;
-        const gstAmount = needGst ? Math.round(taxableAmount * 0.05) : 0;
-        const totalFare = baseSubtotal + gstAmount;
+      const effectiveDestCoords = airportCoords || effectiveAirportDistance?.destCoords || null;
+      const baseStateCode = matchedOutstation?.stateCode || detectDestinationStateCode(airportDropAddress || '', tariffConfig);
+      const stateCode = resolveEffectivePermitState(baseStateCode, effectiveAirportDistance);
 
-        const isAirportPickup = airportDirection === 'from_airport' || airportDirection === 'pickup';
-        const rawAirportFormatted = formatRouteEndpoint(airportDropAddress, '');
-        const airportParts = rawAirportFormatted.split(',').map((s) => s.trim()).filter(Boolean);
-        const resolvedPlaceName = (matchedOutstation && airportParts.length <= 1)
-          ? matchedOutstation.name
-          : (rawAirportFormatted || matchedOutstation?.name || 'Outstation');
-        const originName = isAirportPickup ? 'Chennai Airport (MAA)' : resolvedPlaceName;
-        const destName = isAirportPickup ? resolvedPlaceName : 'Chennai Airport (MAA)';
+      const tollResult = effectivePassengerKm > 50
+        ? calculateExactRouteToll({
+            plazas: effectiveAirportDistance?.plazas,
+            verified: effectiveAirportDistance?.verified,
+            destinationText: airportDropAddress || matchedOutstation?.name || '',
+            originText: 'Chennai',
+            vehicleNameOrId: vKey,
+            tripType: 'round',
+            durationHours: 12,
+            days: 1,
+          })
+        : null;
 
+      const hillInfo = effectivePassengerKm > 50
+        ? getHillChargeForRoute(
+            airportDropAddress || matchedOutstation?.name || '',
+            vKey,
+            null,
+            effectiveDestCoords,
+            effectiveAirportDistance
+          )
+        : { hillCharge: 0, isHillStation: false };
+
+      const airportFare = calculateAirportTransferFare({
+        vehicleKey: resolvedKey,
+        destText: airportDropAddress || matchedOutstation?.name || '',
+        destCoords: effectiveDestCoords,
+        passengerKm: effectivePassengerKm,
+        leg1GarageToAirportKm: effectiveAirportDistance?.leg1GarageToAirportKm,
+        returnToGarageKm: effectiveAirportDistance?.leg3DropToGarageKm,
+        totalGarageLoopKm: effectiveAirportDistance?.totalGarageLoopKm,
+        tollResult,
+        stateCode,
+        hillCharge: hillInfo.hillCharge || 0,
+        isHillStation: hillInfo.isHillStation,
+        needGst,
+        tariffConfig,
+      });
+
+      const isAirportPickup = airportDirection === 'from_airport' || airportDirection === 'pickup';
+      const rawAirportFormatted = formatRouteEndpoint(airportDropAddress, '');
+      const airportParts = rawAirportFormatted.split(',').map((s) => s.trim()).filter(Boolean);
+      const cleanAddress = (matchedOutstation && airportParts.length <= 1)
+        ? matchedOutstation.name
+        : (rawAirportFormatted || matchedOutstation?.name || 'Chennai Destination');
+      const originName = isAirportPickup ? 'Chennai Airport (MAA)' : cleanAddress;
+      const destName = isAirportPickup ? cleanAddress : 'Chennai Airport (MAA)';
+
+      if (airportFare.isHighwayTransfer) {
         return {
-          billedKm,
-          minPackageKm,
-          remainingKm,
-          minPackageCost,
-          remainingKmCost,
-          ratePerKm,
-          extraKmRate: ratePerKm,
-          kmCost,
-          driverBata,
-          includedToll,
-          tollResult,
-          hillCharge,
-          isHillStation: hillInfo.isHillStation,
-          isInterstate,
-          stateCode,
-          statePermit,
-          permitBreakdown,
+          resolved: airportFare.resolved,
+          billedKm: airportFare.billedKm,
+          minPackageKm: airportFare.minPackageKm,
+          remainingKm: airportFare.remainingKm,
+          minPackageCost: airportFare.minPackageCost,
+          remainingKmCost: airportFare.remainingKmCost,
+          ratePerKm: airportFare.ratePerKm,
+          extraKmRate: airportFare.extraKmRate,
+          kmCost: airportFare.kmCost,
+          driverBata: airportFare.driverBata,
+          includedToll: airportFare.includedToll,
+          tollResult: airportFare.tollResult,
+          hillCharge: airportFare.hillCharge,
+          isHillStation: airportFare.isHillStation,
+          isInterstate: airportFare.isInterstate,
+          stateCode: airportFare.stateCode,
+          statePermit: airportFare.statePermit,
+          permitBreakdown: airportFare.permitBreakdown,
           routeLabel: effectiveAirportDistance?.routeLabel || null,
           entryCheckpost: effectiveAirportDistance?.entryCheckpost || null,
           routeAlternatives: effectiveAirportDistance?.alternatives || [],
-          baseSubtotal,
-          taxableAmount,
-          gstAmount,
-          totalFare,
-          advance,
+          baseSubtotal: airportFare.baseSubtotal,
+          taxableAmount: airportFare.taxableAmount,
+          gstAmount: airportFare.gstAmount,
+          totalFare: airportFare.totalFare,
+          advance: airportFare.advance,
           originName,
           destName,
-          tripTypeTag: isAirportPickup ? 'Airport Pickup' : 'Airport Drop',
+          tripTypeTag: isAirportPickup ? 'Airport Transfer' : 'Airport Drop',
           routeSummary: `${originName} ➔ ${destName}`,
-          tripSubtext: `Includes ${billedKm} km Airport Transfer • Extra: ₹${ratePerKm}/km`,
-          metaDateStr: `Pickup: ${formattedPickupDate} • ${isAirportPickup ? 'Airport Pickup' : 'Airport Drop'} • ~${billedKm} km`
-        };
-      } else {
-        // City Airport Flat Zone Transfer (Auto-resolve zone from address or live km)
-        let matchedZone = null;
-        const destLower = rawDest;
-        if (destLower.includes('t. nagar') || destLower.includes('t nagar') || destLower.includes('anna nagar') || destLower.includes('egmore') || destLower.includes('adyar') || destLower.includes('mylapore') || destLower.includes('nungambakkam') || destLower.includes('central') || destLower.includes('triplicane') || destLower.includes('royapettah') || destLower.includes('kodambakkam') || destLower.includes('besant nagar')) {
-          matchedZone = AIRPORT_ZONES.find(z => z.key === 'central') || AIRPORT_ZONES[1];
-        } else if (destLower.includes('ambattur') || destLower.includes('avadi') || destLower.includes('madhavaram') || destLower.includes('red hills') || destLower.includes('kolathur') || destLower.includes('porur') || destLower.includes('poonamallee')) {
-          matchedZone = AIRPORT_ZONES.find(z => z.key === 'north_west') || AIRPORT_ZONES[2];
-        } else if (destLower.includes('omr') || destLower.includes('perungudi') || destLower.includes('thoraipakkam') || destLower.includes('sholinganallur') || destLower.includes('siruseri') || destLower.includes('navalur')) {
-          matchedZone = AIRPORT_ZONES.find(z => z.key === 'omr') || AIRPORT_ZONES[3];
-        } else if (destLower.includes('ecr') || destLower.includes('injambakkam') || destLower.includes('neelankarai') || destLower.includes('akkarai') || destLower.includes('kovalam') || destLower.includes('mahabalipuram')) {
-          matchedZone = AIRPORT_ZONES.find(z => z.key === 'ecr') || AIRPORT_ZONES[4];
-        } else if (destLower.includes('medavakkam') || destLower.includes('tambaram') || destLower.includes('guindy') || destLower.includes('velachery') || destLower.includes('chromepet') || destLower.includes('pallavaram') || destLower.includes('alandur')) {
-          matchedZone = AIRPORT_ZONES.find(z => z.key === 'south') || AIRPORT_ZONES[0];
-        } else if (liveOneWayKm > 0) {
-          if (liveOneWayKm <= 16) matchedZone = AIRPORT_ZONES[0];
-          else if (liveOneWayKm <= 24) matchedZone = AIRPORT_ZONES[1];
-          else if (liveOneWayKm <= 31) matchedZone = AIRPORT_ZONES[3];
-          else if (liveOneWayKm <= 37) matchedZone = AIRPORT_ZONES[2];
-          else matchedZone = AIRPORT_ZONES[4];
-        }
-        const zone = matchedZone || AIRPORT_ZONES[0];
-        let fare = Math.round(zone.sedan * vehicleMeta.airportMultiplier);
-        if (vehicleMeta.airportMinFare && fare < vehicleMeta.airportMinFare) {
-          fare = vehicleMeta.airportMinFare;
-        }
-        const baseSubtotal = fare;
-        const taxableAmount = fare;
-        const gstAmount = needGst ? Math.round(taxableAmount * 0.05) : 0;
-        const totalFare = baseSubtotal + gstAmount;
-
-        const isAirportPickup = airportDirection === 'from_airport' || airportDirection === 'pickup';
-        const cleanAddress = formatRouteEndpoint(airportDropAddress, 'Chennai Destination');
-
-        const originName = isAirportPickup ? 'Chennai Airport (MAA)' : cleanAddress;
-        const destName = isAirportPickup ? cleanAddress : 'Chennai Airport (MAA)';
-
-        return {
-          billedKm: zone.km,
-          kmCost: fare,
-          driverBata: 0,
-          isInterstate: false,
-          stateCode: 'TN',
-          statePermit: 0,
-          baseSubtotal,
-          taxableAmount,
-          gstAmount,
-          totalFare,
-          advance,
-          originName,
-          destName,
-          tripTypeTag: isAirportPickup ? 'Airport Pickup' : 'Airport Drop',
-          routeSummary: `${originName} ➔ ${destName}`,
-          tripSubtext: `Fixed Flat Fare · Free Flight Delay Buffer`,
-          metaDateStr: `Pickup: ${formattedPickupDate} • ${isAirportPickup ? 'Airport Pickup' : 'Airport Drop'}`
+          tripSubtext: `Includes ${airportFare.billedKm} km Full Transfer Loop • Extra: ₹${airportFare.ratePerKm}/km`,
+          metaDateStr: `Pickup: ${formattedPickupDate} • Airport Transfer • ~${airportFare.passengerKm} km`
         };
       }
+
+      return {
+        resolved: airportFare.resolved,
+        billedKm: airportFare.passengerKm || 15,
+        totalGarageLoopKm: airportFare.totalGarageLoopKm,
+        kmCost: airportFare.kmCost || 0,
+        driverBata: 0,
+        isInterstate: false,
+        stateCode: 'TN',
+        statePermit: 0,
+        baseSubtotal: airportFare.baseSubtotal,
+        taxableAmount: airportFare.taxableAmount,
+        gstAmount: airportFare.gstAmount,
+        totalFare: airportFare.totalFare,
+        advance: airportFare.advance,
+        originName,
+        destName,
+        tripTypeTag: isAirportPickup ? 'Airport Pickup' : 'Airport Drop',
+        routeSummary: `${originName} ➔ ${destName}`,
+        tripSubtext: `Fixed Flat Fare · Free Flight Delay Buffer`,
+        metaDateStr: `Pickup: ${formattedPickupDate} • ${isAirportPickup ? 'Airport Pickup' : 'Airport Drop'}`
+      };
     }
   };
 
@@ -2254,19 +2264,24 @@ Ref: ${cleanRef}`;
       }
     }
 
-    // Ensure live route distance is resolved before showing fare results for any South India location
-    if (activeTab === 'airport' && !resolvedAirportDistance?.oneWayKm && airportDropAddress.trim()) {
-      setIsResolvingRoute(true);
-      try {
-        const res = await resolveExactRouteDistance({
-          originText: 'Chennai Airport (MAA)',
-          destText: airportDropAddress.trim(),
-          originCoords: MAA_AIRPORT_COORDS,
-          destCoords: airportCoords,
-        });
-        if (res) setResolvedAirportDistance(res);
-      } finally {
-        setIsResolvingRoute(false);
+    // Ensure exact 3-leg Medavakkam garage loop distance is resolved before showing airport fare results
+    if (activeTab === 'airport' && airportDropAddress.trim()) {
+      if (!resolvedAirportDistance?.resolved || !resolvedAirportDistance?.totalGarageLoopKm) {
+        setIsResolvingRoute(true);
+        try {
+          const res = await resolveAirportLoopDistance({
+            destText: airportDropAddress.trim(),
+            destCoords: airportCoords,
+          });
+          if (!res || !res.resolved || !res.totalGarageLoopKm) {
+            setValidationError('Could not locate this address. Please select a location from the suggestions list or message us on WhatsApp for an instant fare.');
+            airportLocationInputRef.current?.focus();
+            return;
+          }
+          setResolvedAirportDistance(res);
+        } finally {
+          setIsResolvingRoute(false);
+        }
       }
     } else if (activeTab === 'outstation' && outstationDrop.trim()) {
       const currentRouteKey = `${(outstationPickup || 'Chennai').trim().toLowerCase()}|${outstationDrop.trim().toLowerCase()}`;
@@ -2817,7 +2832,7 @@ Ref: ${cleanRef}`;
                     onChange={(e) => {
                       setAirportDropAddress(e.target.value);
                       setAirportCoords(null);
-                      setResolvedAirportDistance({ oneWayKm: null, plazas: [], verified: false, source: 'none' });
+                      setResolvedAirportDistance({ resolved: false, oneWayKm: null, totalGarageLoopKm: null, plazas: [], verified: false, source: 'none' });
                       if (validationError) setValidationError('');
                     }}
                     placeholder="Enter hotel / area / destination city"
@@ -2838,7 +2853,7 @@ Ref: ${cleanRef}`;
                     POPULAR:
                   </span>
                   <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
-                    {['T. Nagar', 'Central / Egmore', 'OMR / Perungudi', 'Velachery', 'Anna Nagar', 'Mahabalipuram'].map(area => {
+                    {['T. Nagar', 'Central / Egmore', 'OMR / Perungudi', 'Velachery', 'Anna Nagar', 'Sithalapakkam'].map(area => {
                       const keyWord = area.split('/')[0].trim().toLowerCase();
                       const isSelected = airportDropAddress.toLowerCase().includes(keyWord);
                       return (
@@ -2848,7 +2863,7 @@ Ref: ${cleanRef}`;
                           onClick={() => {
                             setAirportDropAddress(area);
                             setAirportCoords(null);
-                            setResolvedAirportDistance({ oneWayKm: null, plazas: [], verified: false, source: 'none' });
+                            setResolvedAirportDistance({ resolved: false, oneWayKm: null, totalGarageLoopKm: null, plazas: [], verified: false, source: 'none' });
                             if (validationError) setValidationError('');
                           }}
                           className={`shrink-0 min-h-[30px] px-2.5 py-1 text-[11px] sm:text-xs rounded-m3-full border transition-all duration-150 cursor-pointer active:scale-95 inline-flex items-center justify-center whitespace-nowrap focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none ${
@@ -2929,10 +2944,23 @@ Ref: ${cleanRef}`;
               <div
                 id="booking-validation-alert"
                 role="alert"
-                className="p-2.5 rounded-m3-md bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 text-xs flex items-center justify-center gap-1.5 font-semibold animate-fadeIn"
+                className="p-2.5 rounded-m3-md bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 text-xs flex flex-col items-center justify-center gap-1.5 font-semibold animate-fadeIn"
               >
-                <span>⚠️</span>
-                <span>{validationError}</span>
+                <div className="flex items-center justify-center gap-1.5">
+                  <span>⚠️</span>
+                  <span>{validationError}</span>
+                </div>
+                {activeTab === 'airport' && validationError.toLowerCase().includes('whatsapp') && (
+                  <a
+                    href={buildWhatsAppUrl(`Hi Kalidass Travels, please quote a Chennai Airport (MAA) pickup to ${airportDropAddress || 'my destination'} on ${formattedPickupDate || 'my travel date'}.`)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold transition-colors"
+                  >
+                    <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
+                    <span>Get Manual Quote on WhatsApp</span>
+                  </a>
+                )}
               </div>
             )}
 

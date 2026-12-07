@@ -54,6 +54,11 @@ function splitPickupAndMapTS(rawPickup?: string): { pickupText: string; mapUrl: 
   };
 }
 
+function isForeignPhone(phone: string): boolean {
+  const trimmed = String(phone || '').trim();
+  return trimmed.startsWith('+') && !trimmed.startsWith('+91');
+}
+
 export function buildDriverDutySlipMessage(params: {
   bookingId?: string;
   travelDateTime: string;
@@ -65,6 +70,9 @@ export function buildDriverDutySlipMessage(params: {
   vehicleName: string;
   vehiclePlate: string;
   collectionAmount: number;
+  flightNumber?: string;
+  terminal?: string;
+  note?: string;
 }): string {
   const { pickupText, mapUrl } = splitPickupAndMapTS(params.pickupAddress);
   const safePickupTime = sanitizeWhatsAppDate(params.travelDateTime);
@@ -73,12 +81,22 @@ export function buildDriverDutySlipMessage(params: {
     ? `*Collect: ₹${params.collectionAmount.toLocaleString('en-IN')} + Toll & Parking*`
     : `*Collect: ₹0 (Prepaid) + Toll & Parking*`;
 
+  const autoNotes: string[] = [];
+  if (params.note) {
+    autoNotes.push(params.note);
+  }
+  if (isForeignPhone(params.guestPhone) && !/whatsapp/i.test(params.note || '')) {
+    const exitLabel = params.terminal ? `${params.terminal} Arrival Exit` : 'Arrival Exit';
+    autoNotes.push(`Foreign number (${guestPhone}). Contact on WhatsApp only. Meet at ${exitLabel} with name board ${params.guestName.toUpperCase()}.`);
+  }
+
   const lines = [
     `*KALIDASS TRAVELS — DUTY SLIP*`,
     ...(params.bookingId ? [`Ref: ${params.bookingId}`] : []),
     ``,
     `*TRIP DETAILS*`,
     `Schedule: ${safePickupTime}`,
+    ...(params.flightNumber ? [`Flight: ${params.flightNumber}${params.terminal ? ` (${params.terminal})` : ''}`] : []),
     `Pickup: ${pickupText}`,
     ...(mapUrl ? [`Map: ${mapUrl}`] : []),
     ...(params.dropAddress ? [`Drop: ${params.dropAddress}`] : []),
@@ -89,6 +107,7 @@ export function buildDriverDutySlipMessage(params: {
     ``,
     `*COLLECTION*`,
     collectLine,
+    ...(autoNotes.length > 0 ? [``, `Note: ${autoNotes.join(' ')}`] : []),
     ``,
     `Dispatch: +91 89395 39211`,
   ];
@@ -103,19 +122,39 @@ export function buildCustomerCabDetailsMessage(params: {
   vehicleName: string;
   vehiclePlate: string;
   collectionAmount: number;
+  flightNumber?: string;
+  terminal?: string;
+  pickupCue?: string;
 }): string {
   const driverPhone = `+91 ${String(params.driverPhone || '').replace(/^\+?91\s*/, '')}`;
   const balLine = params.collectionAmount > 0
     ? `*Balance: ₹${params.collectionAmount.toLocaleString('en-IN')} + Toll & Parking*`
     : `*Balance: ₹0 (Prepaid) + Toll & Parking*`;
 
+  const exitLabel = params.terminal ? `${params.terminal} Arrival Gate` : 'Arrival Gate';
+  const isT2Intl = /t2|intl|international/i.test(params.terminal || '');
+  const airportCueLines = params.pickupCue
+    ? [``, `*HOW PICKUP WORKS*`, params.pickupCue]
+    : params.flightNumber
+      ? [
+          ``,
+          `*HOW PICKUP WORKS*`,
+          `1. Message the driver on WhatsApp once you collect your bags.`,
+          isT2Intl
+            ? `2. Meet him right outside ${exitLabel}—he will help with your luggage and take the free airport shuttle with you to the cab in MLCP parking.`
+            : `2. Meet him right outside ${exitLabel}—he will help with your luggage and guide you to the cab.`,
+        ]
+      : [];
+
   const lines = [
     `*KALIDASS TRAVELS — CAB DETAILS*`,
     ...(params.bookingId ? [`Ref: ${params.bookingId}`] : []),
+    ...(params.flightNumber ? [`Flight: ${params.flightNumber}${params.terminal ? ` (${params.terminal})` : ''}`] : []),
     ``,
     `*CAB & DRIVER*`,
     `Vehicle: ${params.vehicleName}${params.vehiclePlate ? ` (${params.vehiclePlate})` : ''}`,
     `Driver: ${params.driverName} (${driverPhone})`,
+    ...airportCueLines,
     ``,
     `*PAYMENT SUMMARY*`,
     balLine,
@@ -133,14 +172,19 @@ export function buildAdvancePaymentRequestMessage(params: {
   advanceAmount?: number;
   balanceAmount?: number;
   upiId?: string;
+  flightNumber?: string;
+  terminal?: string;
 } = {}): string {
   const adv = params.advanceAmount || 500;
-  return `Yes Sir/Mam, vehicle is available.
+  const isT2Intl = /t2|intl|international/i.test(params.terminal || '');
+  const airportLine = params.flightNumber
+    ? isT2Intl
+      ? `\n\nPickup (${params.flightNumber}): Our driver will meet you at T2 Arrival Gate, help with your luggage, and take the free airport shuttle with you to the cab in MLCP parking.`
+      : `\n\nPickup (${params.flightNumber}): Our driver will meet you at ${params.terminal || 'the Airport'} Arrival Gate and help with your luggage.`
+    : '';
+  return `Vehicle is available.
 
-To confirm booking:
-1. Share *Pickup Address*
-2. Pay *₹${adv} advance* via attached QR
-   UPI: ${params.upiId || 'saravn.appu@okhdfcbank'} (Saravanan K)`;
+Please scan and transfer ₹${adv.toLocaleString('en-IN')} advance using the official QR scanner attached below and share the screenshot.${airportLine}`;
 }
 
 export function buildGoogleReviewMessage(guestName: string = 'Sir/Madam'): string {

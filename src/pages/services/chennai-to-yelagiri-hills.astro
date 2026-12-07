@@ -4,6 +4,7 @@ import Breadcrumbs from '../../components/SEO/Breadcrumbs.astro';
 import FAQAccordion from '../../components/FAQAccordion.astro';
 import TourBookingEngine from '../../components/TourBookingEngine.jsx';
 import GoogleRatingBadge from '../../components/GoogleRatingBadge.astro';
+import Reviews from '../../components/Reviews.astro';
 import WhatsAppButton from '../../components/WhatsAppButton.astro';
 import WhatsAppIcon from '../../components/WhatsAppIcon.astro';
 import VehicleCard from '../../components/VehicleCard.astro';
@@ -425,62 +426,79 @@ const tripSchema = {
   ogImage="/og/chennai-to-yelagiri-hills.jpg"
   schema={tripSchema}
 >
-  <!-- 1. HERO SECTION + EMBEDDED YELAGIRI BOOKING ENGINE -->
-  <section class="relative bg-[#041E49] text-white pt-4 pb-10 sm:pt-6 sm:pb-14 overflow-hidden">
-    <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.16),transparent_48%),radial-gradient(circle_at_bottom_left,rgba(59,130,246,0.18),transparent_50%)] pointer-events-none"></div>
-
+  <!-- 1. HERO SECTION: Centered-Header 50/50 Equal-Height Hero -->
+  <section class="relative bg-gradient-to-b from-[#041E49] via-[#062456] to-[#0B2D66] text-white pt-2 pb-5 sm:pb-7 lg:pt-3 lg:pb-8 overflow-hidden border-b border-white/10">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 relative z-10">
-      <div class="mb-3 sm:mb-4">
+      <div class="w-full -mt-0.5 mb-2 sm:mb-3">
         <Breadcrumbs items={breadcrumbItems} variant="dark" />
       </div>
 
-      <!-- Mobile Hero Header -->
-      <div class="lg:hidden mb-4">
-        <div class="mb-2">
+      <!-- Single Centered Top Header (Google Maps Badge + H1 + 1-Line Subtitle) -->
+      <header class="text-center max-w-4xl mx-auto mb-4 sm:mb-5 lg:mb-6">
+        <div class="mb-2 sm:mb-2.5 flex justify-center">
           <GoogleRatingBadge variant="dark" />
         </div>
-        <h1 data-speakable="true" class="text-2xl min-[380px]:text-3xl font-extrabold text-white tracking-tight leading-[1.18] font-heading mb-2">
-          Chennai to Yelagiri Hills Cab Package
+        <h1
+          data-speakable="true"
+          class="text-xl sm:text-3xl lg:text-[32px] font-extrabold font-heading tracking-tight leading-tight text-white [text-wrap:balance]"
+        >
+          Chennai to Yelagiri Hills Cab &amp; Weekend Package
         </h1>
-        <p class="text-xs sm:text-sm text-white/90 leading-relaxed">
-          2-Day Hill Station Escape from <strong>₹7,500</strong> • 14 Hairpin Bends Hill-Certified Chauffeurs • Punganoor Lake &amp; Jalagamparai Falls.
+        <p
+          data-speakable="true"
+          class="text-xs sm:text-sm text-blue-100/90 mt-1.5 sm:mt-2 font-sans leading-relaxed max-w-3xl mx-auto"
+        >
+          Private AC car from Chennai to Yelagiri Hills and back • 1, 2 or 3 day hill station trips.
         </p>
-      </div>
+      </header>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
-        <!-- Left Column: Desktop Title, Rating & Hero Visual Card -->
-        <div class="hidden lg:flex lg:col-span-5 flex-col justify-between text-white pt-1">
-          <div>
-            <div class="mb-2.5">
-              <GoogleRatingBadge variant="dark" />
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-stretch">
+        <!-- Left Column: Single Yelagiri Photo + 3 Honest Plain-English Points -->
+        <div class="lg:col-span-6 flex flex-col">
+          <div class="flex flex-row lg:flex-col flex-1 rounded-2xl overflow-hidden border border-white/15 bg-white/10 lg:bg-white/5 shadow-m3-1 lg:shadow-m3-3">
+            <div class="relative w-32 sm:w-44 lg:w-full min-h-[112px] lg:flex-1 lg:min-h-[300px] shrink-0 bg-[#031636]">
+              <img
+                src={heroImage}
+                alt="Chennai to Yelagiri Hills 14 Hairpin Bends & Punganoor Lake — Kalidass Travels"
+                width="960"
+                height="640"
+                fetchpriority="high"
+                decoding="async"
+                class="absolute inset-0 w-full h-full object-cover object-center"
+              />
             </div>
 
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs font-bold uppercase tracking-wider mb-3">
-              <Mountain className="w-3.5 h-3.5" />
-              <span>Most Booked Hill Getaway</span>
-            </span>
-
-            <h1 data-speakable="true" class="text-3xl lg:text-[34px] font-extrabold text-white tracking-tight leading-[1.15] font-heading mb-3 drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]">
-              Chennai to Yelagiri Hills Cab &amp; Weekend Package
-            </h1>
-
-            <p data-speakable="true" class="text-sm text-white/90 leading-relaxed font-normal max-w-xl mb-4">
-              Doorstep Chennai pickup to Yelagiri Hills (~230 km / 4.5–5 hrs via NH 48). Flat 2-day round-trip packages from <strong>₹7,500 (Sedan)</strong> with fuel, AC &amp; driver night bata included.
-            </p>
+            <div class="flex-1 lg:flex-none flex flex-col justify-center gap-1.5 px-3.5 py-2 lg:grid lg:grid-cols-3 lg:gap-0 lg:divide-x lg:divide-white/15 lg:bg-[#031636]/95 lg:border-t lg:border-white/15 lg:px-2 lg:py-3.5 lg:text-center">
+              <div class="lg:px-2">
+                <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                  Car &amp; Driver Only
+                </div>
+                <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
+                  Hotel stay &amp; tickets not included
+                </div>
+              </div>
+              <div class="lg:px-2">
+                <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                  Home Pickup &amp; Drop
+                </div>
+                <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
+                  Tolls &amp; parking extra
+                </div>
+              </div>
+              <div class="lg:px-2">
+                <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                  Starts ₹7,500
+                </div>
+                <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
+                  2-Day Sedan • 4 to 26 seaters
+                </div>
+              </div>
+            </div>
           </div>
-
-          <HeroVisualCard
-            src={heroImage}
-            alt="Chennai to Yelagiri Hills 14 Hairpin Bends & Punganoor Lake - Kalidass Travels"
-            objectPosition="center center"
-            badge="100% Commercial Yellow-Board Fleet"
-            headline="Yelagiri Hills • 14 Hairpin Bends Certified Chauffeurs"
-            points={["From ₹7,500 (2 Days)", "Driver Bata Included", "₹500 Advance Only"]}
-          />
         </div>
 
-        <!-- Right Column: Dedicated Yelagiri Tour Booking Engine -->
-        <div class="lg:col-span-7 w-full max-w-2xl mx-auto lg:max-w-none flex flex-col relative z-30">
+        <!-- Right Column: Dedicated Yelagiri Tour Booking Engine (50% Width, Equal Height) -->
+        <div class="lg:col-span-6 w-full flex flex-col relative z-30">
           <div id="booking-section" class="scroll-mt-28 w-full flex-1 flex flex-col">
             <TourBookingEngine
               client:idle
@@ -809,6 +827,11 @@ const tripSchema = {
           </div>
         </div>
       </section>
+
+      <!-- 5.5 VERIFIED GOOGLE MAPS CUSTOMER REVIEWS -->
+      <div class="my-12 rounded-m3-2xl overflow-hidden border border-m3-outline-variant shadow-m3-1">
+        <Reviews />
+      </div>
 
       <!-- 6. FAQs -->
       <section id="faqs" class="scroll-mt-28 mb-12">

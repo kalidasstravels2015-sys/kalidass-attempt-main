@@ -1,4 +1,11 @@
 import { getVehiclePermitCategory } from './masterTariff.js';
+import {
+  MEDAVAKKAM_GARAGE_COORDS,
+  MAA_AIRPORT_COORDS,
+  DEFAULT_LEG1_GARAGE_TO_MAA_KM,
+  matchKnownChennaiAirportPlace,
+  estimateShortRoadKm,
+} from './airportTransferFare.js';
 import nhaiTollData from '../data/nhaiTollPlazas.json' with { type: 'json' };
 
 const PLAZA_BY_ID = new Map((nhaiTollData?.plazas || []).map((p) => [p.id, p]));
@@ -753,6 +760,312 @@ export async function resolveExactRouteDistance({
   }
 
   return { oneWayKm: null, source: 'fallback', matchedDest: null };
+}
+
+/**
+ * Resolves exact 3-leg Medavakkam garage loop driving distance for ANY airport transfer destination:
+ *   Leg 1: Medavakkam Registered Office -> Chennai Airport (MAA)
+ *   Leg 2: Chennai Airport (MAA) -> Customer Destination (oneWayKm / passengerKm)
+ *   Leg 3: Customer Destination -> Medavakkam Registered Office (returnToGarageKm)
+ *
+ * Returns `{ resolved: false }` when the destination text cannot be geocoded, preventing
+ * fabricated cheap fallback quotes on unknown/invalid text.
+ */
+export async function resolveAirportLoopDistance({ destText = '', destCoords = null } = {}) {
+  const cleanDest = String(destText || '').trim();
+  const hasCoords = Boolean(
+    destCoords &&
+    Number.isFinite(Number(destCoords.lat)) &&
+    Number.isFinite(Number(destCoords.lng))
+  );
+
+  if (!cleanDest && !hasCoords) {
+    return {
+      resolved: false,
+      oneWayKm: null,
+      totalGarageLoopKm: null,
+      plazas: [],
+      verified: false,
+      source: 'none',
+      matchedDest: null,
+    };
+  }
+
+  const matchedOutstation = matchKnownDestination(cleanDest);
+  const matchedCityPlace = !matchedOutstation ? matchKnownChennaiAirportPlace(cleanDest) : null;
+
+  // Fast instant match when user typed/clicked a known Chennai locality without needing a network round-trip
+  if (!hasCoords && matchedCityPlace) {
+    return {
+      resolved: true,
+      oneWayKm: matchedCityPlace.passengerKm,
+      leg1GarageToAirportKm: matchedCityPlace.leg1GarageToAirportKm,
+      leg2PassengerKm: matchedCityPlace.passengerKm,
+      leg3DropToGarageKm: matchedCityPlace.returnToGarageKm,
+      totalGarageLoopKm: matchedCityPlace.totalGarageLoopKm,
+      destCoords: matchedCityPlace.coords,
+      plazas: [],
+      verified: false,
+      source: 'known-city',
+      matchedDest: null,
+      crossesStates: [],
+      entryCheckpost: null,
+      alternatives: [],
+    };
+  }
+
+  // Fast instant match for known outstation destinations when no custom street coordinates were selected
+  if (!hasCoords && matchedOutstation) {
+    const knownPlazas = resolvePlazasByIds(matchedOutstation.plazaIds);
+    const leg1 = DEFAULT_LEG1_GARAGE_TO_MAA_KM;
+    const pKm = matchedOutstation.oneWayKm;
+    const retKm = matchedOutstation.oneWayKm;
+    return {
+      resolved: true,
+      oneWayKm: pKm,
+      leg1GarageToAirportKm: leg1,
+      leg2PassengerKm: pKm,
+      leg3DropToGarageKm: retKm,
+      totalGarageLoopKm: leg1 + pKm + retKm,
+      plazas: knownPlazas || [],
+      verified: Boolean(knownPlazas),
+      source: 'known',
+      matchedDest: matchedOutstation,
+      routeLabel: getKnownRouteLabel(matchedOutstation),
+      crossesStates:
+        matchedOutstation.crossesStates ||
+        (matchedOutstation.stateCode && matchedOutstation.stateCode !== 'TN'
+          ? [matchedOutstation.stateCode]
+          : []),
+      entryCheckpost: getKnownEntryCheckpost(matchedOutstation),
+      alternatives: [],
+    };
+  }
+
+  const cacheKey = `airport_loop|${
+    hasCoords
+      ? `${Number(destCoords.lat).toFixed(3)},${Number(destCoords.lng).toFixed(3)}`
+      : cleanDest.toLowerCase()
+  }`;
+  const cached = readCachedRoute(cacheKey);
+  if (cached && Number(cached.totalGarageLoopKm) > 0) {
+    return { ...cached, resolved: true, source: 'cache', matchedDest: matchedOutstation };
+  }
+
+  // 1. Server endpoint (/api/route-distance?airportLoop=1)
+  if (typeof fetch === 'function') {
+    try {
+      const params = new URLSearchParams({ airportLoop: '1' });
+      if (hasCoords) {
+        params.set('destLat', String(destCoords.lat));
+        params.set('destLng', String(destCoords.lng));
+      } else {
+        params.set('destText', cleanDest);
+      }
+
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 4500) : null;
+      const res = await fetch(`/api/route-distance?${params.toString()}`, {
+        signal: controller?.signal,
+      });
+      if (timer) clearTimeout(timer);
+
+      if (res.ok) {
+        const data = await res.json();
+        if (data && Number(data.oneWayKm) > 0 && Number(data.totalGarageLoopKm) > 0) {
+          const result = {
+            resolved: true,
+            oneWayKm: Math.round(Number(data.oneWayKm)),
+            leg1GarageToAirportKm: Math.round(Number(data.leg1GarageToAirportKm || DEFAULT_LEG1_GARAGE_TO_MAA_KM)),
+            leg2PassengerKm: Math.round(Number(data.leg2PassengerKm || data.oneWayKm)),
+            leg3DropToGarageKm: Math.round(Number(data.leg3DropToGarageKm || 0)),
+            totalGarageLoopKm: Math.round(Number(data.totalGarageLoopKm)),
+            durationMinutes: data.durationMinutes || null,
+            destCoords: data.destCoords || (hasCoords ? destCoords : null),
+            plazas: Array.isArray(data.plazas) ? data.plazas : [],
+            verified: Boolean(data.verified),
+            source: data.source || 'osrm-loop',
+            routeLabel: data.routeLabel || null,
+            crossesStates: Array.isArray(data.crossesStates) ? data.crossesStates : [],
+            entryCheckpost: data.entryCheckpost || null,
+            alternatives: [],
+          };
+          writeCachedRoute(cacheKey, result);
+          return { ...result, matchedDest: matchedOutstation };
+        }
+      }
+    } catch (_) {
+      // Fall through to client OSRM 3-leg loop
+    }
+
+    // 2. Client-side 3-leg OSRM fallback (works in static preview / CDN)
+    try {
+      const resolvedDestCoords = hasCoords
+        ? { lat: Number(destCoords.lat), lng: Number(destCoords.lng) }
+        : await geocodePlaceClient(
+            cleanDest.toLowerCase().includes('india') ? cleanDest : `${cleanDest}, Tamil Nadu, India`
+          ) || await geocodePlaceClient(`${cleanDest}, India`);
+
+      if (resolvedDestCoords) {
+        const loopCoordsStr = [
+          `${MEDAVAKKAM_GARAGE_COORDS.lng},${MEDAVAKKAM_GARAGE_COORDS.lat}`,
+          `${MAA_AIRPORT_COORDS.lng},${MAA_AIRPORT_COORDS.lat}`,
+          `${resolvedDestCoords.lng},${resolvedDestCoords.lat}`,
+          `${MEDAVAKKAM_GARAGE_COORDS.lng},${MEDAVAKKAM_GARAGE_COORDS.lat}`,
+        ].join(';');
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), 5000) : null;
+        const osrmRes = await fetch(
+          `https://router.project-osrm.org/route/v1/driving/${loopCoordsStr}?overview=full&geometries=geojson`,
+          { signal: controller?.signal }
+        );
+        if (timer) clearTimeout(timer);
+
+        if (osrmRes.ok) {
+          const osrmData = await osrmRes.json();
+          const route = osrmData?.routes?.[0];
+          const legs = Array.isArray(route?.legs) ? route.legs : [];
+          if (route && route.distance > 0 && legs.length >= 3) {
+            const coords = route.geometry?.coordinates || [];
+            const plazas = matchPlazasAlongRoute(coords);
+            const { crossesStates, entryCheckpost } = detectRouteStateAndCheckpost(coords);
+            const routeLabel = inferRouteLabel(plazas, entryCheckpost, route);
+            const leg1 = Math.max(1, Math.round((legs[0]?.distance || 0) / 1000));
+            const leg2 = Math.max(1, Math.round((legs[1]?.distance || 0) / 1000));
+            const leg3 = Math.max(1, Math.round((legs[2]?.distance || 0) / 1000));
+            const result = {
+              resolved: true,
+              oneWayKm: leg2,
+              leg1GarageToAirportKm: leg1,
+              leg2PassengerKm: leg2,
+              leg3DropToGarageKm: leg3,
+              totalGarageLoopKm: leg1 + leg2 + leg3,
+              durationMinutes: Math.round((legs[1]?.duration || 0) / 60),
+              destCoords: resolvedDestCoords,
+              plazas,
+              verified: plazas.length > 0,
+              source: 'osrm-loop',
+              routeLabel,
+              crossesStates,
+              entryCheckpost,
+              alternatives: [],
+            };
+            writeCachedRoute(cacheKey, result);
+            return { ...result, matchedDest: matchedOutstation };
+          }
+        }
+
+        // OSRM failed but we have valid geocoded coordinates -> Haversine x 1.28 loop
+        const leg2Est = estimateShortRoadKm(MAA_AIRPORT_COORDS, resolvedDestCoords);
+        const leg3Est = estimateShortRoadKm(resolvedDestCoords, MEDAVAKKAM_GARAGE_COORDS);
+        if (leg2Est && leg3Est) {
+          const leg1 = DEFAULT_LEG1_GARAGE_TO_MAA_KM;
+          const result = {
+            resolved: true,
+            oneWayKm: leg2Est,
+            leg1GarageToAirportKm: leg1,
+            leg2PassengerKm: leg2Est,
+            leg3DropToGarageKm: leg3Est,
+            totalGarageLoopKm: leg1 + leg2Est + leg3Est,
+            destCoords: resolvedDestCoords,
+            plazas: [],
+            verified: false,
+            source: 'haversine-loop',
+            routeLabel: 'Direct Route',
+            crossesStates: [],
+            entryCheckpost: null,
+            alternatives: [],
+          };
+          writeCachedRoute(cacheKey, result);
+          return { ...result, matchedDest: matchedOutstation };
+        }
+      }
+    } catch (_) {
+      // Fall through to coordinate fallback
+    }
+  }
+
+  // 3. Offline / no-fetch coordinate fallback (Google Places coords already available)
+  if (hasCoords) {
+    const leg2Est = estimateShortRoadKm(MAA_AIRPORT_COORDS, destCoords);
+    const leg3Est = estimateShortRoadKm(destCoords, MEDAVAKKAM_GARAGE_COORDS);
+    if (leg2Est && leg3Est) {
+      const leg1 = DEFAULT_LEG1_GARAGE_TO_MAA_KM;
+      return {
+        resolved: true,
+        oneWayKm: leg2Est,
+        leg1GarageToAirportKm: leg1,
+        leg2PassengerKm: leg2Est,
+        leg3DropToGarageKm: leg3Est,
+        totalGarageLoopKm: leg1 + leg2Est + leg3Est,
+        destCoords,
+        plazas: [],
+        verified: false,
+        source: 'haversine-loop',
+        routeLabel: 'Direct Route',
+        crossesStates: [],
+        entryCheckpost: null,
+        alternatives: [],
+        matchedDest: matchedOutstation,
+      };
+    }
+  }
+
+  // 4. Fallback to known tables if present (when coords were supplied but OSRM failed)
+  if (matchedCityPlace) {
+    return {
+      resolved: true,
+      oneWayKm: matchedCityPlace.passengerKm,
+      leg1GarageToAirportKm: matchedCityPlace.leg1GarageToAirportKm,
+      leg2PassengerKm: matchedCityPlace.passengerKm,
+      leg3DropToGarageKm: matchedCityPlace.returnToGarageKm,
+      totalGarageLoopKm: matchedCityPlace.totalGarageLoopKm,
+      destCoords: matchedCityPlace.coords,
+      plazas: [],
+      verified: false,
+      source: 'known-city',
+      matchedDest: null,
+      crossesStates: [],
+      entryCheckpost: null,
+      alternatives: [],
+    };
+  }
+
+  if (matchedOutstation) {
+    const knownPlazas = resolvePlazasByIds(matchedOutstation.plazaIds);
+    const leg1 = DEFAULT_LEG1_GARAGE_TO_MAA_KM;
+    const pKm = matchedOutstation.oneWayKm;
+    return {
+      resolved: true,
+      oneWayKm: pKm,
+      leg1GarageToAirportKm: leg1,
+      leg2PassengerKm: pKm,
+      leg3DropToGarageKm: pKm,
+      totalGarageLoopKm: leg1 + pKm * 2,
+      plazas: knownPlazas || [],
+      verified: Boolean(knownPlazas),
+      source: 'known',
+      matchedDest: matchedOutstation,
+      routeLabel: getKnownRouteLabel(matchedOutstation),
+      crossesStates:
+        matchedOutstation.crossesStates ||
+        (matchedOutstation.stateCode && matchedOutstation.stateCode !== 'TN'
+          ? [matchedOutstation.stateCode]
+          : []),
+      entryCheckpost: getKnownEntryCheckpost(matchedOutstation),
+      alternatives: [],
+    };
+  }
+
+  return {
+    resolved: false,
+    oneWayKm: null,
+    totalGarageLoopKm: null,
+    plazas: [],
+    verified: false,
+    source: 'unresolved',
+    matchedDest: null,
+  };
 }
 
 /**

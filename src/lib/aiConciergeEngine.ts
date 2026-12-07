@@ -1292,18 +1292,18 @@ function getAdvancePolicyReply(isTa: boolean, destination: string | null): strin
   if (isTa) {
     return (
       `🛡️ **Kalidass Travels முன்பணம் கொள்கை (Advance Payment Policy):**\n\n` +
-      `1. **₹500 மட்டுமே முன்பணம்:** அனைத்து பயணங்களுக்கும் உங்கள் காரை பிரத்யேகமாக லாக் செய்யவும், கடைசி நேர ரத்துகளைத் தவிர்க்கவும் ₹500 மட்டுமே பெறப்படுகிறது.\n` +
-      `2. **பில்லில் கழித்தல் உத்தரவாதம்:** இந்த ₹500 கூடுதல் கட்டணம் அல்ல — இது உங்கள் மொத்த பயணக் கட்டணத்தில் கழிக்கப்படும் (மொத்த கட்டணம் − ₹500 முன்பணம் = மீதமுள்ள நிகரத் தொகை பயண முடிவில் டிரைவரிடம் செலுத்தலாம்).\n` +
-      `3. **100% ரீஃபண்ட்:** பயணத்திற்கு 6 மணிநேரம் முன்பு ரத்து செய்தால் ₹500 முழுமையாக திரும்ப வழங்கப்படும்.\n\n` +
+      `1. **₹500 மட்டுமே முன்பணம்:** அனைத்து வாகனங்களுக்கும் (Sedan, Ertiga, Innova, Tempo) ₹500 மட்டுமே பெறப்படுகிறது.\n` +
+      `2. **UPI ID:** **saravn.appu@okhdfcbank** — பணம் செலுத்திய ஸ்கிரீன்ஷாட்டை வாட்ஸ்அப் **+91 89395 39211** எண்ணிற்கு அனுப்பவும்.\n` +
+      `3. **பில்லில் கழித்தல் உத்தரவாதம்:** இந்த ₹500 உங்கள் மொத்த பயணக் கட்டணத்தில் கழிக்கப்படும். 6 மணிநேரம் முன்பு ரத்து செய்தால் 100% ரீஃபண்ட்.\n\n` +
       `[👉 ₹500 செலுத்தி காரை லாக் செய்ய வாட்ஸ்அப் செல்லவும்](${waUrl})`
     );
   }
 
   return (
     `🛡️ **Kalidass Travels Advance Payment Policy:**\n\n` +
-    `1. **Nominal ₹500 Advance:** For all trips and packages (${destName}), we collect only **₹500 advance** to lock your cab and schedule your verified chauffeur. This protects against last-minute cancellations.\n` +
-    `2. **100% Deducted from Final Bill:** The ₹500 advance is NOT an extra fee — it is deducted from your quoted total (e.g. Total Fare − ₹500 Advance = Net Balance payable directly to chauffeur upon trip completion).\n` +
-    `3. **100% Refund Guarantee:** If canceled up to 6 hours before departure, your ₹500 advance is fully refunded immediately.\n\n` +
+    `1. **Nominal ₹500 Advance (All Vehicles):** We collect only **₹500 advance** to confirm booking and lock your vehicle.\n` +
+    `2. **Official UPI ID:** **saravn.appu@okhdfcbank** — transfer ₹500 and share the payment screenshot on WhatsApp **+91 89395 39211** for instant confirmation.\n` +
+    `3. **100% Deducted & Refundable:** ₹500 is deducted from your final bill, and fully refunded if canceled 6+ hours before departure.\n\n` +
     `[👉 Pay ₹500 Advance & Lock Cab on WhatsApp](${waUrl})`
   );
 }
