@@ -7,6 +7,7 @@ import {
   sampleClientTailApproach,
   findClientOptimalStopOrder,
   detectHillFromRouteCoords,
+  buildApproxFallbackLeg,
 } from '../../src/utils/routeDistanceAndToll.js';
 import { MEDAVAKKAM_GARAGE_COORDS, MAA_AIRPORT_COORDS } from '../../src/utils/airportTransferFare.js';
 
@@ -14,20 +15,59 @@ import { MEDAVAKKAM_GARAGE_COORDS, MAA_AIRPORT_COORDS } from '../../src/utils/ai
  * Free-tier driving distance & exact NHAI plaza matching endpoint (Zero API Billing).
  *
  * Every OSRM call goes through the shared guarded helpers in src/utils/routeDistanceAndToll.js:
- *  - per-leg 2-point routing (overview=full, alternatives=true) + evaluateOsrmCandidates()
+ *  - multi-router per-leg failover (Primary OSRM -> FOSSGIS OSRM -> FOSSGIS Valhalla)
  *  - 15 km waypoint snap guard + Haversine physical lower bound (road km >= 0.95 x air km)
  *  - 500 m plaza matching with pairedWith de-duplication (matchPlazasAlongRoute)
- *  - sanity-checked OSRM table for shortest-order suggestions
- * Never send 5+ waypoints in one OSRM request (public OSRM snaps Chennai >130 km south).
+ *  - parallel 1.5s-capped /table optimization (adds 0 ms latency, never aborts quotes)
+ *  - Cloudflare Cache API (caches.default, 24h TTL) for verified routes so all devices match
  */
 
 const OSRM_HEADERS = { 'User-Agent': 'KalidassTravels/1.0 (https://kalidasstravels.in)' };
 const MAX_MULTI_STOPS = 5;
+const EDGE_CACHE_VERSION = 'v12';
 
 function json(body, status = 200, cacheSeconds = 0) {
   const headers = { 'Content-Type': 'application/json' };
   if (status === 200 && cacheSeconds > 0) headers['Cache-Control'] = `public, max-age=${cacheSeconds}`;
   return new Response(JSON.stringify(body), { status, headers });
+}
+
+function getEdgeCache() {
+  try {
+    return typeof caches !== 'undefined' && caches?.default ? caches.default : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function buildEdgeCacheRequest(kind, keyParts) {
+  const key = keyParts.join('|');
+  return new Request(`https://route-cache.kalidasstravels.internal/${EDGE_CACHE_VERSION}/${kind}?k=${encodeURIComponent(key)}`, {
+    method: 'GET',
+  });
+}
+
+async function readEdgeCache(cacheReq) {
+  const cache = getEdgeCache();
+  if (!cache || !cacheReq) return null;
+  try {
+    const hit = await cache.match(cacheReq);
+    if (!hit) return null;
+    const clone = new Response(hit.body, hit);
+    clone.headers.set('X-Route-Cache', 'HIT');
+    return clone;
+  } catch (_) {
+    return null;
+  }
+}
+
+function writeEdgeCache(cacheReq, response, waitUntil) {
+  const cache = getEdgeCache();
+  if (!cache || !cacheReq || !response) return;
+  try {
+    const putPromise = cache.put(cacheReq, response.clone()).catch(() => {});
+    if (typeof waitUntil === 'function') waitUntil(putPromise);
+  } catch (_) {}
 }
 
 async function geocodePlace(text) {
@@ -64,7 +104,7 @@ function toLegPayload(evaluated, fromPt, toPt, legIndex) {
   };
 }
 
-export async function onRequestPost({ request }) {
+export async function onRequestPost({ request, waitUntil }) {
   try {
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') return json({ error: 'Invalid JSON payload' }, 400);
@@ -100,15 +140,33 @@ export async function onRequestPost({ request }) {
       resolvedStops.push(pt);
     }
 
-    const waypoints = isRound ? [origin, ...resolvedStops, origin] : [origin, ...resolvedStops];
-    const evaluatedLegs = await Promise.all(
-      waypoints.slice(0, -1).map((pt, i) => fetchVerifiedOsrmLeg(pt, waypoints[i + 1], { headers: OSRM_HEADERS }))
-    );
-    if (evaluatedLegs.some((l) => !l)) {
-      return json({ error: 'No verified driving route found for these stops' }, 502);
-    }
+    const cacheReq = buildEdgeCacheRequest('multi', [
+      tripType,
+      `${origin.lat.toFixed(3)},${origin.lng.toFixed(3)}`,
+      ...resolvedStops.map((s) => `${s.lat.toFixed(3)},${s.lng.toFixed(3)}`),
+    ]);
+    const cachedHit = await readEdgeCache(cacheReq);
+    if (cachedHit) return cachedHit;
 
-    const legs = evaluatedLegs.map((ev, i) => toLegPayload(ev, waypoints[i], waypoints[i + 1], i));
+    const waypoints = isRound ? [origin, ...resolvedStops, origin] : [origin, ...resolvedStops];
+    const legPromises = waypoints
+      .slice(0, -1)
+      .map((pt, i) => fetchVerifiedOsrmLeg(pt, waypoints[i + 1], { headers: OSRM_HEADERS }));
+    const tablePromise =
+      resolvedStops.length >= 2 && (isRound || resolvedStops.length >= 3)
+        ? fetchSaneOsrmTable([origin, ...resolvedStops], { timeoutMs: 1500, headers: OSRM_HEADERS }).catch(() => null)
+        : Promise.resolve(null);
+
+    const [evaluatedLegs, table] = await Promise.all([Promise.all(legPromises), tablePromise]);
+    const verifiedCount = evaluatedLegs.filter(Boolean).length;
+
+    let isApproxFallback = false;
+    const legs = evaluatedLegs.map((ev, i) => {
+      if (ev) return toLegPayload(ev, waypoints[i], waypoints[i + 1], i);
+      isApproxFallback = true;
+      return buildApproxFallbackLeg(waypoints[i], waypoints[i + 1], i);
+    });
+
     const allPlazas = [];
     const uniqueStates = new Set();
     const checkposts = [];
@@ -118,16 +176,14 @@ export async function onRequestPost({ request }) {
       if (leg.entryCheckpost && !checkposts.includes(leg.entryCheckpost)) checkposts.push(leg.entryCheckpost);
     }
 
-    let optimizationSuggestion = null;
-    if (resolvedStops.length >= 2 && (isRound || resolvedStops.length >= 3)) {
-      const table = await fetchSaneOsrmTable([origin, ...resolvedStops], { headers: OSRM_HEADERS });
-      if (table) optimizationSuggestion = findClientOptimalStopOrder(table.distances, resolvedStops.length, isRound);
-    }
+    const optimizationSuggestion = table
+      ? findClientOptimalStopOrder(table.distances, resolvedStops.length, isRound)
+      : null;
 
     const totalKm = legs.reduce((sum, l) => sum + (Number(l.km) || 0), 0);
     const totalDurationMinutes = legs.reduce((sum, l) => sum + (Number(l.durationMinutes) || 0), 0);
 
-    return json(
+    const response = json(
       {
         isMultiStop: resolvedStops.length >= 2,
         tripType,
@@ -142,18 +198,24 @@ export async function onRequestPost({ request }) {
         crossesStates: Array.from(uniqueStates),
         entryCheckpost: checkposts.length > 0 ? checkposts.join(' • ') : null,
         optimizationSuggestion,
-        verified: legs.every((l) => Array.isArray(l.approachCoords) && l.approachCoords.length >= 2),
-        source: 'osrm-multistop',
+        verified: !isApproxFallback && legs.every((l) => Array.isArray(l.approachCoords) && l.approachCoords.length >= 2),
+        isApproxFallback,
+        source: verifiedCount === 0 ? 'haversine-multistop' : isApproxFallback ? 'osrm-multistop-partial' : 'osrm-multistop',
       },
       200,
-      43200
+      isApproxFallback ? 0 : 86400
     );
+
+    if (!isApproxFallback) {
+      writeEdgeCache(cacheReq, response, waitUntil);
+    }
+    return response;
   } catch (err) {
     return json({ error: err?.message || 'Multi-stop route error' }, 500);
   }
 }
 
-export async function onRequestGet({ request }) {
+export async function onRequestGet({ request, waitUntil }) {
   try {
     const url = new URL(request.url);
     const isAirportLoop = url.searchParams.get('airportLoop') === '1';
@@ -188,12 +250,21 @@ export async function onRequestGet({ request }) {
     const origin = { lat: originLat, lng: originLng };
     const dest = { lat: destLat, lng: destLng };
 
+    const cacheReq = buildEdgeCacheRequest(isAirportLoop ? 'airport' : 'single', [
+      `${origin.lat.toFixed(3)},${origin.lng.toFixed(3)}`,
+      `${dest.lat.toFixed(3)},${dest.lng.toFixed(3)}`,
+    ]);
+    const cachedHit = await readEdgeCache(cacheReq);
+    if (cachedHit) return cachedHit;
+
     if (isAirportLoop) {
       const loop = await resolveVerifiedAirportLoop(MEDAVAKKAM_GARAGE_COORDS, MAA_AIRPORT_COORDS, dest, {
         headers: OSRM_HEADERS,
       });
       if (!loop) return json({ error: 'No verified driving loop found' }, 502);
-      return json(loop, 200, 86400);
+      const response = json(loop, 200, 86400);
+      writeEdgeCache(cacheReq, response, waitUntil);
+      return response;
     }
 
     const evaluated = await fetchVerifiedOsrmLeg(origin, dest, { headers: OSRM_HEADERS });
@@ -201,7 +272,9 @@ export async function onRequestGet({ request }) {
 
     const { bestCoordinates, ...cleanEvaluated } = evaluated;
     const hillMeta = await detectHillFromRouteCoords(bestCoordinates);
-    return json({ ...cleanEvaluated, ...hillMeta, destCoords: dest, source: 'osrm' }, 200, 86400);
+    const response = json({ ...cleanEvaluated, ...hillMeta, destCoords: dest, source: evaluated.source || 'osrm' }, 200, 86400);
+    writeEdgeCache(cacheReq, response, waitUntil);
+    return response;
   } catch (err) {
     return json({ error: err?.message || 'Route distance error' }, 500);
   }

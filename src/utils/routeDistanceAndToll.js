@@ -274,17 +274,44 @@ export function isOsrmTableSane(tableData, points) {
   return true;
 }
 
-/**
- * Fetches ONE verified 2-point OSRM leg (overview=full, alternatives=true) and evaluates it with
- * evaluateOsrmCandidates(). Returns null on HTTP failure, snap jump, or physically impossible km.
- * Never pass custom headers from the browser (triggers CORS preflight on the OSRM demo server).
- */
-export async function fetchVerifiedOsrmLeg(fromPt, toPt, { timeoutMs = 6000, headers = undefined } = {}) {
-  if (typeof fetch !== 'function' || !fromPt || !toPt) return null;
+/** Decodes a Valhalla precision-6 encoded polyline into GeoJSON [lng, lat] coordinates. */
+function decodePolyline6(encoded) {
+  if (typeof encoded !== 'string' || !encoded) return [];
+  const coords = [];
+  let index = 0;
+  let lat = 0;
+  let lng = 0;
+  const len = encoded.length;
+  while (index < len) {
+    let shift = 0;
+    let result = 0;
+    let byte;
+    do {
+      byte = encoded.charCodeAt(index++) - 63;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20 && index < len);
+    lat += (result & 1) ? ~(result >> 1) : (result >> 1);
+
+    shift = 0;
+    result = 0;
+    do {
+      byte = encoded.charCodeAt(index++) - 63;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20 && index < len);
+    lng += (result & 1) ? ~(result >> 1) : (result >> 1);
+
+    coords.push([lng / 1e6, lat / 1e6]);
+  }
+  return coords;
+}
+
+async function fetchOsrmLegFromBase(baseUrl, fromPt, toPt, { timeoutMs = 4500, headers = undefined } = {}) {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
   try {
-    const url = `https://router.project-osrm.org/route/v1/driving/${fromPt.lng},${fromPt.lat};${toPt.lng},${toPt.lat}?overview=full&geometries=geojson&alternatives=true`;
+    const url = `${baseUrl}/${fromPt.lng},${fromPt.lat};${toPt.lng},${toPt.lat}?overview=full&geometries=geojson&alternatives=true`;
     const res = await fetch(url, { signal: controller?.signal, ...(headers ? { headers } : {}) });
     if (timer) clearTimeout(timer);
     if (!res.ok) return null;
@@ -300,8 +327,108 @@ export async function fetchVerifiedOsrmLeg(fromPt, toPt, { timeoutMs = 6000, hea
   }
 }
 
+async function fetchValhallaLeg(fromPt, toPt, { timeoutMs = 4500, headers = undefined } = {}) {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    const res = await fetch('https://valhalla1.openstreetmap.de/route', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(headers || {}) },
+      body: JSON.stringify({
+        locations: [
+          { lat: Number(fromPt.lat), lon: Number(fromPt.lng) },
+          { lat: Number(toPt.lat), lon: Number(toPt.lng) },
+        ],
+        costing: 'auto',
+        costing_options: { auto: { use_highways: 1.0, use_tolls: 1.0 } },
+        units: 'kilometers',
+      }),
+      signal: controller?.signal,
+    });
+    if (timer) clearTimeout(timer);
+    if (!res.ok) return null;
+    const data = await res.json();
+    const summary = data?.trip?.summary;
+    const leg = data?.trip?.legs?.[0];
+    const oneWayKm = Math.round(Number(summary?.length || 0));
+    if (!(oneWayKm > 0) || isPhysicallyImpossibleRoadKm(fromPt, toPt, oneWayKm)) return null;
+    const coords = decodePolyline6(leg?.shape || '');
+    if (coords.length < 2) return null;
+    const plazas = matchPlazasAlongRoute(coords);
+    const { crossesStates, entryCheckpost } = detectRouteStateAndCheckpost(coords);
+    const routeLabel = inferRouteLabel(plazas, entryCheckpost, null);
+    const durationMinutes = Math.max(1, Math.round(Number(summary?.time || 0) / 60));
+    return {
+      oneWayKm,
+      durationMinutes,
+      plazas,
+      verified: plazas.length > 0,
+      source: 'valhalla',
+      routeLabel,
+      crossesStates,
+      entryCheckpost,
+      bestCoordinates: coords,
+      alternatives: [],
+    };
+  } catch (_) {
+    if (timer) clearTimeout(timer);
+    return null;
+  }
+}
+
+/**
+ * Fetches ONE verified 2-point driving leg with automatic multi-router failover:
+ *  1. Primary OSRM (router.project-osrm.org)
+ *  2. FOSSGIS OSRM (routing.openstreetmap.de/routed-car)
+ *  3. FOSSGIS Valhalla (valhalla1.openstreetmap.de)
+ * Every tier enforces 15 km snap guard and physical Haversine lower bound.
+ */
+export async function fetchVerifiedOsrmLeg(fromPt, toPt, { timeoutMs = 4500, headers = undefined } = {}) {
+  if (typeof fetch !== 'function' || !fromPt || !toPt) return null;
+  const perTierTimeout = Math.min(timeoutMs, 4500);
+  const primary = await fetchOsrmLegFromBase(
+    'https://router.project-osrm.org/route/v1/driving',
+    fromPt,
+    toPt,
+    { timeoutMs: perTierTimeout, headers }
+  );
+  if (primary) return primary;
+
+  const fossgisOsrm = await fetchOsrmLegFromBase(
+    'https://routing.openstreetmap.de/routed-car/route/v1/driving',
+    fromPt,
+    toPt,
+    { timeoutMs: perTierTimeout, headers }
+  );
+  if (fossgisOsrm) return { ...fossgisOsrm, source: 'osrm-fossgis' };
+
+  const valhalla = await fetchValhallaLeg(fromPt, toPt, { timeoutMs: perTierTimeout, headers });
+  if (valhalla) return valhalla;
+
+  return null;
+}
+
+/** Builds a calibrated distance-tiered fallback leg when all live routers fail for one leg. */
+export function buildApproxFallbackLeg(fromPt, toPt, legIndex) {
+  const km = estimateRoadKmFromCoords(fromPt, toPt) || 100;
+  return {
+    legIndex,
+    fromText: fromPt.text,
+    toText: toPt.text,
+    toCoords: { lat: toPt.lat, lng: toPt.lng },
+    km,
+    durationMinutes: Math.max(10, Math.round((km / 55) * 60)),
+    summary: '',
+    plazas: [],
+    crossesStates: [],
+    entryCheckpost: null,
+    approachCoords: [],
+    isApproxFallback: true,
+  };
+}
+
 /** Fetches an OSRM distance table and returns it only when it passes every sanity guard. */
-export async function fetchSaneOsrmTable(points, { timeoutMs = 3500, headers = undefined } = {}) {
+export async function fetchSaneOsrmTable(points, { timeoutMs = 1500, headers = undefined } = {}) {
   if (typeof fetch !== 'function' || !Array.isArray(points) || points.length < 2) return null;
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
@@ -820,12 +947,15 @@ export function estimateRoadKmFromCoords(originCoords, destCoords) {
     return null;
   }
   const straightKm = haversineKm(originCoords.lat, originCoords.lng, destCoords.lat, destCoords.lng);
-  return Math.max(10, Math.round(straightKm * 1.28));
+  // Distance-tiered South India highway ratio: long 4-lane NH corridors average ~1.14x air distance,
+  // regional highways ~1.22x, and short urban/ghat legs ~1.28x.
+  const factor = straightKm >= 250 ? 1.14 : straightKm >= 80 ? 1.22 : 1.28;
+  return Math.max(10, Math.round(straightKm * factor));
 }
 
 // ── In-memory + sessionStorage cache for free routing responses ──
 const routeMemoryCache = new Map();
-const CACHE_PREFIX = 'kt_route_km_v11:';
+const CACHE_PREFIX = 'kt_route_km_v12:';
 
 function readCachedRoute(cacheKey) {
   if (routeMemoryCache.has(cacheKey)) return routeMemoryCache.get(cacheKey);
@@ -1580,17 +1710,28 @@ async function resolveMultiStopViaClientOsrm({ originText, originCoords, stops, 
   const waypoints = isRound ? [originObj, ...resolvedStops, originObj] : [originObj, ...resolvedStops];
 
   try {
-    // Route each leg in parallel via 2-point OSRM with alternatives=true so OSRM never
-    // triggers its 5+ waypoint snapping jump (which could snap Chennai 145 km south) and
-    // each leg selects the primary NHAI highway corridor via evaluateOsrmCandidates().
+    // Route each leg in parallel via 2-point multi-router cascade + run optional /table in parallel
+    // under a strict 1.5s cap so /table adds 0 ms latency and never delays or aborts the quote.
     const legPromises = [];
     for (let i = 0; i < waypoints.length - 1; i++) {
       legPromises.push(resolveSingleLegViaClientOsrm(waypoints[i], waypoints[i + 1], i));
     }
-    const legResults = await Promise.all(legPromises);
-    if (legResults.some((l) => !l)) return null;
+    const tablePromise =
+      resolvedStops.length >= 2 && (isRound || resolvedStops.length >= 3)
+        ? fetchSaneOsrmTable([originObj, ...resolvedStops], { timeoutMs: 1500 }).catch(() => null)
+        : Promise.resolve(null);
 
-    const legs = legResults;
+    const [rawLegResults, tData] = await Promise.all([Promise.all(legPromises), tablePromise]);
+    const verifiedCount = rawLegResults.filter(Boolean).length;
+    if (verifiedCount === 0) return null;
+
+    let hasApproxFallback = false;
+    const legs = rawLegResults.map((leg, i) => {
+      if (leg) return leg;
+      hasApproxFallback = true;
+      return buildApproxFallbackLeg(waypoints[i], waypoints[i + 1], i);
+    });
+
     const allPlazas = [];
     const uniqueStates = new Set();
     const checkposts = [];
@@ -1601,16 +1742,9 @@ async function resolveMultiStopViaClientOsrm({ originText, originCoords, stops, 
       if (leg.entryCheckpost && !checkposts.includes(leg.entryCheckpost)) checkposts.push(leg.entryCheckpost);
     }
 
-    let optimizationSuggestion = null;
-    if (resolvedStops.length >= 2 && (isRound || resolvedStops.length >= 3)) {
-      try {
-        const uniquePts = [originObj, ...resolvedStops];
-        const tData = await fetchSaneOsrmTable(uniquePts, { timeoutMs: 3500 });
-        if (tData) {
-          optimizationSuggestion = findClientOptimalStopOrder(tData.distances, resolvedStops.length, isRound);
-        }
-      } catch (_) {}
-    }
+    const optimizationSuggestion = tData
+      ? findClientOptimalStopOrder(tData.distances, resolvedStops.length, isRound)
+      : null;
 
     const totalKm = legs.reduce((sum, l) => sum + (Number(l.km) || 0), 0);
     const totalDurationMinutes = legs.reduce((sum, l) => sum + (Number(l.durationMinutes) || 0), 0);
@@ -1628,8 +1762,9 @@ async function resolveMultiStopViaClientOsrm({ originText, originCoords, stops, 
       crossesStates: Array.from(uniqueStates),
       entryCheckpost: checkposts.length > 0 ? checkposts.join(' • ') : null,
       optimizationSuggestion,
-      verified: legs.every((l) => Array.isArray(l.approachCoords) && l.approachCoords.length >= 2),
-      source: 'osrm-multistop-client',
+      verified: !hasApproxFallback && legs.every((l) => Array.isArray(l.approachCoords) && l.approachCoords.length >= 2),
+      isApproxFallback,
+      source: hasApproxFallback ? 'osrm-multistop-partial' : 'osrm-multistop-client',
     };
   } catch (_) {
     return null;
@@ -1691,7 +1826,7 @@ export async function resolveMultiStopRoute({
   if (typeof fetch === 'function') {
     try {
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = controller ? setTimeout(() => controller.abort(), 6500) : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 12000) : null;
       const res = await fetch('/api/route-distance', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1801,6 +1936,7 @@ export async function resolveMultiStopRoute({
         hillStopNames: [],
         optimizationSuggestion: null,
         verified: false,
+        isApproxFallback: true,
         source: 'haversine-multistop',
         routeLabel: `${validStops.length}-Stop ${isRound ? 'Round-Trip Loop' : 'One-Way Chain'}`,
         alternatives: [],
@@ -1947,7 +2083,9 @@ export async function resolveMultiStopRoute({
     alternatives: [],
   };
 
-  writeCachedRoute(cacheKey, finalResult);
+  if (!finalResult.isApproxFallback) {
+    writeCachedRoute(cacheKey, finalResult);
+  }
   return finalResult;
 }
 

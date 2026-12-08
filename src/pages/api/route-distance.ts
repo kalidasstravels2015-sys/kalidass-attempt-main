@@ -8,6 +8,7 @@ import {
   resolveVerifiedAirportLoop,
   sampleClientTailApproach,
   findClientOptimalStopOrder,
+  buildApproxFallbackLeg,
 } from '../../utils/routeDistanceAndToll.js';
 import { MEDAVAKKAM_GARAGE_COORDS, MAA_AIRPORT_COORDS } from '../../utils/airportTransferFare.js';
 
@@ -210,29 +211,37 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     const waypoints = isRound ? [origin, ...resolvedStops, origin] : [origin, ...resolvedStops];
-    const evaluatedLegs = await Promise.all(
-      waypoints.slice(0, -1).map((pt, i) => fetchVerifiedOsrmLeg(pt, waypoints[i + 1], { headers: OSRM_HEADERS }))
-    );
-    if (evaluatedLegs.some((l) => !l)) {
-      return new Response(JSON.stringify({ error: 'No verified driving route found for these stops' }), {
-        status: 502,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
+    const legPromises = waypoints
+      .slice(0, -1)
+      .map((pt, i) => fetchVerifiedOsrmLeg(pt, waypoints[i + 1], { headers: OSRM_HEADERS }));
+    const tablePromise =
+      resolvedStops.length >= 2 && (isRound || resolvedStops.length >= 3)
+        ? fetchSaneOsrmTable([origin, ...resolvedStops], { timeoutMs: 1500, headers: OSRM_HEADERS }).catch(() => null)
+        : Promise.resolve(null);
 
-    const legs = evaluatedLegs.map((ev: any, i: number) => ({
-      legIndex: i,
-      fromText: waypoints[i].text,
-      toText: waypoints[i + 1].text,
-      toCoords: { lat: waypoints[i + 1].lat, lng: waypoints[i + 1].lng },
-      km: Math.max(1, ev.oneWayKm),
-      durationMinutes: Math.max(1, ev.durationMinutes),
-      summary: String(ev.routeLabel || '').trim(),
-      plazas: Array.isArray(ev.plazas) ? ev.plazas : [],
-      crossesStates: Array.isArray(ev.crossesStates) ? ev.crossesStates : [],
-      entryCheckpost: ev.entryCheckpost || null,
-      approachCoords: sampleClientTailApproach(ev.bestCoordinates || [], 10),
-    }));
+    const [evaluatedLegs, table] = await Promise.all([Promise.all(legPromises), tablePromise]);
+    const verifiedCount = evaluatedLegs.filter(Boolean).length;
+
+    let isApproxFallback = false;
+    const legs = evaluatedLegs.map((ev: any, i: number) => {
+      if (ev) {
+        return {
+          legIndex: i,
+          fromText: waypoints[i].text,
+          toText: waypoints[i + 1].text,
+          toCoords: { lat: waypoints[i + 1].lat, lng: waypoints[i + 1].lng },
+          km: Math.max(1, ev.oneWayKm),
+          durationMinutes: Math.max(1, ev.durationMinutes),
+          summary: String(ev.routeLabel || '').trim(),
+          plazas: Array.isArray(ev.plazas) ? ev.plazas : [],
+          crossesStates: Array.isArray(ev.crossesStates) ? ev.crossesStates : [],
+          entryCheckpost: ev.entryCheckpost || null,
+          approachCoords: sampleClientTailApproach(ev.bestCoordinates || [], 10),
+        };
+      }
+      isApproxFallback = true;
+      return buildApproxFallbackLeg(waypoints[i], waypoints[i + 1], i);
+    });
 
     const allPlazas: any[] = [];
     const uniqueStates = new Set<string>();
@@ -243,11 +252,9 @@ export const POST: APIRoute = async ({ request }) => {
       if (leg.entryCheckpost && !checkposts.includes(leg.entryCheckpost)) checkposts.push(leg.entryCheckpost);
     }
 
-    let optimizationSuggestion = null;
-    if (resolvedStops.length >= 2 && (isRound || resolvedStops.length >= 3)) {
-      const table = await fetchSaneOsrmTable([origin, ...resolvedStops], { headers: OSRM_HEADERS });
-      if (table) optimizationSuggestion = findClientOptimalStopOrder(table.distances, resolvedStops.length, isRound);
-    }
+    const optimizationSuggestion = table
+      ? findClientOptimalStopOrder(table.distances, resolvedStops.length, isRound)
+      : null;
 
     const totalKm = legs.reduce((sum, l) => sum + (Number(l.km) || 0), 0);
     const totalDurationMinutes = legs.reduce((sum, l) => sum + (Number(l.durationMinutes) || 0), 0);
@@ -267,10 +274,17 @@ export const POST: APIRoute = async ({ request }) => {
         crossesStates: Array.from(uniqueStates),
         entryCheckpost: checkposts.length > 0 ? checkposts.join(' • ') : null,
         optimizationSuggestion,
-        verified: legs.every((l) => Array.isArray(l.approachCoords) && l.approachCoords.length >= 2),
-        source: 'osrm-multistop',
+        verified: !isApproxFallback && legs.every((l) => Array.isArray(l.approachCoords) && l.approachCoords.length >= 2),
+        isApproxFallback,
+        source: verifiedCount === 0 ? 'haversine-multistop' : isApproxFallback ? 'osrm-multistop-partial' : 'osrm-multistop',
       }),
-      { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' } }
+      {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(isApproxFallback ? {} : { 'Cache-Control': 'public, max-age=3600' }),
+        },
+      }
     );
   } catch (err: any) {
     return new Response(JSON.stringify({ error: err?.message || 'Multi-stop route error' }), {

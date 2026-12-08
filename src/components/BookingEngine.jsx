@@ -1197,6 +1197,8 @@ export default function BookingEngine({
   const [destCoords, setDestCoords] = useState(null);
   const [airportCoords, setAirportCoords] = useState(null);
   const [resolvedRouteDistance, setResolvedRouteDistance] = useState({ oneWayKm: null, source: 'none' });
+  const [routeRetryNonce, setRouteRetryNonce] = useState(0);
+  const [retryingRoute, setRetryingRoute] = useState(false);
   const [selectedRouteIndex, setSelectedRouteIndex] = useState(0);
   const [showTollBreakdown, setShowTollBreakdown] = useState(false);
   const [showPermitBreakdown, setShowPermitBreakdown] = useState(false);
@@ -1551,6 +1553,7 @@ export default function BookingEngine({
           setResolvedRouteDistance({ ...result, resolvedForKey: currentKey });
           setSelectedRouteIndex(0);
         }
+        if (!cancelled) setRetryingRoute(false);
       } else {
         const result = await resolveExactRouteDistance({
           originText: outstationPickup || 'Chennai',
@@ -1562,14 +1565,15 @@ export default function BookingEngine({
           setResolvedRouteDistance({ ...result, resolvedForKey: currentKey });
           setSelectedRouteIndex(0);
         }
+        if (!cancelled) setRetryingRoute(false);
       }
-    }, 350);
+    }, routeRetryNonce > 0 ? 50 : 350);
 
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [activeTab, outstationPickup, outstationDrop, originCoords, destCoords, effectiveOutstationRequestTripType, canAddMultiStops, activeMultiStops, buildOutstationRouteKey]);
+  }, [activeTab, outstationPickup, outstationDrop, originCoords, destCoords, effectiveOutstationRequestTripType, canAddMultiStops, activeMultiStops, buildOutstationRouteKey, routeRetryNonce]);
 
   useEffect(() => {
     if (activeTab !== 'airport') return;
@@ -3795,8 +3799,23 @@ Ref: ${cleanRef}`;
                 )}
 
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px] font-bold text-m3-on-surface-variant dark:text-gray-300">
-                    <span>Route Breakdown ({currentBreakdown.legs.length} Legs • ~{currentBreakdown.totalLoopKm} km)</span>
+                  <div className="flex items-center justify-between gap-2 flex-wrap text-[11px] font-bold text-m3-on-surface-variant dark:text-gray-300">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span>Route Breakdown ({currentBreakdown.legs.length} Legs • ~{currentBreakdown.totalLoopKm} km)</span>
+                      {(effectiveRouteDistance?.isApproxFallback || effectiveRouteDistance?.source === 'haversine-multistop') && (
+                        <button
+                          type="button"
+                          disabled={retryingRoute}
+                          onClick={() => {
+                            setRetryingRoute(true);
+                            setRouteRetryNonce((n) => n + 1);
+                          }}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-300/80 dark:border-amber-700/60 text-amber-800 dark:text-amber-200 text-[10px] font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-colors cursor-pointer disabled:opacity-60"
+                        >
+                          <span>{retryingRoute ? 'Retrying live route…' : 'Approx. route • Retry'}</span>
+                        </button>
+                      )}
+                    </div>
                     {currentBreakdown.googleMapsUrl && (
                       <a
                         href={currentBreakdown.googleMapsUrl}
