@@ -78,12 +78,20 @@ export function buildDriverDutySlipMessage(params: {
   const safePickupTime = sanitizeWhatsAppDate(params.travelDateTime);
   const guestPhone = params.guestPhone.startsWith('+') ? params.guestPhone : `+91 ${params.guestPhone}`;
   const collectLine = params.collectionAmount > 0
-    ? `*Collect: ₹${params.collectionAmount.toLocaleString('en-IN')} + Toll & Parking*`
-    : `*Collect: ₹0 (Prepaid) + Toll & Parking*`;
+    ? `Collect: *₹${params.collectionAmount.toLocaleString('en-IN')} + Toll & Parking*`
+    : `Collect: *₹0 (Prepaid) + Toll & Parking*`;
 
   const autoNotes: string[] = [];
   if (params.note) {
-    autoNotes.push(params.note);
+    const rawLines = String(params.note).split(/[\r\n]+/).map((l) => l.trim()).filter(Boolean);
+    for (const line of rawLines) {
+      const numbered = line.match(/(?:^|\s)\d{1,2}\.\s+[A-Za-z]/g);
+      if (numbered && numbered.length >= 2) {
+        autoNotes.push(...line.split(/\s+(?=\d{1,2}\.\s+[A-Za-z])/).map((s) => s.trim()).filter(Boolean));
+      } else {
+        autoNotes.push(line);
+      }
+    }
   }
   if (isForeignPhone(params.guestPhone) && !/whatsapp/i.test(params.note || '')) {
     const exitLabel = params.terminal ? `${params.terminal} Arrival Exit` : 'Arrival Exit';
@@ -95,19 +103,20 @@ export function buildDriverDutySlipMessage(params: {
     ...(params.bookingId ? [`Ref: ${params.bookingId}`] : []),
     ``,
     `*TRIP DETAILS*`,
-    `Schedule: ${safePickupTime}`,
+    `Date & Time: ${safePickupTime}`,
     ...(params.flightNumber ? [`Flight: ${params.flightNumber}${params.terminal ? ` (${params.terminal})` : ''}`] : []),
     `Pickup: ${pickupText}`,
     ...(mapUrl ? [`Map: ${mapUrl}`] : []),
-    ...(params.dropAddress ? [`Drop: ${params.dropAddress}`] : []),
+    ...(params.dropAddress ? [`Destination: ${params.dropAddress}`] : []),
     `Vehicle: ${params.vehicleName}${params.vehiclePlate ? ` (${params.vehiclePlate})` : ''}`,
+    ...(params.driverName ? [`Driver: ${params.driverName}`] : []),
     ``,
     `*GUEST CONTACT*`,
     `Guest: ${params.guestName} (${guestPhone})`,
     ``,
     `*COLLECTION*`,
     collectLine,
-    ...(autoNotes.length > 0 ? [``, `Note: ${autoNotes.join(' ')}`] : []),
+    ...(autoNotes.length > 0 ? [``, `*NOTES*`, ...autoNotes] : []),
     ``,
     `Dispatch: +91 89395 39211`,
   ];
@@ -128,8 +137,8 @@ export function buildCustomerCabDetailsMessage(params: {
 }): string {
   const driverPhone = `+91 ${String(params.driverPhone || '').replace(/^\+?91\s*/, '')}`;
   const balLine = params.collectionAmount > 0
-    ? `*Balance: ₹${params.collectionAmount.toLocaleString('en-IN')} + Toll & Parking*`
-    : `*Balance: ₹0 (Prepaid) + Toll & Parking*`;
+    ? `Balance: *₹${params.collectionAmount.toLocaleString('en-IN')} + Toll & Parking*`
+    : `Balance: *₹0 (Prepaid) + Toll & Parking*`;
 
   const exitLabel = params.terminal ? `${params.terminal} Arrival Gate` : 'Arrival Gate';
   const isT2Intl = /t2|intl|international/i.test(params.terminal || '');

@@ -167,7 +167,7 @@ export default function EditTripModal({ trip, onClose, onSave, onDelete }) {
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Drop / Destination</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Destination</label>
               <input
                 type="text"
                 value={form.dropLocation || ''}
@@ -273,12 +273,12 @@ export default function EditTripModal({ trip, onClose, onSave, onDelete }) {
             />
           </div>
 
-          <input
-            type="text"
+          <textarea
+            rows={3}
             value={form.notes || ''}
             onChange={(e) => setForm({ ...form, notes: e.target.value })}
-            placeholder="Trip notes..."
-            className="w-full min-h-[42px] px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs"
+            placeholder="Trip notes or itinerary stops (one per line)..."
+            className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs resize-y"
           />
 
           <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">

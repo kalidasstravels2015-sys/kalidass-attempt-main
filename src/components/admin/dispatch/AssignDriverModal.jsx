@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Plus, CheckCircle2, Phone, MessageCircle } from 'lucide-react';
 import ContactPickerControl from '../ContactPickerControl.jsx';
 import { formatIndianPlateNumber, normalizeVehicleCategory } from '../../../data/chennaiFleetStandards.js';
-import { buildWhatsAppUrl } from '../../../utils/adminBookingHelper.js';
+import { buildWhatsAppUrl, buildTripScheduleLine, formatTollSuffix } from '../../../utils/adminBookingHelper.js';
 import { computeTripClosingMath } from './dispatchStore.js';
 
 export default function AssignDriverModal({
@@ -92,15 +92,21 @@ export default function AssignDriverModal({
 
   const handleSendWaOffer = (d) => {
     const bal = Math.max(0, (Number(trip.agreedRate) || 0) - (Number(trip.advance) || 0));
-    const text = `*KALIDASS TRAVELS — DUTY CHECK*
-Namaskaram *${d.name}* (${d.vehicle} - ${d.plate}),
-Are you available?
-*Date:* ${trip.pickupDate || 'Today'} @ ${trip.pickupTime || 'ASAP'}
-*Pickup:* ${trip.pickupLocation || 'Chennai'}
-*Drop:* ${trip.dropLocation || trip.route}
-*Collect:* ₹${bal.toLocaleString('en-IN')} + Toll/Parking
-Reply YES to confirm.`;
-    window.open(buildWhatsAppUrl(d.phone, text), '_blank');
+    const driverMeta = [d.vehicle, d.plate].filter(Boolean).join(' - ');
+    const schedLine = buildTripScheduleLine(trip) || `${trip.pickupDate || 'Today'} @ ${trip.pickupTime || 'ASAP'}`;
+    const lines = [
+      `*KALIDASS TRAVELS — DUTY CHECK*`,
+      `Namaskaram ${d.name}${driverMeta ? ` (${driverMeta})` : ''},`,
+      `Are you available?`,
+      ``,
+      `Date & Time: ${schedLine}`,
+      `Pickup: ${trip.pickupLocation || 'Chennai'}`,
+      `Destination: ${trip.dropLocation || trip.route || 'As directed'}`,
+      `Collect: *₹${bal.toLocaleString('en-IN')}${formatTollSuffix(trip.tollPolicy)}*`,
+      ``,
+      `Reply YES to confirm.`
+    ];
+    window.open(buildWhatsAppUrl(d.phone, lines.join('\n')), '_blank');
   };
 
   const handleConfirmManual = (e) => {

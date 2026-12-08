@@ -102,13 +102,13 @@
 
 10. **Canonical WhatsApp Duty Slip & Booking Confirmation Formats**:
    - **Driver Duty Slip (`*KALIDASS TRAVELS — DUTY SLIP*`)**:
-     - Use compact single-line plain labels (`Ref:`, `Schedule:`, `Vehicle:`, `Driver:`, `Pickup:`, `Drop:`, `Guest:`, `Passenger:`, `Pax:`, `Flight:`, `Hotel:`, `Terms:`, `Note:`, `Dispatch: +91 89395 39211`).
-     - Bold ONLY the header (`*KALIDASS TRAVELS — DUTY SLIP*`), `*SCHEDULE*` (if multi-day), and the collection line (`*Collect: ₹<Amount> + Toll & Parking (Actuals)*`).
+     - Use compact single-line plain labels (`Ref:`, `Date & Time:`, `Pickup:`, `Map:`, `Destination:`, `Vehicle:`, `Driver:`, `Guest:`, `Passenger:`, `Pax:`, `Flight:`, `Hotel:`, `Collect:`, `Dispatch: +91 89395 39211`).
+     - Bold ONLY the header (`*KALIDASS TRAVELS — DUTY SLIP*`), section headers (`*TRIP DETAILS*`, `*GUEST CONTACT*`, `*SCHEDULE*`, `*COLLECTION*`, `*TERMS*`, `*NOTES*`), and the collection amount (`Collect: *₹<Amount> + Toll & Parking*` — keep `Collect:` unbolded so left margins stay aligned).
      - **NEVER** include a `Commission` line in the driver duty slip WhatsApp text.
      - **NEVER** include `*Chauffeur Instructions:*` boilerplate or closing pleasantries (`Safe journey!`).
    - **Customer Booking Confirmation (`*KALIDASS TRAVELS — BOOKING CONFIRMED*`)**:
-     - Use compact single-line plain labels (`Ref:`, `Guest:`, `Schedule:`, `Pickup:`, `Drop:`, `Vehicle:`, `Driver:`, `Fare:`, `Advance:`, `Terms:`, `Note:`, `Helpline: +91 89395 39211`).
-     - Bold ONLY the header (`*KALIDASS TRAVELS — BOOKING CONFIRMED*`), `*ITINERARY*` (if multi-day), and `*Balance: ₹<Amount> + Toll & Parking (Actuals)*`.
+     - Use compact single-line plain labels (`Ref:`, `Guest:`, `Passenger:`, `Pax:`, `Date & Time:`, `Pickup:`, `Destination:`, `Vehicle:`, `Driver:`, `Fare:`, `Advance:`, `Balance:`, `Helpline: +91 89395 39211`).
+     - Bold ONLY the header (`*KALIDASS TRAVELS — BOOKING CONFIRMED*`), section headers (`*TRIP DETAILS*`, `*CAB & DRIVER*`, `*ITINERARY*`, `*PAYMENT SUMMARY*`, `*TERMS*`, `*NOTES*`), and the balance amount (`Balance: *₹<Amount> + Toll & Parking*` — keep `Balance:` unbolded so left margins stay aligned).
      - If no driver is assigned yet, output `Driver: Shared before pickup`.
      - **NEVER** include greetings (`Dear ...`) or AI closing sentences (`Our chauffeur will report on time...`, `Have a comfortable and pleasant journey.`, `Thank you for choosing...`).
 
