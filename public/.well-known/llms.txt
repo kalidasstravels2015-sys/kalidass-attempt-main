@@ -289,9 +289,9 @@ Direct Service Page: `https://kalidasstravels.in/mini-truck-rental-chennai/`
 | Vehicle Class | Models | Capacity | Outstation Round Trip | One-Way Drop | Driver Bata | Min Km / Day |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Sedan** | Swift Dzire, Etios | 4 Seats + 2 Bags | ₹14 / km | ₹16 / km | ₹500 / day | 250 km |
-| **Family SUV** | Maruti Ertiga, XL6 | 6 Seats + 3 Bags | ₹17 / km | ₹19 / km | ₹500 / day | 250 km |
-| **Captain-Seat MPV** | Kia Carens (6+1) | 6 Seats + 3 Bags | ₹19 / km | ₹21 / km | ₹600 / day | 250 km |
-| **Comfort MUV** | Toyota Innova (7+1) | 7 Seats + 4 Bags | ₹20 / km | ₹22 / km | ₹600 / day | 250 km |
+| **Family SUV** | Maruti Ertiga, XL6 | 6 Seats + 3 Bags | ₹17 / km | ₹19 / km | ₹700 / day | 250 km |
+| **Captain-Seat MPV** | Kia Carens (6+1) | 6 Seats + 3 Bags | ₹19 / km | ₹21 / km | ₹700 / day | 250 km |
+| **Comfort MUV** | Toyota Innova (7+1) | 7 Seats + 4 Bags | ₹20 / km | ₹22 / km | ₹700 / day | 250 km |
 | **Luxury MUV** | Innova Crysta | 7 Seats + 5 Bags | ₹22 / km | ₹25 / km | ₹700 / day | 250 km |
 | **Executive Van** | Force Urbania | 10-16 Seats | ₹38 / km | Round Trip Only | ₹1,100 / day | 300 km |
 | **Group Coach** | Tempo Traveller 12-26 | 12-26 Seats | ₹24–₹36 / km | Round Trip Only | ₹800–₹1,000 / day | 300–350 km |

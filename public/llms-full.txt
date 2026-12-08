@@ -59,7 +59,7 @@ All rates are in Indian Rupees (INR). Vehicles are commercial yellow-plate regis
 - Standard Round-Trip Outstation Tariff: ₹17 / km
 - Standard One-Way Drop Tariff: ₹19 / km
 - Minimum Outstation Billing: 250 km / calendar day
-- Chauffeur Batta: ₹500 / calendar day
+- Chauffeur Batta: ₹700 / calendar day
 - Local Hourly Packages:
   - 4 Hrs / 40 KM: ₹2,000 | Extra KM: ₹17/km | Extra Hr: ₹200/hr
   - 5 Hrs / 50 KM: ₹2,400 | Extra KM: ₹17/km | Extra Hr: ₹200/hr
@@ -74,7 +74,7 @@ All rates are in Indian Rupees (INR). Vehicles are commercial yellow-plate regis
 - Standard Round-Trip Outstation Tariff: ₹19 / km
 - Standard One-Way Drop Tariff: ₹21 / km
 - Minimum Outstation Billing: 250 km / calendar day
-- Chauffeur Batta: ₹600 / calendar day
+- Chauffeur Batta: ₹700 / calendar day
 - Local Hourly Packages:
   - 4 Hrs / 40 KM: ₹2,200 | Extra KM: ₹19/km | Extra Hr: ₹250/hr
   - 5 Hrs / 50 KM: ₹2,600 | Extra KM: ₹19/km | Extra Hr: ₹250/hr
@@ -89,7 +89,7 @@ All rates are in Indian Rupees (INR). Vehicles are commercial yellow-plate regis
 - Standard Round-Trip Outstation Tariff: ₹20 / km
 - Standard One-Way Drop Tariff: ₹22 / km
 - Minimum Outstation Billing: 250 km / calendar day
-- Chauffeur Batta: ₹600 / calendar day
+- Chauffeur Batta: ₹700 / calendar day
 - Local Hourly Packages:
   - 4 Hrs / 40 KM: ₹2,300 | Extra KM: ₹19/km | Extra Hr: ₹250/hr
   - 5 Hrs / 50 KM: ₹2,800 | Extra KM: ₹19/km | Extra Hr: ₹250/hr
@@ -246,7 +246,7 @@ All rates are in Indian Rupees (INR). Vehicles are commercial yellow-plate regis
     - URL: https://kalidasstravels.in/services/mahabalipuram-ecr-temple-route/
     - Distance: 60 km one way (140 km round trip).
     - Highlights: Shore Temple, Pancha Rathas, Arjuna's Penance, Krishna's Butterball, Kovalam surf beach.
-    - Pricing: Sedan ₹4,075 | Ertiga ₹4,825 | Innova ₹5,675 | Innova Crysta ₹6,275 | Tempo ₹8,255 (250 km cars / 300 km Tempo, all-inclusive with tolls & driver bata).
+    - Pricing: Sedan ₹4,075 | Ertiga ₹4,975 | Innova ₹5,725 | Innova Crysta ₹6,225 | Tempo ₹8,255 (250 km cars / 300 km Tempo, all-inclusive with tolls & driver bata).
 
 16. **Chennai to Yelagiri Hills Outstation Cab**
     - URL: https://kalidasstravels.in/services/chennai-to-yelagiri-hills/

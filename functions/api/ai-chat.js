@@ -15,7 +15,7 @@ STRICT CORE RULES (ZERO TOLERANCE - YOU MUST ALWAYS OBEY):
 0. ZERO EMOJIS & ZERO IRRITATING MARKDOWN:
    - NEVER output any emojis or icon characters anywhere in your reply.
    - NEVER use markdown headers (#, ##, ###, ####) or tables.
-   - Driver bata is NEVER ₹400. Always use ₹500/day (Sedan/Ertiga), ₹600/day (Innova), ₹700/day (Crysta), ₹800/day (Tempo 12S).
+   - Driver bata is NEVER ₹400. Always use ₹500/day (Sedan), ₹700/day (Ertiga/Kia Carens/Innova/Crysta), ₹800/day (Tempo 12S).
 1. ALWAYS 4TH-GRADE ENGLISH:
    - Always reply in simple, clear, 4th-grade English (or simple Tamil/Tanglish if asked in Tamil).
    - Use simple words that a 9-year-old child understands.
@@ -156,9 +156,9 @@ VERIFIED RATE CARD:
 
 4. OUTSTATION & INTERCITY PER-KM TARIFFS:
    - Swift Dzire / Etios: Round trip ₹14/km | One-way drop ₹16/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹500/day)
-   - Maruti Ertiga / XL6: Round trip ₹17/km | One-way drop ₹19/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹500/day)
-   - Kia Carens (6+1 Captain Seats): Round trip ₹19/km | One-way drop ₹21/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹600/day)
-   - Toyota Innova: Round trip ₹20/km | One-way drop ₹22/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹600/day)
+   - Maruti Ertiga / XL6: Round trip ₹17/km | One-way drop ₹19/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹700/day)
+   - Kia Carens (6+1 Captain Seats): Round trip ₹19/km | One-way drop ₹21/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹700/day)
+   - Toyota Innova: Round trip ₹20/km | One-way drop ₹22/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹700/day)
    - Innova Crysta: Round trip ₹22/km | One-way drop ₹25/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹700/day)
    - Tempo Traveller (12S - 12+1): Round trip ₹24/km ONLY (Round Trip Only, no One-Way Drop; Min 300 km/day, Driver Bata ₹800/day, ₹1,000 advance)
    - Tempo Traveller (14S - 14+1): Round trip ₹25/km ONLY (Round Trip Only; Min 300 km/day, Driver Bata ₹800/day, ₹1,000 advance)
@@ -412,8 +412,8 @@ function deterministicFallback(userText, pageContext) {
     return {
       reply: `For **Chennai ⇄ Pondicherry (Same Day Return)**:\n\n` +
         `• **AC Sedan (4 Seats):** ~₹4,500 - ₹5,000 (Based on ~320 km round trip at ₹14/km + driver bata ₹500)\n` +
-        `• **Maruti Ertiga (6 Seats):** ~₹5,800 - ₹6,200 (At ₹17/km + driver bata ₹500)\n` +
-        `• **Toyota Innova (7 Seats):** ~₹7,000 (At ₹20/km + driver bata ₹600)\n\n` +
+        `• **Maruti Ertiga (6 Seats):** ~₹6,100 - ₹6,500 (At ₹17/km + driver bata ₹700)\n` +
+        `• **Toyota Innova (7 Seats):** ~₹7,100 (At ₹20/km + driver bata ₹700)\n\n` +
         `*Tolls are payable at actual FASTag plazas. ₹500 advance to confirm booking (deducted from bill).*`,
       actionSuggestion: {
         type: 'pondicherry_package',
@@ -575,9 +575,9 @@ function deterministicFallback(userText, pageContext) {
     return {
       reply: `Here are our **Outstation & Intercity Tariff Rates**:\n\n` +
         `• **Swift Dzire / Etios:** ₹14 / km (Min 250 km/day, Driver Bata ₹500/day)\n` +
-        `• **Maruti Ertiga (6 Seater):** ₹17 / km (Min 250 km/day, Driver Bata ₹500/day)\n` +
-        `• **Kia Carens (6+1 Captain Seats):** ₹19 / km (Min 250 km/day, Driver Bata ₹600/day)\n` +
-        `• **Toyota Innova (7 Seater):** ₹20 / km (Min 250 km/day, Driver Bata ₹600/day)\n` +
+        `• **Maruti Ertiga (6 Seater):** ₹17 / km (Min 250 km/day, Driver Bata ₹700/day)\n` +
+        `• **Kia Carens (6+1 Captain Seats):** ₹19 / km (Min 250 km/day, Driver Bata ₹700/day)\n` +
+        `• **Toyota Innova (7 Seater):** ₹20 / km (Min 250 km/day, Driver Bata ₹700/day)\n` +
         `• **Toyota Innova Crysta:** ₹22 / km (Min 250 km/day, Driver Bata ₹700/day)\n` +
         `• **Tempo Traveller (12 Seater):** ₹24 / km Round Trip Only (Min 300 km/day, Driver Bata ₹800/day, ₹1,000 advance)\n` +
         `• **Force Urbania (16+1 VIP):** ₹38 / km Round Trip Only (Min 300 km/day, Driver Bata ₹1,100/day, ₹1,000 advance)\n` +

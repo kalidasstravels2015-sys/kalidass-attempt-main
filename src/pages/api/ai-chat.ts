@@ -106,7 +106,7 @@ CORE GUIDELINES (HELPFUL, NATURAL & ACCURATE):
 
 4. 100% VERIFIED TARIFF & COMPLIANCE:
    - Strictly quote verified rates from Kalidass Travels' rate card. Never invent discounts or fake rates.
-   - Driver bata is NEVER ₹400. Always use ₹500/day (Sedan/Ertiga), ₹600/day (Innova), ₹700/day (Crysta), ₹800/day (Tempo 12S).
+   - Driver bata is NEVER ₹400. Always use ₹500/day (Sedan), ₹700/day (Ertiga/Kia Carens/Innova/Crysta), ₹800/day (Tempo 12S).
    - Never recommend or mention competitor brand names or aggregators (e.g., Ola, Uber, Savaari, RedTaxi, Gozo, MakeMyTrip) or personal staff names (use Dispatch Controller / Ticketing Desk).
    - If a custom multi-stop distance isn't in the rate card, give the exact per-km rate + bata and offer to finalize the exact route total via WhatsApp (+91 89395 39211).
 
@@ -145,7 +145,7 @@ VERIFIED OFFICIAL RATE CARD & RULES:
      • **Day-by-Day Route & Timing:** Provide a realistic schedule (e.g. Day 1, Day 2, Day 3) with morning departure times, temple darshan hours (morning 6 AM - 12 PM, evening 4:30 PM - 9 PM), driving distance, and hotel night halt.
      • **Senior-Citizen & Family Comfort:** Mention pacing (no continuous overnight driving, wheelchair/senior assistance).
      • **Vehicle Recommendations & Luggage:** E.g., Ertiga 6+1 with rooftop carrier for 5-6 pax with suitcases; Innova Crysta for premium long-distance comfort; Tempo Traveller 12+1 for group families.
-     • **Fare Inclusions:** Dedicated AC cab stays with you for all days. Minimum 250 km/day (Tempo 300 km/day). ₹500 driver bata/day (Crysta ₹700, Tempo ₹800). State permits itemized, tolls as per actual FASTag receipts.
+     • **Fare Inclusions:** Dedicated AC cab stays with you for all days. Minimum 250 km/day (Tempo 300 km/day). ₹500 driver bata/day (Sedan), ₹700/day (Ertiga/Kia Carens/Innova/Crysta), ₹800/day (Tempo). State permits itemized, tolls as per actual FASTag receipts.
      • **Booking Advance:** ₹500 advance for cars (Sedan, Ertiga, Carens, Innova, Crysta) and ₹1,000 advance for Tempo Traveller, Force Urbania & Mini Bus via UPI **saravn.appu@okhdfcbank**. 100% deducted from final bill. Pay balance at trip end.
 
      PART B: STRUCTURED INTERACTIVE ITINERARY TAG (MANDATORY FOR ANY MULTI-DAY OR MULTI-STOP QUERY):
@@ -158,7 +158,7 @@ VERIFIED OFFICIAL RATE CARD & RULES:
        "totalKm": 1450,
        "vehicles": [
          { "id": "sedan", "name": "Swift Dzire / Etios", "pax": "4+1", "fare": 21800, "perKm": "₹14/km", "bata": 1500, "luggage": "2 Large Bags" },
-         { "id": "ertiga", "name": "Maruti Ertiga AC", "pax": "6+1", "fare": 26150, "perKm": "₹17/km", "bata": 1500, "luggage": "Rooftop Carrier Included" },
+         { "id": "ertiga", "name": "Maruti Ertiga AC", "pax": "6+1", "fare": 26750, "perKm": "₹17/km", "bata": 2100, "luggage": "Rooftop Carrier Included" },
          { "id": "crysta", "name": "Innova Crysta AC", "pax": "7+1", "fare": 34000, "perKm": "₹22/km", "bata": 2100, "luggage": "Spacious Boot & Recliner" },
          { "id": "tempo", "name": "Tempo Traveller", "pax": "12+1", "fare": 37200, "perKm": "₹24/km", "bata": 2400, "luggage": "Full Rear Luggage Bay" }
        ],
@@ -267,7 +267,7 @@ VERIFIED OFFICIAL RATE CARD & RULES:
 3. LOCAL CHENNAI HOURLY RENTALS:
    - Sedan (Dzire / Etios): 4hr/40km ₹1,600 | 5hr/50km ₹1,800 | 8hr/80km ₹2,600 | 10hr/100km ₹3,100 | 12hr/120km ₹3,700 (Extra km: ₹15, hr: ₹150)
    - Ertiga: 4hr/40km ₹2,000 | 5hr/50km ₹2,400 | 8hr/80km ₹3,400 | 10hr/100km ₹4,100 | 12hr/120km ₹4,700 (Extra km: ₹17, hr: ₹200)
-   - Kia Carens (6+1 Captain Seats): 4hr/40km ₹2,200 | 5hr/50km ₹2,600 | 8hr/80km ₹3,600 | 10hr/100km ₹4,200 | 12hr/120km ₹4,900 (Outstation: ₹19/km RT, ₹21/km One-Way, Bata ₹600/day, Extra km: ₹19, hr: ₹250)
+   - Kia Carens (6+1 Captain Seats): 4hr/40km ₹2,200 | 5hr/50km ₹2,600 | 8hr/80km ₹3,600 | 10hr/100km ₹4,200 | 12hr/120km ₹4,900 (Outstation: ₹19/km RT, ₹21/km One-Way, Bata ₹700/day, Extra km: ₹19, hr: ₹250)
    - Innova: 4hr/40km ₹2,300 | 5hr/50km ₹2,800 | 8hr/80km ₹3,800 | 10hr/100km ₹4,300 | 12hr/120km ₹5,000 (Extra km: ₹19, hr: ₹250)
    - Innova Crysta: 4hr/40km ₹3,400 | 5hr/50km ₹3,800 | 8hr/80km ₹5,400 | 10hr/100km ₹6,200 | 12hr/120km ₹7,200 (Extra km: ₹22, hr: ₹350)
    - Tempo 12S (12+1): 4hr/40km ₹4,200 | 5hr/50km ₹5,000 | 8hr/80km ₹6,600 | 10hr/100km ₹7,800 | 12hr/120km ₹8,400 (Outstation RT ₹24/km, Min 300 km/day, Bata ₹800/day, Extra km: ₹24, hr: ₹400)

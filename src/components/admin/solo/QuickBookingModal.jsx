@@ -35,8 +35,8 @@ const TRIP_TYPES = [
 
 const VEHICLES = [
   { id: 'Sedan (Dzire / Etios)', short: 'Sedan (Dzire)', seats: '4 Seats', rateKm: 14, bata: 400 },
-  { id: 'SUV (Ertiga 6+1)', short: 'SUV Ertiga', seats: '6 Seats', rateKm: 18, bata: 500 },
-  { id: 'Toyota Innova (7+1)', short: 'Toyota Innova', seats: '7 Seats', rateKm: 20, bata: 600 },
+  { id: 'SUV (Ertiga 6+1)', short: 'SUV Ertiga', seats: '6 Seats', rateKm: 18, bata: 700 },
+  { id: 'Toyota Innova (7+1)', short: 'Toyota Innova', seats: '7 Seats', rateKm: 20, bata: 700 },
   { id: 'Innova Crysta (7+1)', short: 'Innova Crysta', seats: '7 Seats', rateKm: 23, bata: 700 },
   { id: 'Tempo Traveller (12+1)', short: 'Tempo Traveller', seats: '12 Seats', rateKm: 28, bata: 800 },
   { id: 'Force Urbania', short: 'Force Urbania', seats: '16 Seats', rateKm: 36, bata: 1100 },

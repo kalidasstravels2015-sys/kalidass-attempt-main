@@ -125,8 +125,9 @@ Call: +91 89395 39211`
     body: `*KALIDASS TRAVELS — OUTSTATION RATES*
 Round Trip (Per-Km + Driver Bata):
 • Sedan (4+1): ₹14/km + ₹500/day bata (Min 250 km/day)
-• Ertiga (6+1): ₹17/km + ₹500/day bata (Min 250 km/day)
-• Innova (7+1): ₹20/km + ₹600/day bata (Min 250 km/day)
+• Ertiga (6+1): ₹17/km + ₹700/day bata (Min 250 km/day)
+• Kia Carens (6+1): ₹19/km + ₹700/day bata (Min 250 km/day)
+• Innova (7+1): ₹20/km + ₹700/day bata (Min 250 km/day)
 • Crysta (7+1): ₹22/km + ₹700/day bata (Min 250 km/day)
 • Tempo 12S: ₹24/km + ₹800/day bata (Min 300 km/day)
 

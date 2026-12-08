@@ -86,7 +86,7 @@ export default function PopularDestinations() {
       roundTrip: '₹17 / km',
       oneWay: '₹19 / km',
       minKm: '250 km / day',
-      driverBata: '₹500 / day',
+      driverBata: '₹700 / day',
       highlight: '6-seater spacious layout with dual AC for small groups.',
       slug: 'outstation-car-rental-per-km'
     },
@@ -98,7 +98,7 @@ export default function PopularDestinations() {
       roundTrip: '₹20 / km',
       oneWay: '₹22 / km',
       minKm: '250 km / day',
-      driverBata: '₹600 / day',
+      driverBata: '₹700 / day',
       highlight: 'Gold standard for long-distance family highway comfort.',
       slug: 'outstation-car-rental-per-km'
     },

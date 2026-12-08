@@ -173,7 +173,7 @@ const dualPrompt = sevenDayCrystaPrompt.replace('a 7-seater Innova Crysta', 'a 7
 const intent2 = parseInquiryTextLocally(dualPrompt);
 assertEq('S02 Dual: vehicleKeys', intent2.vehicleKeys.join(','), 'Innova,Innova Crysta');
 const q2List = await calculateUnifiedQuoteOptions({ ...intent2, offlineOnly: true }, tariffConfig);
-assertEq('S02 Dual: Innova totalFare', q2List[0].totalFare, 43200);
+assertEq('S02 Dual: Innova totalFare', q2List[0].totalFare, 43900);
 assertEq('S02 Dual: Crysta totalFare', q2List[1].totalFare, 47400);
 auditQuoteText('S02 Dual Comparison Quote', formatWhatsAppQuote(q2List), { isMultiDay: true });
 
@@ -255,7 +255,7 @@ const q11Pondy3d = await calculateUnifiedQuote({ pickup: 'Chennai', stops: ['Pon
 assertEq('S11 Pondicherry 3D Ertiga: PY DAYS mode 3 × 800 = 2400', q11Pondy3d.statePermit, 2400);
 assertEq('S11 Pondicherry 3D Ertiga: billedKm 750', q11Pondy3d.billedKm, 750);
 assertEq('S11 Pondicherry 3D Ertiga: multi-day tolls extra', q11Pondy3d.includedToll, 0);
-assertEq('S11 Pondicherry 3D Ertiga: totalFare (750*17 + 1500 + 2400)', q11Pondy3d.totalFare, 16650);
+assertEq('S11 Pondicherry 3D Ertiga: totalFare (750*17 + 2100 + 2400)', q11Pondy3d.totalFare, 17250);
 
 const q12ApPy = await calculateUnifiedQuote({ pickup: 'Chennai', stops: ['Tirupati', 'Pondicherry'], days: 2, vehicleKey: 'Swift Dzire', tripType: 'round', offlineOnly: true }, tariffConfig);
 assertEq('S12 AP+PY 2D Sedan: AP 370 + PY 1d prorated 380 = 750', q12ApPy.statePermit, 750);
@@ -278,7 +278,7 @@ const q15Yelagiri = await calculateUnifiedQuote({ pickup: 'Chennai', stops: ['Ye
 assertEq('S15 Yelagiri 2D Ertiga: TN permit 0', q15Yelagiri.statePermit, 0);
 assertEq('S15 Yelagiri 2D Ertiga: SUV hill charge 500', q15Yelagiri.hillCharge, 500);
 assertEq('S15 Yelagiri 2D Ertiga: billedKm 500', q15Yelagiri.billedKm, 500);
-assertEq('S15 Yelagiri 2D Ertiga: totalFare 10000', q15Yelagiri.totalFare, 10000);
+assertEq('S15 Yelagiri 2D Ertiga: totalFare 10400', q15Yelagiri.totalFare, 10400);
 
 const q16Kona = await calculateUnifiedQuote({ pickup: 'Guindy', stops: ['Kona Falls'], days: 1, vehicleKey: '14-Seater Executive Force Tempo', tripType: 'round', offlineOnly: true }, tariffConfig);
 assertEq('S16 Kona Falls 1D 14S Tempo: AP tempo permit 3100', q16Kona.statePermit, 3100);

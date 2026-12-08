@@ -517,7 +517,7 @@ export function processAiConciergeQuery(messages: ChatMessage[], pageContext?: a
         `Thanks for sharing ${fileNames}! 🙌\n\n` +
         `Tell me your **pickup point, destination, travel dates, and group size** (or tap an option below), and I'll calculate the exact fare right away.\n\n` +
         `• **Sedan (4+1):** ₹14/km (Min 250 km/day, ₹500 bata/day)\n` +
-        `• **Ertiga (6+1):** ₹17/km (Min 250 km/day, ₹500 bata/day)\n` +
+        `• **Ertiga (6+1):** ₹17/km (Min 250 km/day, ₹700 bata/day)\n` +
         `• **Innova Crysta (7+1):** ₹22/km (Min 250 km/day, ₹700 bata/day)\n\n` +
         `[👉 Send directly on WhatsApp](${waUrl})`,
       source: 'autonomous_engine',
@@ -740,7 +740,7 @@ function getComplexMultiDayTourPlan(state: ConversationState, isTa: boolean, que
   const billedKmTempo = Math.max(totalKm, days * 300);
 
   const sedanFare = billedKm * 14 + days * 500;
-  const ertigaFare = billedKm * 17 + days * 500;
+  const ertigaFare = billedKm * 17 + days * 700;
   const crystaFare = billedKm * 22 + days * 700;
   const tempoFare = billedKmTempo * 24 + days * 800;
 
@@ -835,7 +835,7 @@ function getComplexMultiDayTourPlan(state: ConversationState, isTa: boolean, que
     totalKm,
     vehicles: [
       { id: 'sedan', name: 'Swift Dzire / Etios', pax: '4+1', fare: sedanFare, perKm: '₹14/km', bata: days * 500, luggage: '2 Medium Suitcases' },
-      { id: 'ertiga', name: 'Maruti Ertiga AC', pax: '6+1', fare: ertigaFare, perKm: '₹17/km', bata: days * 500, luggage: 'Rooftop Luggage Carrier Included' },
+      { id: 'ertiga', name: 'Maruti Ertiga AC', pax: '6+1', fare: ertigaFare, perKm: '₹17/km', bata: days * 700, luggage: 'Rooftop Luggage Carrier Included' },
       { id: 'crysta', name: 'Innova Crysta AC', pax: '7+1', fare: crystaFare, perKm: '₹22/km', bata: days * 700, luggage: 'Spacious Boot & Reclining Seats' },
       { id: 'tempo', name: 'Tempo Traveller 12S', pax: '12+1', fare: tempoFare, perKm: '₹24/km', bata: days * 800, luggage: 'Separate Rear Luggage Bay' }
     ],
@@ -871,7 +871,7 @@ function getComplexMultiDayTourPlan(state: ConversationState, isTa: boolean, que
     `• **Chauffeur & Cab:** Dedicated AC vehicle stays with you 24/7 for all ${days} days with zero extra hourly charges.\n\n` +
     `**ESTIMATED TOTAL FARE BREAKDOWN:**\n` +
     `• **Swift Dzire / Etios (4+1):** ₹${sedanFare.toLocaleString('en-IN')} (₹14/km + ₹${days * 500} bata)\n` +
-    `• **Maruti Ertiga AC (6+1):** ₹${ertigaFare.toLocaleString('en-IN')} (₹17/km + ₹${days * 500} bata + carrier)\n` +
+    `• **Maruti Ertiga AC (6+1):** ₹${ertigaFare.toLocaleString('en-IN')} (₹17/km + ₹${days * 700} bata + carrier)\n` +
     `• **Innova Crysta AC (7+1):** ₹${crystaFare.toLocaleString('en-IN')} (₹22/km + ₹${days * 700} bata)\n` +
     `• **Tempo Traveller (12+1):** ₹${tempoFare.toLocaleString('en-IN')} (₹24/km + ₹${days * 800} bata)\n\n` +
     `🛡️ **Booking Policy:** ₹500 advance locks your vehicle. Remaining balance paid post-trip to driver.\n\n` +
@@ -1079,8 +1079,8 @@ function getOutstationDynamicQuote(state: ConversationState, isTa: boolean): str
   const urbaniaPermit = getStatePermitForRoute({ destinationText: dest, vehicleIdOrName: 'Force Urbania' }).amount || 0;
 
   const sedanCost = billedKmCar * 14 + days * 500 + sedanPermit;
-  const ertigaCost = billedKmCar * 17 + days * 500 + ertigaPermit;
-  const innovaCost = billedKmCar * 20 + days * 600 + innovaPermit;
+  const ertigaCost = billedKmCar * 17 + days * 700 + ertigaPermit;
+  const innovaCost = billedKmCar * 20 + days * 700 + innovaPermit;
   const crystaCost = billedKmCar * 22 + days * 700 + crystaPermit;
   const tempoCost = billedKmTempo * 24 + days * 800 + tempoPermit;
   const urbaniaCost = billedKmTempo * 38 + days * 1100 + urbaniaPermit;
@@ -1088,8 +1088,8 @@ function getOutstationDynamicQuote(state: ConversationState, isTa: boolean): str
   // Vehicle lines mapping
   const vehicleQuotesEn: Record<string, string> = {
     sedan: `• **AC Sedan (Dzire / Etios - 4 Seats):** ~₹${sedanCost.toLocaleString('en-IN')} (₹14/km + ₹${days * 500} Bata${sedanPermit > 0 ? ` + ₹${sedanPermit} State Permit` : ''})`,
-    ertiga: `• **Maruti Ertiga / XL6 (6 Seats):** ~₹${ertigaCost.toLocaleString('en-IN')} (₹17/km + ₹${days * 500} Bata${ertigaPermit > 0 ? ` + ₹${ertigaPermit} State Permit` : ''})`,
-    innova: `• **Toyota Innova (7 Seats):** ~₹${innovaCost.toLocaleString('en-IN')} (₹20/km + ₹${days * 600} Bata${innovaPermit > 0 ? ` + ₹${innovaPermit} State Permit` : ''})`,
+    ertiga: `• **Maruti Ertiga / XL6 (6 Seats):** ~₹${ertigaCost.toLocaleString('en-IN')} (₹17/km + ₹${days * 700} Bata${ertigaPermit > 0 ? ` + ₹${ertigaPermit} State Permit` : ''})`,
+    innova: `• **Toyota Innova (7 Seats):** ~₹${innovaCost.toLocaleString('en-IN')} (₹20/km + ₹${days * 700} Bata${innovaPermit > 0 ? ` + ₹${innovaPermit} State Permit` : ''})`,
     crysta: `• **Toyota Innova Crysta (7 Seats):** ~₹${crystaCost.toLocaleString('en-IN')} (₹22/km + ₹${days * 700} Bata${crystaPermit > 0 ? ` + ₹${crystaPermit} State Permit` : ''})`,
     tempo: `• **Tempo Traveller (12 Seats):** ~₹${tempoCost.toLocaleString('en-IN')} (₹24/km + ₹${days * 800} Bata${tempoPermit > 0 ? ` + ₹${tempoPermit} State Permit` : ''})`,
     urbania: `• **Force Urbania VIP Luxury (12+1 Seats):** ~₹${urbaniaCost.toLocaleString('en-IN')} (₹38/km + ₹${days * 1100} Bata${urbaniaPermit > 0 ? ` + ₹${urbaniaPermit} State Permit` : ''})`
@@ -1097,8 +1097,8 @@ function getOutstationDynamicQuote(state: ConversationState, isTa: boolean): str
 
   const vehicleQuotesTa: Record<string, string> = {
     sedan: `• **AC Sedan (Dzire / Etios - 4 Seats):** ~₹${sedanCost.toLocaleString('en-IN')} (₹14/கி.மீ + ₹${days * 500} பேட்டா${sedanPermit > 0 ? ` + ₹${sedanPermit} மாநில அனுமதி` : ''})`,
-    ertiga: `• **Maruti Ertiga / XL6 (6 Seats):** ~₹${ertigaCost.toLocaleString('en-IN')} (₹17/கி.மீ + ₹${days * 500} பேட்டா${ertigaPermit > 0 ? ` + ₹${ertigaPermit} மாநில அனுமதி` : ''})`,
-    innova: `• **Toyota Innova (7 Seats):** ~₹${innovaCost.toLocaleString('en-IN')} (₹20/கி.மீ + ₹${days * 600} பேட்டா${innovaPermit > 0 ? ` + ₹${innovaPermit} மாநில அனுமதி` : ''})`,
+    ertiga: `• **Maruti Ertiga / XL6 (6 Seats):** ~₹${ertigaCost.toLocaleString('en-IN')} (₹17/கி.மீ + ₹${days * 700} பேட்டா${ertigaPermit > 0 ? ` + ₹${ertigaPermit} மாநில அனுமதி` : ''})`,
+    innova: `• **Toyota Innova (7 Seats):** ~₹${innovaCost.toLocaleString('en-IN')} (₹20/கி.மீ + ₹${days * 700} பேட்டா${innovaPermit > 0 ? ` + ₹${innovaPermit} மாநில அனுமதி` : ''})`,
     crysta: `• **Toyota Innova Crysta (7 Seats):** ~₹${crystaCost.toLocaleString('en-IN')} (₹22/கி.மீ + ₹${days * 700} பேட்டா${crystaPermit > 0 ? ` + ₹${crystaPermit} மாநில அனுமதி` : ''})`,
     tempo: `• **Tempo Traveller (12 Seats):** ~₹${tempoCost.toLocaleString('en-IN')} (₹24/கி.மீ + ₹${days * 800} பேட்டா${tempoPermit > 0 ? ` + ₹${tempoPermit} மாநில அனுமதி` : ''})`,
     urbania: `• **Force Urbania VIP Luxury (12+1 சொகுசு வேன்):** ~₹${urbaniaCost.toLocaleString('en-IN')} (₹38/கி.மீ + ₹${days * 1100} பேட்டா${urbaniaPermit > 0 ? ` + ₹${urbaniaPermit} மாநில அனுமதி` : ''})`
@@ -1403,8 +1403,8 @@ function getGeneralOutstationTariff(isTa: boolean): string {
     return (
       `Here are our official **Outstation Tariff Rates**:\n\n` +
       `• **Swift Dzire / Etios (4 Seats):** ₹14 / கி.மீ (டிரைவர் பேட்டா ₹500/நாள்)\n` +
-      `• **Maruti Ertiga (6 Seats):** ₹17 / கி.மீ (டிரைவர் பேட்டா ₹500/நாள்)\n` +
-      `• **Toyota Innova (7 Seats):** ₹20 / கி.மீ (டிரைவர் பேட்டா ₹600/நாள்)\n` +
+      `• **Maruti Ertiga (6 Seats):** ₹17 / கி.மீ (டிரைவர் பேட்டா ₹700/நாள்)\n` +
+      `• **Toyota Innova (7 Seats):** ₹20 / கி.மீ (டிரைவர் பேட்டா ₹700/நாள்)\n` +
       `• **Toyota Innova Crysta (7 Seats):** ₹22 / கி.மீ (டிரைவர் பேட்டா ₹700/நாள்)\n` +
       `• **Tempo Traveller (12 Seats):** ₹24 / கி.மீ (டிரைவர் பேட்டா ₹800/நாள்)\n\n` +
       `📋 ஒரு நாளைக்கு குறைந்தபட்சம் 250 கி.மீ (டெம்போ 300 கி.மீ). ₹500 முன்பணம் செலுத்தி காரை லாக் செய்யலாம்.\n\n` +
@@ -1415,8 +1415,8 @@ function getGeneralOutstationTariff(isTa: boolean): string {
   return (
     `Here are our official **Outstation & Intercity Tariff Rates**:\n\n` +
     `• **Swift Dzire / Etios (4 Seats):** ₹14 / km (Min 250 km/day, Driver Bata ₹500/day)\n` +
-    `• **Maruti Ertiga / XL6 (6 Seats):** ₹17 / km (Min 250 km/day, Driver Bata ₹500/day)\n` +
-    `• **Toyota Innova (7 Seats):** ₹20 / km (Min 250 km/day, Driver Bata ₹600/day)\n` +
+    `• **Maruti Ertiga / XL6 (6 Seats):** ₹17 / km (Min 250 km/day, Driver Bata ₹700/day)\n` +
+    `• **Toyota Innova (7 Seats):** ₹20 / km (Min 250 km/day, Driver Bata ₹700/day)\n` +
     `• **Toyota Innova Crysta (7 Seats):** ₹22 / km (Min 250 km/day, Driver Bata ₹700/day)\n` +
     `• **Tempo Traveller (12 Seats):** ₹24 / km (Min 300 km/day, Driver Bata ₹800/day)\n\n` +
     `🛡️ **Guarantee:** ₹500 advance to confirm & lock cab (avoids last-minute cancellation). Remaining balance post-trip.\n\n` +
