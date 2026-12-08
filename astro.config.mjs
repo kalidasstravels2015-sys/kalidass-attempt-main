@@ -53,6 +53,9 @@ export default defineConfig({
         !page.includes('/ops') &&
         !page.includes('/trip') &&
         !page.includes('/trip-close') &&
+        !page.includes('/copilot') &&
+        !page.includes('/attach-cab') &&
+        !page.includes('/driver-join') &&
         !page.endsWith('/services/popular-destinations/') &&
         !page.endsWith('/services/temple-tours/') &&
         !page.endsWith('/services/weekend-packages/') &&

@@ -7,8 +7,12 @@ Disallow: /cdn-cgi/
 Disallow: /admin/
 Disallow: /ops/
 Disallow: /trip/
+Disallow: /trip-close/
+Disallow: /copilot/
 Disallow: /api/admin/
 Disallow: /services/search
+Disallow: /business-card.html
+Disallow: /card-render.html
 
 # ─── OpenAI (ChatGPT, SearchGPT, GPT-4, GPT-5) ───
 User-agent: GPTBot
@@ -49,8 +53,12 @@ Allow: /
 Disallow: /admin/
 Disallow: /ops/
 Disallow: /trip/
+Disallow: /trip-close/
+Disallow: /copilot/
 Disallow: /api/admin/
 Disallow: /services/search
+Disallow: /business-card.html
+Disallow: /card-render.html
 
 User-agent: Googlebot-Image
 Allow: /
@@ -213,10 +221,8 @@ Allow: /
 User-agent: Omgili
 Allow: /
 
-# ─── XML & HTML Sitemaps ───
-Sitemap: https://kalidasstravels.in/sitemap.xml
+# ─── XML Sitemap ───
 Sitemap: https://kalidasstravels.in/sitemap-index.xml
-Sitemap: https://kalidasstravels.in/sitemap-0.xml
 
 # ─── LLM Context & Agentic Directives (llmstxt.org Standard) ───
 # HTML-Sitemap: https://kalidasstravels.in/sitemap/

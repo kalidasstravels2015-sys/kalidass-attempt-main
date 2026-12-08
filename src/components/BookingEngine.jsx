@@ -42,6 +42,7 @@ import {
   calculateExactRouteToll,
   calculateMultiStopToll,
   formatRealisticLegDuration,
+  estimateTripDrivingTime,
   buildGoogleMapsMultiStopUrl,
   matchKnownDestination,
   resolveEffectivePermitState,
@@ -1863,6 +1864,7 @@ export default function BookingEngine({
       {};
 
     const advance = isVehicleEligibleForOneWay(vKey, vehicleMeta) ? 500 : 1000;
+    const isHeavyVehicle = ['tempo', 'coach'].includes(vehicleMeta?.category) || Number(vehicleMeta?.seats || 4) >= 12;
 
     if (activeTab === 'outstation') {
       const isRound = outstationTripType === 'round' || !isVehicleEligibleForOneWay(vKey, vehicleMeta);
@@ -2004,8 +2006,24 @@ export default function BookingEngine({
           ? `${originName} ➔ ${multiStopNames.join(' ➔ ')} ➔ ${originName}`
           : `${originName} ⇄ ${destName}`;
 
+        const drivingTime = estimateTripDrivingTime({
+          durationMinutes: effectiveRouteDistance?.durationMinutes,
+          oneWayKm: resolvedDestination.oneWayKm,
+          legs: isMultiStop
+            ? (isOneWayPayloadForcedRound
+                ? [...effectiveRouteDistance.legs, ...effectiveRouteDistance.legs]
+                : effectiveRouteDistance.legs)
+            : null,
+          tripType: 'round',
+          isMultiStop,
+          isHeavyVehicle,
+          isHillStation: hillInfo.isHillStation,
+        });
+
         return {
           billedKm,
+          drivingTimeLabel: drivingTime?.label || null,
+          drivingTimeMinutes: drivingTime?.minutes || null,
           minPackageKm,
           remainingKm,
           minPackageCost,
@@ -2124,8 +2142,20 @@ export default function BookingEngine({
           ? multiStopNames.join(' ➔ ')
           : (resolvedDestination.name || formatRouteEndpoint(outstationDrop, 'Outstation'));
 
+        const drivingTime = estimateTripDrivingTime({
+          durationMinutes: effectiveRouteDistance?.durationMinutes,
+          oneWayKm: resolvedDestination.oneWayKm,
+          legs: isMultiStop ? effectiveRouteDistance.legs : null,
+          tripType: 'oneway',
+          isMultiStop,
+          isHeavyVehicle,
+          isHillStation: hillInfo.isHillStation,
+        });
+
         return {
           billedKm,
+          drivingTimeLabel: drivingTime?.label || null,
+          drivingTimeMinutes: drivingTime?.minutes || null,
           minPackageKm,
           remainingKm,
           minPackageCost,
@@ -2265,10 +2295,20 @@ export default function BookingEngine({
       const originName = isAirportPickup ? 'Chennai Airport (MAA)' : cleanAddress;
       const destName = isAirportPickup ? cleanAddress : 'Chennai Airport (MAA)';
 
+      const airportDrivingTime = estimateTripDrivingTime({
+        durationMinutes: effectiveAirportDistance?.durationMinutes,
+        oneWayKm: effectivePassengerKm || airportFare.passengerKm || 0,
+        isAirport: true,
+        isHeavyVehicle,
+        isHillStation: hillInfo.isHillStation,
+      });
+
       if (airportFare.isHighwayTransfer) {
         return {
           resolved: airportFare.resolved,
           billedKm: airportFare.billedKm,
+          drivingTimeLabel: airportDrivingTime?.label || null,
+          drivingTimeMinutes: airportDrivingTime?.minutes || null,
           minPackageKm: airportFare.minPackageKm,
           remainingKm: airportFare.remainingKm,
           minPackageCost: airportFare.minPackageCost,
@@ -2305,6 +2345,8 @@ export default function BookingEngine({
       return {
         resolved: airportFare.resolved,
         billedKm: airportFare.passengerKm || 15,
+        drivingTimeLabel: airportDrivingTime?.label || null,
+        drivingTimeMinutes: airportDrivingTime?.minutes || null,
         totalGarageLoopKm: airportFare.totalGarageLoopKm,
         kmCost: airportFare.kmCost || 0,
         driverBata: 0,
@@ -3723,6 +3765,15 @@ Ref: ${cleanRef}`;
                       <span>~{Math.round(currentBreakdown.billedKm)} km</span>
                     </>
                   ) : null}
+                  {currentBreakdown.drivingTimeLabel ? (
+                    <>
+                      <span>•</span>
+                      <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300 font-semibold">
+                        <Clock className="w-3 h-3 shrink-0" />
+                        <span>{currentBreakdown.drivingTimeLabel}</span>
+                      </span>
+                    </>
+                  ) : null}
                 </div>
               </div>
 
@@ -3801,7 +3852,7 @@ Ref: ${cleanRef}`;
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2 flex-wrap text-[11px] font-bold text-m3-on-surface-variant dark:text-gray-300">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span>Route Breakdown ({currentBreakdown.legs.length} Legs • ~{currentBreakdown.totalLoopKm} km)</span>
+                      <span>Route Breakdown ({currentBreakdown.legs.length} Legs • ~{currentBreakdown.totalLoopKm} km{currentBreakdown.drivingTimeLabel ? ` • ${currentBreakdown.drivingTimeLabel}` : ''})</span>
                       {(effectiveRouteDistance?.isApproxFallback || effectiveRouteDistance?.source === 'haversine-multistop') && (
                         <button
                           type="button"
@@ -4372,6 +4423,8 @@ Ref: ${cleanRef}`;
                           <div className="mt-1.5 space-y-1 border-t border-slate-200 dark:border-slate-700 pt-1.5">
                             {currentBreakdown.routeAlternatives.map((alt, idx) => {
                               const isSelected = idx === selectedRouteIndex;
+                              const isHeavyAlt = ['tempo', 'coach'].includes(selectedVehicle?.category) || Number(selectedVehicle?.seats || 4) >= 12;
+                              const altDurStr = formatRealisticLegDuration(alt.durationMinutes, alt.oneWayKm, isHeavyAlt);
                               return (
                                 <button
                                   key={idx}
@@ -4384,7 +4437,7 @@ Ref: ${cleanRef}`;
                                   }`}
                                 >
                                   <span>
-                                    {isSelected ? '● ' : '○ '}{alt.routeLabel} ({alt.oneWayKm} km • {alt.plazaCount} plazas)
+                                    {isSelected ? '● ' : '○ '}{alt.routeLabel} ({alt.oneWayKm} km • {altDurStr} • {alt.plazaCount} plazas)
                                   </span>
                                   <span className="font-medium">
                                     {alt.entryCheckpost

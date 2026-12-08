@@ -2204,6 +2204,106 @@ export function formatRealisticLegDuration(durationMinutes = 0, km = 0, isHeavyV
   return `~${h}h ${m}m`;
 }
 
+function computeRealisticMinutes(
+  durationMinutes = 0,
+  km = 0,
+  { isHeavyVehicle = false, isHillStation = false, isAirportCity = false } = {}
+) {
+  const safeKm = Math.max(0, Number(km) || 0);
+  const rawMins = Number(durationMinutes);
+  let mins;
+
+  if (Number.isFinite(rawMins) && rawMins > 0) {
+    mins = rawMins;
+  } else if (safeKm > 0) {
+    const avgSpeedKmh = isAirportCity ? 28 : isHillStation ? 48 : 55;
+    mins = Math.round((safeKm / avgSpeedKmh) * 60);
+  } else {
+    return 0;
+  }
+
+  const floorMins = isAirportCity ? 15 : 10;
+  mins = Math.max(floorMins, mins);
+
+  if (isHeavyVehicle) {
+    if (isAirportCity) {
+      mins = Math.round(mins * 1.15);
+    } else {
+      const governedMins = Math.round((safeKm / 52) * 60);
+      mins = Math.max(Math.round(mins * 1.25), governedMins);
+    }
+  }
+
+  return Math.max(floorMins, Math.round(mins / 5) * 5);
+}
+
+function formatRoundedDurationMinutes(roundedMins) {
+  const h = Math.floor(roundedMins / 60);
+  const m = roundedMins % 60;
+  if (h <= 0) return `~${m} min`;
+  if (m === 0) return `~${h} hr${h > 1 ? 's' : ''}`;
+  return `~${h}h ${m}m`;
+}
+
+/**
+ * Estimates realistic approximate driving time across all BookingEngine modes:
+ * - Outstation Round Trip (single stop): "~6 hrs each way"
+ * - Outstation One-Way Drop (single stop): "~6 hrs drive"
+ * - Outstation Multi-Stop: sums per-leg realistic durations -> "~15h 20m total drive"
+ * - Airport Transfer (city <=50 km or highway >50 km): strictly passenger leg -> "~30 min drive" / "~2h 20m drive"
+ */
+export function estimateTripDrivingTime({
+  durationMinutes = null,
+  oneWayKm = 0,
+  legs = null,
+  tripType = 'round',
+  isMultiStop = false,
+  isAirport = false,
+  isHeavyVehicle = false,
+  isHillStation = false,
+} = {}) {
+  if (isMultiStop && Array.isArray(legs) && legs.length >= 2) {
+    const totalMins = legs.reduce((sum, leg) => {
+      return (
+        sum +
+        computeRealisticMinutes(leg?.durationMinutes, leg?.km, {
+          isHeavyVehicle,
+          isHillStation: false,
+          isAirportCity: false,
+        })
+      );
+    }, 0);
+    if (totalMins <= 0) return null;
+    const rounded = Math.round(totalMins / 5) * 5;
+    const formatted = formatRoundedDurationMinutes(rounded);
+    return {
+      minutes: rounded,
+      formatted,
+      label: `${formatted} total drive`,
+    };
+  }
+
+  const safeOneWayKm = Math.max(0, Number(oneWayKm) || 0);
+  const hasRawDuration = Number.isFinite(Number(durationMinutes)) && Number(durationMinutes) > 0;
+  if (safeOneWayKm <= 0 && !hasRawDuration) return null;
+
+  const isAirportCity = Boolean(isAirport && safeOneWayKm > 0 && safeOneWayKm <= 50);
+  const rounded = computeRealisticMinutes(durationMinutes, safeOneWayKm, {
+    isHeavyVehicle,
+    isHillStation: Boolean(isHillStation && !isAirportCity),
+    isAirportCity,
+  });
+  if (rounded <= 0) return null;
+
+  const formatted = formatRoundedDurationMinutes(rounded);
+  const isRoundSingle = !isAirport && String(tripType || 'round').toLowerCase().includes('round');
+  return {
+    minutes: rounded,
+    formatted,
+    label: isRoundSingle ? `${formatted} each way` : `${formatted} drive`,
+  };
+}
+
 /**
  * Zero-cost Google Maps multi-stop deep link for visual route preview.
  */

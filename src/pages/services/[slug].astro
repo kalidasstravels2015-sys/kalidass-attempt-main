@@ -3,6 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import OptimizedImage from '../../components/OptimizedImage.astro';
 import FAQAccordion from '../../components/FAQAccordion.astro';
 import serviceDetails from '../../data/serviceDetails.json';
+import siteContent from '../../data/siteContent.json';
 import Breadcrumbs from '../../components/SEO/Breadcrumbs.astro';
 import WhatsAppButton from '../../components/WhatsAppButton.astro';
 import WhatsAppIcon from '../../components/WhatsAppIcon.astro';
@@ -1661,6 +1662,7 @@ if (service.tariff?.rows && service.tariff.rows.length > 0) {
       "lowPrice": String(minOfferPrice),
       "highPrice": String(maxOfferPrice),
       "priceCurrency": "INR",
+      "availability": "https://schema.org/InStock",
       "offerCount": validOffers.length,
       "offers": validOffers
     };
@@ -1781,7 +1783,21 @@ if (isTour) {
         "reviewCount": "16",
         "bestRating": "5",
         "worstRating": "1"
-      }
+      },
+      "review": (siteContent.reviews || []).slice(0, 3).map((r: any) => ({
+        "@type": "Review",
+        "author": {
+          "@type": "Person",
+          "name": r.name
+        },
+        "reviewRating": {
+          "@type": "Rating",
+          "ratingValue": String(r.rating || 5),
+          "bestRating": "5",
+          "worstRating": "1"
+        },
+        "reviewBody": r.quote
+      }))
     };
     if (offersData) {
       productSchema.offers = offersData;

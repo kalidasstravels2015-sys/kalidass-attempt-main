@@ -5,7 +5,7 @@ interface Props {
   skipSchema?: boolean;
 }
 
-const { items = [], variant = 'light', skipSchema = false } = Astro.props;
+const { items = [], variant = 'light', skipSchema = true } = Astro.props;
 
 // Ensure "Home" is the root element without duplicating it
 const normalizedItems =

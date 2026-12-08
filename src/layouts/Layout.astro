@@ -561,7 +561,7 @@ const localBusinessSchema = {
       {
         "@type": "Offer",
         name: "Kia Carens (6+1 Captain Seats) Outstation & Local Rental",
-        description: "Chauffeur-driven Kia Carens 6+1 Captain Seats AC MPV in Chennai from ₹19/km Round Trip (₹21/km One-Way, ₹600/day bata) and local 4h/40km at ₹2,200.",
+        description: "Chauffeur-driven Kia Carens 6+1 Captain Seats AC MPV in Chennai from ₹19/km Round Trip (₹21/km One-Way, ₹700/day bata) and local 4h/40km at ₹2,200.",
         price: String((tariffConfig.vehicles as any)["Kia Carens"]?.round_trip_rate || 19),
         priceCurrency: "INR",
         priceSpecification: {
@@ -730,7 +730,7 @@ const webPageSchema = {
   },
   ...(isHome ? {
     hasPart: { "@id": "https://kalidasstravels.in/#faq" },
-  } : is404 ? {} : {
+  } : (is404 || robots.includes("noindex")) ? {} : {
     breadcrumb: {
       "@id": `${canonicalURL}#breadcrumb`,
     },
@@ -799,6 +799,65 @@ for (const incoming of incomingItems) {
     graphMap.set(id, incoming);
   } else {
     unkeyedItems.push(incoming);
+  }
+}
+
+const breadcrumbId = `${canonicalURL}#breadcrumb`;
+if (!isHome && !is404 && !robots.includes("noindex")) {
+  const existingBc = graphMap.get(breadcrumbId);
+  const hasValidBc = Boolean(
+    existingBc &&
+    Array.isArray(existingBc.itemListElement) &&
+    existingBc.itemListElement.length > 0
+  );
+  if (!hasValidBc) {
+    const segLabelMap: Record<string, string> = {
+      services: "Services",
+      tours: "Temple Tours",
+      "temple-tours": "Temple Tours",
+      "outstation-cabs": "Outstation Cabs",
+      "chennai-airport-taxi": "Chennai Airport Taxi",
+      "local-hourly-cabs": "Local Hourly Cabs",
+      "acting-drivers": "Acting Drivers",
+      corporate: "Corporate Mobility",
+      "tempo-traveller-rental-chennai": "Tempo Traveller Rental",
+      "vintage-luxury-wedding-cars": "Vintage & Luxury Wedding Cars",
+      fleet: "Fleet",
+      tariff: "Tariff",
+      drivers: "Drivers",
+      calculator: "Fare Calculator",
+      sitemap: "Sitemap",
+      privacy: "Privacy Policy",
+      terms: "Terms & Conditions",
+      "mini-truck-rental-chennai": "Mini Truck Rental Chennai",
+    };
+    const pathSegments = Astro.url.pathname.split("/").filter(Boolean);
+    const autoItems: { name: string; item: string }[] = [{ name: "Home", item: "https://kalidasstravels.in/" }];
+    let accPath = "";
+    for (let i = 0; i < pathSegments.length; i++) {
+      const seg = pathSegments[i];
+      accPath += `/${seg}`;
+      const isLast = i === pathSegments.length - 1;
+      if (accPath === "/services/tours" && !isLast) continue;
+      const label = isLast
+        ? (title.split("|")[0].split("—")[0].trim() || segLabelMap[seg] || seg)
+        : (segLabelMap[seg] || seg.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()));
+      autoItems.push({
+        name: label,
+        item: `https://kalidasstravels.in${accPath}/`,
+      });
+    }
+    graphMap.set(breadcrumbId, {
+      "@type": "BreadcrumbList",
+      "@id": breadcrumbId,
+      isPartOf: { "@id": `${canonicalURL}#webpage` },
+      itemListElement: autoItems.map((b, idx) => ({
+        "@type": "ListItem",
+        position: idx + 1,
+        name: b.name,
+        item: b.item,
+      })),
+    });
   }
 }
 
@@ -2097,7 +2156,7 @@ const unifiedSchemaGraph = {
                   ))}
                 </div>
                 <div class="pt-1.5 mt-1 border-t border-m3-outline-variant/40">
-                  <a href="/services/tours/weekend-packages/" class="flex items-center justify-between px-3 py-1.5 rounded-m3-lg text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 transition-colors" role="menuitem">
+                  <a href="/services/outstation-cabs/" class="flex items-center justify-between px-3 py-1.5 rounded-m3-lg text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 transition-colors" role="menuitem">
                     <span>View All {weekendNavItems.length} Weekend &amp; Holiday Getaways</span>
                     <span class="text-xs font-bold">&rarr;</span>
                   </a>
@@ -2414,7 +2473,7 @@ const unifiedSchemaGraph = {
                 <span class="text-[10px] font-semibold text-m3-on-surface-variant/80 shrink-0">({item.badge})</span>
               </a>
             ))}
-            <a href="/services/tours/weekend-packages/" class="block px-2 py-2.5 min-h-[44px] flex items-center rounded-m3-xs text-[12px] font-bold text-emerald-700 dark:text-emerald-400 hover:bg-m3-surface-container-lowest transition-colors">View All {weekendNavItems.length} Weekend Getaways &rarr;</a>
+            <a href="/services/outstation-cabs/" class="block px-2 py-2.5 min-h-[44px] flex items-center rounded-m3-xs text-[12px] font-bold text-emerald-700 dark:text-emerald-400 hover:bg-m3-surface-container-lowest transition-colors">View All {weekendNavItems.length} Weekend Getaways &rarr;</a>
           </div>
         </div>
 
@@ -2616,7 +2675,7 @@ const unifiedSchemaGraph = {
               <li><a href="/services/chennai-to-bangalore-taxi/" class="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary-fixed rounded-xs">Chennai to Bangalore Taxi</a></li>
               <li><a href="/services/pondicherry-one-day-trip/" class="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary-fixed rounded-xs">Chennai to Pondicherry</a></li>
               <li><a href="/services/chennai-to-kodaikanal-taxi/" class="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary-fixed rounded-xs">Chennai to Kodaikanal</a></li>
-              <li><a href="/services/tours/weekend-packages/" class="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary-fixed rounded-xs">Weekend &amp; Hill Tours</a></li>
+              <li><a href="/services/outstation-cabs/" class="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary-fixed rounded-xs">Weekend &amp; Hill Tours</a></li>
               <li><a href="/services/tours/temple-tours/" class="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary-fixed rounded-xs">Temple Tours</a></li>
             </ul>
           </nav>

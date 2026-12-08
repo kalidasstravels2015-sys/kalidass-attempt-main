@@ -1,6 +1,7 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import Breadcrumbs from "../components/SEO/Breadcrumbs.astro";
+import siteContent from "../data/siteContent.json";
 import {
   Users,
   Luggage,
@@ -138,7 +139,7 @@ const fleetVehicles: FleetVehicle[] = [
     roundTripRate: 17,
     oneWayRate: 19,
     minKm: 250,
-    driverBata: 500,
+    driverBata: 700,
     chassis: "Smart 6-Seater MPV",
     highlights: [
       "Most economical 6-passenger vehicle in Tamil Nadu",
@@ -169,7 +170,7 @@ const fleetVehicles: FleetVehicle[] = [
     roundTripRate: 19,
     oneWayRate: 21,
     minKm: 250,
-    driverBata: 600,
+    driverBata: 700,
     chassis: "Executive 6-Seater MPV (Captain Seats)",
     highlights: [
       "Plush 2nd-row captain seats for comfortable long drives",
@@ -200,7 +201,7 @@ const fleetVehicles: FleetVehicle[] = [
     roundTripRate: 20,
     oneWayRate: 22,
     minKm: 250,
-    driverBata: 600,
+    driverBata: 700,
     chassis: "Rugged Body-on-Frame MUV",
     highlights: [
       "Legendary highway comfort and unmatched durability",
@@ -725,6 +726,27 @@ const schema = {
             "@type": "Brand",
             name: "Kalidass Travels"
           },
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: "4.8",
+            reviewCount: "16",
+            bestRating: "5",
+            worstRating: "1"
+          },
+          review: (siteContent.reviews || []).slice(0, 3).map((r) => ({
+            "@type": "Review",
+            author: {
+              "@type": "Person",
+              name: r.name
+            },
+            reviewRating: {
+              "@type": "Rating",
+              ratingValue: String(r.rating || 5),
+              bestRating: "5",
+              worstRating: "1"
+            },
+            reviewBody: r.quote
+          })),
           offers: {
             "@type": "Offer",
             priceCurrency: "INR",

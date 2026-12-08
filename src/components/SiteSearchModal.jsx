@@ -415,7 +415,7 @@ export default function SiteSearchModal() {
                     Hill Stations &amp; Weekend Getaways
                   </h2>
                   <a
-                    href="/services/tours/weekend-packages/"
+                    href="/services/outstation-cabs/"
                     onClick={closeModal}
                     className="text-xs font-semibold text-m3-primary hover:underline inline-flex items-center gap-0.5"
                   >
