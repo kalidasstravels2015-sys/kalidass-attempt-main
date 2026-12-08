@@ -11,6 +11,20 @@ const csvPath = path.join(root, 'chatgpt-product-catalog.csv');
 
 const tariffConfig = JSON.parse(fs.readFileSync(tcPath, 'utf8'));
 const serviceDetails = JSON.parse(fs.readFileSync(sdPath, 'utf8'));
+const nhaiTollPath = path.join(root, 'src/data/nhaiTollPlazas.json');
+const nhaiTollData = JSON.parse(fs.readFileSync(nhaiTollPath, 'utf8'));
+
+// Keep Wrangler 3 + Node 20/24 + Vite compatible ESM mirrors synced from canonical JSON files
+fs.writeFileSync(
+  path.join(root, 'src/data/tariffConfig.generated.js'),
+  `// Auto-generated from src/data/tariff_config.json by scripts/sync-all-pricing.mjs — do not edit directly.\nexport default ${JSON.stringify(tariffConfig, null, 2)};\n`,
+  'utf8'
+);
+fs.writeFileSync(
+  path.join(root, 'src/data/nhaiTollPlazas.generated.js'),
+  `// Auto-generated from src/data/nhaiTollPlazas.json by scripts/sync-all-pricing.mjs — do not edit directly.\nexport default ${JSON.stringify(nhaiTollData, null, 2)};\n`,
+  'utf8'
+);
 
 const fmt = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 const getEst = (dest, veh = 'sedan', days) =>

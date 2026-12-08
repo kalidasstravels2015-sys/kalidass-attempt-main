@@ -1,4 +1,4 @@
-import baseTariffConfig from '../data/tariff_config.json' with { type: 'json' };
+import baseTariffConfig from '../data/tariffConfig.generated.js';
 import { getStatePermitBreakdown, detectDestinationStateCode } from './masterTariff.js';
 import { isVehicleEligibleForOneWay } from './vehicleEligibility.js';
 

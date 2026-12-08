@@ -6,7 +6,7 @@ import {
   matchKnownChennaiAirportPlace,
   estimateShortRoadKm,
 } from './airportTransferFare.js';
-import nhaiTollData from '../data/nhaiTollPlazas.json' with { type: 'json' };
+import nhaiTollData from '../data/nhaiTollPlazas.generated.js';
 
 const PLAZA_BY_ID = new Map((nhaiTollData?.plazas || []).map((p) => [p.id, p]));
 const ALL_PLAZAS = nhaiTollData?.plazas || [];

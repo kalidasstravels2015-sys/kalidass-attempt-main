@@ -1,4 +1,4 @@
-import baseTariffConfig from '../data/tariff_config.json' with { type: 'json' };
+import baseTariffConfig from '../data/tariffConfig.generated.js';
 
 export const MASTER_TARIFF_STORAGE_KEY = 'kt_master_tariff_override_v1';
 

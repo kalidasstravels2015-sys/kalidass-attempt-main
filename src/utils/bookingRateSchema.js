@@ -6,7 +6,7 @@
  * and Tour booking flows so every rendered rate summary is machine-readable.
  */
 
-import tariffConfig from '../data/tariff_config.json' with { type: 'json' };
+import tariffConfig from '../data/tariffConfig.generated.js';
 
 const PROVIDER_REF = {
   '@type': 'LocalBusiness',
