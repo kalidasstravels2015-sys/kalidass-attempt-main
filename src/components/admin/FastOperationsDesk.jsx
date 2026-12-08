@@ -972,7 +972,7 @@ export default function FastOperationsDesk() {
       kmRate,
       extraKmRate: v.extra_km_rate || kmRate,
       seats: v.seats || 'AC',
-      advanceAmt: !isOneWayEligible ? 2000 : 500,
+      advanceAmt: !isOneWayEligible ? 1000 : 500,
       oneWayBlocked,
       tollEstimate,
       includedExactToll,
@@ -1105,6 +1105,7 @@ ${extraSlipLine}
 
 *Over-limit (Only if > ${calculatedFare.chargeableKm} km):*
 • Extra km: ₹${calculatedFare.extraKmRate} / km
+• Night Driving (${(tariffConfig.policies?.night_window || '10:00 PM to 5:00 AM').replace(/\s+to\s+/i, ' – ')}): ₹${tariffConfig.policies?.night_driving_charge ?? 150} / night (only if driven)
 
 *To Confirm:*
 • Advance now: ₹${calculatedFare.advanceAmt.toLocaleString('en-IN')}

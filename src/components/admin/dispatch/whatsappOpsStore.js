@@ -29,14 +29,14 @@ Call: +91 89395 39211`
   {
     id: 'qr_advance_tempo',
     shortcut: '/tempoadvance',
-    title: 'Confirm Tempo / Urbania (₹2,000 Advance)',
+    title: 'Confirm Tempo / Urbania (₹1,000 Advance)',
     category: 'Booking',
     body: `*KALIDASS TRAVELS*
 Tempo Traveller is available.
 
 To confirm your booking:
 1. Share Pickup Address / Google Maps pin
-2. Please scan and transfer ₹2,000 advance using the official QR scanner attached below
+2. Please scan and transfer ₹1,000 advance using the official QR scanner attached below
 3. 100% credited to final bill (refundable up to 6 hrs prior)
 
 Call: +91 89395 39211`

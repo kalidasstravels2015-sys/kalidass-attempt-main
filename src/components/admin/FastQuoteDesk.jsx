@@ -22,14 +22,18 @@ import {
   Edit3
 } from 'lucide-react';
 import tariffConfig from '../../data/tariff_config.json';
-import { getStatePermitForRoute, getHillChargeForRoute } from '../../utils/masterTariff';
 import {
   resolveExactRouteDistance,
-  computeRoundTripPackageKm,
-  estimateRouteToll,
+  resolveMultiStopRoute,
+  resolveCanonicalCityCoords,
   isVehicleEligibleForOneWay,
   ONE_WAY_INELIGIBLE_MESSAGE
 } from '../../utils/routeDistanceAndToll';
+import {
+  parseInquiryTextLocally,
+  calculateUnifiedQuoteSync,
+  formatWhatsAppQuote,
+} from '../../utils/unifiedQuoteEngine';
 
 const POPULAR_DESTINATIONS = [
   { name: 'Puducherry / Pondy', km: 151, short: 'Pondy' },
@@ -61,13 +65,25 @@ export default function FastQuoteDesk() {
   const [customerPhone, setCustomerPhone] = useState('');
   const [pickup, setPickup] = useState('Chennai');
   const [destination, setDestination] = useState('Puducherry');
+  const [stops, setStops] = useState(['Puducherry']);
   const [distanceKmOneWay, setDistanceKmOneWay] = useState(151);
   const [days, setDays] = useState(2);
-  const [paxCount, setPaxCount] = useState(7);
+  const [paxCount, setPaxCount] = useState(4);
+  const [paxLabel, setPaxLabel] = useState('');
   const [vehicleKey, setVehicleKey] = useState('Innova');
-  const [travelDates, setTravelDates] = useState('21 Nov to 22 Nov');
+  const [requestedVehicleKeys, setRequestedVehicleKeys] = useState([]);
+  const [travelDates, setTravelDates] = useState('');
+  const [pickupTime, setPickupTime] = useState('');
   const [tripType, setTripType] = useState('Round Trip');
-  const [quoteStyle, setQuoteStyle] = useState('multi'); // 'multi' (default) | 'single'
+  const [quoteStyle, setQuoteStyle] = useState('single'); // 'single' (default) | 'multi'
+  const [needGst, setNeedGst] = useState(false);
+  const [mentionsGst, setMentionsGst] = useState(false);
+  const [mentionsNightDriving, setMentionsNightDriving] = useState(false);
+  const [nightDrivingNights, setNightDrivingNights] = useState(0);
+  const [mentionsLocalSightseeing, setMentionsLocalSightseeing] = useState(false);
+  const [mentionsLuggage, setMentionsLuggage] = useState(false);
+  const [mentionsAirportPickup, setMentionsAirportPickup] = useState(false);
+  const [mentionsMinKmQuestion, setMentionsMinKmQuestion] = useState(false);
 
   // Editable bill text & Custom Modification tracking
   const [editableBill, setEditableBill] = useState('');
@@ -81,65 +97,51 @@ export default function FastQuoteDesk() {
   const [adjustMessage, setAdjustMessage] = useState(null);
   const [quoteHistory, setQuoteHistory] = useState([]);
 
-  // Instant Smart Client-Side Parser
+  // Instant Smart Client-Side Parser (powered by Unified Quote Engine — never confuses "7-seater" with 7 pax)
   const parsePastedText = (text) => {
     if (!text || typeof text !== 'string') return;
-    const lower = text.toLowerCase();
+    const parsed = parseInquiryTextLocally(text);
 
-    // 1. Seat Count
-    const paxMatch = lower.match(/(\d+)\s*(?:members?|people|pax|persons?|seats?)/) ||
-                     lower.match(/people\s*[:\-\.]?\s*(\d+)/) ||
-                     lower.match(/members\s*[:\-\.]?\s*(\d+)/);
-    if (paxMatch) {
-      const num = parseInt(paxMatch[1], 10);
-      if (num > 0) {
-        setPaxCount(num);
-        if (num >= 7) setVehicleKey('Innova');
-        else if (num >= 5) setVehicleKey('Maruti Ertiga');
-        else setVehicleKey('Swift Dzire');
-      }
+    if (parsed.pickup) setPickup(parsed.pickup);
+    if (Array.isArray(parsed.stops) && parsed.stops.length > 0) {
+      setStops(parsed.stops);
+      setDestination(parsed.stops.join(' ➔ '));
     }
-
-    // 2. Days Count
-    const daysMatch = lower.match(/(\d+)\s*(?:days?|day)/) ||
-                      lower.match(/days\s*[:\-\.]?\s*(\d+)/);
-    if (daysMatch) {
-      const d = parseInt(daysMatch[1], 10);
-      if (d > 0) setDays(d);
+    if (parsed.explicitDaysProvided && parsed.days > 0) {
+      setDays(parsed.days);
     }
-
-    // 3. Destination
-    if (lower.includes('pondi') || lower.includes('puducherry') || lower.includes('pondicherry')) {
-      setDestination('Puducherry');
-      setDistanceKmOneWay(151);
-    } else if (lower.includes('tirupati')) {
-      setDestination('Tirupati Balaji');
-      setDistanceKmOneWay(135);
-    } else if (lower.includes('bangalore') || lower.includes('bengaluru')) {
-      setDestination('Bangalore / BLR');
-      setDistanceKmOneWay(346);
-    } else if (lower.includes('vellore')) {
-      setDestination('Vellore Golden Temple');
-      setDistanceKmOneWay(137);
-    } else if (lower.includes('kumbakonam')) {
-      setDestination('Kumbakonam Temples');
-      setDistanceKmOneWay(298);
-    } else if (lower.includes('thiruvannamalai') || lower.includes('tiruvannamalai')) {
-      setDestination('Thiruvannamalai Girivalam');
-      setDistanceKmOneWay(195);
+    if (parsed.paxCount) {
+      setPaxCount(parsed.paxCount);
+      setPaxLabel(parsed.paxLabel || String(parsed.paxCount));
+    } else {
+      setPaxLabel('');
     }
-
-    // 4. Phone Number
-    const phoneMatch = text.match(/(?:\+91[\s-]?)?([6-9]\d{9})/);
-    if (phoneMatch) {
-      setCustomerPhone(phoneMatch[1]);
+    if (parsed.explicitVehicleProvided && parsed.vehicleKeys.length > 0) {
+      setVehicleKey(parsed.vehicleKeys[0]);
+      setRequestedVehicleKeys(parsed.vehicleKeys);
+      setQuoteStyle(parsed.vehicleKeys.length > 1 ? 'multi' : 'single');
+    } else {
+      setRequestedVehicleKeys([]);
     }
-
-    // 5. Dates
-    const dateMatch = text.match(/(\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+(?:\s+to\s+\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+)?)/i);
-    if (dateMatch) {
-      setTravelDates(dateMatch[1]);
-    }
+    setTripType(
+      parsed.tripType === 'oneway'
+        ? 'One Way Drop'
+        : parsed.tripType === 'local'
+          ? 'Local Package'
+          : 'Round Trip'
+    );
+    if (parsed.customerPhone) setCustomerPhone(parsed.customerPhone);
+    setTravelDates(parsed.travelDates || '');
+    setPickupTime(parsed.pickupTime || '');
+    setNeedGst(Boolean(parsed.needGst));
+    setMentionsGst(Boolean(parsed.mentionsGst));
+    setMentionsNightDriving(Boolean(parsed.mentionsNightDriving));
+    setNightDrivingNights(Number(parsed.nightDrivingNights) || 0);
+    setMentionsLocalSightseeing(Boolean(parsed.mentionsLocalSightseeing));
+    setMentionsLuggage(Boolean(parsed.mentionsLuggage));
+    setMentionsAirportPickup(Boolean(parsed.mentionsAirportPickup));
+    setMentionsMinKmQuestion(Boolean(parsed.mentionsMinKmQuestion));
+    setIsCustomEdited(false);
   };
 
   // 1-Tap Paste from Clipboard
@@ -177,12 +179,26 @@ export default function FastQuoteDesk() {
           if (ex.customerName && ex.customerName !== 'Guest') setCustomerName(ex.customerName);
           if (ex.customerPhone) setCustomerPhone(ex.customerPhone);
           if (ex.pickup) setPickup(ex.pickup);
-          if (ex.destination) setDestination(ex.destination);
-          if (ex.travelDates) setTravelDates(ex.travelDates);
+          if (Array.isArray(ex.stops) && ex.stops.length > 0) {
+            setStops(ex.stops);
+            setDestination(ex.stops.join(' ➔ '));
+          } else if (ex.destination) {
+            setStops([ex.destination]);
+            setDestination(ex.destination);
+          }
+          setTravelDates(ex.travelDates || '');
+          setPickupTime(ex.pickupTime || '');
           if (ex.days) setDays(Number(ex.days) || 1);
-          if (ex.paxCount) setPaxCount(Number(ex.paxCount) || 4);
+          if (ex.paxCount) {
+            setPaxCount(Number(ex.paxCount) || 4);
+            setPaxLabel(ex.paxLabel || String(ex.paxCount));
+          }
           const nextVeh = ex.vehicleKey || vehicleKey;
           if (ex.vehicleKey) setVehicleKey(ex.vehicleKey);
+          if (Array.isArray(ex.vehicleKeys) && ex.vehicleKeys.length > 0) {
+            setRequestedVehicleKeys(ex.vehicleKeys);
+            setQuoteStyle(ex.vehicleKeys.length > 1 ? 'multi' : 'single');
+          }
           if (ex.tripType) {
             const nextTripType =
               ex.tripType === 'One Way Drop' && !isVehicleEligibleForOneWay(nextVeh, tariffConfig.vehicles[nextVeh])
@@ -191,6 +207,13 @@ export default function FastQuoteDesk() {
             setTripType(nextTripType);
           }
           if (ex.estimatedKmOneWay) setDistanceKmOneWay(Number(ex.estimatedKmOneWay) || 150);
+          setNeedGst(Boolean(ex.needGst));
+          setMentionsGst(Boolean(ex.mentionsGst));
+          setMentionsNightDriving(Boolean(ex.mentionsNightDriving));
+          setNightDrivingNights(Number(ex.nightDrivingNights) || 0);
+          setMentionsLocalSightseeing(Boolean(ex.mentionsLocalSightseeing));
+          setMentionsLuggage(Boolean(ex.mentionsLuggage));
+          setMentionsAirportPickup(Boolean(ex.mentionsAirportPickup));
           setIsCustomEdited(false);
         }
       }
@@ -201,197 +224,128 @@ export default function FastQuoteDesk() {
     }
   };
 
-  const [resolvedPlazas, setResolvedPlazas] = useState([]);
-  const [resolvedTollVerified, setResolvedTollVerified] = useState(false);
+  const [resolvedRouteData, setResolvedRouteData] = useState(null);
 
-  // Auto-resolve exact one-way distance when pickup or destination changes (zero paid API calls)
+  // Auto-resolve exact single-stop or multi-stop route distance via OSRM (zero paid API calls)
   useEffect(() => {
-    const dest = String(destination || '').trim();
-    if (!dest) return;
+    const activeStops = Array.isArray(stops) && stops.length > 0 ? stops : (destination ? [destination] : []);
+    if (activeStops.length === 0) return;
     let cancelled = false;
     const timer = setTimeout(async () => {
-      const res = await resolveExactRouteDistance({
-        originText: pickup || 'Chennai',
-        destText: dest,
-      });
-      if (!cancelled && res?.oneWayKm > 0) {
-        setDistanceKmOneWay(res.oneWayKm);
-        setResolvedPlazas(Array.isArray(res.plazas) ? res.plazas : []);
-        setResolvedTollVerified(Boolean(res.verified));
+      if (activeStops.length >= 2) {
+        try {
+          const res = await resolveMultiStopRoute({
+            originText: pickup || 'Chennai',
+            originCoords: resolveCanonicalCityCoords(pickup || 'Chennai'),
+            stops: activeStops.map((s) => ({ text: s, coords: resolveCanonicalCityCoords(s) })),
+            tripType: tripType === 'One Way Drop' ? 'oneway' : 'round',
+          });
+          if (!cancelled && res && Number(res.totalKm) > 0) {
+            setResolvedRouteData(res);
+            setDistanceKmOneWay(Math.round(res.totalKm / 2));
+          }
+        } catch (_) {}
+      } else {
+        const res = await resolveExactRouteDistance({
+          originText: pickup || 'Chennai',
+          destText: activeStops[0],
+        });
+        if (!cancelled && res?.oneWayKm > 0) {
+          setResolvedRouteData(res);
+          setDistanceKmOneWay(res.oneWayKm);
+        }
       }
-    }, 350);
+    }, 300);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [pickup, destination]);
+  }, [pickup, destination, stops, tripType]);
 
-  // Helper for computing vehicle fare
+  // Helper for computing vehicle fare (100% Unified Quote Engine)
   const getVehicleCalc = (vKey) => {
-    const vConfig = tariffConfig.vehicles[vKey] || tariffConfig.vehicles['Swift Dzire'];
-    const effectiveTripType =
-      tripType === 'One Way Drop' && !isVehicleEligibleForOneWay(vKey, vConfig)
-        ? 'Round Trip'
-        : tripType;
-    const minDailyKm = vConfig.min_km_per_day || 250;
-    const rate = effectiveTripType === 'One Way Drop' ? vConfig.one_way_rate : vConfig.round_trip_rate;
-    const dailyBata = vConfig.driver_bata || 500;
+    const mappedTripType =
+      tripType === 'Local Package'
+        ? 'local'
+        : tripType === 'One Way Drop'
+          ? 'oneway'
+          : 'round';
 
-    let billableKm = 0;
-    let actualEstimatedRun = 0;
-    if (effectiveTripType === 'Round Trip') {
-      const pkg = computeRoundTripPackageKm(distanceKmOneWay, minDailyKm, days);
-      billableKm = pkg.billedKm;
-      actualEstimatedRun = pkg.suggestedRoundTripKm;
-    } else {
-      const minDropKm = vConfig.min_drop_km || 130;
-      billableKm = Math.max(minDropKm, distanceKmOneWay);
-      actualEstimatedRun = billableKm;
-    }
-
-    const carHire = billableKm * rate;
-    const driverBataTotal = days * dailyBata;
-    const statePermitInfo = getStatePermitForRoute({
-      destinationText: `${pickup} ${destination}`,
-      vehicleIdOrName: vKey
-    });
-    const statePermitEst = statePermitInfo.amount || 0;
-    const hillInfo = getHillChargeForRoute(destination, vKey);
-    const hillChargeEst = hillInfo.hillCharge || 0;
-    const tollEstimate = estimateRouteToll({
-      plazas: resolvedPlazas,
-      verified: resolvedTollVerified,
-      destinationText: destination,
-      originText: pickup || 'Chennai',
-      oneWayKm: distanceKmOneWay,
-      vehicleNameOrId: vKey,
-      tripType: tripType === 'Round Trip' ? 'round' : 'oneway',
-      days,
-    });
-    const includedToll = tollEstimate.verified ? tollEstimate.exactToll : 0;
-    const totalFare = carHire + driverBataTotal + statePermitEst + hillChargeEst + includedToll;
-
-    const mileage = vKey.includes('Tempo') ? 7.5 : vKey.includes('Innova') ? 11.5 : 16.5;
-    const realFuelCost = Math.round((actualEstimatedRun / mileage) * 93.5);
-    const hardCost = realFuelCost + driverBataTotal + statePermitEst + hillChargeEst + includedToll;
-    const netProfit = totalFare - hardCost;
+    const quote = calculateUnifiedQuoteSync(
+      {
+        pickup: pickup || 'Chennai',
+        stops: Array.isArray(stops) && stops.length > 0 ? stops : [destination],
+        drop: destination,
+        vehicleKey: vKey,
+        tripType: mappedTripType,
+        tripCategory: mappedTripType === 'local' ? 'local' : 'outstation',
+        days,
+        paxCount,
+        paxLabel,
+        travelDates,
+        pickupTime,
+        oneWayKm: distanceKmOneWay,
+        routeData: resolvedRouteData,
+        needGst,
+        mentionsGst,
+        mentionsNightDriving,
+        nightDrivingNights,
+        mentionsLocalSightseeing,
+        mentionsLuggage,
+        mentionsAirportPickup,
+        mentionsMinKmQuestion,
+      },
+      tariffConfig
+    );
 
     return {
-      billableKm,
-      rate,
-      carHire,
-      dailyBata,
-      driverBataTotal,
-      statePermitEst,
-      statePermitInfo,
-      hillChargeEst,
-      tollEstimate,
-      includedToll,
-      totalFare,
-      realFuelCost,
-      netProfit
+      quote,
+      billableKm: quote.billedKm,
+      rate: quote.ratePerKm,
+      carHire: quote.kmCost,
+      dailyBata: quote.dailyBata,
+      driverBataTotal: quote.driverBata,
+      statePermitEst: quote.statePermit,
+      hillChargeEst: quote.hillCharge,
+      tollEstimate: quote.tollResult,
+      includedToll: quote.includedToll,
+      totalFare: quote.totalFare,
+      realFuelCost: quote.estFuelCost || 0,
+      netProfit: quote.estNetMargin || 0,
     };
   };
 
   // Primary calculation
   const primaryCalc = useMemo(() => {
     return getVehicleCalc(vehicleKey);
-  }, [vehicleKey, days, tripType, distanceKmOneWay, pickup, destination]);
+  }, [
+    vehicleKey, days, tripType, distanceKmOneWay, pickup, destination, stops, resolvedRouteData,
+    paxCount, paxLabel, travelDates, pickupTime, needGst, mentionsGst, mentionsNightDriving,
+    nightDrivingNights, mentionsLocalSightseeing, mentionsLuggage, mentionsAirportPickup, mentionsMinKmQuestion
+  ]);
 
-  // Synchronize Live WhatsApp Quotation (auto-formula)
+  // Synchronize Live WhatsApp Quotation via Single Canonical Formatter
   useEffect(() => {
-    // If the operator has made custom edits or AI adjustments, don't overwrite automatically
     if (isCustomEdited) return;
 
-    const greeting = customerName && customerName !== 'Guest' ? `${customerName} sir` : 'sir/madam';
-    let tollsEstimate = 'approx ₹600 - ₹700 via Fastag actuals';
-    const destLower = destination.toLowerCase();
-    if (destLower.includes('tirupati')) tollsEstimate = 'approx ₹400 Fastag actuals';
-    else if (destLower.includes('bangalore')) tollsEstimate = 'approx ₹450 Fastag actuals';
-
     if (quoteStyle === 'multi') {
-      let optionKeys = ['Swift Dzire', 'Maruti Ertiga', 'Innova'];
-      if (paxCount >= 7) {
-        optionKeys = ['Innova', 'Innova Crysta', 'Tempo Traveller'];
-      } else if (paxCount >= 5) {
-        optionKeys = ['Maruti Ertiga', 'Innova', 'Innova Crysta'];
+      let optionKeys =
+        requestedVehicleKeys.length > 1
+          ? requestedVehicleKeys
+          : paxCount >= 7
+            ? ['Innova', 'Innova Crysta', 'Tempo Traveller']
+            : paxCount >= 5
+              ? ['Maruti Ertiga', 'Innova', 'Innova Crysta']
+              : ['Swift Dzire', 'Maruti Ertiga', 'Innova'];
+      if (!optionKeys.includes(vehicleKey)) {
+        optionKeys = [vehicleKey, ...optionKeys.slice(0, 2)];
       }
-
-      const multiLines = optionKeys.map((key, idx) => {
-        const c = getVehicleCalc(key);
-        let tag = '';
-        let label = key;
-        if (key === 'Swift Dzire') label = 'SWIFT DZIRE (Sedan AC)';
-        else if (key === 'Maruti Ertiga') label = 'MARUTI ERTIGA (6+1 Seater AC)';
-        else if (key === 'Innova') {
-          label = 'TOYOTA INNOVA (7+1 Seater AC)';
-          tag = paxCount >= 7 ? '\n*(Best budget option for 7 members with soft luggage)*' : '';
-        } else if (key === 'Innova Crysta') {
-          label = 'INNOVA CRYSTA (7+1 Seater AC)';
-          tag = '\n*(Superior comfort & smooth highway ride)*';
-        } else if (key === 'Tempo Traveller') {
-          label = 'TEMPO TRAVELLER (12-Seater AC)';
-          tag = '\n*(Pushback bucket seats, high roof, extra space for 7+ seats & large bags)*';
-        }
-        const permitLine = c.statePermitEst > 0 ? `\n• State Entry Permit (${c.statePermitInfo.stateName}) : ₹${c.statePermitEst.toLocaleString('en-IN')}` : '';
-        const hillLine = c.hillChargeEst > 0 ? `\n• Hill / Ghat Charges : ₹${c.hillChargeEst.toLocaleString('en-IN')}` : '';
-        const tollLine = c.tollEstimate?.verified && c.includedToll > 0
-          ? ` & FASTag Tolls (₹${c.includedToll.toLocaleString('en-IN')})`
-          : '';
-        return `• ${label}\n  Fare: ₹${c.totalFare.toLocaleString('en-IN')} (Includes ${c.billableKm.toLocaleString('en-IN')} km, Fuel, Driver Bata${tollLine}${permitLine}${hillLine})\n  Extra km: ₹${c.rate}/km${tag}`;
-      }).join('\n\n');
-
-      const bill = `KALIDASS TRAVELS
-
-Trip: ${pickup} to ${destination} (${days} ${days === 1 ? 'Day' : 'Days'}, ${tripType})
-Dates: ${travelDates}
-Passengers: ${paxCount} Members
-
-VEHICLE OPTIONS:
-${multiLines}
-
-Toll & Parking: Extra (Pay as per actual slip)
-
-To confirm: Call +91 89395 39211 (₹500 advance)`;
-
-      setEditableBill(bill);
+      const quotes = optionKeys.map((k) => getVehicleCalc(k).quote);
+      setEditableBill(formatWhatsAppQuote(quotes));
     } else {
-      const permitLine = primaryCalc.statePermitEst > 0
-        ? `\n• ${primaryCalc.statePermitInfo.stateName} Permit = ₹${primaryCalc.statePermitEst.toLocaleString('en-IN')}`
-        : '';
-      const hillLine = primaryCalc.hillChargeEst > 0
-        ? `\n• Hill / Ghat Charges = ₹${primaryCalc.hillChargeEst.toLocaleString('en-IN')}`
-        : '';
-      const balanceAmt = Math.max(0, primaryCalc.totalFare - 500);
-      const tollNote = primaryCalc.tollEstimate?.estimatedToll > 0
-        ? ` (Est. FASTag Toll: ~₹${primaryCalc.tollEstimate.estimatedToll.toLocaleString('en-IN')})`
-        : '';
-
-      const bill = `*KALIDASS TRAVELS*
-${pickup} ⇄ ${destination} (${days} Day${days > 1 ? 's' : ''})
-Pickup: ${travelDates}
-Vehicle: ${vehicleKey} AC
-
-*BILLING (${primaryCalc.billableKm.toLocaleString('en-IN')} KM PACKAGE)*
-• ${primaryCalc.billableKm.toLocaleString('en-IN')} km × ₹${primaryCalc.rate}/km = ₹${primaryCalc.carHire.toLocaleString('en-IN')}
-• Driver Bata (${days} Day${days > 1 ? 's' : ''}) = ₹${primaryCalc.driverBataTotal.toLocaleString('en-IN')}${permitLine}${hillLine}
-*Estimated Fare: ₹${primaryCalc.totalFare.toLocaleString('en-IN')} + Extra*
-(Pickup to drop + local visits)
-
-*Extra (Pay as per slip):*
-• Toll & Parking${tollNote}
-
-*Over-limit (Only if > ${primaryCalc.billableKm.toLocaleString('en-IN')} km):*
-• Extra km: ₹${primaryCalc.rate} / km
-
-*To Confirm:*
-• Advance now: ₹500
-• Balance to driver: ₹${balanceAmt.toLocaleString('en-IN')} + Extra
-Call: +91 89395 39211`;
-
-      setEditableBill(bill);
+      setEditableBill(formatWhatsAppQuote(primaryCalc.quote));
     }
-  }, [customerName, pickup, destination, vehicleKey, travelDates, days, paxCount, quoteStyle, primaryCalc, isCustomEdited]);
+  }, [customerName, pickup, destination, stops, vehicleKey, requestedVehicleKeys, travelDates, pickupTime, days, paxCount, paxLabel, tripType, quoteStyle, primaryCalc, isCustomEdited]);
 
   // AI Adjustment & Natural-Language Correction Engine
   const handleApplyAiAdjustment = async (customPrompt) => {
@@ -555,30 +509,33 @@ Call: +91 89395 39211`;
               Quick Tweaks (Tap to change)
             </h2>
 
-            {/* 1. Passenger Count */}
+            {/* 1. Vehicle Selection */}
             <div>
               <span className="block text-[11px] font-semibold text-slate-600 mb-1.5 flex items-center gap-1">
-                <Users className="w-3 h-3" /> Passengers (Seats)
+                <Users className="w-3 h-3" /> Vehicle Class
               </span>
               <div className="grid grid-cols-2 gap-1.5">
                 {[
-                  { pax: 4, label: '1 - 4 Seats (Sedan)', v: 'Swift Dzire' },
-                  { pax: 6, label: '5 - 6 Seats (Ertiga)', v: 'Maruti Ertiga' },
-                  { pax: 7, label: '7 Seats (Innova)', v: 'Innova' },
-                  { pax: 12, label: '8 - 12 Seats (Tempo)', v: 'Tempo Traveller' }
+                  { label: 'Sedan (4+1)', v: 'Swift Dzire' },
+                  { label: 'Ertiga (6+1)', v: 'Maruti Ertiga' },
+                  { label: 'Innova (7+1)', v: 'Innova' },
+                  { label: 'Innova Crysta (7+1)', v: 'Innova Crysta' },
+                  { label: 'Tempo 12S (12+1)', v: 'Tempo Traveller' },
+                  { label: 'Force Urbania (16+1)', v: 'Force Urbania' }
                 ].map((item) => (
                   <button
-                    key={item.pax}
+                    key={item.v}
                     type="button"
                     onClick={() => {
-                      setPaxCount(item.pax);
                       setVehicleKey(item.v);
+                      setRequestedVehicleKeys([item.v]);
+                      setIsCustomEdited(false);
                       if (tripType === 'One Way Drop' && !isVehicleEligibleForOneWay(item.v, tariffConfig.vehicles[item.v])) {
                         setTripType('Round Trip');
                       }
                     }}
                     className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition text-center cursor-pointer ${
-                      paxCount === item.pax
+                      vehicleKey === item.v
                         ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                         : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                     }`}
@@ -594,50 +551,79 @@ Call: +91 89395 39211`;
               )}
             </div>
 
-            {/* 2. Days */}
+            {/* 2. Days (1–15+ Days supported) */}
             <div>
-              <span className="block text-[11px] font-semibold text-slate-600 mb-1.5 flex items-center gap-1">
-                <Calendar className="w-3 h-3" /> Trip Duration
-              </span>
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-[11px] font-semibold text-slate-600 flex items-center gap-1">
+                  <Calendar className="w-3 h-3" /> Trip Duration
+                </span>
+                <div className="flex items-center gap-1">
+                  <label htmlFor="fq-custom-days" className="text-[10px] font-semibold text-slate-500">Days:</label>
+                  <input
+                    id="fq-custom-days"
+                    type="number"
+                    min={1}
+                    max={30}
+                    value={days}
+                    onChange={(e) => {
+                      const val = Math.max(1, Math.min(30, parseInt(e.target.value, 10) || 1));
+                      setDays(val);
+                      setIsCustomEdited(false);
+                    }}
+                    className="w-12 text-xs text-center font-bold py-0.5 px-1 rounded-lg bg-slate-50 border border-slate-200 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+              </div>
               <div className="flex gap-1.5 overflow-x-auto pb-1">
-                {[1, 2, 3, 4, 5].map((d) => (
+                {[1, 2, 3, 5, 7, 10].map((d) => (
                   <button
                     key={d}
                     type="button"
-                    onClick={() => setDays(d)}
+                    onClick={() => {
+                      setDays(d);
+                      setIsCustomEdited(false);
+                    }}
                     className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-bold border transition text-center cursor-pointer ${
                       days === d
                         ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                         : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                     }`}
                   >
-                    {d} {d === 1 ? 'Day' : 'Days'}
+                    {d}D
                   </button>
                 ))}
               </div>
-              {!isVehicleEligibleForOneWay(vehicleKey, tariffConfig.vehicles[vehicleKey]) && (
-                <p className="mt-1.5 text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
-                  {ONE_WAY_INELIGIBLE_MESSAGE}
-                </p>
-              )}
             </div>
 
-            {/* 3. Destination */}
+            {/* 3. Destination / Multi-Stop Route */}
             <div>
               <span className="block text-[11px] font-semibold text-slate-600 mb-1.5 flex items-center gap-1">
-                <MapPin className="w-3 h-3" /> Destination
+                <MapPin className="w-3 h-3" /> {stops.length >= 2 ? `Multi-Stop Route (${stops.length} Stops)` : 'Destination'}
               </span>
+              {stops.length >= 2 && (
+                <div className="mb-2 flex flex-wrap gap-1 bg-blue-50/70 border border-blue-200 rounded-xl p-2">
+                  <span className="text-[10px] font-bold text-blue-900 bg-white px-2 py-0.5 rounded-md border border-blue-200">{pickup}</span>
+                  {stops.map((st, idx) => (
+                    <span key={`${st}-${idx}`} className="text-[10px] font-semibold text-blue-800 bg-white px-2 py-0.5 rounded-md border border-blue-200">
+                      ➔ {st}
+                    </span>
+                  ))}
+                </div>
+              )}
               <div className="flex flex-wrap gap-1.5">
                 {POPULAR_DESTINATIONS.map((r) => (
                   <button
                     key={r.name}
                     type="button"
                     onClick={() => {
+                      setStops([r.name]);
                       setDestination(r.name);
                       setDistanceKmOneWay(r.km);
+                      setResolvedRouteData(null);
+                      setIsCustomEdited(false);
                     }}
                     className={`py-1 px-2.5 rounded-lg text-xs font-medium border transition cursor-pointer ${
-                      destination.toLowerCase().includes(r.short.toLowerCase())
+                      stops.length === 1 && destination.toLowerCase().includes(r.short.toLowerCase())
                         ? 'bg-blue-50 text-blue-700 border-blue-300 font-bold'
                         : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                     }`}
@@ -646,11 +632,6 @@ Call: +91 89395 39211`;
                   </button>
                 ))}
               </div>
-              {!isVehicleEligibleForOneWay(vehicleKey, tariffConfig.vehicles[vehicleKey]) && (
-                <p className="mt-1.5 text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
-                  {ONE_WAY_INELIGIBLE_MESSAGE}
-                </p>
-              )}
             </div>
 
             {/* 4. Phone & Name Input (Compact) */}

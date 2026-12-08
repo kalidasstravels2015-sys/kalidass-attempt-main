@@ -5,7 +5,7 @@
 ### Critical Rules at a Glance
 1. **Astro-First:** Write static components in native `.astro`. Use React (`.jsx`) only when dynamic client state is strictly necessary.
 2. **Strict Color Standard:** Brand Red (`#EC221F`) is strictly reserved for the "K" logo mark only. **NEVER use red for live status pulse indicators, rates, or prices**. Tariffs must always be Midnight Onyx Slate (`#1A1C1E` / `#111827`).
-3. **Outstation Minimum Billing:** 250 km/day for Sedans & standard SUVs; 300 km/day for Innova Crysta & Tempo Traveller. Driver Bata applies per calendar day.
+3. **Outstation Minimum Billing:** 250 km/day for cars (Sedan, Ertiga, Carens, Innova, Innova Crysta); 300 km/day for Tempo Traveller & Force Urbania (350 km/day for 26-Seater Mini Bus). Driver Bata applies per calendar day.
 4. **Quality Gates:** Desktop Lighthouse $\ge 95$, Mobile Lighthouse $\ge 90$, 0.000 CLS, and zero console errors.
 5. **Modern Web Standards & Baseline Policy:** Target is **Baseline 2024 with progressive enhancement fallbacks**. Follow Chrome Modern Web Guidance (`.agents/skills/modern-web-guidance`) for native HTML/CSS platform primitives (native `<dialog>`, `popover`, `:user-invalid`, and top-layer animations) over heavy JS libraries.
 6. **Service & Tariff Card UX Standards:**
@@ -46,7 +46,7 @@
    - **Pre-Cleared Parivahan E-Permits & Zero Cash Demands:** Chauffeurs and dispatchers must pre-pay and print Andhra Pradesh, Kerala, or Karnataka state tourist vehicle permits online via Parivahan before rollout. Zero checkpost delays and zero cash demands from passengers on the road. Only monument/temple parking slips are paid at actuals by the passenger.
    - **Doorstep vs. Garage Origin Radius:** Zero garage fees for pickups within Medavakkam, Velachery, Tambaram, Pallavaram, and Chennai Airport (MAA). Flat ₹500 vehicle positioning charge for pickups north of Koyambedu / Anna Nagar.
    - **Chauffeur Vetting Protocol:** Minimum 5+ years commercial HPV license badge; strictly satvik, teetotaler, non-smoking chauffeurs assigned to temple tours (Tirupati, Sabarimala, Navagraha).
-   - **Booking Advance Standard (Flat ₹500 Across All Vehicles):** Flat **₹500 booking advance** applies across ALL vehicles (Sedan, Ertiga, Innova, Crysta, Tempo Traveller, Force Urbania, and Mini Bus) — 100% credited against final bill; fully refundable if cancelled 6+ hours prior. Never quote ₹2,000.
+   - **Booking Advance Standard (₹500 Cars / ₹1,000 Tempo & Large Vehicles):** **₹500 booking advance** for cars (Sedan, Ertiga, Carens, Innova, Innova Crysta) and **₹1,000 booking advance** for Tempo Traveller (12S–20S), Force Urbania, and Mini Bus (26S) — 100% credited against final bill; fully refundable if cancelled 6+ hours prior. Never quote ₹2,000 for Tempo/Urbania.
    - **One-Way Drop Eligibility (Cars ≤7 Seaters Only):** Outstation One-Way Drop trips are strictly limited to cars up to **7 passenger seats** (Sedan 4+1, Ertiga 6+1, Innova / Innova Crysta 7+1). Larger vehicles (**Tempo Traveller, Force Urbania, Mini Bus, 12–26 Seaters**) cannot return empty and **must never be quoted as One-Way Drop** — always quote them as **Round Trip** (or offer 2 cars if the customer insists on one-way).
 
 12. **Vector SVG Icon Standardization (Lucide React vs. Material Symbols Font):**
@@ -61,7 +61,7 @@
     - **Strict UI & SEO Rule:** Never display "All Tolls Included", "Tolls Included", or pre-paid toll promises on multi-day tour cards, stay duration dropdowns, FAQs, or SEO metadata. Service promise badge must read `"Tolls Covered on 1-Day Tours"`.
 
 14. **Commercial Policy Transparency & Zero Competitor Brand Leaks (Google Compliance Standard):**
-    - **Advance Policy Uniformity:** Never state "Zero Advance to Book" if an advance deposit (e.g., ₹500) is required to lock a vehicle or chauffeur. All trust badges, cards, FAQs, and structured data schemas MUST strictly declare: `"₹500 Advance Locks Cab • 100% Deducted from Final Bill • Fully Refundable up to 6h Prior"`.
+    - **Advance Policy Uniformity:** Never state "Zero Advance to Book" if an advance deposit is required to lock a vehicle or chauffeur. All trust badges, cards, FAQs, and structured data schemas MUST accurately declare the tiered advance: `"₹500 Advance Locks Car (₹1,000 for Tempo/Urbania) • 100% Deducted from Final Bill • Fully Refundable up to 6h Prior"` (or `"₹1,000 Advance Locks Tempo"` on Tempo-specific pages).
     - **Zero Competitor Leaks Invariant:** NEVER display competitor brand names or reference benchmarks (e.g., "Savaari", "Savaari Standard", "Ola-style") anywhere in client-facing HTML, headers, calculator cards, or customer messages. Always use `"Kalidass Transparent Tariff"`.
     - **Truth in Partnership & Institutional Claims:** Do not label clients or vendors as "Official Partner" of government bodies (e.g. Airport Authority of India, Tamil Nadu Police) unless verified by active legal contract. Use compliant phrases like `"Dedicated Corporate & Airport Corridor Provider"` or `"Institutional Mobility Provider"`.
 
@@ -105,7 +105,7 @@
 
 20. **Advance Payment Method (Official UPI ID):**
     - **Official UPI ID:** `saravn.appu@okhdfcbank`.
-    - **Standard Copy:** Always include `Advance now: ₹500 (UPI: saravn.appu@okhdfcbank)` in quotes and instruct customers to share the payment screenshot on WhatsApp `+91 89395 39211` for instant confirmation.
+    - **Standard Copy:** Always include `Advance now: ₹500 (UPI: saravn.appu@okhdfcbank)` for cars or `Advance now: ₹1,000 (UPI: saravn.appu@okhdfcbank)` for Tempo Traveller / Force Urbania / Mini Bus in quotes, and instruct customers to share the payment screenshot on WhatsApp `+91 89395 39211` for instant confirmation.
 
 21. **Centered-Header 50/50 Hero, Single-Photo Tour Rule & Honest Plain-English Copy:**
     - Use a centered top header (`<GoogleRatingBadge variant="dark" />` + single `<h1>` + 1-line subtitle) on a clean deep navy gradient above an equal-height 50/50 split (left photo + 3-point strip, right booking card), with `<Reviews />` included on the page and any sticky mode bar revealed only after scrolling past the hero.

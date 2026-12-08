@@ -1,28 +1,20 @@
 ---
 import Layout from "../../layouts/Layout.astro";
 import Breadcrumbs from "../../components/SEO/Breadcrumbs.astro";
-import WhatsAppButton from "../../components/WhatsAppButton.astro";
-import AndroidPhoneIcon from "../../components/AndroidPhoneIcon.astro";
 import FAQAccordion from "../../components/FAQAccordion.astro";
-import OptimizedImage from "../../components/OptimizedImage.astro";
-import HeroVisualCard from "../../components/HeroVisualCard.astro";
 import GoogleRatingBadge from "../../components/GoogleRatingBadge.astro";
 import Reviews from "../../components/Reviews.astro";
-import { WHATSAPP_CONFIG, buildWhatsAppUrl } from "../../utils/whatsapp";
+import VintageBookingModal from "../../components/VintageBookingModal.jsx";
 import {
-  CheckCircle2,
-  Camera,
-  Heart,
-  Building2,
-  Bus,
+  VINTAGE_FLEET_CATEGORIES,
+  VINTAGE_EVENT_FLEET,
+  VINTAGE_BOOKING_TERMS,
+} from "../../data/vintageFleet.js";
+import {
   Users,
-  Luggage,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Expand,
   X,
-  Check
+  Check,
 } from "lucide-react";
 
 const title = "Wedding, Vintage & Luxury Car Rental Chennai | Convertibles & Film Shoots | Kalidass Travels";
@@ -36,256 +28,28 @@ const breadcrumbItems = [
   { name: "Wedding, Vintage & Luxury Cars", item: "/services/vintage-luxury-wedding-cars/" },
 ];
 
-const fleetCategories = [
-  { id: "all", label: "All Fleet", count: 6 },
-  { id: "vintage-classic", label: "Vintage & Classic Cars", count: 2 },
-  { id: "luxury-convertibles", label: "Luxury Convertibles", count: 1 },
-  { id: "luxury-sedans", label: "Luxury Sedans", count: 2 },
-  { id: "guest-vans", label: "Guest Transport & Vans", count: 1 },
-];
+const fleetCategories = VINTAGE_FLEET_CATEGORIES.map((cat) => ({
+  ...cat,
+  count:
+    cat.id === "all"
+      ? VINTAGE_EVENT_FLEET.length
+      : VINTAGE_EVENT_FLEET.filter((c) => c.category === cat.id).length,
+}));
 
-// Categorized 6-Vehicle Fleet (3x2 Desktop Grid, Horizontal Swipe on Mobile)
-const eventFleet = [
-  {
-    id: "vintage-convertible",
-    category: "vintage-classic",
-    categoryLabel: "Vintage & Classic Cars",
-    name: "Open-Top Vintage Wedding Car (Royal White)",
-    ctaLabel: "Book Open-Top Vintage",
-    seating: "3 Passengers",
-    capacityNumber: 3,
-    baggage: "Bridal / Groom Entry",
-    base4hPrice: 18000,
-    base8hPrice: 28000,
-    extraHourRate: 2500,
-    extraKmRate: 250,
-    bodyType: "Convertible",
-    brandName: "Heritage Classic",
-    transmission: "Chauffeur-Driven Vintage",
-    image: "/images/vintage/royal-white-vintage-wedding-car.webp",
-    imageAlt: "White 4-door open-top vintage wedding car in Chennai",
-    idealFor: "Wedding baraat, mandapam arrival & pre-wedding shoots",
-    whatsappMsg: `*Kalidass Travels - Royal White Vintage Car Enquiry*
-• Vehicle: Royal White Open-Top Vintage Car
-• Occasion: [Wedding Entry / Pre-Wedding Shoot / Film Shoot]
-• Package: [4 Hrs / 40 Km (₹18,000) | 8 Hrs / 80 Km (₹28,000)]
-• Event Date: 
-• Venue / Area in Chennai: 
+const defaultCar = VINTAGE_EVENT_FLEET[0];
 
-Please confirm availability and send booking details.`
-  },
-  {
-    id: "audi-cabriolet",
-    category: "luxury-convertibles",
-    categoryLabel: "Luxury Convertibles",
-    name: "Audi A3 Cabriolet (Open-Top Convertible)",
-    ctaLabel: "Book Audi Cabriolet",
-    seating: "3 Passengers",
-    capacityNumber: 3,
-    baggage: "2 Small Bags",
-    base4hPrice: 22000,
-    base8hPrice: 32000,
-    extraHourRate: 2800,
-    extraKmRate: 220,
-    bodyType: "Convertible",
-    brandName: "Audi",
-    transmission: "Automatic Convertible",
-    image: "/images/vintage/audi-cabriolet-wedding.webp",
-    imageAlt: "White Audi A3 Cabriolet open-top wedding car in Chennai",
-    idealFor: "Modern open-top wedding entry, ECR resorts & music videos",
-    whatsappMsg: `*Kalidass Travels - Audi A3 Cabriolet Enquiry*
-• Vehicle: Audi A3 Cabriolet (Open-Top Convertible)
-• Occasion: [Wedding Entry / Pre-Wedding Shoot / Music Video / Event]
-• Package: [4 Hrs / 40 Km (₹22,000) | 8 Hrs / 80 Km (₹32,000)]
-• Event Date: 
-• Venue / Area in Chennai: 
-
-Please confirm availability and send booking details.`
-  },
-  {
-    id: "retro-contessa",
-    category: "vintage-classic",
-    categoryLabel: "Vintage & Classic Cars",
-    name: "Hindustan Contessa (1980s Classic)",
-    ctaLabel: "Book Contessa Classic",
-    seating: "4 Passengers",
-    capacityNumber: 4,
-    baggage: "2 Cabin Bags",
-    base4hPrice: 12000,
-    base8hPrice: 18500,
-    extraHourRate: 1800,
-    extraKmRate: 150,
-    bodyType: "Sedan",
-    brandName: "Hindustan Motors Classic",
-    transmission: "Chauffeur-Driven AC",
-    image: "/images/vintage/retro-classic-shooting.webp",
-    imageAlt: "Restored white 1980s Hindustan Contessa sedan in Chennai for film shooting",
-    idealFor: "Film shoots, retro-theme weddings & editorial shoots",
-    whatsappMsg: `*Kalidass Travels - Hindustan Contessa Enquiry*
-• Vehicle: Hindustan Contessa (1980s Classic)
-• Occasion: [Film / Ad Shoot / Pre-Wedding / Wedding]
-• Package: [4 Hrs / 40 Km (₹12,000) | 8 Hrs / 80 Km (₹18,500)]
-• Event / Shoot Date: 
-• Location / Studio: 
-
-Please confirm availability and GST quote.`
-  },
-  {
-    id: "luxury-executive",
-    category: "luxury-sedans",
-    categoryLabel: "Luxury Sedans",
-    name: "Mercedes E-Class / BMW 5 Series / Audi A6",
-    ctaLabel: "Book E-Class / BMW 5",
-    seating: "4 Passengers",
-    capacityNumber: 4,
-    baggage: "3 Suitcases",
-    base4hPrice: 12500,
-    base8hPrice: 19500,
-    extraHourRate: 1800,
-    extraKmRate: 140,
-    bodyType: "Sedan",
-    brandName: "Mercedes-Benz / BMW / Audi",
-    transmission: "Automatic Luxury Sedan",
-    image: "/images/vintage/luxury-sedan-wedding.webp",
-    imageAlt: "Black Mercedes-Benz executive luxury sedan at a Chennai hotel",
-    idealFor: "Wedding reception departures, corporate events & VIP pickups",
-    whatsappMsg: `*Kalidass Travels - Executive Luxury Sedan Enquiry*
-• Vehicle: Mercedes E-Class / BMW 5 Series / Audi A6
-• Occasion: [Wedding / Reception / Corporate Event / VIP Transfer]
-• Package: [4 Hrs / 40 Km (₹12,500) | 8 Hrs / 80 Km (₹19,500)]
-• Event Date: 
-• Venue / Hotel: 
-
-Please confirm model availability.`
-  },
-  {
-    id: "ultra-luxury-flagship",
-    category: "luxury-sedans",
-    categoryLabel: "Luxury Sedans",
-    name: "Mercedes S-Class / BMW 7 Series",
-    ctaLabel: "Book S-Class / BMW 7",
-    seating: "4 Passengers",
-    capacityNumber: 4,
-    baggage: "3 Suitcases",
-    base4hPrice: 28000,
-    base8hPrice: 42000,
-    extraHourRate: 3500,
-    extraKmRate: 280,
-    bodyType: "Luxury Sedan",
-    brandName: "Mercedes-Benz S-Class / BMW 7 Series",
-    transmission: "Chauffeur-Driven Flagship",
-    image: "/images/vintage/vintage-wedding-hero.webp",
-    imageAlt: "Flagship luxury wedding car fleet in Chennai",
-    idealFor: "VIP wedding arrivals, brand launches & celebrity transfers",
-    whatsappMsg: `*Kalidass Travels - Flagship Luxury Sedan Enquiry*
-• Vehicle: Mercedes S-Class / BMW 7 Series
-• Occasion: [Wedding / Brand Event / Celebrity Transfer]
-• Package: [4 Hrs / 40 Km (₹28,000) | 8 Hrs / 80 Km (₹42,000)]
-• Event Date: 
-• Venue / Hotel: 
-
-Please confirm flagship availability.`
-  },
-  {
-    id: "crew-guest-convoy",
-    category: "guest-vans",
-    categoryLabel: "Guest Transport & Vans",
-    name: "Innova Crysta / Force Urbania (Guest Van)",
-    ctaLabel: "Book Guest Van",
-    seating: "7–12 Passengers",
-    capacityNumber: 12,
-    baggage: "6–8 Bags / Gear",
-    base4hPrice: 6500,
-    base8hPrice: 11400,
-    extraHourRate: 900,
-    extraKmRate: 38,
-    bodyType: "Minivan",
-    brandName: "Force Urbania / Toyota",
-    transmission: "Chauffeur-Driven AC",
-    image: "/images/fleet/force-urbania.webp",
-    imageAlt: "Force Urbania VIP van in Chennai for wedding guest transport and film crews",
-    idealFor: "Wedding family transport, airport guest pickups & film crews",
-    whatsappMsg: `*Kalidass Travels - Wedding & Shoot Convoy Enquiry*
-• Vehicle: Force Urbania / Innova Crysta Convoy
-• Occasion: [Wedding Guest Convoy / Film Crew / Corporate Event]
-• Package: [4 Hrs / 40 Km (₹6,500) | 8 Hrs / 80 Km (₹11,400)]
-• Event Date: 
-• Venue / Area in Chennai: 
-
-Please confirm convoy availability.`
-  }
-];
-
-const eventUseCases = [
-  {
-    title: "Wedding & Bridal Car Rental",
-    category: "Mandapams & ECR Resorts",
-    icon: Heart,
-    points: [
-      "Chauffeur arrives 30 mins before muhurtham",
-      "Non-scratch suction mounts for floral decor",
-      "Optional guest Innova Crysta / Urbania vans"
-    ]
-  },
-  {
-    title: "Film & Pre-Wedding Shoot Cars",
-    category: "Studios, ECR & Mahabalipuram",
-    icon: Camera,
-    points: [
-      "4h and 8h call-sheet blocks available",
-      "Static prop or rolling-shot driving support",
-      "GST tax invoice for production houses"
-    ]
-  },
-  {
-    title: "Corporate & VIP Chauffeur Cars",
-    category: "Hotels & Trade Centres",
-    icon: Building2,
-    points: [
-      "Uniformed, English-speaking chauffeurs",
-      "Chennai Airport & 5-star hotel pickups",
-      "Multi-car coordination on request"
-    ]
-  },
-  {
-    title: "Wedding Guest Transport & Vans",
-    category: "7 to 12 Seater AC Vans",
-    icon: Bus,
-    points: [
-      "Innova Crysta (7S) & Force Urbania (12S)",
-      "Synchronized arrival with the main wedding car",
-      "Single consolidated invoice for all vehicles"
-    ]
-  }
-];
-
-const bookingSteps = [
-  {
-    step: "01",
-    title: "Pick Vehicle & Duration",
-    desc: "Choose your car class and 4h/40km or 8h/80km block."
-  },
-  {
-    step: "02",
-    title: "Share Venue & Date",
-    desc: "Confirm mandapam, hotel, or shoot location with our Dispatch Desk."
-  },
-  {
-    step: "03",
-    title: "Pay ₹2,000 Advance",
-    desc: "100% deducted from final bill; refundable up to 24h prior."
-  },
-  {
-    step: "04",
-    title: "30-Min Early Reporting",
-    desc: "Clean car & uniformed chauffeur arrive 30 minutes before schedule."
-  }
+const billingTerms = [
+  "Car & uniformed chauffeur only (no self-drive).",
+  "Time & km calculated shed-to-shed (garage-to-garage within Chennai).",
+  "Car floral decoration, tolls, and venue parking are extra at actuals.",
+  `₹${VINTAGE_BOOKING_TERMS.advanceInr.toLocaleString("en-IN")} booking advance locks the vehicle (100% deducted from final bill; full refund if cancelled ${VINTAGE_BOOKING_TERMS.refundWindowHours}+ hours prior).`,
+  "100% GST tax invoice available for film shoots, ad films, and corporate events.",
 ];
 
 const faqs = [
   {
     q: "How much does it cost to rent a vintage car for a wedding in Chennai?",
-    a: "Vintage and classic car rentals start at ₹12,000 for a 4-hour / 40-km block (Hindustan Contessa) and ₹18,000 for the Royal White Open-Top Vintage Car. The Audi A3 Cabriolet starts at ₹22,000 (4h/40km). Full 8-hour / 80-km packages range from ₹18,500 to ₹42,000."
+    a: "Standard 6-hour / 60-km shed-to-shed blocks start at ₹14,000 (Mercedes E-Class / BMW 5 Series), ₹16,000 (Hindustan Contessa Classic), ₹24,000 (Audi A3 Cabriolet), ₹28,000 (Mercedes S-Class / BMW 7 Series), and ₹30,000 (Open-Top Vintage Wedding Car). Extended 8-hour / 80-km packages range from ₹18,000 to ₹38,000."
   },
   {
     q: "Are vintage and luxury wedding cars available for self-drive in Chennai?",
@@ -301,7 +65,7 @@ const faqs = [
   },
   {
     q: "How are garage-to-garage hours and kilometers calculated?",
-    a: "Event blocks (4 Hrs / 40 Km or 8 Hrs / 80 Km) are calculated garage-to-garage within Chennai city limits. Extra hours (₹1,800–₹3,500/hr) and extra kilometers (₹140–₹280/km) are billed per actual log. Tolls and venue parking are at actuals."
+    a: "Event blocks (6 Hrs / 60 Km or 8 Hrs / 80 Km) are calculated shed-to-shed (garage-to-garage) within Chennai city limits. Extra hours (₹1,500–₹3,000/hr) and extra kilometers (₹100–₹150/km) are billed per actual log. Car decorations, tolls, and venue parking are extra."
   },
   {
     q: "What happens if it rains during an open-top vintage or Audi Cabriolet booking?",
@@ -313,7 +77,7 @@ const faqs = [
   },
   {
     q: "What is the booking advance and cancellation policy?",
-    a: "A ₹2,000 booking advance locks your specific vehicle and chauffeur slot. This ₹2,000 is 100% deducted from your final invoice and is fully refundable if cancelled at least 24 hours before pickup."
+    a: `A ₹${VINTAGE_BOOKING_TERMS.advanceInr.toLocaleString("en-IN")} booking advance locks your specific vehicle and chauffeur slot. This ₹${VINTAGE_BOOKING_TERMS.advanceInr.toLocaleString("en-IN")} is 100% deducted from your final invoice and is fully refundable if cancelled at least ${VINTAGE_BOOKING_TERMS.refundWindowHours} hours before pickup.`
   }
 ];
 
@@ -326,7 +90,7 @@ const serviceSchema = {
   "serviceType": "Wedding Car Rental, Vintage Car Rental, Luxury Car Rental, Convertible Car Rental, Bridal Car Rental, Film Shooting Vehicle Rental, Wedding Guest Transport",
   "description": description,
   "url": canonicalURL,
-  "image": "https://kalidasstravels.in/images/vintage/royal-white-vintage-wedding-car.webp",
+  "image": `https://kalidasstravels.in${defaultCar.image}`,
   "provider": { "@id": "https://kalidasstravels.in/#localbusiness" },
   "areaServed": [
     { "@type": "City", "name": "Chennai" },
@@ -339,24 +103,24 @@ const serviceSchema = {
     "@type": "OfferCatalog",
     "@id": `${canonicalURL}#catalog`,
     "name": "Wedding, Vintage & Luxury Car Fleet Catalog",
-    "itemListElement": eventFleet.map((car) => ({
+    "itemListElement": VINTAGE_EVENT_FLEET.map((car) => ({
       "@type": "Offer",
       "@id": `${canonicalURL}#offer-${car.id}`,
-      "name": `${car.name} (4 Hrs / 40 Km Event Block)`,
-      "description": `${car.seating} • ${car.idealFor}. Chauffeur-driven in Chennai.`,
-      "price": String(car.base4hPrice),
+      "name": `${car.name} (6 Hrs / 60 Km Event Block)`,
+      "description": `${car.seating} • ${car.idealFor}. Chauffeur-driven shed-to-shed in Chennai.`,
+      "price": String(car.base6hPrice),
       "priceCurrency": "INR",
       "priceValidUntil": "2027-12-31",
       "availability": "https://schema.org/InStock",
-      "url": canonicalURL,
+      "url": `${canonicalURL}#card-${car.id}`,
       "seller": { "@id": "https://kalidasstravels.in/#localbusiness" },
       "priceSpecification": [
         {
           "@type": "UnitPriceSpecification",
-          "price": String(car.base4hPrice),
+          "price": String(car.base6hPrice),
           "priceCurrency": "INR",
           "unitCode": "HUR",
-          "unitText": "4 Hours / 40 Km Block"
+          "unitText": "6 Hours / 60 Km Block"
         },
         {
           "@type": "UnitPriceSpecification",
@@ -383,14 +147,14 @@ const howToSchema = {
   "@type": "HowTo",
   "@id": `${canonicalURL}#howto`,
   "name": "How to Book a Wedding, Vintage or Luxury Car in Chennai",
-  "description": "4-step booking process for chauffeur-driven vintage, classic, and luxury cars in Chennai.",
-  "totalTime": "PT5M",
-  "step": bookingSteps.map((s, idx) => ({
-    "@type": "HowToStep",
-    "position": idx + 1,
-    "name": s.title,
-    "text": s.desc
-  }))
+  "description": "Filter available wedding, vintage, and luxury cars in Chennai, choose 6h/60km or 8h/80km duration, and confirm on WhatsApp.",
+  "totalTime": "PT3M",
+  "step": [
+    { "@type": "HowToStep", "position": 1, "name": "Filter Car Category & Duration", "text": "Filter by Vintage & Classic, Convertibles, Luxury Sedans, or Guest Vans, and switch between 6 Hrs / 60 Km or 8 Hrs / 80 Km." },
+    { "@type": "HowToStep", "position": 2, "name": "Tap Book Car", "text": "Open the booking sheet for your chosen car to view exact fare, advance, and balance." },
+    { "@type": "HowToStep", "position": 3, "name": "Enter Event Date & Venue", "text": "Add your Chennai mandapam, hotel, or studio location and event date." },
+    { "@type": "HowToStep", "position": 4, "name": "Confirm on WhatsApp", "text": `Send the pre-filled dispatch message on WhatsApp and lock the car with ₹${VINTAGE_BOOKING_TERMS.advanceInr.toLocaleString("en-IN")} advance (100% deducted from final bill).` }
+  ]
 };
 
 const faqSchema = {
@@ -425,811 +189,431 @@ const breadcrumbSchema = {
   description={description}
   keywords={keywords}
   url={canonicalURL}
-  image="/images/vintage/royal-white-vintage-wedding-car.webp"
+  image={defaultCar.image}
   ogImage="/og/vintage-wedding-cars.jpg"
-  preloadHero={{ href: "/images/vintage/royal-white-vintage-wedding-car.webp" }}
+  preloadHero={{ href: defaultCar.image }}
   schema={[serviceSchema, howToSchema, faqSchema, breadcrumbSchema]}
 >
-  <!-- SECTION 1: CENTERED-HEADER 50/50 EQUAL-HEIGHT HERO + INSTANT QUOTE CARD -->
-  <section
-    id="vintage-hero"
-    class="relative overflow-hidden bg-gradient-to-b from-[#041E49] via-[#062456] to-[#0B2D66] pt-2 pb-6 sm:pb-8 lg:pt-3 lg:pb-8 border-b border-white/10"
-  >
-    <div class="relative z-20 max-w-6xl mx-auto px-3 sm:px-6 lg:px-8">
-      <!-- Breadcrumbs -->
-      <div class="w-full -mt-0.5 mb-2 sm:mb-3">
-        <Breadcrumbs items={breadcrumbItems} variant="dark" skipSchema={true} />
-      </div>
-
-      <!-- Single Centered Top Header (Google Maps Badge + H1 + 1-Line Subtitle) -->
-      <header class="text-center max-w-4xl mx-auto mb-4 sm:mb-5 lg:mb-6">
-        <div class="mb-2 sm:mb-2.5 flex justify-center">
-          <GoogleRatingBadge variant="dark" />
-        </div>
-        <h1
-          data-speakable="true"
-          class="text-xl sm:text-3xl lg:text-[32px] font-extrabold font-heading tracking-tight leading-tight text-white [text-wrap:balance]"
-        >
-          Wedding, Vintage &amp; Luxury Car Rental in Chennai
-        </h1>
-        <p
-          data-speakable="true"
-          class="text-xs sm:text-sm text-blue-100/90 mt-1.5 sm:mt-2 font-sans leading-relaxed max-w-3xl mx-auto"
-        >
-          Chauffeur-driven vintage cars, convertibles, and luxury sedans for weddings, events, and shoots.
-        </p>
-      </header>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-stretch">
-        <!-- Left Column: Single Royal Vintage Car Photo + 3 Honest Plain-English Points -->
-        <div class="lg:col-span-6 flex flex-col">
-          <div class="flex flex-row lg:flex-col flex-1 rounded-2xl overflow-hidden border border-white/15 bg-white/10 lg:bg-white/5 shadow-m3-1 lg:shadow-m3-3">
-            <div class="relative w-32 sm:w-44 lg:w-full min-h-[112px] lg:flex-1 lg:min-h-[300px] shrink-0 bg-[#031636]">
-              <img
-                src="/images/vintage/royal-white-vintage-wedding-car.webp"
-                alt="Royal White Open-Top Vintage Wedding Car in Chennai"
-                width="1024"
-                height="768"
-                fetchpriority="high"
-                decoding="async"
-                class="absolute inset-0 w-full h-full object-cover object-center"
-              />
-            </div>
-
-            <div class="flex-1 lg:flex-none flex flex-col justify-center gap-1.5 px-3.5 py-2 lg:grid lg:grid-cols-3 lg:gap-0 lg:divide-x lg:divide-white/15 lg:bg-[#031636]/95 lg:border-t lg:border-white/15 lg:px-2 lg:py-3.5 lg:text-center">
-              <div class="lg:px-2">
-                <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
-                  Car &amp; Driver Only
-                </div>
-                <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
-                  No self-drive • Flower decor extra
-                </div>
-              </div>
-              <div class="lg:px-2">
-                <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
-                  4 Hr &amp; 8 Hr Plans
-                </div>
-                <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
-                  Weddings, events &amp; film shoots
-                </div>
-              </div>
-              <div class="lg:px-2">
-                <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
-                  Starts ₹12,000
-                </div>
-                <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
-                  Contessa, Vintage, Audi &amp; Mercedes
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Right Column: Elevated M3 Quote Card (50% Width, Equal Height) -->
-        <div id="event-estimator" class="lg:col-span-6 w-full flex flex-col scroll-mt-24">
-          <div class="bg-m3-surface-container-lowest rounded-m3-2xl border border-m3-outline-variant/80 shadow-m3-3 p-5 sm:p-6 flex-1 flex flex-col">
-            <div class="pb-3.5 mb-4 border-b border-m3-outline-variant/60">
-              <span class="text-xs font-bold uppercase tracking-wider text-m3-primary">Instant Event &amp; Shoot Quote</span>
-              <h2 class="font-heading text-lg sm:text-xl font-bold text-m3-on-surface mt-0.5">
-                Check Wedding, Event or Shoot Block Fare
-              </h2>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <!-- M3 Outlined Select: Vehicle Class -->
-              <div>
-                <label for="est-vehicle" class="block text-xs font-semibold text-m3-on-surface-variant mb-1.5">
-                  Vehicle Class
-                </label>
-                <div class="relative">
-                  <select
-                    id="est-vehicle"
-                    class="m3-select block w-full h-12 pl-3.5 pr-10 rounded-m3-md border border-m3-outline-variant bg-m3-surface-container-low text-sm font-medium text-m3-on-surface transition-colors hover:border-m3-outline focus:outline-none focus:border-2 focus:border-m3-primary focus:bg-m3-surface-container-lowest cursor-pointer"
-                  >
-                    <option value="vintage-convertible">Open-Top Vintage Car (₹18,000)</option>
-                    <option value="audi-cabriolet">Audi A3 Cabriolet Convertible (₹22,000)</option>
-                    <option value="retro-contessa">Hindustan Contessa Classic (₹12,000)</option>
-                    <option value="luxury-executive">Mercedes E-Class / BMW 5 Series (₹12,500)</option>
-                    <option value="ultra-luxury-flagship">Mercedes S-Class / BMW 7 Series (₹28,000)</option>
-                    <option value="crew-guest-convoy">Innova Crysta / Force Urbania Van (₹6,500)</option>
-                  </select>
-                  <ChevronDown className="m3-select-arrow w-4 h-4 text-m3-on-surface-variant pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
-                </div>
-              </div>
-
-              <!-- M3 Outlined Select: Duration Block -->
-              <div>
-                <label for="est-slab" class="block text-xs font-semibold text-m3-on-surface-variant mb-1.5">
-                  Duration Block
-                </label>
-                <div class="relative">
-                  <select
-                    id="est-slab"
-                    class="m3-select block w-full h-12 pl-3.5 pr-10 rounded-m3-md border border-m3-outline-variant bg-m3-surface-container-low text-sm font-medium text-m3-on-surface transition-colors hover:border-m3-outline focus:outline-none focus:border-2 focus:border-m3-primary focus:bg-m3-surface-container-lowest cursor-pointer"
-                  >
-                    <option value="4h">4 Hrs / 40 Km Block</option>
-                    <option value="8h">8 Hrs / 80 Km Block</option>
-                  </select>
-                  <ChevronDown className="m3-select-arrow w-4 h-4 text-m3-on-surface-variant pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
-                </div>
-              </div>
-
-              <!-- M3 Outlined Select: Occasion -->
-              <div>
-                <label for="est-occasion" class="block text-xs font-semibold text-m3-on-surface-variant mb-1.5">
-                  Occasion
-                </label>
-                <div class="relative">
-                  <select
-                    id="est-occasion"
-                    class="m3-select block w-full h-12 pl-3.5 pr-10 rounded-m3-md border border-m3-outline-variant bg-m3-surface-container-low text-sm font-medium text-m3-on-surface transition-colors hover:border-m3-outline focus:outline-none focus:border-2 focus:border-m3-primary focus:bg-m3-surface-container-lowest cursor-pointer"
-                  >
-                    <option value="Wedding / Bridal Entry">Wedding / Bridal Entry</option>
-                    <option value="Pre-Wedding Photoshoot">Pre-Wedding Photoshoot</option>
-                    <option value="Film / Ad Shoot">Film / Ad Shoot</option>
-                    <option value="Corporate Event / Show">Corporate Event / Show</option>
-                    <option value="VIP / Guest Transfer">VIP / Guest Transfer</option>
-                  </select>
-                  <ChevronDown className="m3-select-arrow w-4 h-4 text-m3-on-surface-variant pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
-                </div>
-              </div>
-
-              <!-- M3 Outlined Input: Venue / Shoot Location -->
-              <div>
-                <label for="est-venue" class="block text-xs font-semibold text-m3-on-surface-variant mb-1.5">
-                  Venue / Shoot Location <span class="text-m3-primary">*</span>
-                </label>
-                <input
-                  id="est-venue"
-                  type="text"
-                  placeholder="e.g., ITC Grand Chola, ECR, AVM Studio"
-                  class="block w-full h-12 px-3.5 rounded-m3-md border border-m3-outline-variant bg-m3-surface-container-low text-sm font-medium text-m3-on-surface placeholder:text-m3-on-surface-variant/60 transition-colors hover:border-m3-outline focus:outline-none focus:border-2 focus:border-m3-primary focus:bg-m3-surface-container-lowest"
-                />
-              </div>
-            </div>
-
-            <p id="est-venue-error" class="hidden text-xs font-semibold text-m3-error mt-2.5" role="alert">
-              Please enter your event venue, mandapam, hotel, or shoot location in Chennai/ECR.
-            </p>
-
-            <!-- Transparent Inclusion Strip -->
-            <div class="mt-4 px-3.5 py-2.5 rounded-m3-md bg-m3-surface-container-low border border-m3-outline-variant/60 flex flex-wrap items-center justify-between gap-2 text-xs text-m3-on-surface-variant">
-              <span>Includes uniformed chauffeur &amp; fuel within block</span>
-              <span class="font-semibold text-m3-on-surface">₹2,000 advance • 100% deducted</span>
-            </div>
-
-            <!-- Action Row -->
-            <div class="mt-4 pt-4 border-t border-m3-outline-variant/60 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-              <a
-                href={`tel:+${WHATSAPP_CONFIG.phone}`}
-                class="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-m3-full bg-m3-surface-container-high hover:bg-m3-surface-container border border-m3-outline-variant text-xs sm:text-sm font-semibold text-m3-on-surface transition-colors"
-              >
-                <AndroidPhoneIcon className="w-4 h-4 shrink-0" />
-                <span>Call {WHATSAPP_CONFIG.formattedPhone}</span>
-              </a>
-
-              <button
-                id="btn-calc-event-fare"
-                type="button"
-                class="inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded-m3-full bg-m3-primary hover:bg-m3-primary/90 text-m3-on-primary font-bold text-sm shadow-m3-1 transition-all cursor-pointer shrink-0"
-              >
-                View Instant Fare →
-              </button>
-            </div>
-
-            <!-- Receipt-Style Quote Output -->
-            <div id="est-result-box" class="hidden mt-4 pt-4 border-t border-m3-outline-variant">
-              <div class="bg-m3-surface-container-low rounded-m3-lg p-4 border border-m3-outline-variant">
-                <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-m3-outline-variant/70">
-                  <div>
-                    <span class="text-xs font-bold uppercase tracking-wider text-m3-primary" id="res-occasion-label">Wedding / Bridal Entry</span>
-                    <h3 class="font-heading text-base font-bold text-[#111827] mt-0.5" id="res-vehicle-name">Royal White Vintage Car</h3>
-                    <p class="text-xs text-m3-on-surface-variant mt-0.5" id="res-venue-line">Venue: —</p>
-                  </div>
-                  <div class="text-right">
-                    <div class="text-xs text-m3-on-surface-variant font-medium" id="res-slab-label">4 Hrs / 40 Km Block</div>
-                    <div class="text-xl font-bold text-[#111827] tabular-nums" id="res-total-fare">₹18,000</div>
-                  </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 py-3 text-xs text-m3-on-surface-variant">
-                  <div><strong class="text-m3-on-surface">Advance:</strong> ₹2,000 (Deducted)</div>
-                  <div><strong class="text-m3-on-surface">Balance:</strong> <span id="res-balance-fare" class="tabular-nums">₹16,000</span></div>
-                  <div><strong class="text-m3-on-surface">Extra:</strong> <span id="res-extra-rates" class="tabular-nums">₹2,500/hr • ₹250/km</span></div>
-                </div>
-                <div class="pt-3 border-t border-m3-outline-variant/70 flex flex-wrap items-center justify-between gap-2">
-                  <span class="text-xs text-m3-on-surface-variant">Excludes optional floral decor, tolls &amp; parking.</span>
-                  <a
-                    id="res-wa-link"
-                    href={buildWhatsAppUrl("Hi Kalidass Travels Dispatch Desk, I would like to book a Vintage / Luxury event car.")}
-                    target="_blank"
-                    rel="noopener noreferrer nofollow"
-                    class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-m3-full bg-m3-primary-container hover:bg-m3-primary-container/80 text-m3-on-primary-container font-bold text-xs sm:text-sm border border-m3-primary/20 transition-colors"
-                  >
-                    Send Quote to WhatsApp →
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <main id="main-content" class="bg-m3-surface text-m3-on-surface font-sans">
-    <!-- M3 STICKY QUICK NAVIGATION BAR -->
-    <nav id="mobile-quick-nav" data-quick-nav aria-label="Vintage & Luxury Car Quick Navigation" class="sticky top-16 z-30 bg-m3-surface/95 backdrop-blur-md border-b border-m3-outline-variant/60 shadow-xs py-2.5 px-4 sm:px-6 lg:px-8">
-      <div class="max-w-6xl mx-auto flex items-center justify-start sm:justify-center gap-2 text-xs font-semibold whitespace-nowrap overflow-x-auto no-scrollbar py-0.5">
-        <a href="#event-estimator" class="px-4 py-1.5 rounded-m3-full font-bold text-m3-on-primary bg-m3-primary hover:bg-m3-primary/90 transition shrink-0 shadow-2xs">
-          Instant Quote
-        </a>
-        <a href="#vintage-fleet" class="px-4 py-1.5 rounded-m3-full font-medium text-m3-on-surface bg-m3-surface-container hover:bg-m3-surface-container-high transition shrink-0">
-          Fleet by Category
-        </a>
-        <a href="#tariff-comparison" class="px-4 py-1.5 rounded-m3-full font-medium text-m3-on-surface bg-m3-surface-container hover:bg-m3-surface-container-high transition shrink-0">
-          Tariff Matrix
-        </a>
-        <a href="#occasions-section" class="px-4 py-1.5 rounded-m3-full font-medium text-m3-on-surface bg-m3-surface-container hover:bg-m3-surface-container-high transition shrink-0">
-          Occasions &amp; Process
-        </a>
-        <a href="#event-faqs" class="px-4 py-1.5 rounded-m3-full font-medium text-m3-on-surface bg-m3-surface-container hover:bg-m3-surface-container-high transition shrink-0">
-          FAQs
-        </a>
-      </div>
-    </nav>
-
-    <!-- SECTION 2: CATEGORIZED 3x2 FLEET SHOWCASE -->
-    <section id="vintage-fleet" class="py-10 sm:py-14 bg-m3-surface-container-low scroll-mt-24">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center max-w-2xl mx-auto mb-6">
-          <span class="text-xs font-bold uppercase tracking-wider text-m3-primary">Categorized Event Fleet</span>
-          <h2 class="font-heading text-2xl sm:text-3xl font-bold text-m3-on-surface tracking-tight mt-1">
-            Wedding, Vintage, Convertible &amp; Luxury Fleet
-          </h2>
-          <p class="text-sm text-m3-on-surface-variant mt-2">
-            Filter by vehicle category. Every booking includes a uniformed chauffeur arriving 30 minutes early.
-          </p>
+    <!-- SECTION 1: COMPACT NAVY HEADER (No giant hero photo pushing cars below the fold on mobile) -->
+    <section
+      id="vintage-header"
+      class="bg-gradient-to-b from-[#041E49] via-[#062456] to-[#0B2D66] pt-2 pb-4 sm:pb-6 border-b border-white/10"
+    >
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="mb-2">
+          <Breadcrumbs items={breadcrumbItems} variant="dark" skipSchema={true} />
         </div>
 
-        <!-- M3 Filter Chips -->
-        <div class="flex flex-wrap items-center justify-center gap-2 mb-7" role="group" aria-label="Filter fleet by category">
+        <header class="text-center max-w-3xl mx-auto">
+          <div class="mb-1.5 flex justify-center">
+            <GoogleRatingBadge variant="dark" />
+          </div>
+          <h1
+            data-speakable="true"
+            class="text-xl sm:text-3xl font-extrabold font-heading tracking-tight leading-tight text-white [text-wrap:balance]"
+          >
+            Wedding, Vintage &amp; Luxury Car Rental in Chennai
+          </h1>
+          <p
+            data-speakable="true"
+            class="text-xs sm:text-sm text-blue-100/90 mt-1.5 font-sans leading-relaxed"
+          >
+            Chauffeur-driven vintage cars, convertibles, luxury sedans &amp; guest vans. Shed-to-shed billing • Car decor extra.
+          </p>
+        </header>
+      </div>
+    </section>
+
+    <!-- SECTION 2: STICKY FILTER & DURATION BAR -->
+    <section
+      id="fleet-controls"
+      aria-label="Filter cars and select duration"
+      class="sticky top-16 z-30 bg-m3-surface/95 backdrop-blur-md border-b border-m3-outline-variant/70 shadow-xs py-2.5 sm:py-3"
+    >
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+        <!-- Category Filter Chips -->
+        <div
+          class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 -mx-1 px-1"
+          role="group"
+          aria-label="Filter cars by category"
+        >
           {fleetCategories.map((cat, idx) => (
             <button
               type="button"
               data-fleet-filter={cat.id}
               aria-pressed={idx === 0 ? "true" : "false"}
-              class={`fleet-filter-chip inline-flex items-center justify-center min-h-[44px] px-4 gap-1.5 rounded-m3-md text-xs sm:text-sm font-medium border transition-colors cursor-pointer ${
+              class={`fleet-filter-chip shrink-0 inline-flex items-center justify-center min-h-[38px] px-3.5 gap-1.5 rounded-m3-full text-xs sm:text-sm font-semibold border transition-colors cursor-pointer ${
                 idx === 0
-                  ? "bg-m3-secondary-container text-m3-on-secondary-container border-transparent shadow-xs font-semibold"
-                  : "bg-m3-surface text-m3-on-surface-variant border-m3-outline-variant hover:bg-m3-surface-container-high"
+                  ? "bg-m3-primary text-m3-on-primary border-m3-primary shadow-2xs"
+                  : "bg-white text-m3-on-surface-variant border-m3-outline-variant hover:border-m3-outline hover:bg-m3-surface-container-low"
               }`}
             >
-              <Check className={`w-4 h-4 shrink-0 chip-check ${idx === 0 ? "" : "hidden"}`} aria-hidden="true" />
+              <Check className={`w-3.5 h-3.5 shrink-0 chip-check ${idx === 0 ? "" : "hidden"}`} aria-hidden="true" />
               <span>{cat.label}</span>
-              <span class="text-xs font-semibold">({cat.count})</span>
+              <span class="opacity-80 text-[11px]">({cat.count})</span>
             </button>
           ))}
         </div>
 
-        <!-- 1-Col Vertical Stack on Mobile (no nested swipe conflict), 3x2 Grid on Desktop -->
+        <!-- Global Duration Toggle (Live-updates all card prices) -->
         <div
-          id="fleet-carousel-track"
-          class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6"
+          class="grid grid-cols-2 p-1 rounded-m3-lg bg-m3-surface-container-low border border-m3-outline-variant/80 shrink-0 lg:w-[300px]"
+          role="group"
+          aria-label="Select rental duration block"
         >
-          {eventFleet.map((car) => {
-            const galleryImages = (car as any).gallery && (car as any).gallery.length > 0 ? (car as any).gallery : [car.image];
-            return (
-            <article
-              id={`card-${car.id}`}
-              data-category={car.category}
-              class="fleet-card group bg-m3-surface-container-lowest rounded-m3-2xl border border-m3-outline-variant/80 shadow-m3-1 hover:shadow-m3-2 hover:border-m3-primary/40 transition-all duration-200 overflow-hidden flex flex-col justify-between"
-            >
-              <div>
-                <!-- Full-Width 16:9 Multi-Photo Gallery Header -->
-                <div class="relative aspect-[16/9] bg-slate-900 overflow-hidden">
-                  <div
-                    class="card-gallery-track flex w-full h-full overflow-x-auto snap-x snap-mandatory no-scrollbar scroll-smooth"
-                    data-car-id={car.id}
-                  >
-                    {galleryImages.map((imgSrc: string, gIdx: number) => (
-                      <button
-                        type="button"
-                        class="open-gallery-trigger w-full h-full shrink-0 snap-center relative block focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-m3-primary cursor-zoom-in"
-                        data-car-id={car.id}
-                        data-img-index={gIdx}
-                        aria-label={`View ${car.name} photo ${gIdx + 1} full screen`}
-                      >
-                        <OptimizedImage
-                          src={imgSrc}
-                          alt={`${car.imageAlt}${galleryImages.length > 1 ? ` — angle ${gIdx + 1}` : ''}`}
-                          width={720}
-                          height={405}
-                          loading="lazy"
-                          class="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300"
-                          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                        />
-                      </button>
-                    ))}
-                  </div>
-
-                  <!-- Top-Left Category Badge -->
-                  <span class="pointer-events-none absolute top-3 left-3 px-2.5 py-1 rounded-m3-full text-[11px] font-bold bg-[#041E49]/90 text-white backdrop-blur-xs shadow-xs">
-                    {car.categoryLabel}
-                  </span>
-
-                  <!-- Top-Right Expand / Photo Count Pill -->
-                  <button
-                    type="button"
-                    class="open-gallery-trigger absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1 min-h-[32px] rounded-m3-full bg-black/65 hover:bg-black/85 text-white text-[11px] font-semibold backdrop-blur-xs transition-colors cursor-pointer"
-                    data-car-id={car.id}
-                    data-img-index={0}
-                    aria-label={`Open full-screen photo gallery for ${car.name}`}
-                  >
-                    <Expand className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    <span>{galleryImages.length > 1 ? `1 / ${galleryImages.length}` : "View"}</span>
-                  </button>
-                </div>
-
-                <div class="p-5 sm:p-6 pb-0">
-                  <!-- Title + Capacity -->
-                  <div class="mb-4">
-                    <h3 class="text-base sm:text-lg font-bold text-m3-on-surface leading-snug font-heading">
-                      {car.name}
-                    </h3>
-                    <div class="text-xs sm:text-sm text-m3-on-surface-variant font-semibold mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
-                      <span class="inline-flex items-center gap-1.5">
-                        <Users className="w-4 h-4 text-m3-primary shrink-0" />
-                        <span>{car.seating}</span>
-                      </span>
-                      <span class="inline-flex items-center gap-1.5">
-                        <Luggage className="w-4 h-4 text-m3-primary shrink-0" />
-                        <span>{car.baggage}</span>
-                      </span>
-                    </div>
-                  </div>
-
-                  <!-- Event & Wedding Block Rates -->
-                  <div class="bg-m3-surface-container-low rounded-m3-md p-3.5 border border-m3-outline-variant/60 mb-3 space-y-2">
-                    <div class="text-xs font-bold uppercase text-m3-primary tracking-wider">Event Block Rates</div>
-                    <div class="flex justify-between items-center text-sm">
-                      <span class="text-m3-on-surface-variant">4 Hrs / 40 Km</span>
-                      <strong class="text-[#111827] font-bold text-base tabular-nums">₹{car.base4hPrice.toLocaleString("en-IN")}</strong>
-                    </div>
-                    <div class="flex justify-between items-center text-sm pt-1.5 border-t border-m3-outline-variant/40">
-                      <span class="text-m3-on-surface-variant">8 Hrs / 80 Km</span>
-                      <strong class="text-[#111827] font-bold tabular-nums">₹{car.base8hPrice.toLocaleString("en-IN")}</strong>
-                    </div>
-                    <div class="flex justify-between items-center text-xs pt-1.5 border-t border-m3-outline-variant/40">
-                      <span class="text-m3-on-surface-variant">Extra Hr / Km</span>
-                      <span class="font-semibold text-m3-on-surface tabular-nums">₹{car.extraHourRate}/hr • ₹{car.extraKmRate}/km</span>
-                    </div>
-                  </div>
-
-                  <!-- Service Terms -->
-                  <div class="bg-m3-surface-container-low rounded-m3-md p-3.5 border border-m3-outline-variant/60 mb-4 space-y-1.5 text-xs">
-                    <div class="flex justify-between items-center">
-                      <span class="text-m3-on-surface-variant">Chauffeur</span>
-                      <span class="font-semibold text-m3-on-surface">Uniformed Included</span>
-                    </div>
-                    <div class="flex justify-between items-center pt-1 border-t border-m3-outline-variant/40">
-                      <span class="text-m3-on-surface-variant">Reporting Time</span>
-                      <span class="font-semibold text-m3-on-surface">30 Mins Early</span>
-                    </div>
-                    <div class="flex justify-between items-center pt-1 border-t border-m3-outline-variant/40">
-                      <span class="text-m3-on-surface-variant">Booking Advance</span>
-                      <span class="font-semibold text-m3-on-surface">₹2,000 (Deducted)</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="px-5 sm:px-6 pb-5 sm:pb-6">
-                <WhatsAppButton
-                  variant="tonal"
-                  size="sm"
-                  className="w-full"
-                  text={car.ctaLabel}
-                  href={buildWhatsAppUrl(car.whatsappMsg)}
-                />
-              </div>
-            </article>
-          );
-          })}
+          <button
+            type="button"
+            id="dur-6h"
+            data-duration="6h"
+            aria-pressed="true"
+            class="page-dur-btn min-h-[38px] rounded-m3-md text-xs sm:text-sm font-bold transition-all cursor-pointer bg-white text-m3-primary shadow-xs border border-m3-outline-variant/60"
+          >
+            6 Hrs / 60 Km
+          </button>
+          <button
+            type="button"
+            id="dur-8h"
+            data-duration="8h"
+            aria-pressed="false"
+            class="page-dur-btn min-h-[38px] rounded-m3-md text-xs sm:text-sm font-semibold transition-all cursor-pointer text-m3-on-surface-variant hover:text-m3-on-surface border border-transparent"
+          >
+            8 Hrs / 80 Km
+          </button>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 3: 2026 TARIFF MATRIX TABLE -->
-    <section id="tariff-comparison" class="py-10 sm:py-14 bg-m3-surface border-t border-m3-outline-variant/70 scroll-mt-24">
+    <!-- SECTION 3: SCALABLE VISUAL CAR CATALOG (Horizontal Swipe on Mobile, 3-Col Grid on Desktop) -->
+    <section id="vintage-fleet" class="py-5 sm:py-8 bg-m3-surface-container-low scroll-mt-32">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="mb-6">
-          <span class="text-xs font-bold uppercase tracking-wider text-m3-primary">Transparent Rate Card</span>
-          <h2 class="font-heading text-2xl sm:text-3xl font-bold text-m3-on-surface mt-1">
-            2026 Chennai Wedding, Vintage &amp; Luxury Car Tariff Matrix
-          </h2>
-          <p class="text-sm text-m3-on-surface-variant mt-1.5">
-            Includes uniformed chauffeur and fuel within the package block. Optional floral decor, tolls, and venue parking are billed separately.
+        <div class="flex items-center justify-between gap-2 mb-3 sm:mb-4">
+          <p class="text-xs sm:text-sm font-semibold text-m3-on-surface-variant">
+            Showing <span id="visible-car-count" class="text-m3-on-surface font-bold">{VINTAGE_EVENT_FLEET.length}</span> cars • <span id="active-duration-caption">6 Hrs / 60 Km (Shed-to-Shed)</span>
           </p>
         </div>
 
+        <!-- Horizontal Swipe Track on Mobile (next card peeks), 2-Col / 3-Col Grid on Tablet & Desktop -->
         <div
-          tabindex="0"
-          role="region"
-          aria-label="2026 Chennai Vintage and Luxury Car Tariff Matrix"
-          class="overflow-x-auto rounded-m3-xl border border-m3-outline-variant shadow-m3-1 focus:outline-none focus:ring-2 focus:ring-m3-primary"
+          id="fleet-catalog-track"
+          class="flex md:grid md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory no-scrollbar -mx-4 px-4 scroll-px-4 md:mx-0 md:px-0 pb-2 md:pb-0"
         >
-          <table class="w-full min-w-[720px] text-left border-collapse bg-m3-surface-container-lowest">
-            <thead>
-              <tr class="bg-m3-primary text-m3-on-primary text-xs uppercase tracking-wider">
-                <th class="py-3.5 px-4 font-bold">Category</th>
-                <th class="py-3.5 px-4 font-bold">Vehicle</th>
-                <th class="py-3.5 px-4 font-bold">Capacity</th>
-                <th class="py-3.5 px-4 font-bold">4 Hrs / 40 Km</th>
-                <th class="py-3.5 px-4 font-bold">8 Hrs / 80 Km</th>
-                <th class="py-3.5 px-4 font-bold">Extra Hr / Km</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-m3-outline-variant/60 text-sm">
-              {eventFleet.map((car) => (
-                <tr class="hover:bg-m3-surface-container-low transition-colors">
-                  <td class="py-3.5 px-4 text-xs font-semibold text-m3-primary">{car.categoryLabel}</td>
-                  <td class="py-3.5 px-4 font-bold text-m3-on-surface">{car.name}</td>
-                  <td class="py-3.5 px-4 text-m3-on-surface-variant">{car.seating}</td>
-                  <td class="py-3.5 px-4 font-bold text-[#111827] tabular-nums">₹{car.base4hPrice.toLocaleString("en-IN")}</td>
-                  <td class="py-3.5 px-4 font-bold text-[#111827] tabular-nums">₹{car.base8hPrice.toLocaleString("en-IN")}</td>
-                  <td class="py-3.5 px-4 text-m3-on-surface-variant tabular-nums">₹{car.extraHourRate}/hr • ₹{car.extraKmRate}/km</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {VINTAGE_EVENT_FLEET.map((car, idx) => (
+            <article
+              id={`card-${car.id}`}
+              data-car-id={car.id}
+              data-category={car.category}
+              class="fleet-car-card snap-start shrink-0 w-[84vw] max-w-[330px] md:w-auto md:max-w-none bg-m3-surface-container-lowest rounded-m3-2xl border border-m3-outline-variant/80 shadow-m3-1 hover:shadow-m3-2 hover:border-m3-primary/40 transition-all duration-200 overflow-hidden flex flex-col scroll-mt-36"
+            >
+              <!-- 16:9 Real Car Photo -->
+              <div class="relative aspect-[16/10] bg-slate-900 overflow-hidden">
+                <button
+                  type="button"
+                  data-expand-car={car.id}
+                  class="photo-expand-trigger block w-full h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-m3-primary cursor-zoom-in"
+                  aria-label={`View full photo of ${car.name}`}
+                >
+                  <img
+                    src={car.image}
+                    alt={car.imageAlt}
+                    width="720"
+                    height="450"
+                    loading={idx === 0 ? "eager" : "lazy"}
+                    fetchpriority={idx === 0 ? "high" : undefined}
+                    decoding="async"
+                    class="w-full h-full object-cover object-center hover:scale-[1.03] transition-transform duration-300"
+                  />
+                </button>
+
+                <span class="pointer-events-none absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-m3-full text-[11px] font-bold bg-[#041E49]/90 text-white backdrop-blur-xs">
+                  {car.categoryLabel}
+                </span>
+
+                <button
+                  type="button"
+                  data-expand-car={car.id}
+                  class="photo-expand-trigger absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-1 min-h-[34px] rounded-m3-full bg-black/70 hover:bg-black/90 text-white text-[11px] font-semibold backdrop-blur-xs transition-colors cursor-pointer"
+                  aria-label={`Expand ${car.shortName} photo`}
+                >
+                  <Expand className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Expand</span>
+                </button>
+              </div>
+
+              <!-- Card Content (Flat, Cut-and-Dried) -->
+              <div class="p-4 flex-1 flex flex-col justify-between gap-3.5">
+                <div>
+                  <h2 class="text-base font-bold text-m3-on-surface font-heading leading-snug">
+                    {car.name}
+                  </h2>
+                  <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-m3-on-surface-variant mt-1.5">
+                    <Users className="w-3.5 h-3.5 text-m3-on-surface-variant shrink-0" aria-hidden="true" />
+                    <span>{car.seating} • Chauffeur Included</span>
+                  </div>
+                </div>
+
+                <!-- Live Price + Single Book Action -->
+                <div class="pt-3 border-t border-m3-outline-variant/60 flex items-end justify-between gap-3">
+                  <div class="min-w-0">
+                    <div
+                      class="card-live-price text-xl font-extrabold text-[#111827] tabular-nums leading-none"
+                      data-price-6h={car.base6hPrice}
+                      data-price-8h={car.base8hPrice}
+                    >
+                      ₹{car.base6hPrice.toLocaleString("en-IN")}
+                    </div>
+                    <div class="text-[11px] font-medium text-m3-on-surface-variant mt-1 leading-tight tabular-nums">
+                      <span class="card-slab-short">6h/60km</span> • Extra ₹{car.extraHourRate.toLocaleString("en-IN")}/hr • ₹{car.extraKmRate}/km
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    data-book-car={car.id}
+                    class="open-booking-btn shrink-0 inline-flex items-center justify-center min-h-[42px] px-4 rounded-m3-full bg-m3-primary hover:bg-m3-primary/90 text-m3-on-primary text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer"
+                  >
+                    Book Car
+                  </button>
+                </div>
+              </div>
+            </article>
+          ))}
         </div>
 
         <!-- Mobile Swipe Hint (RULES.md §18) -->
-        <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant md:hidden mt-2.5">
-          <span>👉 Swipe horizontally to compare all vehicle tariffs</span>
+        <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant md:hidden mt-2">
+          <span>👉 Swipe horizontally to compare vehicles</span>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 4: OCCASIONS & 4-STEP BOOKING PROCESS -->
-    <section id="occasions-section" class="py-10 sm:py-14 bg-m3-surface-container-low border-t border-m3-outline-variant/70 scroll-mt-24">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        <div>
-          <div class="mb-6">
-            <span class="text-xs font-bold uppercase tracking-wider text-m3-primary">Service Categories</span>
-            <h2 class="font-heading text-2xl sm:text-3xl font-bold text-m3-on-surface mt-1">
-              Wedding Car Rental, Film Shoots, VIP Events &amp; Guest Vans
-            </h2>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {eventUseCases.map((uc) => {
-              const Icon = uc.icon;
-              return (
-                <div class="bg-m3-surface-container-lowest rounded-m3-xl p-5 border border-m3-outline-variant shadow-xs">
-                  <div class="w-10 h-10 rounded-m3-md bg-m3-primary-container text-m3-on-primary-container flex items-center justify-center mb-3">
-                    <Icon className="w-5 h-5 shrink-0" />
-                  </div>
-                  <div class="text-xs font-bold text-m3-primary mb-1">{uc.category}</div>
-                  <h3 class="font-heading text-base font-bold text-m3-on-surface mb-2.5">{uc.title}</h3>
-                  <ul class="space-y-2">
-                    {uc.points.map((pt) => (
-                      <li class="flex items-start gap-2 text-xs sm:text-sm text-m3-on-surface-variant leading-relaxed">
-                        <CheckCircle2 className="w-4 h-4 text-m3-success shrink-0 mt-0.5" />
-                        <span>{pt}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <!-- Compact 4-Step Booking Strip -->
-        <div class="pt-6 border-t border-m3-outline-variant/60">
-          <h3 class="font-heading text-xl font-bold text-m3-on-surface mb-4">
-            How to Book in 4 Steps
-          </h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {bookingSteps.map((s) => (
-              <div class="bg-m3-surface-container-lowest rounded-m3-xl p-4 border border-m3-outline-variant">
-                <span class="inline-block text-xs font-bold text-m3-on-primary-container bg-m3-primary-container px-2.5 py-0.5 rounded-m3-full mb-2">
-                  Step {s.step}
-                </span>
-                <div class="font-heading text-sm sm:text-base font-bold text-m3-on-surface mb-1">{s.title}</div>
-                <p class="text-xs sm:text-sm text-m3-on-surface-variant leading-relaxed">{s.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
+    <!-- SECTION 4: CUT-AND-DRIED BILLING & SERVICE TERMS (JSON-LD OfferCatalog keeps full 6h/8h schema intact) -->
+    <section id="billing-terms" class="py-6 sm:py-8 bg-m3-surface border-t border-m3-outline-variant/70 scroll-mt-32">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 class="font-heading text-sm font-bold uppercase tracking-wider text-m3-on-surface mb-2.5">
+          Billing &amp; Service Terms
+        </h2>
+        <ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs sm:text-sm text-m3-on-surface-variant">
+          {billingTerms.map((term) => (
+            <li class="flex items-start gap-2 leading-relaxed">
+              <span class="shrink-0" aria-hidden="true">•</span>
+              <span>{term}</span>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
 
-    <!-- SECTION 4.5: VERIFIED GOOGLE MAPS CUSTOMER REVIEWS -->
+    <!-- SECTION 5: VERIFIED GOOGLE MAPS REVIEWS -->
     <Reviews />
 
-    <!-- SECTION 5: 2-COLUMN FAQ ACCORDION -->
-    <section id="event-faqs" class="py-10 sm:py-14 bg-m3-surface border-t border-m3-outline-variant/70 scroll-mt-24">
+    <!-- SECTION 6: 2-COLUMN FAQ ACCORDION -->
+    <section id="event-faqs" class="py-10 sm:py-12 bg-m3-surface border-t border-m3-outline-variant/70 scroll-mt-32">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center max-w-2xl mx-auto mb-7">
-          <span class="text-xs font-bold uppercase tracking-wider text-m3-primary">Booking &amp; Tariff FAQs</span>
-          <h2 class="font-heading text-2xl sm:text-3xl font-bold text-m3-on-surface mt-1">
+        <div class="text-center max-w-2xl mx-auto mb-6">
+          <h2 class="font-heading text-xl sm:text-2xl font-bold text-m3-on-surface">
             Frequently Asked Questions
           </h2>
         </div>
         <FAQAccordion items={faqs} columns={2} name="vintage-faq" />
       </div>
     </section>
-    <!-- Native Dialog Photo Gallery Lightbox (Auto-hides Floating Contact FAB per RULES.md §7) -->
+
+    <!-- STANDARDIZED BOOKING ENGINE MODAL (Google Places + LocationPicker + BookingEngine Rate Summary) -->
+    <VintageBookingModal client:load />
+
+    <!-- NATIVE <dialog> FULL-SCREEN PHOTO LIGHTBOX -->
     <dialog
-      id="fleet-gallery-dialog"
+      id="photo-lightbox-dialog"
       class="backdrop:bg-black/85 bg-m3-surface-container-lowest text-m3-on-surface rounded-m3-2xl p-0 max-w-4xl w-[94vw] shadow-2xl border border-m3-outline-variant overflow-hidden m-auto"
-      aria-labelledby="gallery-dialog-title"
+      aria-labelledby="lightbox-title"
     >
-      <div class="flex items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-3.5 border-b border-m3-outline-variant/70 bg-m3-surface">
+      <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-m3-outline-variant/70 bg-m3-surface">
         <div class="min-w-0">
-          <h3 id="gallery-dialog-title" class="font-heading text-sm sm:text-base font-bold text-m3-on-surface truncate">
-            Vehicle Photo Gallery
+          <h3 id="lightbox-title" class="font-heading text-sm sm:text-base font-bold text-m3-on-surface truncate">
+            {defaultCar.name}
           </h3>
-          <p id="gallery-dialog-sub" class="text-xs text-m3-on-surface-variant truncate">4 Hrs / 40 Km Block</p>
+          <p id="lightbox-sub" class="text-xs text-m3-on-surface-variant truncate">
+            {defaultCar.seating} • 6h/60km: ₹{defaultCar.base6hPrice.toLocaleString("en-IN")} • 8h/80km: ₹{defaultCar.base8hPrice.toLocaleString("en-IN")}
+          </p>
         </div>
         <button
-          id="gallery-dialog-close"
+          id="lightbox-close"
           type="button"
           class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-full bg-m3-surface-container-high hover:bg-m3-surface-container text-m3-on-surface transition-colors cursor-pointer"
-          aria-label="Close photo gallery"
+          aria-label="Close photo preview"
         >
           <X className="w-5 h-5" />
         </button>
       </div>
-
-      <div class="relative bg-slate-950 aspect-[16/9] max-h-[65vh] w-full flex items-center justify-center overflow-hidden">
+      <div class="relative bg-slate-950 aspect-[16/9] max-h-[72vh] w-full flex items-center justify-center overflow-hidden">
         <img
-          id="gallery-dialog-img"
-          src="/images/vintage/royal-white-vintage-wedding-car.webp"
-          alt="Vehicle photo preview"
+          id="lightbox-img"
+          src={defaultCar.image}
+          alt={defaultCar.imageAlt}
           loading="lazy"
           class="w-full h-full object-contain"
         />
-        <button
-          id="gallery-prev-btn"
-          type="button"
-          class="hidden absolute left-3 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] rounded-full bg-black/65 hover:bg-black/85 text-white items-center justify-center transition-colors cursor-pointer"
-          aria-label="Previous photo"
-        >
-          <ChevronLeft className="w-5 h-5" />
-        </button>
-        <button
-          id="gallery-next-btn"
-          type="button"
-          class="hidden absolute right-3 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] rounded-full bg-black/65 hover:bg-black/85 text-white items-center justify-center transition-colors cursor-pointer"
-          aria-label="Next photo"
-        >
-          <ChevronRight className="w-5 h-5" />
-        </button>
-      </div>
-
-      <div id="gallery-thumbs-row" class="hidden px-4 py-2.5 bg-m3-surface-container-low border-t border-m3-outline-variant/60 gap-2 overflow-x-auto"></div>
-
-      <div class="px-4 py-3 sm:px-5 flex flex-wrap items-center justify-between gap-3 bg-m3-surface border-t border-m3-outline-variant/60">
-        <span id="gallery-dialog-counter" class="text-xs font-semibold text-m3-on-surface-variant">Photo 1 of 1</span>
-        <a
-          id="gallery-dialog-wa"
-          href={buildWhatsAppUrl("Hi Kalidass Travels Dispatch Desk, I would like to book a Vintage / Luxury event car.")}
-          target="_blank"
-          rel="noopener noreferrer nofollow"
-          class="inline-flex items-center justify-center min-h-[44px] px-5 py-2 rounded-m3-full bg-m3-primary-container hover:bg-m3-primary-container/80 text-m3-on-primary-container font-bold text-xs sm:text-sm border border-m3-primary/20 transition-all"
-        >
-          Book This Vehicle on WhatsApp →
-        </a>
       </div>
     </dialog>
   </main>
 
-  <style>
-    /* Consistent cross-browser 48px M3 Outlined Select with single-line ellipsis */
-    .m3-select {
-      appearance: none;
-      -webkit-appearance: none;
-      -moz-appearance: none;
-      display: block;
-      height: 3rem;
-      line-height: 1.25rem;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-  </style>
-
-  <script is:inline define:vars={{ fleetData: eventFleet, waPhone: WHATSAPP_CONFIG.phone }}>
+  <script
+    is:inline
+    define:vars={{
+      fleetData: VINTAGE_EVENT_FLEET,
+    }}
+  >
     (function () {
-      // 1. M3 Category Filter Chips
-      const filterChips = document.querySelectorAll(".fleet-filter-chip");
-      const fleetCards = document.querySelectorAll(".fleet-card");
+      const filterChips = Array.from(document.querySelectorAll(".fleet-filter-chip"));
+      const pageDurBtns = Array.from(document.querySelectorAll(".page-dur-btn"));
+      const carCards = Array.from(document.querySelectorAll(".fleet-car-card"));
+      const catalogTrack = document.getElementById("fleet-catalog-track");
+      const visibleCountEl = document.getElementById("visible-car-count");
+      const durCaptionEl = document.getElementById("active-duration-caption");
 
-      filterChips.forEach((chip) => {
-        chip.addEventListener("click", () => {
-          const targetCat = chip.getAttribute("data-fleet-filter");
+      // Photo lightbox elements
+      const photoDialog = document.getElementById("photo-lightbox-dialog");
+      const photoClose = document.getElementById("lightbox-close");
+      const photoImg = document.getElementById("lightbox-img");
+      const photoTitle = document.getElementById("lightbox-title");
+      const photoSub = document.getElementById("lightbox-sub");
 
-          filterChips.forEach((c) => {
-            const isActive = c === chip;
-            c.setAttribute("aria-pressed", isActive ? "true" : "false");
-            const checkIcon = c.querySelector(".chip-check");
-            if (isActive) {
-              c.classList.add("bg-m3-secondary-container", "text-m3-on-secondary-container", "border-transparent", "shadow-xs", "font-semibold");
-              c.classList.remove("bg-m3-surface", "text-m3-on-surface-variant", "border-m3-outline-variant");
-              if (checkIcon) checkIcon.classList.remove("hidden");
-            } else {
-              c.classList.remove("bg-m3-secondary-container", "text-m3-on-secondary-container", "border-transparent", "shadow-xs", "font-semibold");
-              c.classList.add("bg-m3-surface", "text-m3-on-surface-variant", "border-m3-outline-variant");
-              if (checkIcon) checkIcon.classList.add("hidden");
-            }
-          });
+      let activeCategory = "all";
+      let activeDuration = "6h";
 
-          fleetCards.forEach((card) => {
-            const cardCat = card.getAttribute("data-category");
-            if (targetCat === "all" || cardCat === targetCat) {
-              card.classList.remove("hidden");
-            } else {
-              card.classList.add("hidden");
-            }
-          });
-        });
-      });
-
-      // 2. Instant Quote Estimator
-      const btn = document.getElementById("btn-calc-event-fare");
-      const vehicleEl = document.getElementById("est-vehicle");
-      const slabEl = document.getElementById("est-slab");
-      const occasionEl = document.getElementById("est-occasion");
-      const venueEl = document.getElementById("est-venue");
-      const venueErrEl = document.getElementById("est-venue-error");
-      const resultBox = document.getElementById("est-result-box");
-
-      if (!btn || !vehicleEl || !slabEl || !occasionEl || !venueEl || !resultBox) return;
-
-      btn.addEventListener("click", function () {
-        const venue = (venueEl.value || "").trim();
-        if (!venue) {
-          if (venueErrEl) venueErrEl.classList.remove("hidden");
-          venueEl.classList.add("ring-2", "ring-m3-error", "border-m3-error");
-          venueEl.focus();
-          resultBox.classList.add("hidden");
-          return;
-        }
-
-        if (venueErrEl) venueErrEl.classList.add("hidden");
-        venueEl.classList.remove("ring-2", "ring-m3-error", "border-m3-error");
-
-        const selectedCar = fleetData.find((c) => c.id === vehicleEl.value) || fleetData[0];
-        const is8h = slabEl.value === "8h";
-        const totalFare = is8h ? selectedCar.base8hPrice : selectedCar.base4hPrice;
-        const slabText = is8h ? "8 Hrs / 80 Km Block" : "4 Hrs / 40 Km Block";
-        const advance = 2000;
-        const balance = totalFare - advance;
-        const occasion = occasionEl.value;
-
-        document.getElementById("res-occasion-label").textContent = occasion;
-        document.getElementById("res-vehicle-name").textContent = selectedCar.name;
-        document.getElementById("res-venue-line").textContent = `Venue / Location: ${venue}`;
-        document.getElementById("res-slab-label").textContent = slabText;
-        document.getElementById("res-total-fare").textContent = `₹${totalFare.toLocaleString("en-IN")}`;
-        document.getElementById("res-balance-fare").textContent = `₹${balance.toLocaleString("en-IN")}`;
-        document.getElementById("res-extra-rates").textContent = `₹${selectedCar.extraHourRate.toLocaleString("en-IN")}/hr • ₹${selectedCar.extraKmRate}/km`;
-
-        const msg = [
-          "*Kalidass Travels - Vintage & Luxury Event Car Quote*",
-          `• Occasion: ${occasion}`,
-          `• Vehicle: ${selectedCar.name}`,
-          `• Package: ${slabText}`,
-          `• Venue / Shoot Location: ${venue}`,
-          `• Quoted Base Fare: ₹${totalFare.toLocaleString("en-IN")}`,
-          `• Booking Advance: ₹2,000 (100% deducted from final bill)`,
-          "",
-          "Please confirm vehicle availability for my date."
-        ].join("\n");
-
-        const waLink = document.getElementById("res-wa-link");
-        if (waLink) {
-          waLink.href = `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
-        }
-
-        resultBox.classList.remove("hidden");
-      });
-
-      // 3. Native <dialog> Full-Screen Photo Gallery Lightbox
-      const dialog = document.getElementById("fleet-gallery-dialog");
-      const dlgImg = document.getElementById("gallery-dialog-img");
-      const dlgTitle = document.getElementById("gallery-dialog-title");
-      const dlgSub = document.getElementById("gallery-dialog-sub");
-      const dlgCounter = document.getElementById("gallery-dialog-counter");
-      const dlgWa = document.getElementById("gallery-dialog-wa");
-      const dlgClose = document.getElementById("gallery-dialog-close");
-      const prevBtn = document.getElementById("gallery-prev-btn");
-      const nextBtn = document.getElementById("gallery-next-btn");
-      const thumbsRow = document.getElementById("gallery-thumbs-row");
-
-      let activeImages = [];
-      let activeIndex = 0;
-
-      function renderDialogSlide() {
-        if (!dlgImg || !activeImages.length) return;
-        dlgImg.src = activeImages[activeIndex];
-        if (dlgCounter) dlgCounter.textContent = `Photo ${activeIndex + 1} of ${activeImages.length}`;
-        if (prevBtn) prevBtn.classList.toggle("hidden", activeImages.length <= 1);
-        if (prevBtn) prevBtn.classList.toggle("inline-flex", activeImages.length > 1);
-        if (nextBtn) nextBtn.classList.toggle("hidden", activeImages.length <= 1);
-        if (nextBtn) nextBtn.classList.toggle("inline-flex", activeImages.length > 1);
-        if (thumbsRow) {
-          Array.from(thumbsRow.children).forEach((btn, idx) => {
-            btn.classList.toggle("ring-2", idx === activeIndex);
-            btn.classList.toggle("ring-m3-primary", idx === activeIndex);
-          });
-        }
+      function formatINR(num) {
+        return `₹${Number(num).toLocaleString("en-IN")}`;
       }
 
-      document.querySelectorAll(".open-gallery-trigger").forEach((trigger) => {
-        trigger.addEventListener("click", () => {
-          if (!dialog || typeof dialog.showModal !== "function") return;
-          const carId = trigger.getAttribute("data-car-id");
-          const startIdx = parseInt(trigger.getAttribute("data-img-index") || "0", 10);
-          const car = fleetData.find((c) => c.id === carId);
-          if (!car) return;
+      function getCarById(id) {
+        return fleetData.find((c) => c.id === id) || fleetData[0];
+      }
 
-          activeImages = car.gallery && car.gallery.length ? car.gallery : [car.image];
-          activeIndex = isNaN(startIdx) ? 0 : Math.min(startIdx, activeImages.length - 1);
+      function renderCatalog(resetScroll) {
+        // 1. Update filter chips
+        filterChips.forEach((chip) => {
+          const isActive = chip.getAttribute("data-fleet-filter") === activeCategory;
+          chip.setAttribute("aria-pressed", isActive ? "true" : "false");
+          const checkIcon = chip.querySelector(".chip-check");
+          if (isActive) {
+            chip.className = "fleet-filter-chip shrink-0 inline-flex items-center justify-center min-h-[38px] px-3.5 gap-1.5 rounded-m3-full text-xs sm:text-sm font-semibold border transition-colors cursor-pointer bg-m3-primary text-m3-on-primary border-m3-primary shadow-2xs";
+            if (checkIcon) checkIcon.classList.remove("hidden");
+          } else {
+            chip.className = "fleet-filter-chip shrink-0 inline-flex items-center justify-center min-h-[38px] px-3.5 gap-1.5 rounded-m3-full text-xs sm:text-sm font-semibold border transition-colors cursor-pointer bg-white text-m3-on-surface-variant border-m3-outline-variant hover:border-m3-outline hover:bg-m3-surface-container-low";
+            if (checkIcon) checkIcon.classList.add("hidden");
+          }
+        });
 
-          if (dlgTitle) dlgTitle.textContent = car.name;
-          if (dlgSub) dlgSub.textContent = `${car.seating} • 4h/40km: ₹${car.base4hPrice.toLocaleString("en-IN")} • 8h/80km: ₹${car.base8hPrice.toLocaleString("en-IN")}`;
-          if (dlgImg) dlgImg.alt = car.imageAlt || car.name;
-          if (dlgWa) dlgWa.href = `https://wa.me/${waPhone}?text=${encodeURIComponent(car.whatsappMsg || "")}`;
+        // 2. Update page duration toggle
+        pageDurBtns.forEach((btn) => {
+          const isActive = btn.getAttribute("data-duration") === activeDuration;
+          btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+          if (isActive) {
+            btn.className = "page-dur-btn min-h-[38px] rounded-m3-md text-xs sm:text-sm font-bold transition-all cursor-pointer bg-white text-m3-primary shadow-xs border border-m3-outline-variant/60";
+          } else {
+            btn.className = "page-dur-btn min-h-[38px] rounded-m3-md text-xs sm:text-sm font-semibold transition-all cursor-pointer text-m3-on-surface-variant hover:text-m3-on-surface border border-transparent";
+          }
+        });
 
-          if (thumbsRow) {
-            thumbsRow.innerHTML = "";
-            if (activeImages.length > 1) {
-              thumbsRow.classList.remove("hidden");
-              thumbsRow.classList.add("flex");
-              activeImages.forEach((src, idx) => {
-                const tb = document.createElement("button");
-                tb.type = "button";
-                tb.className = "w-16 h-10 rounded-md overflow-hidden shrink-0 border border-m3-outline-variant cursor-pointer";
-                tb.innerHTML = `<img src="${src}" alt="" class="w-full h-full object-cover" />`;
-                tb.addEventListener("click", () => {
-                  activeIndex = idx;
-                  renderDialogSlide();
-                });
-                thumbsRow.appendChild(tb);
-              });
-            } else {
-              thumbsRow.classList.add("hidden");
-              thumbsRow.classList.remove("flex");
-            }
+        const slabShort = activeDuration === "8h" ? "8h/80km" : "6h/60km";
+        if (durCaptionEl) {
+          durCaptionEl.textContent =
+            activeDuration === "8h"
+              ? "8 Hrs / 80 Km (Shed-to-Shed)"
+              : "6 Hrs / 60 Km (Shed-to-Shed)";
+        }
+
+        // 3. Filter cars & update live card prices
+        let shown = 0;
+        carCards.forEach((card) => {
+          const matches = activeCategory === "all" || card.getAttribute("data-category") === activeCategory;
+          card.classList.toggle("hidden", !matches);
+          if (matches) shown++;
+
+          const priceEl = card.querySelector(".card-live-price");
+          if (priceEl) {
+            const val = activeDuration === "8h"
+              ? priceEl.getAttribute("data-price-8h")
+              : priceEl.getAttribute("data-price-6h");
+            if (val) priceEl.textContent = formatINR(val);
           }
 
-          renderDialogSlide();
-          dialog.showModal();
+          const slabEl = card.querySelector(".card-slab-short");
+          if (slabEl) slabEl.textContent = slabShort;
+        });
+
+        if (visibleCountEl) visibleCountEl.textContent = String(shown);
+
+        if (resetScroll && catalogTrack) {
+          catalogTrack.scrollTo({ left: 0, behavior: "smooth" });
+        }
+      }
+
+      // Wire category filters
+      filterChips.forEach((chip) => {
+        chip.addEventListener("click", () => {
+          activeCategory = chip.getAttribute("data-fleet-filter") || "all";
+          renderCatalog(true);
         });
       });
 
-      if (prevBtn) {
-        prevBtn.addEventListener("click", () => {
-          activeIndex = (activeIndex - 1 + activeImages.length) % activeImages.length;
-          renderDialogSlide();
+      // Wire page duration buttons
+      pageDurBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeDuration = btn.getAttribute("data-duration") === "8h" ? "8h" : "6h";
+          renderCatalog(false);
+        });
+      });
+
+      // Wire "Book Car" buttons -> open standardized React VintageBookingModal
+      document.querySelectorAll(".open-booking-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const carId = btn.getAttribute("data-book-car");
+          if (!carId) return;
+          window.dispatchEvent(
+            new CustomEvent("kt:open-vintage-booking", {
+              detail: { carId, duration: activeDuration },
+            })
+          );
+        });
+      });
+
+      // Wire Photo Expand -> open native <dialog> Photo Lightbox
+      document.querySelectorAll(".photo-expand-trigger").forEach((trigger) => {
+        trigger.addEventListener("click", () => {
+          const carId = trigger.getAttribute("data-expand-car");
+          if (!carId || !photoDialog || typeof photoDialog.showModal !== "function") return;
+          const car = getCarById(carId);
+          if (photoTitle) photoTitle.textContent = car.name;
+          if (photoSub) {
+            photoSub.textContent = `${car.seating} • 6h/60km: ${formatINR(car.base6hPrice)} • 8h/80km: ${formatINR(car.base8hPrice)}`;
+          }
+          if (photoImg) {
+            photoImg.src = car.image;
+            photoImg.alt = car.imageAlt;
+          }
+          photoDialog.showModal();
+        });
+      });
+
+      if (photoClose && photoDialog) {
+        photoClose.addEventListener("click", () => photoDialog.close());
+        photoDialog.addEventListener("click", (e) => {
+          if (e.target === photoDialog) photoDialog.close();
         });
       }
-      if (nextBtn) {
-        nextBtn.addEventListener("click", () => {
-          activeIndex = (activeIndex + 1) % activeImages.length;
-          renderDialogSlide();
-        });
+
+      // Deep-link hash support from /fleet/ (#card-audi-cabriolet)
+      const hashCarId = (window.location.hash || "").replace(/^#card-/, "");
+      if (hashCarId) {
+        const targetCard = document.getElementById(`card-${hashCarId}`);
+        if (targetCard) {
+          targetCard.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        }
       }
-      if (dlgClose && dialog) {
-        dlgClose.addEventListener("click", () => dialog.close());
-        dialog.addEventListener("click", (e) => {
-          if (e.target === dialog) dialog.close();
-        });
-      }
+
+      renderCatalog(false);
     })();
   </script>
 </Layout>

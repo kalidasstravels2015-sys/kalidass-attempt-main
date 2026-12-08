@@ -51,15 +51,15 @@
 
 ### 3.1 Outstation Billing Rules
 - **Rule 3.1.1 (Minimum Distance Thresholds):**
-  - Sedan / Hatchback / SUV (Dzire, Etios, Ertiga, Innova): Minimum billing of **250 km/day** for round trips.
-  - Innova Crysta & Tempo Traveller: Minimum billing of **300 km/day** for round trips.
-  - Outstation One-Way Drop: Minimum billing of **130 km** for cars; **250 km** for Tempo Traveller.
+  - Cars (Dzire, Etios, Ertiga, Carens, Innova, Innova Crysta): Minimum billing of **250 km/day** for round trips.
+  - Tempo Traveller & Force Urbania: Minimum billing of **300 km/day** for round trips (**350 km/day** for 26-Seater Mini Bus).
+  - Outstation One-Way Drop (cars ≤7 seaters only): Minimum billing of **130 km**. Tempo Traveller, Force Urbania & Mini Bus are strictly Round Trip Only.
 - **Rule 3.1.2 (Driver Bata Standard):**
-  - Swift Dzire / Toyota Etios: ₹300 per calendar day.
-  - Maruti Ertiga: ₹400 per calendar day.
-  - Toyota Innova: ₹500 per calendar day.
-  - Toyota Innova Crysta: ₹600 per calendar day.
-  - Tempo Traveller: ₹800 per calendar day.
+  - Swift Dzire / Toyota Etios: ₹500 per calendar day.
+  - Maruti Ertiga: ₹500 per calendar day.
+  - Kia Carens / Toyota Innova: ₹600 per calendar day.
+  - Toyota Innova Crysta: ₹700 per calendar day.
+  - Tempo Traveller (12S–17S): ₹800 per calendar day (20S ₹900, 26S ₹1,000, Force Urbania ₹1,100).
   - Round trips spanning beyond midnight incur an additional day's Bata.
 - **Rule 3.1.3 (Night Allowance):**
   - Night driving charge (+₹150 to +₹200) applies automatically for journeys operating between **10:00 PM and 5:00 AM**.

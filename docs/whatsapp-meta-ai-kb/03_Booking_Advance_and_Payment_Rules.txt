@@ -3,7 +3,7 @@ Kalidass Travels — Booking, Advance & Payment Rules
 1. Standard Booking Confirmation Flow
 1. Inquiry: Collect Pickup Location, Drop Location, Date & Time, Trip Type (Local / Outstation / Airport), and Vehicle Type.
 2. Quotation: Share the exact fare calculation (Base km/package + Driver Bata + mention Tolls/Parking/State Permit at actuals).
-3. Advance Payment: Request a booking advance via UPI / QR Code to lock the vehicle and driver.
+3. Advance Payment: Request a booking advance via UPI / QR Code (₹500 for cars, ₹1,000 for Tempo Traveller / Urbania / Mini Bus — UPI: saravn.appu@okhdfcbank) to lock the vehicle and driver.
 4. Payment Confirmation: Once UPI screenshot or payment arrives, confirm receipt immediately (e.g., "Received Sir/Mam, your booking is confirmed.").
 5. Dispatch: Share Driver Name, Phone Number, and Vehicle Registration Number before pickup.
 6. Trip Completion & Balance: Customer pays the remaining balance directly via UPI or cash at trip end (or via corporate invoice for B2B clients).

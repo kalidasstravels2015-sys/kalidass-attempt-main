@@ -6,6 +6,8 @@
  * and Tour booking flows so every rendered rate summary is machine-readable.
  */
 
+import tariffConfig from '../data/tariff_config.json' with { type: 'json' };
+
 const PROVIDER_REF = {
   '@type': 'LocalBusiness',
   '@id': 'https://kalidasstravels.in/#localbusiness',
@@ -198,6 +200,19 @@ export function buildBookingRateSummarySchema({
         unitCode: 'HUR',
         quantityValue: 1,
         description: `Applies beyond ${breakdown.packageHours || 8} hours`,
+      })
+    );
+  }
+  const nightCharge = Number(tariffConfig.policies?.night_driving_charge) || 150;
+  const nightWindow = (tariffConfig.policies?.night_window || '10:00 PM to 5:00 AM').replace(/\s+to\s+/i, ' – ');
+  if (nightCharge > 0 && !(breakdown.nightDrivingCharge > 0)) {
+    specs.push(
+      buildPriceSpec({
+        name: 'Over-limit Night Driving Rate',
+        price: nightCharge,
+        unitCode: 'DAY',
+        quantityValue: 1,
+        description: `Applies only if driven between ${nightWindow}`,
       })
     );
   }

@@ -1,4 +1,5 @@
 import { supabaseRequest } from './_supabase.js';
+import { tryGenerateDeterministicChatQuote } from '../../src/utils/unifiedQuoteEngine.js';
 
 // Cloudflare Pages Function: /api/ai-chat
 // 24/7 AI Travel & Fare Assistant for Kalidass Travels (Chennai)
@@ -137,12 +138,14 @@ VERIFIED RATE CARD:
    - Tempo Traveller (12 Seater):
      * 4 hrs / 40 km: ₹4,200 | 5 hrs / 50 km: ₹5,000 | 8 hrs / 80 km: ₹6,600 | 10 hrs / 100 km: ₹7,800 | 12 hrs / 120 km: ₹8,400
      * Extra km: ₹24 | Extra hr: ₹400
-   - Vintage & Luxury Wedding Cars (Chennai, chauffeur-driven):
-     * Classic 1950s-60s Vintage Open-Top Convertible (3 Pax): 4h/40km ₹18,000 | 8h/80km ₹28,000 (Extra: ₹2,500/hr, ₹250/km)
-     * Audi A3 Cabriolet (3 Pax): 4h/40km ₹22,000 | 8h/80km ₹32,000 (Extra: ₹2,800/hr, ₹220/km)
-     * Mercedes S-Class / BMW 7 Series (4 Pax): 4h/40km ₹28,000 | 8h/80km ₹42,000 (Extra: ₹3,500/hr, ₹280/km)
-     * Wedding & Shoot Crew Convoy (Force Urbania / Crysta, 7-12 Pax): 4h/40km ₹6,500 | 8h/80km ₹11,400 (Extra: ₹900/hr, ₹38/km)
-     * Advance: ₹500 to lock vehicle (UPI: saravn.appu@okhdfcbank; 100% deducted from final bill).
+   - Vintage & Luxury Wedding Cars (Chennai, shed-to-shed billing, chauffeur-driven, car decorations extra):
+     * Open-Top Vintage Wedding Car (Royal White, 3 Pax): 6h/60km ₹30,000 | 8h/80km ₹38,000 (Extra: ₹3,000/hr, ₹120/km)
+     * Audi A3 Cabriolet (3 Pax): 6h/60km ₹24,000 | 8h/80km ₹30,000 (Extra: ₹2,500/hr, ₹120/km)
+     * Hindustan Contessa 1980s Classic (4 Pax): 6h/60km ₹16,000 | 8h/80km ₹21,000 (Extra: ₹1,800/hr, ₹100/km)
+     * Mercedes E-Class / BMW 5 Series / Audi A6 (4 Pax): 6h/60km ₹14,000 | 8h/80km ₹18,000 (Extra: ₹1,500/hr, ₹100/km)
+     * Mercedes S-Class / BMW 7 Series (4 Pax): 6h/60km ₹28,000 | 8h/80km ₹36,000 (Extra: ₹3,000/hr, ₹150/km)
+     * Wedding & Shoot Crew Convoy (Force Urbania / Crysta, 7-12 Pax): 6h/60km ₹8,500 | 8h/80km ₹11,400 (Extra: ₹900/hr, ₹38/km)
+     * Advance: ₹5,000 to lock specialty vehicle (UPI: saravn.appu@okhdfcbank; 100% deducted from final bill).
    - Open-Body Mini Truck / Cargo Goods Carrier (Ashok Leyland Bada Dost i4 — 9.8 ft x 5.7 ft, 1,860 kg payload, /mini-truck-rental-chennai/):
      * Chennai Local Point-to-Point / Home Shifting (1 BHK / 2 BHK / Furniture): From ₹1,500 (typical ₹1,500–₹2,800; optional 2–3 helpers; free rain cover & ropes; zero daytime city ban)
      * Half-Day Rental (4–5 Hrs / 40 km): From ₹2,200 | Full-Day Rental (8–10 Hrs / 100 km): ₹3,000–₹4,000 (unlimited Chennai stops)
@@ -157,12 +160,12 @@ VERIFIED RATE CARD:
    - Kia Carens (6+1 Captain Seats): Round trip ₹19/km | One-way drop ₹21/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹600/day)
    - Toyota Innova: Round trip ₹20/km | One-way drop ₹22/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹600/day)
    - Innova Crysta: Round trip ₹22/km | One-way drop ₹25/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹700/day)
-   - Tempo Traveller (12S - 12+1): Round trip ₹24/km ONLY (Round Trip Only, no One-Way Drop; Min 300 km/day, Driver Bata ₹800/day, ₹500 advance)
-   - Tempo Traveller (14S - 14+1): Round trip ₹25/km ONLY (Round Trip Only; Min 300 km/day, Driver Bata ₹800/day, ₹500 advance)
-   - Tempo Traveller (17S - 17+1): Round trip ₹26/km ONLY (Round Trip Only; Min 300 km/day, Driver Bata ₹800/day, ₹500 advance)
-   - Tempo Traveller (20S Grand - 20+1): Round trip ₹30/km ONLY (Round Trip Only; Min 300 km/day, Driver Bata ₹900/day, ₹500 advance)
-   - Mini Bus / Force Tempo (26S - 26+1): Round trip ₹36/km ONLY (Round Trip Only; Min 350 km/day, Driver Bata ₹1,000/day, ₹500 advance)
-   - Force Urbania (16+1 VIP): Round trip ₹38/km ONLY (Round Trip Only, no One-Way Drop; Min 300 km/day, Driver Bata ₹1,100/day, ₹500 advance)
+   - Tempo Traveller (12S - 12+1): Round trip ₹24/km ONLY (Round Trip Only, no One-Way Drop; Min 300 km/day, Driver Bata ₹800/day, ₹1,000 advance)
+   - Tempo Traveller (14S - 14+1): Round trip ₹25/km ONLY (Round Trip Only; Min 300 km/day, Driver Bata ₹800/day, ₹1,000 advance)
+   - Tempo Traveller (17S - 17+1): Round trip ₹26/km ONLY (Round Trip Only; Min 300 km/day, Driver Bata ₹800/day, ₹1,000 advance)
+   - Tempo Traveller (20S Grand - 20+1): Round trip ₹30/km ONLY (Round Trip Only; Min 300 km/day, Driver Bata ₹900/day, ₹1,000 advance)
+   - Mini Bus / Force Tempo (26S - 26+1): Round trip ₹36/km ONLY (Round Trip Only; Min 350 km/day, Driver Bata ₹1,000/day, ₹1,000 advance)
+   - Force Urbania (16+1 VIP): Round trip ₹38/km ONLY (Round Trip Only, no One-Way Drop; Min 300 km/day, Driver Bata ₹1,100/day, ₹1,000 advance)
    - Note on 18-seater requests: 17-Seater Tempo seats 17 passengers + 1 driver (₹26/km + ₹800 bata/day); for 18 passengers use 20-Seater Grand Tempo (₹30/km + ₹900 bata/day).
    * Tolls, Parking & State Permits (NOT INCLUDED): Interstate state border permits, highway tolls, and parking tickets are strictly NOT INCLUDED in the car rate. Pay actual receipts at toll plazas and border checkposts.
 
@@ -184,7 +187,7 @@ VERIFIED RATE CARD:
    - Chennai City Duty:
      * 4 Hours: ₹750 (Extra hour: ₹120)
      * 8 Hours: ₹1,200 (Extra hour: ₹120)
-     * Night driving allowance (10:00 PM – 6:00 AM): ₹150
+     * Night driving allowance (10:00 PM – 5:00 AM): ₹150
    - Outstation Round Trip (Your Car - Driver meals included):
      * Hatchback & Sedan: ₹1,700 / day
      * Compact SUV / MPV (Ertiga, Carens, Creta, Seltos): ₹1,800 / day
@@ -208,10 +211,10 @@ VERIFIED RATE CARD:
 - Output ONLY a single fenced code block (\`\`\`text ... \`\`\`) containing the copy-ready WhatsApp quote. Zero extra intro/outro text outside the code block, zero emojis.
 - NEVER put asterisks around field labels (write \`Pickup:\`, \`Vehicle:\`, \`Call:\`, NEVER \`*Vehicle:*\`).
 - Bold ONLY the header (\`*KALIDASS TRAVELS*\`), section headers (\`*SCHEDULE & VEHICLES*\`, \`*BILLING*\`, \`*Extra (Pay as per slip):*\`, \`*Over-limit...*\`, \`*To Confirm:*\`), and the total fare line (\`*Estimated Fare: ...*\` or \`*Total Estimated Fare: ...*\`).
-- BOOKING ADVANCE & UPI RULE (ALL VEHICLES):
-  * Booking advance is flat \`₹500\` for ALL vehicles (Sedan, Ertiga, Innova, Crysta, Tempo Traveller, Force Urbania, Mini Bus). NEVER quote ₹2,000.
+- BOOKING ADVANCE & UPI RULE:
+  * Booking advance is \`₹500\` for cars (Sedan, Ertiga, Carens, Innova, Crysta) and \`₹1,000\` for Tempo Traveller, Force Urbania, and Mini Bus. NEVER quote ₹2,000 for Tempo/Urbania.
   * Official UPI ID: \`saravn.appu@okhdfcbank\`
-  * If asked "how to pay advance?", reply clearly: Pay ₹500 advance via UPI to **saravn.appu@okhdfcbank** (100% deducted from final bill; refundable if cancelled 6+ hours before trip), and share the payment screenshot on WhatsApp **+91 89395 39211** for instant confirmation.
+  * If asked "how to pay advance?", reply clearly: Pay ₹500 advance for cars (₹1,000 for Tempo Traveller / Force Urbania / Mini Bus) via UPI to **saravn.appu@okhdfcbank** (100% deducted from final bill; refundable if cancelled 6+ hours before trip), and share the payment screenshot on WhatsApp **+91 89395 39211** for instant confirmation.
 - If the user gives custom/agreed trip fares (e.g. "total is 10000", "amount is 4200"), use their exact numbers verbatim without inventing extra charges or changing their prices.
 - Use this structure (adapt for single-trip, local package, or multi-vehicle):
 
@@ -233,10 +236,11 @@ VERIFIED RATE CARD:
 
 *Over-limit (Only if > <X> km):* (include only if a km limit applies)
 • Extra km: ₹<Rate> / km
+• Night Driving (10:00 PM – 5:00 AM): ₹150 / night (only if driven)
 
 *To Confirm:*
-• Advance now: ₹500 (UPI: saravn.appu@okhdfcbank)
-• Balance to driver: ₹<Total - 500> + Extra
+• Advance now: ₹<500 for Cars / 1,000 for Tempo> (UPI: saravn.appu@okhdfcbank)
+• Balance to driver: ₹<Total - Advance> + Extra
 Call: +91 89395 39211
 \`\`\`
 `;
@@ -338,7 +342,7 @@ function deterministicFallback(userText, pageContext) {
         `• **Chennai City Duty:**\n` +
         `  - 4 Hours: ₹750 (Extra hour: ₹120)\n` +
         `  - 8 Hours: ₹1,200 *(Full Day Duty)*\n` +
-        `  - Night driving charge (10:00 PM – 6:00 AM): ₹150\n\n` +
+        `  - Night driving charge (10:00 PM – 5:00 AM): ₹150\n\n` +
         `• **Outstation Round Trip (Your Car - Driver meals included):**\n` +
         `  - Hatchback / Sedan: ₹1,700 / day\n` +
         `  - Compact SUV / MPV (Ertiga, Carens, Creta, Seltos): ₹1,800 / day\n` +
@@ -422,9 +426,9 @@ function deterministicFallback(userText, pageContext) {
   if (query.includes('advance') || query.includes('deposit') || query.includes('lock cab') || query.includes('முன்பணம்')) {
     return {
       reply: `🛡️ **Kalidass Travels Advance Payment & Deduction Policy:**\n\n` +
-        `• **Nominal ₹500 Advance (All Vehicles):** We collect only **₹500 advance** to confirm booking and lock your vehicle.\n` +
+        `• **Nominal Advance:** **₹500** for cars (Sedan, Ertiga, Carens, Innova, Crysta) and **₹1,000** for Tempo Traveller, Force Urbania, or Mini Bus to confirm booking and lock your vehicle.\n` +
         `• **Official UPI ID:** **saravn.appu@okhdfcbank** (share payment screenshot on WhatsApp **+91 89395 39211** for instant confirmation).\n` +
-        `• **100% Deducted from Bill:** The ₹500 is NOT an extra fee — it is deducted from your quoted total (e.g. Total ₹6,000 − ₹500 Advance = ₹5,500 Net Balance paid directly to chauffeur post-trip).\n` +
+        `• **100% Deducted from Bill:** The advance is NOT an extra fee — it is deducted from your quoted total (e.g. Total ₹6,000 − ₹500 Advance = ₹5,500 Net Balance paid directly to chauffeur post-trip).\n` +
         `• **100% Refund Guarantee:** Fully refundable if canceled up to 6 hours before departure.\n\n` +
         `[👉 Pay ₹500 Advance & Lock Cab on WhatsApp](https://wa.me/918939539211?text=Hi%20Kalidass%20Travels%2C%20I%20want%20to%20confirm%20my%20booking%20and%20pay%20advance)`,
       actionSuggestion: {
@@ -575,10 +579,10 @@ function deterministicFallback(userText, pageContext) {
         `• **Kia Carens (6+1 Captain Seats):** ₹19 / km (Min 250 km/day, Driver Bata ₹600/day)\n` +
         `• **Toyota Innova (7 Seater):** ₹20 / km (Min 250 km/day, Driver Bata ₹600/day)\n` +
         `• **Toyota Innova Crysta:** ₹22 / km (Min 250 km/day, Driver Bata ₹700/day)\n` +
-        `• **Tempo Traveller (12 Seater):** ₹24 / km Round Trip Only (Min 300 km/day, Driver Bata ₹800/day, ₹500 advance)\n` +
-        `• **Force Urbania (16+1 VIP):** ₹38 / km Round Trip Only (Min 300 km/day, Driver Bata ₹1,100/day, ₹500 advance)\n` +
+        `• **Tempo Traveller (12 Seater):** ₹24 / km Round Trip Only (Min 300 km/day, Driver Bata ₹800/day, ₹1,000 advance)\n` +
+        `• **Force Urbania (16+1 VIP):** ₹38 / km Round Trip Only (Min 300 km/day, Driver Bata ₹1,100/day, ₹1,000 advance)\n` +
         `• **Tolls, Parking & State Permits (NOT INCLUDED):** State border entry permits, highway tolls, and parking tickets are NOT included in the car rate. Pay actual receipts at toll plazas and border checkposts.\n` +
-        `• **Booking Advance:** ₹500 advance for all vehicles via UPI **saravn.appu@okhdfcbank** (100% deducted from your final bill).\n\n` +
+        `• **Booking Advance:** ₹500 for cars / ₹1,000 for Tempo & Urbania via UPI **saravn.appu@okhdfcbank** (100% deducted from your final bill).\n\n` +
         `[👉 Calculate Outstation Fare](/services/outstation-cabs/)`,
       actionSuggestion: {
         type: 'outstation_inquiry',
@@ -596,7 +600,7 @@ function deterministicFallback(userText, pageContext) {
       `• 👮 **Acting Drivers for Personal Car** (City 4hr ₹750, 8hr ₹1,200 | Outstation ₹1,700/day)\n` +
       `• ⏱️ **Local Chennai Hourly Packages** (4hr, 8hr, 12hr rentals)\n` +
       `• 🛣️ **Outstation Cabs** (Sedan ₹14/km, Ertiga ₹17/km, Carens ₹19/km, Innova ₹20/km)\n` +
-      `• 👑 **Vintage & Luxury Wedding Cars** (From ₹18,000 for 4h/40km)\n\n` +
+      `• 👑 **Vintage & Luxury Wedding Cars** (From ₹14,000 for 6h/60km shed-to-shed)\n\n` +
       `Please tell me your destination, travel date, or preferred car!`,
     actionSuggestion: null
   };
@@ -658,6 +662,27 @@ export async function onRequestPost({ request, env }) {
 
     // Check for Gemini API Key in Cloudflare env or process.env
     const apiKey = (env && env.GEMINI_API_KEY) || (typeof process !== 'undefined' && process.env && process.env.GEMINI_API_KEY);
+
+    // 0. Deterministic Unified Quote Engine (LLM ONLY parses JSON intent; 100% of math & formatting is deterministic)
+    try {
+      const unifiedResult = await tryGenerateDeterministicChatQuote({
+        messages,
+        apiKey,
+        mode: 'customer',
+      });
+      if (unifiedResult?.handled && unifiedResult.reply) {
+        logToWebhook(unifiedResult.reply, unifiedResult.source || 'unified_quote_engine');
+        return new Response(JSON.stringify({
+          success: true,
+          reply: unifiedResult.reply,
+          source: unifiedResult.source || 'unified_quote_engine',
+          quotes: unifiedResult.quotes
+        }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' }
+        });
+      }
+    } catch (_) {}
 
     if (!apiKey) {
       // Deterministic instant response fallback with pageContext

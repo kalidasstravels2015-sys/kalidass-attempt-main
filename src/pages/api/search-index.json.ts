@@ -158,7 +158,7 @@ export const GET: APIRoute = async () => {
       title: 'Wedding, Vintage & Luxury Car Rental Chennai',
       subtitle: 'Open-top vintage cars, Audi A3 Cabriolet convertibles, Contessa & Mercedes/BMW sedans',
       category: 'Weddings & Events',
-      badge: 'From ₹12,000',
+      badge: 'From ₹14,000',
       url: '/services/vintage-luxury-wedding-cars/',
       keywords: 'wedding car rental chennai luxury car rental vintage car bridal car convertible car open top car audi a3 cabriolet hindustan contessa mercedes bmw film shoot pre wedding guest van innova crysta force urbania',
     },

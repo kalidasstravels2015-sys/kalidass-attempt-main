@@ -118,52 +118,53 @@ export default function OperatorRateCalcWorkspace({
   const totalFare = Number(currentCalc?.totalFare) || 0;
   const driverShare = Math.round((totalFare * 0.82) / 50) * 50;
   const companyMargin = totalFare - driverShare;
-  const advanceRequired = 500;
+  const isLargeVeh = /tempo|traveller|urbania|mini\s*bus|12-?seater|14-?seater|17-?seater|20-?seater|26-?seater/i.test(String(currentCalc?.vehicleName || ''));
+  const advanceRequired = Number(currentCalc?.advance) || (isLargeVeh ? 1000 : 500);
   const balanceDue = Math.max(0, totalFare - advanceRequired);
 
-  // Formatted official WhatsApp Quotation text (Bilingual EN/TA)
+  // Formatted official WhatsApp Quotation text (Canonical Cut-and-Dried Format, Official UPI saravn.appu@okhdfcbank)
   const quotationText = useMemo(() => {
     if (!currentCalc || !totalFare) {
       return '';
     }
-    const custLabel = callerName.trim() ? callerName.trim() : (isPhoneValid ? `Customer (+91 ${cleanPhone})` : 'Sir/Madam');
-    const mapsBlock = buildMapsBlock(currentCalc.pickup || 'Chennai', currentCalc.destination || '', currentCalc.activeTab || 'oneway');
-    const distText = currentCalc.distanceKm ? `~${currentCalc.distanceKm} km (Highway Route)` : 'Highway Route';
+    const isMultiDay = Number(currentCalc.days || 1) > 1;
+    const extraLabel = isMultiDay ? 'Toll & Parking (actuals as per slip)' : 'Parking (actuals as per slip)';
 
     if (quoteLang === 'ta') {
       return (
-        `வணக்கம் ${custLabel}! 🙏\n` +
-        `*காளிதாஸ் டிராவல்ஸ் (சென்னை) — பயண மேற்கோள்*\n\n` +
-        `📍 *பாதை:* ${currentCalc.pickup || 'சென்னை'} ➔ ${currentCalc.destination || 'இடம்'}\n` +
-        `🚗 *வாகனம்:* ${currentCalc.vehicleName || 'AC கார்'} (${currentCalc.serviceTitle || 'பயணம்'})\n` +
-        `💰 *முழு கட்டணம்:* ₹${totalFare.toLocaleString('en-IN')}\n` +
-        `*(எரிபொருள், நெடுஞ்சாலை சுங்கச்சாவடி & ஓட்டுநர் பேட்டா உட்பட. மறைமுக கட்டணம் எதுவும் இல்லை)*\n\n` +
-        `🔒 *முன்பதிவை உறுதி செய்ய:*\n` +
-        `UPI மூலம் *₹500 முன்பணம்* செலுத்தவும்: *8939539211@okbizaxis* (Kalidass Travels)\n` +
-        `வண்டி & ஓட்டுநர் உடனே ஒதுக்கப்படும். மீதித் தொகை ₹${balanceDue.toLocaleString('en-IN')} பயணம் முடிந்து ஓட்டுநரிடம் செலுத்தலாம்.\n\n` +
-        `📞 24/7 உதவி எண்: +91 89395 39211`
+        `*காளிதாஸ் டிராவல்ஸ்*\n` +
+        `${currentCalc.pickup || 'சென்னை'} ➔ ${currentCalc.destination || 'இடம்'}\n` +
+        `வாகனம்: ${currentCalc.vehicleName || 'AC கார்'} (${currentCalc.serviceTitle || 'பயணம்'})\n\n` +
+        `*கட்டணம்: ₹${totalFare.toLocaleString('en-IN')} + Extra*\n` +
+        `(சுங்கச்சாவடி & பார்க்கிங் ரசீதுப்படி தனியாக)\n\n` +
+        `*முன்பதிவு செய்ய:*\n` +
+        `• முன்பணம்: ₹${advanceRequired.toLocaleString('en-IN')} (UPI: saravn.appu@okhdfcbank)\n` +
+        `• மீதித் தொகை (ஓட்டுநரிடம்): ₹${balanceDue.toLocaleString('en-IN')} + Extra\n` +
+        `Call: +91 89395 39211\n` +
+        `Ref: ${quoteId}`
       );
     }
 
     return (
-      `🚕 *KALIDASS TRAVELS — TRIP QUOTE*\n\n` +
-      `Namaskaram ${custLabel}!\n` +
-      `📍 *Route:* ${currentCalc.pickup || 'Chennai'} ➔ ${currentCalc.destination || 'Destination'}\n` +
-      `🚗 *Car:* ${currentCalc.vehicleName || 'AC Cab'} (${currentCalc.serviceTitle || 'Trip'})\n` +
-      `💰 *All-Inclusive Fare:* ₹${totalFare.toLocaleString('en-IN')}\n` +
-      `*(Includes Toll, Driver Beta & Fuel. No hidden charges)*\n\n` +
-      `🔒 *To Confirm Booking:*\n` +
-      `Pay *₹500 Advance* via UPI: *8939539211@okbizaxis* (Kalidass Travels)\n` +
-      `Vehicle & driver allocated instantly upon payment. Balance ₹${balanceDue.toLocaleString('en-IN')} payable to driver directly.\n\n` +
-      `📞 24/7 Helpline: +91 89395 39211`
+      `*KALIDASS TRAVELS*\n` +
+      `${currentCalc.pickup || 'Chennai'} ➔ ${currentCalc.destination || 'Destination'}\n` +
+      `Vehicle: ${currentCalc.vehicleName || 'AC Cab'} (${currentCalc.serviceTitle || 'Trip'})\n\n` +
+      `*Estimated Fare: ₹${totalFare.toLocaleString('en-IN')} + Extra*\n\n` +
+      `*Extra (Pay as per slip):*\n` +
+      `• ${extraLabel}\n\n` +
+      `*To Confirm:*\n` +
+      `• Advance now: ₹${advanceRequired.toLocaleString('en-IN')} (UPI: saravn.appu@okhdfcbank)\n` +
+      `• Balance to driver: ₹${balanceDue.toLocaleString('en-IN')} + Extra\n` +
+      `Call: +91 89395 39211\n` +
+      `Ref: ${quoteId}`
     );
-  }, [currentCalc, totalFare, quoteId, callerName, cleanPhone, isPhoneValid, balanceDue, quoteLang]);
+  }, [currentCalc, totalFare, quoteId, advanceRequired, balanceDue, quoteLang]);
 
-  // UPI QR Code URL for ₹500 advance
+  // UPI QR Code URL for booking advance (Official UPI: saravn.appu@okhdfcbank)
   const upiQrUrl = useMemo(() => {
-    const upiStr = `upi://pay?pa=8939539211@okbizaxis&pn=Kalidass%20Travels&am=500&cu=INR&tn=${encodeURIComponent(`Advance ${quoteId}`)}`;
+    const upiStr = `upi://pay?pa=saravn.appu@okhdfcbank&pn=Kalidass%20Travels&am=${advanceRequired}&cu=INR&tn=${encodeURIComponent(`Advance ${quoteId}`)}`;
     return `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&data=${encodeURIComponent(upiStr)}`;
-  }, [quoteId]);
+  }, [quoteId, advanceRequired]);
 
   // 1. Direct WhatsApp dispatch to customer
   const handleOpenWhatsApp = () => {
@@ -602,7 +603,7 @@ export default function OperatorRateCalcWorkspace({
               className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-m3-primary hover:bg-m3-primary/90 text-m3-on-primary font-bold text-xs sm:text-sm active:scale-95 transition-all cursor-pointer shadow-m3-1"
             >
               <CheckCircle2 className="w-4 h-4 text-m3-on-primary" />
-              <span>₹500 Paid (Confirm Trip)</span>
+              <span>₹{advanceRequired.toLocaleString('en-IN')} Paid (Confirm Trip)</span>
             </button>
 
             {/* UPI QR Modal Button */}
@@ -610,7 +611,7 @@ export default function OperatorRateCalcWorkspace({
               type="button"
               onClick={() => setShowQrModal(true)}
               className="p-2.5 rounded-full bg-m3-surface-container-high hover:bg-m3-surface-container-highest text-m3-on-surface border border-m3-outline-variant transition-colors"
-              title="Show ₹500 Advance UPI QR Code"
+              title={`Show ₹${advanceRequired.toLocaleString('en-IN')} Advance UPI QR Code`}
             >
               <QrCode className="w-4 h-4" />
             </button>
@@ -625,7 +626,7 @@ export default function OperatorRateCalcWorkspace({
             <div className="flex items-center justify-between pb-3 border-b border-m3-outline-variant/50">
               <div className="flex items-center gap-2">
                 <QrCode className="w-5 h-5 text-m3-primary" />
-                <h3 className="font-bold text-m3-on-surface text-sm">₹500 Advance QR Code</h3>
+                <h3 className="font-bold text-m3-on-surface text-sm">₹{advanceRequired.toLocaleString('en-IN')} Advance QR Code</h3>
               </div>
               <button
                 onClick={() => setShowQrModal(false)}
@@ -638,7 +639,7 @@ export default function OperatorRateCalcWorkspace({
             <div className="my-4 p-2 bg-m3-surface-container-low border border-m3-outline-variant/60 rounded-m3-lg inline-block">
               <img
                 src={upiQrUrl}
-                alt="Kalidass Travels ₹500 Advance QR"
+                alt={`Kalidass Travels ₹${advanceRequired.toLocaleString('en-IN')} Advance QR`}
                 className="w-48 h-48 mx-auto rounded-m3-md"
               />
             </div>
@@ -646,7 +647,7 @@ export default function OperatorRateCalcWorkspace({
             <div className="text-xs text-m3-on-surface-variant space-y-1">
               <p className="font-bold text-m3-on-surface">Kalidass Travels Official UPI:</p>
               <p className="font-mono text-m3-primary font-bold bg-m3-secondary-container text-m3-on-secondary-container px-2 py-1 rounded select-all">
-                8939539211@okbizaxis
+                saravn.appu@okhdfcbank
               </p>
               <p className="text-[11px] text-m3-on-surface-variant mt-2">
                 Ask customer to scan with Google Pay / PhonePe / Paytm & share screenshot.

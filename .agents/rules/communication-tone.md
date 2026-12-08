@@ -30,13 +30,13 @@
    - Cut straight to the numbers, vehicle, route, and exact rate card line items.
    - Structure customer quotes strictly as a clean, cut-and-dried dispatch bill: Vehicle, Route, Timing, Fare, Inclusions, and Exclusions. Zero storytelling.
 
-6. **Booking Advance Rules (Flat ₹500 Across All Vehicles)**:
-   - Flat **₹500 advance** across ALL vehicles (Sedan, Ertiga, Innova, Crysta, Tempo Traveller, Force Urbania, Mini Bus) — 100% credited against final bill; fully refundable if cancelled 6+ hours prior. Never quote ₹2,000.
+6. **Booking Advance Rules (₹500 Cars / ₹1,000 Tempo & Large Vehicles)**:
+   - **₹500 advance** for cars (Sedan, Ertiga, Carens, Innova, Innova Crysta) and **₹1,000 advance** for Tempo Traveller, Force Urbania, and Mini Bus — 100% credited against final bill; fully refundable if cancelled 6+ hours prior. Never quote ₹2,000 for Tempo/Urbania.
    - **One-Way Drop Eligibility (Cars ≤7 Seaters Only)**: One-Way Drop trips are strictly for cars up to **7 passenger seats** (Sedan, Ertiga, Innova, Innova Crysta). **NEVER quote One-Way Drop for Tempo Traveller, Force Urbania, Mini Bus, or any >7-seater vehicle** (big vehicles cannot return empty). For >7 passengers requesting one-way, quote **Round Trip** or **2 separate ≤7-seater cars**.
 
 7. **Advance Payment Method (Official UPI ID)**:
    - Official UPI ID: **`saravn.appu@okhdfcbank`**.
-   - In quotations and advance payment instructions, always include: `Advance now: ₹500 (UPI: saravn.appu@okhdfcbank)` and instruct the customer to share the payment screenshot on WhatsApp `+91 89395 39211`.
+   - In quotations and advance payment instructions, always include: `Advance now: ₹500 (UPI: saravn.appu@okhdfcbank)` for cars or `Advance now: ₹1,000 (UPI: saravn.appu@okhdfcbank)` for Tempo Traveller / Urbania / Mini Bus, and instruct the customer to share the payment screenshot on WhatsApp `+91 89395 39211`.
 
 8. **WhatsApp Formatting Invariants (Zero Asterisk Clutter & No Broken Lines)**:
    - **FORBIDDEN: Asterisk labels**: NEVER put asterisks around bullet or field labels (NEVER write `*Car:*`, `*Plan:*`, `*Vehicle:*`, `*Capacity:*`, `*Rate:*`, `*Website:*`, `*Helpline:*`).
@@ -65,9 +65,10 @@
 
      *Over-limit (Only if > <X> km):*
      • Extra km: ₹<ExtraRate> / km
+     • Night Driving (10:00 PM – 5:00 AM): ₹150 / night (only if driven)
 
      *To Confirm:*
-     • Advance now: ₹500 (UPI: saravn.appu@okhdfcbank)
+     • Advance now: ₹<500 for Cars / 1,000 for Tempo> (UPI: saravn.appu@okhdfcbank)
      • Balance to driver: ₹<Balance> + Extra
      Call: +91 89395 39211
      ```
@@ -91,6 +92,7 @@
 
      *Over-limit (Only if > <H> Hrs or <K> Km):*
      • Extra hr: ₹<ExtraHr>/hr | Extra km: ₹<ExtraKm>/km
+     • Night Driving (10:00 PM – 5:00 AM): ₹150 / night (only if driven)
 
      *To Confirm:*
      • Advance now: ₹500 (UPI: saravn.appu@okhdfcbank)

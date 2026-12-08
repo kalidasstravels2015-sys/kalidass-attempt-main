@@ -86,7 +86,7 @@ if (fs.existsSync(csvPath)) {
     console.error('MISMATCH [chatgpt-product-catalog.csv]: Missing Kia Carens outstation SKU');
     failures++;
   }
-  if (!csv.includes('KT-WEDDING-VINTAGE-CONVERTIBLE-4H')) {
+  if (!csv.includes('KT-WEDDING-VINTAGE-CONVERTIBLE-6H')) {
     console.error('MISMATCH [chatgpt-product-catalog.csv]: Missing Vintage Luxury Wedding Cars SKUs');
     failures++;
   }
@@ -137,7 +137,7 @@ if (fs.existsSync(csvPath)) {
 
     if (/TEMPO|URBANIA|MINI-BUS/i.test(sku)) {
       if (line.includes('₹2,000 advance')) {
-        console.error(`RULE 11 VIOLATION [chatgpt-product-catalog.csv]: Tempo/Urbania/MiniBus has stale ₹2,000 advance (must be flat ₹500) -> ${sku}`);
+        console.error(`RULE 11 VIOLATION [chatgpt-product-catalog.csv]: Tempo/Urbania/MiniBus has stale ₹2,000 advance (must be ₹1,000) -> ${sku}`);
         failures++;
       }
       if (/^KT-(?:ROUTE-[A-Z0-9-]+-OW|MAA-DROP)-/i.test(sku) || (sku.startsWith('KT-FLEET-OUTSTATION-') && /One-Way Drop/i.test(line))) {
@@ -232,8 +232,8 @@ for (const [label, src] of [['functions/api/ai-chat.js', aiJs], ['src/pages/api/
     console.error(`MISMATCH [${label}]: missing Kia Carens ₹19/km`);
     failures++;
   }
-  if (!src.includes('Vintage') || !src.includes('18,000')) {
-    console.error(`MISMATCH [${label}]: missing Vintage Luxury Wedding Cars`);
+  if (!src.includes('Vintage') || !src.includes('30,000')) {
+    console.error(`MISMATCH [${label}]: missing Vintage Luxury Wedding Cars (₹30,000)`);
     failures++;
   }
   if (!src.includes('Bada Dost') || !src.includes('/mini-truck-rental-chennai/')) {

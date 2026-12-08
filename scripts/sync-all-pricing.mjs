@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { computeOutstationRoundTripEstimate } from '../src/utils/outstationFareHelper.js';
 import { calculateAirportTransferFare } from '../src/utils/airportTransferFare.js';
+import { VINTAGE_EVENT_FLEET, VINTAGE_BOOKING_TERMS } from '../src/data/vintageFleet.js';
 
 const root = process.cwd();
 const tcPath = path.join(root, 'src/data/tariff_config.json');
@@ -297,16 +298,16 @@ function getPriceCellIndex(headers, row) {
   return last;
 }
 
-const VINTAGE_WEDDING_CSV_ROWS = [
-  'KT-WEDDING-VINTAGE-CONVERTIBLE-4H,KT-GRP-WEDDING-LUXURY,Classic 1950s-60s Vintage Open-Top Convertible (4 Hrs / 40 Km) – Chennai,"Rent a Royal White Classic 1950s-60s Vintage Open-Top Convertible with uniformed chauffeur in Chennai for weddings, baraat, and film shoots. 4 Hrs / 40 Km package at ₹18,000 (Extra: ₹2,500/hr, ₹250/km). 30-min early venue staging & paint-safe floral mounts. Reserve with ₹2,000 advance via Call/WhatsApp +91 89395 39211.",https://kalidasstravels.in/services/vintage-luxury-wedding-cars/,Kalidass Travels,https://kalidasstravels.in/images/vintage/royal-white-vintage-wedding-car.webp,18000.00 INR,in_stock,Kalidass Travels,https://kalidasstravels.in,https://kalidasstravels.in/terms/,IN,IN,true,false,true',
-  'KT-WEDDING-VINTAGE-CONVERTIBLE-8H,KT-GRP-WEDDING-LUXURY,Classic 1950s-60s Vintage Open-Top Convertible (8 Hrs / 80 Km) – Chennai,"Rent a Royal White Classic 1950s-60s Vintage Open-Top Convertible with uniformed chauffeur in Chennai for full-day weddings and shoots. 8 Hrs / 80 Km package at ₹28,000 (Extra: ₹2,500/hr, ₹250/km). 30-min early venue staging & paint-safe floral mounts. Reserve with ₹2,000 advance via Call/WhatsApp +91 89395 39211.",https://kalidasstravels.in/services/vintage-luxury-wedding-cars/,Kalidass Travels,https://kalidasstravels.in/images/vintage/royal-white-vintage-wedding-car.webp,28000.00 INR,in_stock,Kalidass Travels,https://kalidasstravels.in,https://kalidasstravels.in/terms/,IN,IN,true,false,true',
-  'KT-WEDDING-AUDI-A3-CABRIOLET-4H,KT-GRP-WEDDING-LUXURY,Audi A3 Cabriolet Open-Top Convertible (4 Hrs / 40 Km) – Chennai,"Book chauffeur-driven Audi A3 Cabriolet open-top luxury wedding convertible in Chennai. 4 Hrs / 40 Km package at ₹22,000 (Extra: ₹2,800/hr, ₹220/km). Ideal for bridal entry, reception & pre-wedding shoots. Reserve with ₹2,000 advance via Call/WhatsApp +91 89395 39211.",https://kalidasstravels.in/services/vintage-luxury-wedding-cars/,Kalidass Travels,https://kalidasstravels.in/images/vintage/audi-cabriolet-wedding.webp,22000.00 INR,in_stock,Kalidass Travels,https://kalidasstravels.in,https://kalidasstravels.in/terms/,IN,IN,true,false,true',
-  'KT-WEDDING-AUDI-A3-CABRIOLET-8H,KT-GRP-WEDDING-LUXURY,Audi A3 Cabriolet Open-Top Convertible (8 Hrs / 80 Km) – Chennai,"Book chauffeur-driven Audi A3 Cabriolet open-top luxury wedding convertible in Chennai. 8 Hrs / 80 Km package at ₹32,000 (Extra: ₹2,800/hr, ₹220/km). Ideal for full-day wedding & reception. Reserve with ₹2,000 advance via Call/WhatsApp +91 89395 39211.",https://kalidasstravels.in/services/vintage-luxury-wedding-cars/,Kalidass Travels,https://kalidasstravels.in/images/vintage/audi-cabriolet-wedding.webp,32000.00 INR,in_stock,Kalidass Travels,https://kalidasstravels.in,https://kalidasstravels.in/terms/,IN,IN,true,false,true',
-  'KT-WEDDING-FLAGSHIP-LUXURY-4H,KT-GRP-WEDDING-LUXURY,Mercedes S-Class / BMW 7 Series VIP Wedding Sedan (4 Hrs / 40 Km) – Chennai,"Chauffeur-driven Mercedes-Benz S-Class / BMW 7 Series flagship luxury sedan for VIP weddings & corporate events in Chennai. 4 Hrs / 40 Km package at ₹28,000 (Extra: ₹3,500/hr, ₹280/km). Reserve with ₹2,000 advance via Call/WhatsApp +91 89395 39211.",https://kalidasstravels.in/services/vintage-luxury-wedding-cars/,Kalidass Travels,https://kalidasstravels.in/images/vintage/luxury-sedan-wedding.webp,28000.00 INR,in_stock,Kalidass Travels,https://kalidasstravels.in,https://kalidasstravels.in/terms/,IN,IN,true,false,true',
-  'KT-WEDDING-FLAGSHIP-LUXURY-8H,KT-GRP-WEDDING-LUXURY,Mercedes S-Class / BMW 7 Series VIP Wedding Sedan (8 Hrs / 80 Km) – Chennai,"Chauffeur-driven Mercedes-Benz S-Class / BMW 7 Series flagship luxury sedan for full-day VIP weddings in Chennai. 8 Hrs / 80 Km package at ₹42,000 (Extra: ₹3,500/hr, ₹280/km). Reserve with ₹2,000 advance via Call/WhatsApp +91 89395 39211.",https://kalidasstravels.in/services/vintage-luxury-wedding-cars/,Kalidass Travels,https://kalidasstravels.in/images/vintage/luxury-sedan-wedding.webp,42000.00 INR,in_stock,Kalidass Travels,https://kalidasstravels.in,https://kalidasstravels.in/terms/,IN,IN,true,false,true',
-  'KT-WEDDING-CREW-CONVOY-4H,KT-GRP-WEDDING-LUXURY,Wedding & Shoot Crew Convoy Force Urbania / Crysta (4 Hrs / 40 Km) – Chennai,"Chauffeur-driven Force Urbania / Innova Crysta convoy for wedding guests & film shoot crews in Chennai. 4 Hrs / 40 Km package at ₹6,500 (Extra: ₹900/hr, ₹38/km). Reserve with ₹2,000 advance via Call/WhatsApp +91 89395 39211.",https://kalidasstravels.in/services/vintage-luxury-wedding-cars/,Kalidass Travels,https://kalidasstravels.in/images/vintage/vintage-convertible-fleet.webp,6500.00 INR,in_stock,Kalidass Travels,https://kalidasstravels.in,https://kalidasstravels.in/terms/,IN,IN,true,false,true',
-  'KT-WEDDING-CREW-CONVOY-8H,KT-GRP-WEDDING-LUXURY,Wedding & Shoot Crew Convoy Force Urbania / Crysta (8 Hrs / 80 Km) – Chennai,"Chauffeur-driven Force Urbania / Innova Crysta convoy for wedding guests & film shoot crews in Chennai. 8 Hrs / 80 Km package at ₹11,400 (Extra: ₹900/hr, ₹38/km). Reserve with ₹2,000 advance via Call/WhatsApp +91 89395 39211.",https://kalidasstravels.in/services/vintage-luxury-wedding-cars/,Kalidass Travels,https://kalidasstravels.in/images/vintage/vintage-convertible-fleet.webp,11400.00 INR,in_stock,Kalidass Travels,https://kalidasstravels.in,https://kalidasstravels.in/terms/,IN,IN,true,false,true',
-];
+const VINTAGE_WEDDING_CSV_ROWS = VINTAGE_EVENT_FLEET.flatMap((car) => {
+  const adv = fmt(VINTAGE_BOOKING_TERMS.advanceInr);
+  const extra = `Extra: ${fmt(car.extraHourRate)}/hr, ₹${car.extraKmRate}/km; car decoration extra`;
+  const url = `https://kalidasstravels.in/services/vintage-luxury-wedding-cars/#card-${car.id}`;
+  const img = `https://kalidasstravels.in${car.image}`;
+  return [
+    `${car.skuBase}-6H,KT-GRP-WEDDING-LUXURY,${car.name} (6 Hrs / 60 Km) – Chennai,"Chauffeur-driven ${car.name} (${car.seating}) in Chennai for ${car.idealFor}. 6 Hrs / 60 Km shed-to-shed package at ${fmt(car.base6hPrice)} (${extra}). Reserve with ${adv} advance via Call/WhatsApp +91 89395 39211.",${url},Kalidass Travels,${img},${car.base6hPrice}.00 INR,in_stock,Kalidass Travels,https://kalidasstravels.in,https://kalidasstravels.in/terms/,IN,IN,true,false,true`,
+    `${car.skuBase}-8H,KT-GRP-WEDDING-LUXURY,${car.name} (8 Hrs / 80 Km) – Chennai,"Chauffeur-driven ${car.name} (${car.seating}) in Chennai for ${car.idealFor}. 8 Hrs / 80 Km shed-to-shed package at ${fmt(car.base8hPrice)} (${extra}). Reserve with ${adv} advance via Call/WhatsApp +91 89395 39211.",${url},Kalidass Travels,${img},${car.base8hPrice}.00 INR,in_stock,Kalidass Travels,https://kalidasstravels.in,https://kalidasstravels.in/terms/,IN,IN,true,false,true`,
+  ];
+});
 
 const CARGO_BADA_DOST_CSV_ROWS = [
   'KT-CARGO-BADA-DOST-LOCAL-SHIFTING,KT-GRP-CARGO-BADA-DOST,Ashok Leyland Bada Dost i4 Open-Body Mini Truck (9.8 ft) – Chennai Local Shifting,"Rent a 9.8 ft × 5.7 ft Ashok Leyland Bada Dost i4 open-body mini truck (1,860 kg payload) in Chennai for 1 BHK/2 BHK home shifting, furniture, appliances, and single-item pickups. Chennai local point-to-point fares start at ₹1,500 (typical ₹1,500–₹2,800; optional 2–3 helpers). Thick waterproof rain cover & strong ropes included free; allowed on all Chennai city roads all day. Reserve with ₹2,000 advance via Call/WhatsApp +91 89395 39211.",https://kalidasstravels.in/mini-truck-rental-chennai/,Kalidass Travels,https://kalidasstravels.in/images/cargo/bada-dost-i4-open-body.webp,1500.00 INR,in_stock,Kalidass Travels,https://kalidasstravels.in,https://kalidasstravels.in/terms/,IN,IN,true,false,true',
@@ -339,9 +340,9 @@ if (fs.existsSync(csvPath)) {
     let desc = fields[3];
     const url = fields[4];
 
-    // Enforce Rule 11 on Tempo Traveller, Force Urbania, and Mini Bus rows (flat ₹500 advance across all vehicles; Round Trip Only)
+    // Enforce Rule 11 on Tempo Traveller, Force Urbania, and Mini Bus rows (₹1,000 advance; Round Trip Only)
     if (/TEMPO|URBANIA|MINI-BUS/i.test(sku) || /TEMPO|URBANIA|MINI-BUS/i.test(fields[2])) {
-      desc = desc.replace(/₹2,000 advance/g, '₹500 advance');
+      desc = desc.replace(/₹(?:2,000|500) advance/g, '₹1,000 advance');
       desc = desc.replace(/, ₹\d+\/km One-Way Drop \(/g, ' (Round Trip Only; ');
     }
     // Enforce Rule 6 capacity & wording standard ("Passengers", never "Devotees")
@@ -433,7 +434,8 @@ if (fs.existsSync(csvPath)) {
                   breakdownStr += ` (All-inclusive ${est.days}-Day / ${est.billedKm.toLocaleString('en-IN')} km estimate including ${extras})`;
                 }
 
-                const advAmt = '₹500';
+                const isLargeRow = /tempo|urbania|mini.?bus|12.?seater|14.?seater|17.?seater|20.?seater|26.?seater/i.test(`${sku} ${row[0]}`);
+                const advAmt = isLargeRow ? '₹1,000' : '₹500';
                 const prefixIdx = fields[3].indexOf('Official Tariff Breakdown:');
                 const leadPrefix = prefixIdx !== -1 ? fields[3].slice(0, prefixIdx).trim() : `${fields[2]}.`;
                 const overviewClean = String(s.overview || '')

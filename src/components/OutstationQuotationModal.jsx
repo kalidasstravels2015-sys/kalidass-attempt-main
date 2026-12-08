@@ -837,7 +837,7 @@ ${breakdown?.toll_verified && breakdown?.toll_included > 0 ? `• FASTag Tolls (
 • Highway FASTag Tolls: ${breakdown?.toll_verified ? `Included (₹${breakdown.toll_included.toLocaleString('en-IN')})` : (breakdown?.tolls_est > 0 ? `Approx. ~₹${breakdown.tolls_est} (Pay at Actuals as per FASTag receipts)` : 'Pay at Actuals as per FASTag receipts')}
 • Parking Charges: Pay at Actuals as per receipts
 • Payment Policy: Pay 50% (₹${Math.round(finalEstimate * 0.5).toLocaleString('en-IN')}) on cab arrival, balance after trip completion
-• Booking Advance: ₹500 to confirm & lock cab (100% deducted from final bill)
+• Booking Advance: ₹${/tempo|traveller|urbania|mini\s*bus|12|14|17|20|26/i.test(vehicle.name || '') ? '1,000' : '500'} to confirm & lock cab (100% deducted from final bill)
 • Duration Standard: 1 Day = up to 24 hrs / 250 km. Duration above 24 hrs billed extra.
 
 ━━━━━━━━━━━━━━━━━━━━

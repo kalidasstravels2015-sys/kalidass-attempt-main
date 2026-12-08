@@ -186,7 +186,8 @@ export const POST: APIRoute = async ({ request }) => {
     // 11. Financial Calculations
     let chauffeurPayout = 0;
     let companyMargin = 0;
-    let advanceSuggested = 500;
+    const isLargeVehicle = /tempo|traveller|urbania|mini\s*bus|12|14|17|20|26/i.test(String(vehicleCategory || ''));
+    let advanceSuggested = isLargeVehicle ? 1000 : 500;
 
     if (estimatedFare > 0) {
       if (serviceCategory === 'Acting Driver') {
@@ -196,7 +197,7 @@ export const POST: APIRoute = async ({ request }) => {
       } else {
         chauffeurPayout = Math.round((estimatedFare * 0.80) / 50) * 50;
         companyMargin = estimatedFare - chauffeurPayout;
-        advanceSuggested = 500;
+        advanceSuggested = isLargeVehicle ? 1000 : 500;
       }
     } else {
       estimatedFare = 6000;
@@ -213,7 +214,7 @@ export const POST: APIRoute = async ({ request }) => {
       `🗓 *Schedule:* ${travelDate} @ ${pickupTime}\n` +
       `🚙 *Vehicle:* ${vehicleCategory}\n` +
       `💰 *Fare:* Rs.${estimatedFare.toLocaleString('en-IN')}\n\n` +
-      `✅ Availability confirmed.\n🔒 To confirm booking & lock cab, kindly pay *Rs.500 Advance* (100% deducted from bill) via UPI to *8939539211@okbizaxis* (Kalidass Travels) and share receipt. Pay remaining balance directly to chauffeur after trip completion.`;
+      `✅ Availability confirmed.\n🔒 To confirm booking & lock cab, kindly pay *Rs.${advanceSuggested.toLocaleString('en-IN')} Advance* (100% deducted from bill) via UPI to *saravn.appu@okhdfcbank* (Kalidass Travels) and share receipt. Pay remaining balance directly to chauffeur after trip completion.`;
 
     const parsed = {
       quoteRefId,

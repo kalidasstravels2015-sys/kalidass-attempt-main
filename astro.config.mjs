@@ -333,7 +333,24 @@ export default defineConfig({
                     } catch (_) {}
                   }
 
-                  if (apiKey) {
+                  // 0. Deterministic Unified Quote Engine (LLM ONLY extracts JSON; 100% of math & formatting is deterministic)
+                  try {
+                    const { tryGenerateDeterministicChatQuote } = await import('./src/utils/unifiedQuoteEngine.js?t=' + Date.now());
+                    const unifiedResult = await tryGenerateDeterministicChatQuote({
+                      messages,
+                      apiKey,
+                      mode: 'customer',
+                    });
+                    if (unifiedResult?.handled && unifiedResult.reply) {
+                      result = {
+                        reply: unifiedResult.reply,
+                        source: unifiedResult.source || 'unified_quote_engine',
+                        meta: { quotes: unifiedResult.quotes },
+                      };
+                    }
+                  } catch (_) {}
+
+                  if (!result && apiKey) {
                     try {
                       let promptCtx = '';
                       if (pageContext && pageContext.totalFare) {

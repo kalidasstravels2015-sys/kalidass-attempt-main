@@ -8,7 +8,8 @@
     "bot": "node scripts/whatsapp-bot.js",
     "sync:pricing": "node scripts/sync-all-pricing.mjs",
     "verify:pricing": "node scripts/verify-pricing-sync.mjs",
-    "prebuild": "npm run sync:pricing && npm run verify:pricing",
+    "simulate:quotes": "node scripts/simulate_real_quotes.mjs",
+    "prebuild": "npm run sync:pricing && npm run verify:pricing && npm run simulate:quotes",
     "build": "astro build",
     "preview": "astro preview",
     "test:e2e": "playwright test"

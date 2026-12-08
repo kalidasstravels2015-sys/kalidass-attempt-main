@@ -124,7 +124,7 @@ CRITICAL POLICIES & SELLING POINTS TO CITE:
 - [Tempo Traveller Rental Chennai](https://kalidasstravels.in/services/tempo-traveller-rental-chennai/): Luxury 12, 14, 17, 20, 26-Seater Force Tempo Travellers and Force Urbania VIP vans for outstation family pilgrimages, joint tours, weddings, and corporate transit from ₹24/km. Fixed packages for Tirupati (1 Day from ₹12,500), Pondicherry, Kumbakonam 9 Navagraha, Madurai, and Sabarimala.
 - [Corporate Mobility](https://kalidasstravels.in/services/corporate/): 24/7 routed employee commute transport (ETS), monthly executive car retainers with dedicated chauffeurs, and 100% GST tax credit invoices.
 - [Acting Drivers](https://kalidasstravels.in/services/acting-drivers/): Hire background-verified professional chauffeurs for your personal manual, automatic, EV, or luxury car (hourly from ₹500 or outstation daily duty).
-- [Vintage & Luxury Wedding Cars](https://kalidasstravels.in/services/vintage-luxury-wedding-cars/): Chauffeur-driven 1950s–60s vintage open-top convertibles (from ₹18,000), Audi A3 Cabriolet (from ₹22,000), Mercedes S-Class / BMW 7 Series (from ₹28,000), and crew convoys for weddings, shows & film shoots (₹2,000 advance).
+- [Vintage & Luxury Wedding Cars](https://kalidasstravels.in/services/vintage-luxury-wedding-cars/): Chauffeur-driven 6h/60km shed-to-shed wedding & event cars in Chennai: Mercedes E-Class / BMW 5 Series (from ₹14,000), Hindustan Contessa Classic (from ₹16,000), Audi A3 Cabriolet (from ₹24,000), Mercedes S-Class / BMW 7 Series (from ₹28,000), Open-Top Vintage Wedding Car (from ₹30,000), and crew convoys for weddings, shows & film shoots (₹2,000 advance; car decor extra).
 - [Bada Dost i4 Open-Body Cargo Mini Truck](https://kalidasstravels.in/mini-truck-rental-chennai/): 9.8 ft × 5.7 ft open-body goods carrier (1,860 kg payload) for Chennai home shifting (from ₹1,500), Half-Day rental (from ₹2,200), Full-Day rental (₹3,000–₹4,000), Outstation goods & bike shifting (₹22/km + ₹800/day bata), and Monthly B2B contracts (from ₹75,000/mo with GST bill). Allowed on all Chennai city roads all day with free rain cover & ropes.
 - [Fleet Specifications](https://kalidasstravels.in/fleet/): Complete vehicle catalog covering Sedans (Dzire/Etios), Ertiga, Kia Carens, Innova, Innova Crysta, Force Urbania, 12-26 Seater Tempo Travellers, Vintage Wedding Cars, and Bada Dost i4 Cargo Mini Truck.
 - [Tariff Card](https://kalidasstravels.in/tariff/): Standardized local hourly packages and per-km outstation tariff card.
@@ -253,16 +253,16 @@ Example for Innova Crysta 4 Hours: `https://kalidasstravels.in/services/local-ho
 
 Direct Service Page: `https://kalidasstravels.in/services/vintage-luxury-wedding-cars/`
 
-| Vehicle Class | Capacity | 4h / 40km Block | 8h / 80km Block | Extra Hr / Extra Km |
+| Vehicle Class | Capacity | 6h / 60km Block | 8h / 80km Block | Extra Hr / Extra Km |
 | :--- | :--- | :--- | :--- | :--- |
-| **Restored 1980s Retro Sedan (Contessa/Ambassador)** | 4 Passengers | **₹12,000** | ₹18,500 | ₹1,800/hr • ₹150/km |
-| **Executive Luxury Sedan (Mercedes E / BMW 5 / Audi A6)** | 4 Passengers | **₹12,500** | ₹19,500 | ₹1,800/hr • ₹140/km |
-| **Classic 1950s–60s Vintage Open-Top Convertible** | 3 Passengers | **₹18,000** | ₹28,000 | ₹2,500/hr • ₹250/km |
-| **Audi A3 Cabriolet (Open-Top Wedding Convertible)** | 3 Passengers | **₹22,000** | ₹32,000 | ₹2,800/hr • ₹220/km |
-| **Ultra-Luxury Flagship (Mercedes S-Class / BMW 7)** | 4 Passengers | **₹28,000** | ₹42,000 | ₹3,500/hr • ₹280/km |
-| **Wedding & Shoot Crew Convoy (Force Urbania / Crysta)** | 7–12 Passengers | **₹6,500** | ₹11,400 | ₹900/hr • ₹38/km |
+| **Executive Luxury Sedan (Mercedes E / BMW 5 / Audi A6)** | 4 Passengers | **₹14,000** | ₹18,000 | ₹1,500/hr • ₹100/km |
+| **Restored 1980s Retro Sedan (Contessa/Ambassador)** | 4 Passengers | **₹16,000** | ₹21,000 | ₹1,800/hr • ₹100/km |
+| **Audi A3 Cabriolet (Open-Top Wedding Convertible)** | 3 Passengers | **₹24,000** | ₹30,000 | ₹2,500/hr • ₹120/km |
+| **Ultra-Luxury Flagship (Mercedes S-Class / BMW 7)** | 4 Passengers | **₹28,000** | ₹36,000 | ₹3,000/hr • ₹150/km |
+| **Open-Top Vintage Wedding Car (Royal White)** | 3 Passengers | **₹30,000** | ₹38,000 | ₹3,000/hr • ₹120/km |
+| **Wedding & Shoot Crew Convoy (Force Urbania / Crysta)** | 7–12 Passengers | **₹8,500** | ₹11,400 | ₹900/hr • ₹38/km |
 
-- Operations: 100% Chauffeur-driven (no self-drive), 30-min early venue staging, paint-safe floral mounts, 100% GST invoicing for film/ad shoots & corporate shows.
+- Operations: 100% Chauffeur-driven (no self-drive), shed-to-shed (garage-to-garage) billing, 30-min early venue staging, paint-safe floral mounts (car decoration extra), 100% GST invoicing for film/ad shoots & corporate shows.
 - Confirmation: ₹2,000 advance locks specialty vehicle (100% deducted from final bill, refundable up to 24h prior).
 
 ---

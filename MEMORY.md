@@ -18,7 +18,7 @@
   3. **Zero AI Hallucination:** Never invent or hallucinate fares, kilometer packages, or discounts. Strictly quote only verified rates:
      - **1-Day Tour Packages (All-Inclusive with tolls & driver bata):** Pondicherry ₹4,500 flat (Sedan), Tirupati ₹6,000 flat, Kanchipuram ₹3,500 flat, Thiruvannamalai ₹6,500 flat.
      - **Outstation Round Trip (Per-km + bata, tolls actuals):** Sedan ₹14/km + ₹500 bata (min 250 km/day), Ertiga ₹17/km + ₹500 bata, Innova ₹20/km + ₹600 bata, Crysta ₹22/km + ₹700 bata, Tempo 12S ₹24/km + ₹800 bata (min 300 km/day).
-  4. **Restaurant-Bill Format:** Keep quotations point-by-point, formatted like a clean bill with itemized car, bata, included km, and payment terms (₹500 advance to confirm).
+  4. **Restaurant-Bill Format:** Keep quotations point-by-point, formatted like a clean bill with itemized car, bata, included km, and payment terms (₹500 advance for cars, ₹1,000 for Tempo/Urbania/Mini Bus).
 
 See [docs/06_MEMORY.md](./docs/06_MEMORY.md) for full system context.
 

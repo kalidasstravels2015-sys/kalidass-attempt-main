@@ -124,7 +124,7 @@ ${permitLines}
 
 4. CHENNAI AIRPORT (MAA) TRANSFERS (Medavakkam Garage-Loop Minimums — Tolls & Airport Parking Extra):
 ${airportZones}
-* City Base Floors (<=40 km total garage loop): Sedan ₹950 | Ertiga ₹1,400 | Carens ₹1,500 | Innova ₹1,750 | Crysta ₹2,000 | Tempo 12S ₹2,800 (₹2,000 advance for Tempo/Urbania).
+* City Base Floors (<=40 km total garage loop): Sedan ₹950 | Ertiga ₹1,400 | Carens ₹1,500 | Innova ₹1,750 | Crysta ₹2,000 | Tempo 12S ₹2,800 (₹500 advance for cars; ₹1,000 advance for Tempo/Urbania).
 * Zero waiting charges for flight delays.
 
 5. ACTING DRIVERS (Personal Car):
@@ -169,7 +169,7 @@ FIXED TOUR PACKAGES (1-Day packages include tolls & State Permits upfront — �
 - Tiruchendur & Nava Tirupathi: 2-Day Express (Sedan ₹19,500 | Ertiga ₹23,500 | Innova ₹26,500 | Crysta ₹31,500 | Tempo ₹37,000), 3-Day (Sedan ₹23,000 | Ertiga ₹27,500 | Innova ₹31,000), 4-Day (Sedan ₹26,500 | Innova ₹35,500)
 
 BOOKING & REFUND POLICY:
-- Booking Advance: ₹500 to lock any cab or Tempo/Urbania, 100% deducted from final bill.
+- Booking Advance: ₹500 for cars (Sedan/Ertiga/Innova/Crysta) and ₹1,000 for Tempo Traveller, Force Urbania & Mini Bus — 100% deducted from final bill.
 - Balance: Paid directly to chauffeur at trip end.
 - Cancellation: 100% full refund if cancelled 6 hours before trip start.`;
 
@@ -225,13 +225,13 @@ CONSULTATIVE CONVERSATION RULES:
    - Set leadStatus: "quoted".
 
 4. BARGAINING / DISCOUNT REQUESTS:
-   - Hold firm on official rates (no hidden charges, police-verified chauffeurs, ₹500 advance with 100% refund 6 hrs prior).
+   - Hold firm on official rates (no hidden charges, police-verified chauffeurs, ₹500 advance for cars / ₹1,000 for Tempo with 100% refund 6 hrs prior).
    - Invite them to speak with our team on +91 89395 39211, +91 63819 39769, or +91 90923 03060 for multi-day/group plans.
    - Do NOT put "!" after any phone number.
 
 5. BOOKING CONFIRMATION / CALLBACK ("book", "confirm", "call me", or gave Date + Pickup):
    - Set leadStatus: "hot_lead" and fill leadSummary (e.g. "Chennai-Kanyakumari 5d Innova | Nov 25 | Adyar").
-   - State ₹500 advance, 100% deducted from final bill, 100% refund 6 hrs before start.
+   - State ₹500 advance for cars (₹1,000 for Tempo/Urbania/Mini Bus), 100% deducted from final bill, 100% refund 6 hrs before start.
    - Ask only for any missing item (Name, Pickup Address, Travel Date/Time).
    - End cleanly with: Dispatch & Booking: +91 89395 39211 | +91 63819 39769 | +91 90923 03060
 

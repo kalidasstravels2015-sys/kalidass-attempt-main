@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import tariffConfig from '../../data/tariff_config.json';
+import { VINTAGE_EVENT_FLEET, VINTAGE_BOOKING_TERMS } from '../../data/vintageFleet.js';
 import { getVehicleMetadata } from '../../utils/vehicleMetadata';
 import { isVehicleEligibleForOneWay } from '../../utils/routeDistanceAndToll';
 
@@ -35,56 +36,20 @@ export const GET: APIRoute = async () => {
     };
   });
 
-  const specialty_wedding_fleet = [
-    {
-      model: "Classic 1950s-60s Vintage Open-Top Convertible",
-      category: "Vintage Wedding Car",
-      seats: 3,
-      pkg_4h_40km_inr: 18000,
-      pkg_8h_80km_inr: 28000,
-      extra_hr_inr: 2500,
-      extra_km_inr: 250,
-      advance_inr: 2000,
-      url: "https://kalidasstravels.in/services/vintage-luxury-wedding-cars/",
-      image: "https://kalidasstravels.in/images/vintage/royal-white-vintage-wedding-car.webp"
-    },
-    {
-      model: "Audi A3 Cabriolet Open-Top Convertible",
-      category: "Luxury Wedding Convertible",
-      seats: 3,
-      pkg_4h_40km_inr: 22000,
-      pkg_8h_80km_inr: 32000,
-      extra_hr_inr: 2800,
-      extra_km_inr: 220,
-      advance_inr: 2000,
-      url: "https://kalidasstravels.in/services/vintage-luxury-wedding-cars/",
-      image: "https://kalidasstravels.in/images/vintage/audi-cabriolet-wedding.webp"
-    },
-    {
-      model: "Mercedes-Benz S-Class / BMW 7 Series",
-      category: "Flagship Luxury Wedding Sedan",
-      seats: 4,
-      pkg_4h_40km_inr: 28000,
-      pkg_8h_80km_inr: 42000,
-      extra_hr_inr: 3500,
-      extra_km_inr: 280,
-      advance_inr: 2000,
-      url: "https://kalidasstravels.in/services/vintage-luxury-wedding-cars/",
-      image: "https://kalidasstravels.in/images/vintage/luxury-sedan-wedding.webp"
-    },
-    {
-      model: "Wedding & Shoot Crew Convoy (Force Urbania / Innova Crysta)",
-      category: "Wedding Convoy",
-      seats: 12,
-      pkg_4h_40km_inr: 6500,
-      pkg_8h_80km_inr: 11400,
-      extra_hr_inr: 900,
-      extra_km_inr: 38,
-      advance_inr: 2000,
-      url: "https://kalidasstravels.in/services/vintage-luxury-wedding-cars/",
-      image: "https://kalidasstravels.in/images/vintage/vintage-convertible-fleet.webp"
-    }
-  ];
+  const specialty_wedding_fleet = VINTAGE_EVENT_FLEET.map((car) => ({
+    id: car.id,
+    model: car.name,
+    category: car.apiCategory,
+    seats: car.capacityNumber,
+    pkg_6h_60km_inr: car.base6hPrice,
+    pkg_8h_80km_inr: car.base8hPrice,
+    extra_hr_inr: car.extraHourRate,
+    extra_km_inr: car.extraKmRate,
+    billing_basis: "shed-to-shed",
+    advance_inr: VINTAGE_BOOKING_TERMS.advanceInr,
+    url: `https://kalidasstravels.in/services/vintage-luxury-wedding-cars/#card-${car.id}`,
+    image: `https://kalidasstravels.in${car.image}`
+  }));
 
   const cargo_fleet = [
     {

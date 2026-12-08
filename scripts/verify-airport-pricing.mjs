@@ -44,7 +44,7 @@ assertEq('Sithalapakkam Sedan advance', sithalaSedan.advance, 500);
 assertEq('Sithalapakkam Innova fare (no ₹1,170 loss)', sithalaInnova.totalFare, 1750);
 assertEq('Sithalapakkam Innova advance', sithalaInnova.advance, 500);
 assertEq('Sithalapakkam Tempo 12S fare', sithalaTempo.totalFare, 2800);
-assertEq('Sithalapakkam Tempo 12S advance (Rule 11)', sithalaTempo.advance, 2000);
+assertEq('Sithalapakkam Tempo 12S advance (Rule 11)', sithalaTempo.advance, 1000);
 
 // 2. Near airport (Pallavaram, 3 km passenger / 32 km loop => base 40 km floor)
 const pallavaramSedan = calculateAirportTransferFare({
@@ -110,7 +110,7 @@ assertTrue('Random 100 km uses highway band', random100Sedan.isHighwayTransfer);
 assertEq('Random 100 km Sedan (216 * 14 + 500)', random100Sedan.totalFare, 3524);
 assertEq('Random 100 km Innova (216 * 20 + 600)', random100Innova.totalFare, 4920);
 assertEq('Random 100 km Tempo (min 300 * 24 + 800)', random100Tempo.totalFare, 8000);
-assertEq('Random 100 km Tempo advance', random100Tempo.advance, 2000);
+assertEq('Random 100 km Tempo advance', random100Tempo.advance, 1000);
 
 // 6. Direct Highway Transfer with verified tolls & permit (Pondicherry)
 const pondyToll = calculateExactRouteToll({

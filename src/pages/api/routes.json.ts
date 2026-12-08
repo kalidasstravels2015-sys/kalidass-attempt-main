@@ -44,8 +44,8 @@ export const GET: APIRoute = async () => {
       category: "Wedding & Luxury",
       origin: "Chennai",
       destination: "Chennai Wedding & Event Venues",
-      overview: "Chauffeur-driven 1950s-60s Vintage Open-Top Convertibles (₹18,000), Audi A3 Cabriolet (₹22,000), Mercedes S-Class / BMW 7 Series (₹28,000), and crew convoys with 30-min early staging & paint-safe floral mounts.",
-      starting_price_inr: "₹18,000",
+      overview: "Chauffeur-driven 6h/60km shed-to-shed wedding & event cars in Chennai: Mercedes E-Class / BMW 5 Series (₹14,000), Hindustan Contessa Classic (₹16,000), Audi A3 Cabriolet (₹24,000), Mercedes S-Class / BMW 7 Series (₹28,000), Open-Top Vintage Wedding Car (₹30,000), and guest convoys (₹8,500) with 30-min early staging & paint-safe floral mounts.",
+      starting_price_inr: "₹14,000",
       canonical_url: "https://kalidasstravels.in/services/vintage-luxury-wedding-cars/",
       booking_whatsapp: buildWhatsAppUrl("Hi Kalidass Travels, I would like to book a Vintage / Luxury Wedding Car in Chennai.")
     },

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { processAiConciergeQuery, type ChatMessage } from '../../lib/aiConciergeEngine';
 import tariffConfig from '../../data/tariff_config.json';
 import { computeOutstationRoundTripEstimate } from '../../utils/outstationFareHelper';
+import { tryGenerateDeterministicChatQuote } from '../../utils/unifiedQuoteEngine';
 
 function aiPkgLine(dest: string, days?: number) {
   const s = computeOutstationRoundTripEstimate({ destinationText: dest, vehicleKey: 'sedan', days, tariffConfig });
@@ -145,7 +146,7 @@ VERIFIED OFFICIAL RATE CARD & RULES:
      • **Senior-Citizen & Family Comfort:** Mention pacing (no continuous overnight driving, wheelchair/senior assistance).
      • **Vehicle Recommendations & Luggage:** E.g., Ertiga 6+1 with rooftop carrier for 5-6 pax with suitcases; Innova Crysta for premium long-distance comfort; Tempo Traveller 12+1 for group families.
      • **Fare Inclusions:** Dedicated AC cab stays with you for all days. Minimum 250 km/day (Tempo 300 km/day). ₹500 driver bata/day (Crysta ₹700, Tempo ₹800). State permits itemized, tolls as per actual FASTag receipts.
-     • **Booking Advance:** Flat ₹500 advance for ALL vehicles (Sedan, Ertiga, Innova, Crysta, Tempo Traveller, Force Urbania, Mini Bus) via UPI **saravn.appu@okhdfcbank**. 100% deducted from final bill. Pay balance at trip end.
+     • **Booking Advance:** ₹500 advance for cars (Sedan, Ertiga, Carens, Innova, Crysta) and ₹1,000 advance for Tempo Traveller, Force Urbania & Mini Bus via UPI **saravn.appu@okhdfcbank**. 100% deducted from final bill. Pay balance at trip end.
 
      PART B: STRUCTURED INTERACTIVE ITINERARY TAG (MANDATORY FOR ANY MULTI-DAY OR MULTI-STOP QUERY):
      Always output this exact structured block at the very end of your response so the interactive UI can render interactive Day tabs and Vehicle switchers:
@@ -275,13 +276,15 @@ VERIFIED OFFICIAL RATE CARD & RULES:
    - Tempo 20S Grand (20+1): Outstation RT ₹30/km, Min 300 km/day, Bata ₹900/day | Local 4h ₹5,800, 8h ₹9,000, 12h ₹11,400
    - Mini Bus / Force Tempo 26S (26+1): Outstation RT ₹36/km, Min 350 km/day, Bata ₹1,000/day
    - Force Urbania VIP (16+1): Outstation RT ₹38/km, Min 300 km/day, Bata ₹1,100/day
-   - All Tempo / Urbania / Mini Bus bookings are strictly Round Trip Only (never One-Way Drop) and require flat ₹500 advance (UPI: saravn.appu@okhdfcbank). For 18-seater requests, 17+1 seats 17 pax (₹26/km + ₹800 bata) and 20+1 seats 20 pax (₹30/km + ₹900 bata).
-   - Vintage & Luxury Wedding Cars (Chennai, 30-min early venue staging, chauffeur-driven):
-     • Classic 1950s–60s Vintage Open-Top Convertible (3 Pax): 4h/40km ₹18,000 | 8h/80km ₹28,000 (Extra: ₹2,500/hr, ₹250/km)
-     • Audi A3 Cabriolet (3 Pax): 4h/40km ₹22,000 | 8h/80km ₹32,000 (Extra: ₹2,800/hr, ₹220/km)
-     • Mercedes S-Class / BMW 7 Series (4 Pax): 4h/40km ₹28,000 | 8h/80km ₹42,000 (Extra: ₹3,500/hr, ₹280/km)
-     • Wedding & Shoot Crew Convoy (Force Urbania / Crysta, 7–12 Pax): 4h/40km ₹6,500 | 8h/80km ₹11,400 (Extra: ₹900/hr, ₹38/km)
-     • Advance: ₹500 via UPI saravn.appu@okhdfcbank (100% deducted from bill).
+   - All Tempo / Urbania / Mini Bus bookings are strictly Round Trip Only (never One-Way Drop) and require ₹1,000 advance (UPI: saravn.appu@okhdfcbank). For 18-seater requests, 17+1 seats 17 pax (₹26/km + ₹800 bata) and 20+1 seats 20 pax (₹30/km + ₹900 bata).
+   - Vintage & Luxury Wedding Cars (Chennai, shed-to-shed billing, 30-min early venue staging, chauffeur-driven, car decorations extra):
+     • Open-Top Vintage Wedding Car (Royal White, 3 Pax): 6h/60km ₹30,000 | 8h/80km ₹38,000 (Extra: ₹3,000/hr, ₹120/km)
+     • Audi A3 Cabriolet (3 Pax): 6h/60km ₹24,000 | 8h/80km ₹30,000 (Extra: ₹2,500/hr, ₹120/km)
+     • Hindustan Contessa 1980s Classic (4 Pax): 6h/60km ₹16,000 | 8h/80km ₹21,000 (Extra: ₹1,800/hr, ₹100/km)
+     • Mercedes E-Class / BMW 5 Series / Audi A6 (4 Pax): 6h/60km ₹14,000 | 8h/80km ₹18,000 (Extra: ₹1,500/hr, ₹100/km)
+     • Mercedes S-Class / BMW 7 Series (4 Pax): 6h/60km ₹28,000 | 8h/80km ₹36,000 (Extra: ₹3,000/hr, ₹150/km)
+     • Wedding & Shoot Crew Convoy (Force Urbania / Crysta, 7–12 Pax): 6h/60km ₹8,500 | 8h/80km ₹11,400 (Extra: ₹900/hr, ₹38/km)
+     • Advance: ₹5,000 via UPI saravn.appu@okhdfcbank (100% deducted from bill; refundable up to 24h prior).
      • Deep link: [👉 View Vintage & Luxury Wedding Cars](/services/vintage-luxury-wedding-cars/)
    - Open-Body Mini Truck / Cargo Goods Carrier (Ashok Leyland Bada Dost i4 — 9.8 ft × 5.7 ft, 1,860 kg payload):
      • Chennai Local Shifting / Point-to-Point (1 BHK / 2 BHK / Furniture): From ₹1,500 (typical ₹1,500–₹2,800; optional 2–3 helpers; free rain cover & ropes; zero daytime city ban)
@@ -321,7 +324,7 @@ VERIFIED OFFICIAL RATE CARD & RULES:
    - Deep link: [👉 Book Chennai Airport Taxi](/services/chennai-airport-taxi/)
 
 6. ADVANCE & REFUND POLICY:
-   - Flat ₹500 advance for ALL vehicles (Sedan, Ertiga, Innova, Crysta, Tempo Traveller, Force Urbania, Mini Bus) to lock your vehicle. NEVER quote ₹2,000.
+   - ₹500 advance for cars (Sedan, Ertiga, Carens, Innova, Crysta) and ₹1,000 advance for Tempo Traveller, Force Urbania, and Mini Bus to lock your vehicle. NEVER quote ₹2,000 for Tempo/Urbania.
    - Official UPI ID: saravn.appu@okhdfcbank (share payment screenshot on WhatsApp +91 89395 39211 for instant confirmation).
    - The advance is 100% deducted from your final bill. Pay the remaining balance after your trip.
    - 100% full refund if canceled 6 hours before start.
@@ -332,7 +335,7 @@ VERIFIED OFFICIAL RATE CARD & RULES:
      * Output ONLY a single fenced code block (\`\`\`text ... \`\`\`) containing the copy-ready WhatsApp quote. Zero intro/outro text outside the code block, zero emojis, and NO :::FOLLOWUPS::: block.
      * NEVER put asterisks around field labels (write \`Pickup:\`, \`Vehicle:\`, \`Call:\`, NEVER \`*Vehicle:*\`).
      * Bold ONLY \`*KALIDASS TRAVELS*\`, section headers (\`*SCHEDULE & VEHICLES*\`, \`*BILLING*\`, \`*Extra (Pay as per slip):*\`, \`*Over-limit...*\`, \`*To Confirm:*\`), and the total fare line (\`*Estimated Fare: ...*\` or \`*Total Estimated Fare: ...*\`).
-     * Advance: flat \`₹500\` for ALL vehicles (including Tempo Traveller, Force Urbania, Mini Bus). NEVER quote ₹2,000.
+     * Advance: \`₹500\` for cars (Sedan, Ertiga, Carens, Innova, Crysta) and \`₹1,000\` for Tempo Traveller, Force Urbania, and Mini Bus. NEVER quote ₹2,000 for Tempo/Urbania.
      * Payment instruction: \`UPI: saravn.appu@okhdfcbank\`
      * If the user gives custom/agreed trip fares (e.g. "total is 10000", "amount is 4200"), use their exact numbers verbatim without inventing extra charges or changing their prices.
      * Structure:
@@ -354,10 +357,11 @@ VERIFIED OFFICIAL RATE CARD & RULES:
 
 *Over-limit (Only if > <X> km):* (only if a km limit applies)
 • Extra km: ₹<Rate> / km
+• Night Driving (10:00 PM – 5:00 AM): ₹150 / night (only if driven)
 
 *To Confirm:*
-• Advance now: ₹500 (UPI: saravn.appu@okhdfcbank)
-• Balance to driver: ₹<Total - 500> + Extra
+• Advance now: ₹<500 for Cars / 1,000 for Tempo> (UPI: saravn.appu@okhdfcbank)
+• Balance to driver: ₹<Total - Advance> + Extra
 Call: +91 89395 39211
 \`\`\`
 `;
@@ -474,6 +478,28 @@ export const POST: APIRoute = async ({ request }) => {
     };
 
     const pageContext = body.pageContext || null;
+
+    // 0. Deterministic Unified Quote Engine (LLM ONLY parses JSON intent; 100% of math & formatting is deterministic)
+    try {
+      const unifiedResult = await tryGenerateDeterministicChatQuote({
+        messages,
+        apiKey,
+        mode: 'customer',
+      });
+      if (unifiedResult?.handled && unifiedResult.reply) {
+        recordChatQuery(unifiedResult.reply, unifiedResult.source || 'unified_quote_engine');
+        return new Response(JSON.stringify({
+          success: true,
+          reply: unifiedResult.reply,
+          source: unifiedResult.source || 'unified_quote_engine',
+          quotes: unifiedResult.quotes,
+          followups: []
+        }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json; charset=utf-8' }
+        });
+      }
+    } catch (_) {}
 
     if (apiKey) {
       try {

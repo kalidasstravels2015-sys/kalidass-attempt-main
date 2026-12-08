@@ -50,7 +50,7 @@
                     },
                     "specialty_wedding_fleet": {
                       "type": "array",
-                      "description": "Chauffeur-driven Vintage & Luxury Wedding Cars in Chennai (4h/40km & 8h/80km packages; ₹2,000 advance)"
+                      "description": "Chauffeur-driven Vintage & Luxury Wedding Cars in Chennai (6h/60km & 8h/80km shed-to-shed packages; ₹2,000 advance)"
                     },
                     "cargo_fleet": {
                       "type": "array",
@@ -97,7 +97,7 @@
                     },
                     "specialty_wedding_fleet": {
                       "type": "array",
-                      "description": "Chauffeur-driven Vintage & Luxury Wedding Cars in Chennai (4h/40km & 8h/80km packages; ₹2,000 advance)"
+                      "description": "Chauffeur-driven Vintage & Luxury Wedding Cars in Chennai (6h/60km & 8h/80km shed-to-shed packages; ₹2,000 advance)"
                     },
                     "cargo_fleet": {
                       "type": "array",

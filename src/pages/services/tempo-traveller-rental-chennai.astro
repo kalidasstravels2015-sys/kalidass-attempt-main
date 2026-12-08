@@ -10,6 +10,7 @@ import OptimizedImage from "../../components/OptimizedImage.astro";
 import HeroVisualCard from "../../components/HeroVisualCard.astro";
 import { WHATSAPP_CONFIG } from "../../utils/whatsapp";
 import { getFleetImageDimensions } from "../../utils/vehicleMetadata";
+import tariffConfig from "../../data/tariff_config.json";
 import {
   ShieldCheck,
   CheckCircle2,
@@ -448,8 +449,8 @@ const passengerFaqs = [
     a: "Yes. All our fixed tour packages (Tirupati, Pondicherry, Kumbakonam, Sabarimala) are 100% all-inclusive covering vehicle hire, commercial diesel, driver bata, NH FASTag tolls, and interstate border permits. There are zero surprise road expenses."
   },
   {
-    q: "How does the ₹500 booking advance work?",
-    a: "We collect a nominal ₹500 advance to confirm your vehicle and assign your chauffeur. Crucially, this ₹500 is 100% deducted from your final bill (Total Package Price − ₹500 = Net Balance payable to driver upon trip completion). If cancelled 6+ hours prior, it is 100% refunded."
+    q: "How does the ₹1,000 booking advance work?",
+    a: "We collect a nominal ₹1,000 advance for Tempo Traveller, Force Urbania, and Mini Bus bookings (₹500 for cars) to confirm your vehicle and assign your chauffeur. Crucially, this ₹1,000 is 100% deducted from your final bill (Total Package Price − ₹1,000 = Net Balance payable to driver upon trip completion). If cancelled 6+ hours prior, it is 100% refunded."
   },
   {
     q: "Can we arrange multiple doorstep pickups in Chennai?",
@@ -471,6 +472,12 @@ const passengerFaqs = [
 
 
 // Transparent Tariff Matrix: Local vs Outstation (Clean 6-Tier Fleet)
+const nightCharge = Number(tariffConfig.policies?.night_driving_charge) || 150;
+const nightWindow = (tariffConfig.policies?.night_window || "10:00 PM to 5:00 AM")
+  .replace(/:00/g, "")
+  .replace(/\s+to\s+/i, "–");
+const nightDrivingLabel = `₹${nightCharge} (${nightWindow}, if driven)`;
+
 const tariffMatrix = [
   {
     id: "12-seater",
@@ -482,7 +489,7 @@ const tariffMatrix = [
     outstationRate: "₹24 / km",
     minKm: "300 km / day",
     driverBata: "₹800 / day",
-    nightBata: "₹300 (11 PM–6 AM)",
+    nightBata: nightDrivingLabel,
     local5h50km: "₹5,000",
     local10h100km: "₹7,800",
     extraKm: "₹24 / km",
@@ -499,7 +506,7 @@ const tariffMatrix = [
     outstationRate: "₹38 / km",
     minKm: "300 km / day",
     driverBata: "₹1,100 / day",
-    nightBata: "₹400 (11 PM–6 AM)",
+    nightBata: nightDrivingLabel,
     local5h50km: "₹7,200",
     local10h100km: "₹13,200",
     extraKm: "₹38 / km",
@@ -516,7 +523,7 @@ const tariffMatrix = [
     outstationRate: "₹25 / km",
     minKm: "300 km / day",
     driverBata: "₹800 / day",
-    nightBata: "₹300 (11 PM–6 AM)",
+    nightBata: nightDrivingLabel,
     local5h50km: "₹5,000",
     local10h100km: "₹8,200",
     extraKm: "₹25 / km",
@@ -533,7 +540,7 @@ const tariffMatrix = [
     outstationRate: "₹26 / km",
     minKm: "300 km / day",
     driverBata: "₹800 / day",
-    nightBata: "₹300 (11 PM–6 AM)",
+    nightBata: nightDrivingLabel,
     local5h50km: "₹5,400",
     local10h100km: "₹8,600",
     extraKm: "₹26 / km",
@@ -550,7 +557,7 @@ const tariffMatrix = [
     outstationRate: "₹30 / km",
     minKm: "300 km / day",
     driverBata: "₹900 / day",
-    nightBata: "₹300 (11 PM–6 AM)",
+    nightBata: nightDrivingLabel,
     local5h50km: "₹6,600",
     local10h100km: "₹10,200",
     extraKm: "₹30 / km",
@@ -567,7 +574,7 @@ const tariffMatrix = [
     outstationRate: "₹36 / km",
     minKm: "350 km / day",
     driverBata: "₹1,000 / day",
-    nightBata: "₹400 (11 PM–6 AM)",
+    nightBata: nightDrivingLabel,
     local5h50km: "₹8,400",
     local10h100km: "₹12,600",
     extraKm: "₹36 / km",
@@ -586,8 +593,8 @@ const bookingSteps = [
   },
   {
     step: "02",
-    title: "Confirm with ₹500 Advance",
-    desc: "Lock in your vehicle and chauffeur with a nominal ₹500 advance via UPI/GPay. Crucially, ₹500 is 100% credited against your final trip balance.",
+    title: "Confirm with ₹1,000 Advance",
+    desc: "Lock in your Tempo Traveller and chauffeur with a nominal ₹1,000 advance via UPI/GPay. Crucially, ₹1,000 is 100% credited against your final trip balance.",
     icon: "ShieldCheck"
   },
   {
@@ -896,7 +903,7 @@ const schema = {
                     Starts ₹24/km
                   </div>
                   <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
-                    Min. 300 km/day • ₹500 advance
+                    Min. 300 km/day • ₹1,000 advance
                   </div>
                 </div>
                 <div class="lg:px-2">
@@ -1046,7 +1053,7 @@ const schema = {
                       <strong class="text-m3-on-surface font-semibold tabular-nums">{t.driverBata}</strong>
                     </div>
                     <div class="flex justify-between items-center text-xs pt-1 border-t border-m3-outline-variant/30">
-                      <span class="text-m3-on-surface-variant">Night Allowance:</span>
+                      <span class="text-m3-on-surface-variant">Night Driving:</span>
                       <span class="text-m3-on-surface-variant text-xs">{t.nightBata}</span>
                     </div>
                   </div>
@@ -1333,9 +1340,9 @@ const schema = {
           <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-purple-500/10 text-purple-700 dark:text-purple-400 flex items-center justify-center font-bold text-base sm:text-lg mb-2 sm:mb-3 shrink-0">
             <ShieldCheck className="w-4 h-4 sm:w-6 sm:h-6 text-purple-700 dark:text-purple-400" />
           </div>
-          <h3 class="font-bold text-m3-on-surface text-xs sm:text-base mb-1 sm:mb-1.5 font-heading leading-tight">₹500 Advance Deduction</h3>
+          <h3 class="font-bold text-m3-on-surface text-xs sm:text-base mb-1 sm:mb-1.5 font-heading leading-tight">₹1,000 Advance Deduction</h3>
           <p class="text-xs text-m3-on-surface-variant leading-relaxed">
-            ₹500 locks your vehicle and chauffeur. 100% credited against your final trip balance with a 100% refund if cancelled 6+ hours before pickup.
+            ₹1,000 locks your Tempo Traveller and chauffeur. 100% credited against your final trip balance with a 100% refund if cancelled 6+ hours before pickup.
           </p>
         </div>
       </div>

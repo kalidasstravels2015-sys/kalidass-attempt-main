@@ -1,9 +1,29 @@
 {
   "meta": {
-    "version": "2026.4",
-    "lastUpdated": "2026-11-08",
+    "version": "2026.5",
+    "lastUpdated": "2026-12-08",
     "authority": "Kalidass Travels Master Tariff & Parivahan Statutory Checkpost Schedule",
     "parivahanPortal": "https://checkpost.parivahan.gov.in/"
+  },
+  "policies": {
+    "advance": 500,
+    "tempo_advance": 1000,
+    "upi_id": "saravn.appu@okhdfcbank",
+    "upi_account_name": "Saravanan K",
+    "helpline": "+91 89395 39211",
+    "alternate_helpline": "+91 63819 39769",
+    "dispatch_desk": "+91 90923 03060",
+    "website": "kalidasstravels.in",
+    "gst_rate": 0.05,
+    "gstin": "33COVPM0531D1Z4",
+    "night_driving_charge": 150,
+    "night_window": "10:00 PM to 5:00 AM",
+    "one_way_max_seats": 7,
+    "multi_day_tolls_policy": "extra_actuals",
+    "one_day_tolls_policy": "included",
+    "free_cancel_hours": 6,
+    "calendar_day_window": "00:00 to 23:59",
+    "driver_accommodation_included_in_bata": true
   },
   "vehicles": {
     "Swift Dzire": {
@@ -715,14 +735,14 @@
       "Kia Carens": { "base_fare": 1500, "extra_loop_km_rate": 21, "advance": 500 },
       "Innova": { "base_fare": 1750, "extra_loop_km_rate": 22, "advance": 500 },
       "Innova Crysta": { "base_fare": 2000, "extra_loop_km_rate": 25, "advance": 500 },
-      "Tempo Traveller": { "base_fare": 2800, "extra_loop_km_rate": 26, "advance": 2000 },
-      "12-Seater Luxury Force Tempo": { "base_fare": 2800, "extra_loop_km_rate": 26, "advance": 2000 },
-      "14-Seater Executive Force Tempo": { "base_fare": 3000, "extra_loop_km_rate": 27, "advance": 2000 },
-      "17-Seater Executive Force Tempo": { "base_fare": 3200, "extra_loop_km_rate": 29, "advance": 2000 },
-      "20-Seater Grand Force Tempo": { "base_fare": 3600, "extra_loop_km_rate": 33, "advance": 2000 },
-      "26-Seater Mini Bus / Force Tempo": { "base_fare": 4400, "extra_loop_km_rate": 40, "advance": 2000 },
-      "Force Urbania": { "base_fare": 4800, "extra_loop_km_rate": 42, "advance": 2000 },
-      "Force Urbania VIP Luxury": { "base_fare": 4800, "extra_loop_km_rate": 42, "advance": 2000 }
+      "Tempo Traveller": { "base_fare": 2800, "extra_loop_km_rate": 26, "advance": 1000 },
+      "12-Seater Luxury Force Tempo": { "base_fare": 2800, "extra_loop_km_rate": 26, "advance": 1000 },
+      "14-Seater Executive Force Tempo": { "base_fare": 3000, "extra_loop_km_rate": 27, "advance": 1000 },
+      "17-Seater Executive Force Tempo": { "base_fare": 3200, "extra_loop_km_rate": 29, "advance": 1000 },
+      "20-Seater Grand Force Tempo": { "base_fare": 3600, "extra_loop_km_rate": 33, "advance": 1000 },
+      "26-Seater Mini Bus / Force Tempo": { "base_fare": 4400, "extra_loop_km_rate": 40, "advance": 1000 },
+      "Force Urbania": { "base_fare": 4800, "extra_loop_km_rate": 42, "advance": 1000 },
+      "Force Urbania VIP Luxury": { "base_fare": 4800, "extra_loop_km_rate": 42, "advance": 1000 }
     },
     "city_zones": {
       "south": {

@@ -6,6 +6,7 @@ import tariffConfig from '../../../data/tariff_config.json' with { type: 'json' 
 import { cleanWhatsAppText } from '../../../utils/cleanWhatsAppText.js';
 import { getFormattedDateCode, formatWhatsAppRefId } from '../../../utils/sequenceGenerator.js';
 import { isVehicleEligibleForOneWay } from '../../../utils/routeDistanceAndToll';
+import { tryGenerateDeterministicChatQuote } from '../../../utils/unifiedQuoteEngine.js';
 
 export const prerender = false;
 
@@ -79,7 +80,7 @@ Whenever the user asks for a quote, route fare, rate summary for a trip, or upda
 STRICT FORMATTING RULES:
 - Keep every WhatsApp line SHORT (under 35 characters) so it never wraps awkwardly on mobile screens.
 - NEVER format dates as DD-MM-YYYY (like 21-11-2026) because WhatsApp turns numeric dates into fake phone links! Always use written month names (e.g. "Sat, 21 Nov, 06:00 AM").
-- Advance is ALWAYS ₹500 for ALL vehicles (including Tempo Travellers).
+- Advance is ALWAYS ₹500 for cars (Sedan, Ertiga, Carens, Innova, Crysta) and ₹1,000 for Tempo Traveller, Force Urbania & Mini Bus.
 - Never put Reference ID on the first line; put "Ref: ${defaultQuoteRef}" at the very bottom.
 
 You MUST ALWAYS respond with this exact 4-part structure so the Admin UI renders two 1-click copyable WhatsApp cards + internal math summary + Push-to-Dispatch button:
@@ -106,21 +107,22 @@ Vehicle: [Short Vehicle Name] AC
 
 *Over-limit (Only if > [BilledKm] km):*
 • Extra km: ₹[ExtraKmRate] / km
+• Night Driving (10:00 PM – 5:00 AM): ₹150 / night (only if driven)
 
 *To Confirm:*
-• Advance now: ₹500
-• Balance to driver: ₹[TotalMinus500Formatted] + Extra
+• Advance now: ₹[500 for Cars / 1,000 for Tempo]
+• Balance to driver: ₹[TotalMinusAdvanceFormatted] + Extra
 Call: +91 89395 39211
 Ref: ${defaultQuoteRef}
 :::END_QUOTE_1:::
 
-3. OPTION 2 — INSTANT 'CAB AVAILABLE + ₹500 QR' REPLY (Wrap inside :::QUOTE_OPTION_2::: and :::END_QUOTE_2:::):
+3. OPTION 2 — INSTANT 'CAB AVAILABLE + ADVANCE QR' REPLY (Wrap inside :::QUOTE_OPTION_2::: and :::END_QUOTE_2:::):
 :::QUOTE_OPTION_2:::
 Yes Sir/Mam, vehicle is available.
 
 To confirm booking:
 1. Share *Pickup Address*
-2. Pay *₹500 advance* via attached QR
+2. Pay *₹[500 for Cars / 1,000 for Tempo] advance* via attached QR
    UPI: saravn.appu@okhdfcbank (Saravanan K)
 :::END_QUOTE_2:::
 
@@ -130,7 +132,7 @@ Provide 4–6 clean bullet lines showing:
 • Driver Bata: [Days] Day × ₹[DailyBata]/day = ₹[BataFormatted]
 • [State] State Permit: ₹[PermitFormatted] (if interstate)
 • Total Estimated Fare: ₹[TotalWithPermitFormatted]
-• Advance ₹500 → Balance to Driver: ₹[TotalMinus500Formatted] + Extra
+• Advance ₹[500/1,000] → Balance to Driver: ₹[TotalMinusAdvanceFormatted] + Extra
 
 5. STRUCTURED BOOKING METADATA TAG (MANDATORY AT VERY END OF EVERY QUOTE RESPONSE):
 Always append this exact block at the very end so the dispatcher can push Option 1 to the Dispatch Desk in 1 click:
@@ -191,13 +193,50 @@ export async function processCopilotQuery(params: CopilotQueryParams) {
   }
 
   const apiKey = getGeminiApiKey();
-  if (!apiKey) {
-    throw new Error('GEMINI_API_KEY is not configured on server');
-  }
 
   // Detect phone number in user's prompt (e.g. +91 98645 20766 or 9864520766)
   const phoneMatch = promptText.match(/(?:\+91[\s-]?)?[6-9]\d{9}/);
   const detectedPhone = phoneMatch ? phoneMatch[0].replace(/[\s-]/g, '') : (params.phone || '');
+
+  // 0. Deterministic Unified Quote Engine (LLM ONLY extracts JSON; 100% of math, permits, hill charges & formatting is deterministic)
+  try {
+    const dateCode = getFormattedDateCode();
+    const defaultQuoteRef = formatWhatsAppRefId(`Q-${dateCode}-1`);
+    const priorHistoryForUnified = history.slice(0, 12);
+    if (
+      priorHistoryForUnified.length > 0 &&
+      priorHistoryForUnified[priorHistoryForUnified.length - 1]?.role === 'user' &&
+      priorHistoryForUnified[priorHistoryForUnified.length - 1]?.content?.trim() === promptText
+    ) {
+      priorHistoryForUnified.pop();
+    }
+    const unifiedMessages = [
+      ...priorHistoryForUnified.map((h) => ({ role: h.role === 'user' ? 'user' : 'assistant', content: h.content })),
+      { role: 'user', content: promptText, attachments: allAttachments },
+    ];
+    const unifiedResult = await tryGenerateDeterministicChatQuote({
+      messages: unifiedMessages,
+      attachments: allAttachments,
+      apiKey,
+      mode: 'admin_copilot',
+      quoteRefId: defaultQuoteRef,
+    });
+    if (unifiedResult?.handled && unifiedResult.reply) {
+      return {
+        success: true,
+        reply: unifiedResult.reply,
+        source: unifiedResult.source || 'unified_quote_engine',
+        model: unifiedResult.intent?.extractionSource || 'unified_quote_engine',
+        detectedPhone,
+        quotes: unifiedResult.quotes,
+        grounding: null,
+      };
+    }
+  } catch (_) {}
+
+  if (!apiKey) {
+    throw new Error('GEMINI_API_KEY is not configured on server');
+  }
 
   // Format contents with rolling history (avoid duplicating current user turn)
   const contents: Array<{ role: string; parts: Array<any> }> = [];

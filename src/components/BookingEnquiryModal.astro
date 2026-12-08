@@ -739,7 +739,9 @@ import WhatsAppIcon from "./react/WhatsAppIcon.jsx";
         }
 
         var numFare = parseInt(String(quickBookingContext.price || '').replace(/[^0-9]/g, ''), 10) || 0;
-        var advAmt = 500;
+        var isLargeVeh = /tempo|traveller|urbania|mini\s*bus|26-?seater|20-?seater|17-?seater|14-?seater|12-?seater/i.test(String(quickBookingContext.vehicleName || ''));
+        var advAmt = isLargeVeh ? 1000 : 500;
+        var advFmt = '₹' + advAmt.toLocaleString('en-IN');
         var balText = numFare >= advAmt
           ? '₹' + (numFare - advAmt).toLocaleString('en-IN') + ' + Extra'
           : 'Balance payable to driver';
@@ -755,7 +757,7 @@ Address: ${area}${flightNo ? ' (Flight: ' + flightNo + ')' : ''}
 
 *BILLING*
 • Package Fare = ${quickBookingContext.price}
-• Advance now = ₹500
+• Advance now = ${advFmt}
 • Balance to driver = ${balText}
 
 Ref: ${quickBookingContext.bookingId}`;
@@ -968,7 +970,8 @@ Ref: ${quickBookingContext.bookingId}`;
       }
 
       function syncAdvanceDisplay() {
-        var adv = 500;
+        var isLargeVeh = /tempo|traveller|urbania|mini\s*bus|26-?seater|20-?seater|17-?seater|14-?seater|12-?seater/i.test(String(quickBookingContext.vehicleName || ''));
+        var adv = isLargeVeh ? 1000 : 500;
         var advFormatted = '₹' + adv.toLocaleString('en-IN');
         var badge = document.getElementById('sheetAdvanceBadge');
         if (badge) badge.textContent = advFormatted + ' Advance to Lock';

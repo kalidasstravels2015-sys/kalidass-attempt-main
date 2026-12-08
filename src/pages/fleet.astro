@@ -43,7 +43,7 @@ interface FleetVehicle {
   acType: string;
   roundTripRate: number;
   oneWayRate?: number;
-  event4hRate?: number;
+  event6hRate?: number;
   event8hRate?: number;
   minKm: number;
   driverBata: number;
@@ -451,10 +451,10 @@ const fleetVehicles: FleetVehicle[] = [
     baggage: "Bridal Entry & Photo Prop",
     bootDesc: "Open-Top 4-Door Carriage",
     acType: "Open-Top Convertible",
-    roundTripRate: 18000,
-    event4hRate: 18000,
-    event8hRate: 28000,
-    minKm: 40,
+    roundTripRate: 30000,
+    event6hRate: 30000,
+    event8hRate: 38000,
+    minKm: 60,
     driverBata: 0,
     chassis: "4-Door Vintage Convertible",
     highlights: [
@@ -482,10 +482,10 @@ const fleetVehicles: FleetVehicle[] = [
     baggage: "Bridal Entry & Pre-Wedding Shoot",
     bootDesc: "Retractable Soft-Top",
     acType: "Dual-Zone Climate AC",
-    roundTripRate: 22000,
-    event4hRate: 22000,
-    event8hRate: 32000,
-    minKm: 40,
+    roundTripRate: 24000,
+    event6hRate: 24000,
+    event8hRate: 30000,
+    minKm: 60,
     driverBata: 0,
     chassis: "2-Door Open-Top Convertible",
     highlights: [
@@ -513,10 +513,10 @@ const fleetVehicles: FleetVehicle[] = [
     baggage: "2 Cabin Bags / Camera Gear",
     bootDesc: "Classic Sedan Trunk",
     acType: "Chauffeur-Driven AC",
-    roundTripRate: 12000,
-    event4hRate: 12000,
-    event8hRate: 18500,
-    minKm: 40,
+    roundTripRate: 16000,
+    event6hRate: 16000,
+    event8hRate: 21000,
+    minKm: 60,
     driverBata: 0,
     chassis: "Hindustan Contessa / Ambassador",
     highlights: [
@@ -544,10 +544,10 @@ const fleetVehicles: FleetVehicle[] = [
     baggage: "3 Executive Suitcases",
     bootDesc: "Executive Sedan Boot",
     acType: "Multi-Zone Climate Control",
-    roundTripRate: 12500,
-    event4hRate: 12500,
-    event8hRate: 19500,
-    minKm: 40,
+    roundTripRate: 14000,
+    event6hRate: 14000,
+    event8hRate: 18000,
+    minKm: 60,
     driverBata: 0,
     chassis: "German Flagship Sedan",
     highlights: [
@@ -576,9 +576,9 @@ const fleetVehicles: FleetVehicle[] = [
     bootDesc: "Flagship Lounge Boot",
     acType: "4-Zone Executive Climate",
     roundTripRate: 28000,
-    event4hRate: 28000,
-    event8hRate: 42000,
-    minKm: 40,
+    event6hRate: 28000,
+    event8hRate: 36000,
+    minKm: 60,
     driverBata: 0,
     chassis: "Ultra-Luxury Flagship",
     highlights: [
@@ -620,7 +620,7 @@ const getWhatsAppQuoteHref = (v: FleetVehicle): string =>
     v.category === "vintage"
       ? `*Kalidass Travels - Vintage & Luxury Event Enquiry*\n` +
         `• Vehicle: ${v.name} (${v.seats})\n` +
-        `• Event Block (4h/40km): ₹${(v.event4hRate || v.roundTripRate).toLocaleString("en-IN")} | 8h/80km: ₹${(v.event8hRate || v.roundTripRate).toLocaleString("en-IN")}\n` +
+        `• Event Block (6h/60km): ₹${(v.event6hRate || v.roundTripRate).toLocaleString("en-IN")} | 8h/80km: ₹${(v.event8hRate || v.roundTripRate).toLocaleString("en-IN")} (Shed-to-Shed)\n` +
         `• Venue / Shoot Location: \n` +
         `• Event Date: \n\n` +
         `Please confirm availability.`
@@ -649,16 +649,21 @@ const tariffAliasMap: Record<string, string> = {
   urbania: "Force Urbania",
 };
 
+const nightDrivingCharge = Number(tariffConfig.policies?.night_driving_charge) || 150;
+const nightDrivingWindow = (tariffConfig.policies?.night_window || "10:00 PM to 5:00 AM")
+  .replace(/:00/g, "")
+  .replace(/\s+to\s+/i, "–");
+
 function getLocalTariff(v: FleetVehicle) {
   const key = tariffAliasMap[v.id];
   const cfg = key ? tariffVehicles[key] : null;
-  const nightBata = v.driverBata >= 1000 ? 400 : v.driverBata >= 700 ? 300 : 250;
   return {
     local5h: cfg?.local_5hr_pkg ?? 0,
     local10h: cfg?.local_10hr_pkg ?? 0,
     extraKm: cfg?.extra_km_rate ?? v.roundTripRate,
     extraHr: cfg?.extra_hr_rate ?? 200,
-    nightBata,
+    nightBata: nightDrivingCharge,
+    nightWindow: nightDrivingWindow,
   };
 }
 
@@ -711,7 +716,9 @@ const schema = {
         item: {
           "@type": "Product",
           name: `${v.name} Commercial Taxi Rental`,
-          description: `Commercial AC vehicle with verified chauffeur. ${v.seats}, ${v.baggage}. Outstation round trip from ₹${v.roundTripRate}/km, driver allowance ₹${v.driverBata}/day.`,
+          description: v.category === "vintage"
+            ? `Chauffeur-driven wedding & event vehicle in Chennai. ${v.seats}, ${v.baggage}. 6 Hrs / 60 Km shed-to-shed block from ₹${(v.event6hRate || v.roundTripRate).toLocaleString("en-IN")}.`
+            : `Commercial AC vehicle with verified chauffeur. ${v.seats}, ${v.baggage}. Outstation round trip from ₹${v.roundTripRate}/km, driver allowance ₹${v.driverBata}/day.`,
           image: `https://kalidasstravels.in${v.image}`,
           sku: `FLEET-${v.id.toUpperCase()}`,
           brand: {
@@ -726,7 +733,7 @@ const schema = {
               "@type": "UnitPriceSpecification",
               price: v.roundTripRate,
               priceCurrency: "INR",
-              unitText: "KM"
+              unitText: v.category === "vintage" ? "6 Hours / 60 Km Block" : "KM"
             },
             priceValidUntil: "2027-12-31",
             validFrom: "2025-01-01",
@@ -865,10 +872,10 @@ const schema = {
                   <>
                     <!-- Event & Wedding Blocks -->
                     <div class="bg-m3-surface-container-low rounded-xl p-3.5 border border-m3-outline-variant/50 mb-3 space-y-2">
-                      <div class="text-xs font-bold uppercase text-m3-primary tracking-wider">Event &amp; Wedding Blocks</div>
+                      <div class="text-xs font-bold uppercase text-m3-primary tracking-wider">Event &amp; Wedding Blocks (Shed-to-Shed)</div>
                       <div class="flex justify-between items-center text-xs">
-                        <span class="text-m3-on-surface-variant">4 Hrs / 40 Km:</span>
-                        <strong class="text-m3-on-surface font-bold text-sm sm:text-base tabular-nums font-sans">₹{(vehicle.event4hRate || vehicle.roundTripRate).toLocaleString("en-IN")}</strong>
+                        <span class="text-m3-on-surface-variant">6 Hrs / 60 Km:</span>
+                        <strong class="text-m3-on-surface font-bold text-sm sm:text-base tabular-nums font-sans">₹{(vehicle.event6hRate || vehicle.roundTripRate).toLocaleString("en-IN")}</strong>
                       </div>
                       <div class="flex justify-between items-center text-xs pt-1 border-t border-m3-outline-variant/30">
                         <span class="text-m3-on-surface-variant">8 Hrs / 80 Km:</span>
@@ -889,7 +896,7 @@ const schema = {
                       </div>
                       <div class="flex justify-between items-center text-xs pt-1 border-t border-m3-outline-variant/30">
                         <span class="text-m3-on-surface-variant">Booking Advance:</span>
-                        <strong class="text-m3-on-surface font-semibold">₹2,000 (Deducted)</strong>
+                        <strong class="text-m3-on-surface font-semibold">₹5,000 (Deducted)</strong>
                       </div>
                       <div class="flex justify-between items-center text-xs pt-1 border-t border-m3-outline-variant/30">
                         <span class="text-m3-on-surface-variant">GST Invoice:</span>
@@ -915,8 +922,8 @@ const schema = {
                         <strong class="text-m3-on-surface font-semibold tabular-nums">₹{vehicle.driverBata} / day</strong>
                       </div>
                       <div class="flex justify-between items-center text-xs pt-1 border-t border-m3-outline-variant/30">
-                        <span class="text-m3-on-surface-variant">Night Allowance:</span>
-                        <span class="text-m3-on-surface-variant text-xs">₹{local.nightBata} (11 PM–6 AM)</span>
+                        <span class="text-m3-on-surface-variant">Night Driving:</span>
+                        <span class="text-m3-on-surface-variant text-xs">₹{local.nightBata} ({local.nightWindow}, if driven)</span>
                       </div>
                     </div>
 
@@ -1010,9 +1017,15 @@ const schema = {
                     <td class="py-3.5 px-4 font-semibold text-slate-700 whitespace-nowrap">{v.seats}</td>
                     <td class="py-3.5 px-4 text-slate-600 max-w-[200px] leading-tight">{v.baggage}</td>
                     <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">{v.acType}</td>
-                    <td class="py-3.5 px-4 font-black text-slate-950 font-heading whitespace-nowrap">₹{v.roundTripRate}/km</td>
-                    <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">{v.minKm} km/day</td>
-                    <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">₹{v.driverBata}/day</td>
+                    <td class="py-3.5 px-4 font-black text-slate-950 font-heading whitespace-nowrap">
+                      {v.category === "vintage" ? `₹${(v.event6hRate || v.roundTripRate).toLocaleString("en-IN")} (6h)` : `₹${v.roundTripRate}/km`}
+                    </td>
+                    <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">
+                      {v.category === "vintage" ? `${v.minKm} km / 6h` : `${v.minKm} km/day`}
+                    </td>
+                    <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">
+                      {v.category === "vintage" ? "Chauffeur Incl." : `₹${v.driverBata}/day`}
+                    </td>
                     <td class="py-3.5 px-4 text-center whitespace-nowrap">
                       <WhatsAppButton
                         variant="filled"

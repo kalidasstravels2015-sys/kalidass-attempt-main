@@ -1292,18 +1292,18 @@ function getAdvancePolicyReply(isTa: boolean, destination: string | null): strin
   if (isTa) {
     return (
       `🛡️ **Kalidass Travels முன்பணம் கொள்கை (Advance Payment Policy):**\n\n` +
-      `1. **₹500 மட்டுமே முன்பணம்:** அனைத்து வாகனங்களுக்கும் (Sedan, Ertiga, Innova, Tempo) ₹500 மட்டுமே பெறப்படுகிறது.\n` +
+      `1. **முன்பணம் (Advance):** கார்களுக்கு (Sedan, Ertiga, Innova, Crysta) **₹500** மற்றும் டெம்போ டிராவலர் / அர்பேனியா / மினி பஸ்-க்கு **₹1,000** மட்டுமே முன்பணம் பெறப்படுகிறது.\n` +
       `2. **UPI ID:** **saravn.appu@okhdfcbank** — பணம் செலுத்திய ஸ்கிரீன்ஷாட்டை வாட்ஸ்அப் **+91 89395 39211** எண்ணிற்கு அனுப்பவும்.\n` +
-      `3. **பில்லில் கழித்தல் உத்தரவாதம்:** இந்த ₹500 உங்கள் மொத்த பயணக் கட்டணத்தில் கழிக்கப்படும். 6 மணிநேரம் முன்பு ரத்து செய்தால் 100% ரீஃபண்ட்.\n\n` +
+      `3. **பில்லில் கழித்தல் உத்தரவாதம்:** இந்த முன்பணம் உங்கள் மொத்த பயணக் கட்டணத்தில் 100% கழிக்கப்படும். 6 மணிநேரம் முன்பு ரத்து செய்தால் 100% ரீஃபண்ட்.\n\n` +
       `[👉 ₹500 செலுத்தி காரை லாக் செய்ய வாட்ஸ்அப் செல்லவும்](${waUrl})`
     );
   }
 
   return (
     `🛡️ **Kalidass Travels Advance Payment Policy:**\n\n` +
-    `1. **Nominal ₹500 Advance (All Vehicles):** We collect only **₹500 advance** to confirm booking and lock your vehicle.\n` +
-    `2. **Official UPI ID:** **saravn.appu@okhdfcbank** — transfer ₹500 and share the payment screenshot on WhatsApp **+91 89395 39211** for instant confirmation.\n` +
-    `3. **100% Deducted & Refundable:** ₹500 is deducted from your final bill, and fully refunded if canceled 6+ hours before departure.\n\n` +
+    `1. **Nominal Advance:** **₹500** for cars (Sedan, Ertiga, Carens, Innova, Crysta) and **₹1,000** for Tempo Traveller, Force Urbania, or Mini Bus to confirm and lock your vehicle.\n` +
+    `2. **Official UPI ID:** **saravn.appu@okhdfcbank** — transfer the advance and share the payment screenshot on WhatsApp **+91 89395 39211** for instant confirmation.\n` +
+    `3. **100% Deducted & Refundable:** Your advance is 100% deducted from the final bill, and fully refunded if canceled 6+ hours before departure.\n\n` +
     `[👉 Pay ₹500 Advance & Lock Cab on WhatsApp](${waUrl})`
   );
 }
@@ -1322,8 +1322,8 @@ function getCancellationPolicyReply(isTa: boolean): string {
 
   return (
     `🛡️ **Kalidass Travels Cancellation & Refund Policy:**\n\n` +
-    `• **Outstation & Tour Packages:** Cancel up to **6 hours prior to journey departure** for a **100% full refund** of your ₹500 advance deposit.\n` +
-    `• **Late Cancellations (< 6 hours):** If canceled within 6 hours or upon last-minute passenger no-show, ₹500 is retained towards driver scheduling compensation.\n` +
+    `• **Outstation & Tour Packages:** Cancel up to **6 hours prior to journey departure** for a **100% full refund** of your booking advance deposit (₹500 for cars / ₹1,000 for Tempo & Urbania).\n` +
+    `• **Late Cancellations (< 6 hours):** If canceled within 6 hours or upon last-minute passenger no-show, the advance deposit is retained towards driver scheduling compensation.\n` +
     `• **Local City & Acting Drivers:** Free cancellation up to 2 hours before scheduled pickup time.\n\n` +
     `[👉 Contact Support on WhatsApp](${waUrl})`
   );

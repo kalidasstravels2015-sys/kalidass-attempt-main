@@ -1,6 +1,9 @@
 // Cloudflare Pages Function: /api/admin/copilot
 // 24/7 Operations Co-Pilot & Dispatch Partner for Kalidass Travels
-// Equipped with Google Gemini 3.8 Multi-Photo & PDF Document Vision & Live Google Search Grounding
+// Uses Unified Deterministic Quote Engine for 100% accurate fares, permits & hill charges
+// Equipped with Google Gemini Multi-Photo & PDF Document Vision & Live Google Search Grounding
+import { tryGenerateDeterministicChatQuote } from '../../../src/utils/unifiedQuoteEngine.js';
+import { getFormattedDateCode, formatWhatsAppRefId } from '../../../src/utils/sequenceGenerator.js';
 
 const SYSTEM_PROMPT = `You are the official 24/7 AI Operations Partner, Dispatch Genius, and Business Co-Pilot for Kalidass Travels, Chennai.
 Owner: Saravanan | Primary Helpline: +91 89395 39211 | Dispatch Desk: +91 90923 03060.
@@ -107,6 +110,44 @@ export async function onRequestPost({ request, env }) {
     }
 
     const apiKey = (env && env.GEMINI_API_KEY) || (typeof process !== 'undefined' && process.env && process.env.GEMINI_API_KEY);
+
+    // 0. Deterministic Unified Quote Engine (LLM ONLY extracts JSON; 100% of math, permits, hill charges & formatting is deterministic)
+    try {
+      const dateCode = getFormattedDateCode();
+      const defaultQuoteRef = formatWhatsAppRefId(`Q-${dateCode}-1`);
+      const priorHistory = history.slice(-8);
+      if (
+        priorHistory.length > 0 &&
+        priorHistory[priorHistory.length - 1]?.role === 'user' &&
+        priorHistory[priorHistory.length - 1]?.content?.trim() === promptText
+      ) {
+        priorHistory.pop();
+      }
+      const unifiedMessages = [
+        ...priorHistory.map((h) => ({ role: h.role === 'user' ? 'user' : 'assistant', content: h.content })),
+        { role: 'user', content: promptText, attachments: allAttachments },
+      ];
+      const unifiedResult = await tryGenerateDeterministicChatQuote({
+        messages: unifiedMessages,
+        attachments: allAttachments,
+        apiKey,
+        mode: 'admin_copilot',
+        quoteRefId: defaultQuoteRef,
+      });
+      if (unifiedResult?.handled && unifiedResult.reply) {
+        return new Response(JSON.stringify({
+          success: true,
+          reply: unifiedResult.reply,
+          source: unifiedResult.source || 'unified_quote_engine',
+          model: unifiedResult.intent?.extractionSource || 'unified_quote_engine',
+          quotes: unifiedResult.quotes,
+          grounding: null
+        }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' }
+        });
+      }
+    } catch (_) {}
 
     if (apiKey) {
       const contents = [];

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-test.describe('Wedding, Vintage & Luxury Car Rental Page — SEO, AEO, Schema & UX', () => {
+test.describe('Wedding, Vintage & Luxury Car Rental Page — Option A Catalog, Booking Sheet, SEO & AEO', () => {
   test('Metadata, Google Ads keywords, and canonical URL are present', async ({ page }) => {
     await page.goto('/services/vintage-luxury-wedding-cars/');
 
@@ -52,7 +52,7 @@ test.describe('Wedding, Vintage & Luxury Car Rental Page — SEO, AEO, Schema & 
     }
   });
 
-  test('Estimator enforces strict venue validation, pixel alignment, and computes exact block quote', async ({ page }) => {
+  test('Sticky filter bar, live duration pricing, and native booking sheet work with venue validation', async ({ page }) => {
     const consoleErrors = [];
     page.on('pageerror', (err) => consoleErrors.push(err.message));
     page.on('console', (msg) => {
@@ -64,78 +64,75 @@ test.describe('Wedding, Vintage & Luxury Car Rental Page — SEO, AEO, Schema & 
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/services/vintage-luxury-wedding-cars/');
 
-    // 1. Dropdowns & venue input are pixel-aligned (48px height, identical row tops)
-    const rects = await page.evaluate(() => {
-      return ['est-vehicle', 'est-slab', 'est-occasion', 'est-venue'].map((id) => {
-        const r = document.getElementById(id).getBoundingClientRect();
-        return { id, top: Math.round(r.top), height: Math.round(r.height) };
-      });
-    });
-    expect(rects[0].height).toBe(48);
-    expect(rects[1].height).toBe(48);
-    expect(rects[2].height).toBe(48);
-    expect(rects[3].height).toBe(48);
-    expect(rects[0].top).toBe(rects[1].top);
-    expect(rects[2].top).toBe(rects[3].top);
+    // 1. Zero blind <select> gimmicks anywhere in main content
+    await expect(page.locator('main#main-content select')).toHaveCount(0);
 
-    // 2. Empty venue must block calculation
-    await page.locator('#btn-calc-event-fare').click();
-    await expect(page.locator('#est-venue-error')).toBeVisible();
-    await expect(page.locator('#est-result-box')).toBeHidden();
+    // 2. Default state: 6 cars visible at 6h/60km rates
+    await expect(page.locator('.fleet-car-card:not(.hidden)')).toHaveCount(6);
+    await expect(page.locator('#card-vintage-convertible .card-live-price')).toHaveText('₹30,000');
 
-    // 3. Valid venue calculates exact 4h block quote
-    await page.locator('#est-venue').fill('ITC Grand Chola, Chennai');
-    await page.locator('#btn-calc-event-fare').click();
-    await expect(page.locator('#est-venue-error')).toBeHidden();
-    await expect(page.locator('#est-result-box')).toBeVisible();
-    await expect(page.locator('#res-total-fare')).toHaveText('₹18,000');
-    await expect(page.locator('#res-balance-fare')).toHaveText('₹16,000');
+    // 3. Filter by Convertibles -> 1 car shown
+    await page.locator('[data-fleet-filter="luxury-convertibles"]').click();
+    await expect(page.locator('.fleet-car-card:not(.hidden)')).toHaveCount(1);
+    await expect(page.locator('#visible-car-count')).toHaveText('1');
+    await expect(page.locator('#card-audi-cabriolet .card-live-price')).toHaveText('₹24,000');
 
-    const waHref = await page.locator('#res-wa-link').getAttribute('href');
+    // 4. Switch Duration to 8 Hrs / 80 Km -> live price flips to ₹30,000
+    await page.locator('#dur-8h').click();
+    await expect(page.locator('#card-audi-cabriolet .card-live-price')).toHaveText('₹30,000');
+
+    // 5. Tap "Book Car" -> opens standardized VintageBookingModal synced to Audi A3 Cabriolet @ 8h (NO duplicate duration toggle)
+    await page.locator('[data-book-car="audi-cabriolet"]').click();
+    const modal = page.locator('#vintage-booking-modal');
+    await expect(modal).toBeVisible();
+    await expect(modal.locator('[data-sheet-duration]')).toHaveCount(0);
+    await expect(page.locator('#vintage-modal-title')).toHaveText('Audi A3 Cabriolet (Open-Top Convertible)');
+    await expect(page.locator('#sheet-base-fare')).toHaveText('₹30,000');
+    await expect(page.locator('#sheet-total-fare')).toHaveText('₹30,000');
+    await expect(page.locator('#sheet-balance-fare')).toHaveText('₹25,000');
+    await expect(page.locator('#sheet-venue')).toHaveAttribute('data-autocomplete-input', 'true');
+
+    // 6. Empty venue blocks WhatsApp confirmation and flags aria-invalid
+    await page.locator('#sheet-wa-btn').click();
+    await expect(page.locator('#sheet-venue-error')).toBeVisible();
+    await expect(page.locator('#sheet-venue')).toHaveAttribute('aria-invalid', 'true');
+
+    // 7. Filling venue clears error and formats clean *Rate Summary* WhatsApp dispatch link
+    await page.locator('#sheet-venue').fill('ITC Grand Chola, Guindy');
+    await expect(page.locator('#sheet-venue-error')).toBeHidden();
+    const waHref = await page.locator('#sheet-wa-btn').getAttribute('href');
     expect(waHref).toContain('https://wa.me/918939539211?text=');
-    expect(decodeURIComponent(waHref)).toContain('ITC Grand Chola, Chennai');
+    const decoded = decodeURIComponent(waHref);
+    expect(decoded).toContain('Audi A3 Cabriolet');
+    expect(decoded).toContain('8 Hrs / 80 Km (Shed-to-Shed)');
+    expect(decoded).toContain('ITC Grand Chola, Guindy');
+    expect(decoded).toContain('*Rate Summary*');
+    expect(decoded).toContain('₹30,000');
 
-    // 4. Zero material-symbols-outlined spans and zero console errors
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
+
+    // 8. Zero material-symbols-outlined and zero console errors
     await expect(page.locator('.material-symbols-outlined')).toHaveCount(0);
     expect(consoleErrors).toEqual([]);
   });
 
-  test('Mobile viewport stacks cards vertically, renders sticky nav, and opens full-screen photo dialog', async ({ page }) => {
+  test('Mobile viewport renders horizontal car track, swipe hints, and photo lightbox', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/services/vintage-luxury-wedding-cars/');
-    await expect(page.locator('#mobile-quick-nav')).toBeVisible();
-    await expect(page.getByText('Swipe horizontally to compare all vehicle tariffs')).toBeVisible();
 
-    // Open full-screen native <dialog> lightbox
-    await page.locator('.open-gallery-trigger').first().click();
-    const dialog = page.locator('#fleet-gallery-dialog');
-    await expect(dialog).toBeVisible();
+    await expect(page.locator('#fleet-controls')).toBeVisible();
+    await expect(page.getByText('Swipe horizontally to compare vehicles')).toBeVisible();
+
+    // Expand photo opens native <dialog> lightbox
+    await page.locator('[data-expand-car="vintage-convertible"]').first().click();
+    const lightbox = page.locator('#photo-lightbox-dialog');
+    await expect(lightbox).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
+    await expect(lightbox).toBeHidden();
   });
 
-  test('Category filter chips filter all 4 Google-search categories accurately', async ({ page }) => {
-    await page.goto('/services/vintage-luxury-wedding-cars/');
-
-    await expect(page.locator('.fleet-card:not(.hidden)')).toHaveCount(6);
-
-    await page.locator('[data-fleet-filter="vintage-classic"]').click();
-    await expect(page.locator('.fleet-card:not(.hidden)')).toHaveCount(2);
-
-    await page.locator('[data-fleet-filter="luxury-convertibles"]').click();
-    await expect(page.locator('.fleet-card:not(.hidden)')).toHaveCount(1);
-
-    await page.locator('[data-fleet-filter="luxury-sedans"]').click();
-    await expect(page.locator('.fleet-card:not(.hidden)')).toHaveCount(2);
-
-    await page.locator('[data-fleet-filter="guest-vans"]').click();
-    await expect(page.locator('.fleet-card:not(.hidden)')).toHaveCount(1);
-
-    await page.locator('[data-fleet-filter="all"]').click();
-    await expect(page.locator('.fleet-card:not(.hidden)')).toHaveCount(6);
-  });
-
-  test('WCAG 2.1 AA accessibility, heading hierarchy, images & skip link pass', async ({ page }) => {
+  test('WCAG 2.1 AA accessibility, heading hierarchy, and images pass', async ({ page }) => {
     await page.goto('/services/vintage-luxury-wedding-cars/');
     await page.waitForSelector('main#main-content', { state: 'visible' });
 

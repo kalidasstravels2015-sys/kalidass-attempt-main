@@ -118,14 +118,14 @@ const DEFAULT_CITY_SLABS = {
   'Kia Carens': { base_fare: 1500, extra_loop_km_rate: 21, advance: 500 },
   Innova: { base_fare: 1750, extra_loop_km_rate: 22, advance: 500 },
   'Innova Crysta': { base_fare: 2000, extra_loop_km_rate: 25, advance: 500 },
-  'Tempo Traveller': { base_fare: 2800, extra_loop_km_rate: 26, advance: 2000 },
-  '12-Seater Luxury Force Tempo': { base_fare: 2800, extra_loop_km_rate: 26, advance: 2000 },
-  '14-Seater Executive Force Tempo': { base_fare: 3000, extra_loop_km_rate: 27, advance: 2000 },
-  '17-Seater Executive Force Tempo': { base_fare: 3200, extra_loop_km_rate: 29, advance: 2000 },
-  '20-Seater Grand Force Tempo': { base_fare: 3600, extra_loop_km_rate: 33, advance: 2000 },
-  '26-Seater Mini Bus / Force Tempo': { base_fare: 4400, extra_loop_km_rate: 40, advance: 2000 },
-  'Force Urbania': { base_fare: 4800, extra_loop_km_rate: 42, advance: 2000 },
-  'Force Urbania VIP Luxury': { base_fare: 4800, extra_loop_km_rate: 42, advance: 2000 },
+  'Tempo Traveller': { base_fare: 2800, extra_loop_km_rate: 26, advance: 1000 },
+  '12-Seater Luxury Force Tempo': { base_fare: 2800, extra_loop_km_rate: 26, advance: 1000 },
+  '14-Seater Executive Force Tempo': { base_fare: 3000, extra_loop_km_rate: 27, advance: 1000 },
+  '17-Seater Executive Force Tempo': { base_fare: 3200, extra_loop_km_rate: 29, advance: 1000 },
+  '20-Seater Grand Force Tempo': { base_fare: 3600, extra_loop_km_rate: 33, advance: 1000 },
+  '26-Seater Mini Bus / Force Tempo': { base_fare: 4400, extra_loop_km_rate: 40, advance: 1000 },
+  'Force Urbania': { base_fare: 4800, extra_loop_km_rate: 42, advance: 1000 },
+  'Force Urbania VIP Luxury': { base_fare: 4800, extra_loop_km_rate: 42, advance: 1000 },
 };
 
 function haversineKmInternal(lat1, lng1, lat2, lng2) {
@@ -356,7 +356,7 @@ export function calculateAirportTransferFare({
     DEFAULT_CITY_SLABS[normKey] ||
     DEFAULT_CITY_SLABS['Swift Dzire'];
 
-  const advance = isLarge ? 2000 : (Number(slab.advance) || 500);
+  const advance = isLarge ? 1000 : (Number(slab.advance) || 500);
 
   const loop = resolveGarageLoopMetrics({
     destText,

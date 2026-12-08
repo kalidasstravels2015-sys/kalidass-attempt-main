@@ -297,7 +297,7 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
   const vehicle = resolveVehicle(req.vehicle);
   const vConfig = getVehicleConfig(vehicle.key);
   const needGst = req.needGst === true;
-  const advance = 500;
+  const advance = vehicle.isLarge ? 1000 : 500;
 
   // ═════════════════════════════════════════════════════════════════════════
   // 1. LOCAL HOURLY PACKAGES
@@ -400,7 +400,7 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
       tariffConfig,
     });
 
-    const effectiveAdvance = airportFare.advance || (vehicle.isLarge ? 2000 : 500);
+    const effectiveAdvance = airportFare.advance || (vehicle.isLarge ? 1000 : 500);
 
     if (airportFare.resolved && airportFare.isHighwayTransfer) {
       const destLabel = destObj?.name || rawDestInput;

@@ -1858,7 +1858,7 @@ export default function BookingEngine({
       (isTempoOnly ? (tariffConfig.tempo_fleet?.['12-Seater Luxury Force Tempo'] || tariffConfig.vehicles?.['Tempo Traveller']) : tariffConfig.vehicles?.['Swift Dzire']) ||
       {};
 
-    const advance = 500;
+    const advance = isVehicleEligibleForOneWay(vKey, vehicleMeta) ? 500 : 1000;
 
     if (activeTab === 'outstation') {
       const isRound = outstationTripType === 'round' || !isVehicleEligibleForOneWay(vKey, vehicleMeta);
@@ -1948,9 +1948,11 @@ export default function BookingEngine({
             returnRule: `${effectiveRoundDays}-Day Both-Way FASTag`,
           };
         }
-        // Add verified NHAI FASTag tolls directly into Estimated Total (matching single-stop BookingEngine behavior)
-        const tollIsExtraEstimate = false;
-        const includedToll = tollResult.verified ? tollResult.exactToll : 0;
+        // The 1-Day Toll Invariant & Multi-Day Strictly Extra Policy:
+        // 1-day verified outstation trips include NHAI tolls upfront; multi-day (>1 day) trips keep tolls & parking strictly extra at actuals.
+        const isMultiDayOutstation = effectiveRoundDays > 1;
+        const tollIsExtraEstimate = isMultiDayOutstation || !tollResult.verified;
+        const includedToll = !isMultiDayOutstation && tollResult.verified ? tollResult.exactToll : 0;
 
         const vehicleCategory = vehicleMeta.category || 'sedan';
         let stateCode = 'TN';
@@ -2459,6 +2461,10 @@ export default function BookingEngine({
       : '';
 
     // Clean, line-by-line WhatsApp format matching Rate Summary
+    const nightDrivingCharge = Number(tariffConfig.policies?.night_driving_charge) || 150;
+    const nightDrivingWindow = (tariffConfig.policies?.night_window || '10:00 PM to 5:00 AM').replace(/\s+to\s+/i, ' – ');
+    const nightDrivingLine = `• Night Driving (${nightDrivingWindow}): ₹${nightDrivingCharge} / night (only if driven)`;
+
     if (isLocal) {
       const pkgHours = currentBreakdown.packageHours || 8;
       const pkgKm = currentBreakdown.billedKm || 80;
@@ -2479,9 +2485,10 @@ export default function BookingEngine({
 *Over-limit (if exceeded):*
 • Extra Distance: ₹${currentBreakdown.extraKmRate || 15}/km
 • Extra Time: ₹${currentBreakdown.extraHrRate || 150}/hr
+${nightDrivingLine}
 
-• Advance: ${advanceAmount} (on confirm)
-• Balance: ${balanceAmount} (at trip end)
+• Advance: ${advanceAmount} (UPI: saravn.appu@okhdfcbank)
+• Balance: ${balanceAmount} + Toll & Parking (at trip end)
 
 Ref: ${cleanRef}`;
     }
@@ -2501,9 +2508,8 @@ Ref: ${cleanRef}`;
             ...(currentBreakdown.isInterstate && currentBreakdown.statePermit > 0 ? [`• State Entry Permit (${currentBreakdown.stateCode}) = ₹${currentBreakdown.statePermit.toLocaleString('en-IN')}`] : []),
           ].join('\n')
         : `• Transfer Fare = ₹${(currentBreakdown.kmCost || totalFareNum).toLocaleString('en-IN')}`;
-      const airportExtrasLine = hasVerifiedToll
-        ? '+ Airport Parking as per actual'
-        : '+ Toll & Airport Parking as per actual';
+      const airportExtraLabel = hasVerifiedToll ? 'Airport Parking' : 'Toll & Airport Parking';
+      const airportExtrasLine = `+ ${airportExtraLabel} as per actual`;
 
       return `Hi Kalidass Travels, please check cab availability:
 
@@ -2517,8 +2523,11 @@ ${airportFareLines}${gstLine}${gstinLine}
 *Estimated Total: ${fareFormatted}*
 ${airportExtrasLine}
 
-• Advance: ${advanceAmount} (on confirm)
-• Balance: ${balanceAmount} (at trip end)
+*Over-limit (if applicable):*
+${nightDrivingLine}
+
+• Advance: ${advanceAmount} (UPI: saravn.appu@okhdfcbank)
+• Balance: ${balanceAmount} + ${airportExtraLabel} (at trip end)
 
 Ref: ${cleanRef}`;
     }
@@ -2557,9 +2566,7 @@ Ref: ${cleanRef}`;
       : '';
     const extraLabel = tollVerified
       ? 'Parking'
-      : tollIsExtra
-        ? `Tolls (~₹${currentBreakdown.tollResult.exactToll.toLocaleString('en-IN')}, ${currentBreakdown.tollResult.plazaCount} ${tollUnit}) & Parking`
-        : 'Toll & Parking';
+      : 'Toll & Parking';
 
     const minPackageKm = currentBreakdown.minPackageKm || billedKm;
     const remainingKm = currentBreakdown.remainingKm || 0;
@@ -2584,9 +2591,10 @@ ${baseFareLines}
 
 *Over-limit (beyond ${billedKm} km):*
 • Extra Distance: ₹${currentBreakdown.extraKmRate || ratePerKm}/km
+${nightDrivingLine}
 
-• Advance: ${advanceAmount} (on confirm)
-• Balance: ${balanceAmount} (at trip end)
+• Advance: ${advanceAmount} (UPI: saravn.appu@okhdfcbank)
+• Balance: ${balanceAmount} + ${extraLabel} (at trip end)
 
 Ref: ${cleanRef}`;
   };
@@ -4127,6 +4135,13 @@ Ref: ${cleanRef}`;
                     <meta itemProp="unitCode" content="HUR" />
                     • Extra Time: ₹{currentBreakdown.extraHrRate || 150} / hr
                   </div>
+                  <div itemProp="priceSpecification" itemScope itemType="https://schema.org/UnitPriceSpecification">
+                    <meta itemProp="name" content="Over-limit Night Driving Rate" />
+                    <meta itemProp="priceCurrency" content="INR" />
+                    <meta itemProp="price" content={String(tariffConfig.policies?.night_driving_charge ?? 150)} />
+                    <meta itemProp="unitCode" content="DAY" />
+                    • Night Driving ({(tariffConfig.policies?.night_window || '10:00 PM to 5:00 AM').replace(/\s+to\s+/i, ' – ')}): ₹{tariffConfig.policies?.night_driving_charge ?? 150} / night (only if driven)
+                  </div>
                 </div>
               </div>
 
@@ -4471,6 +4486,13 @@ Ref: ${cleanRef}`;
                     <meta itemProp="price" content={String(currentBreakdown.extraKmRate || 14)} />
                     <meta itemProp="unitCode" content="KMT" />
                     • Extra Distance: ₹{currentBreakdown.extraKmRate || 14} / km
+                  </div>
+                  <div itemProp="priceSpecification" itemScope itemType="https://schema.org/UnitPriceSpecification">
+                    <meta itemProp="name" content="Over-limit Night Driving Rate" />
+                    <meta itemProp="priceCurrency" content="INR" />
+                    <meta itemProp="price" content={String(tariffConfig.policies?.night_driving_charge ?? 150)} />
+                    <meta itemProp="unitCode" content="DAY" />
+                    • Night Driving ({(tariffConfig.policies?.night_window || '10:00 PM to 5:00 AM').replace(/\s+to\s+/i, ' – ')}): ₹{tariffConfig.policies?.night_driving_charge ?? 150} / night (only if driven)
                   </div>
                 </div>
               </div>

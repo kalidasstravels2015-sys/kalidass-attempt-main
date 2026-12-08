@@ -2,8 +2,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import baseTariffConfig from '../data/tariff_config.json';
-import { getStatePermitForRoute } from '../utils/masterTariff.js';
-import { isVehicleEligibleForOneWay } from '../utils/routeDistanceAndToll.js';
+import {
+  extractTripIntentWithGemini,
+  calculateUnifiedQuoteOptions,
+  formatWhatsAppQuote,
+  getCommercialPolicies,
+} from '../utils/unifiedQuoteEngine.js';
 
 // Known one-way distances from Chennai
 export const KNOWN_ONE_WAY_KM: Record<string, number> = {
@@ -108,8 +112,9 @@ RULES:
    - If they ask for Tamil greeting or friendly local touch, add appropriate greetings (e.g. "வணக்கம் / Hello").
    - If they ask to make it shorter/punchier, condense bullet points while retaining rates, vehicle, and booking terms.
 2. Maintain standard WhatsApp formatting:
-   - Use emojis, clean bullet points (•), and bolding (*like this*).
-   - Retain Kalidass Travels booking terms: ₹500 advance deposit to confirm (UPI: 8939539211@okbizaxis), 50% on boarding, balance at drop.
+   - Keep zero emojis, zero asterisk field labels (write Pickup:, Vehicle:, Call:, NEVER *Vehicle:*), and clean bullet points (•).
+   - Retain Kalidass Travels booking terms: ₹500 advance for cars / ₹1,000 for Tempo Traveller, Force Urbania & Mini Bus (UPI: saravn.appu@okhdfcbank), 100% deducted from final bill, balance to driver at trip end. Call: +91 89395 39211.
+   - Multi-day highway FASTag tolls & parking are strictly extra at actuals as per slip (never bundle into fixed multi-day totals).
 3. Return ONLY the finalized, ready-to-send WhatsApp quotation text.
    Do NOT output markdown code blocks (no \`\`\` or \`\`\`whatsapp), and do NOT include any introductory or concluding chat remarks like "Here is your updated quote:". Just the message itself.`;
 
@@ -178,290 +183,145 @@ RULES:
     };
   }
 
-  let extracted = {
-    customerName: body.customerName || 'Guest',
-    customerPhone: body.customerPhone || '',
-    pickup: body.pickup || 'Chennai',
-    destination: body.destination || 'Puducherry',
-    travelDates: body.travelDates || 'Upcoming',
-    days: Number(body.days) || 1,
-    paxCount: Number(body.paxCount) || 4,
-    vehicleKey: body.vehicleKey || 'Swift Dzire',
-    tripType: body.tripType || 'Round Trip',
-    estimatedKmOneWay: Number(body.estimatedKmOneWay) || 150,
-    notes: body.notes || ''
-  };
-
-  // AI Extraction if requested
-  if (mode === 'ai' && (rawText || audioBase64)) {
-    if (apiKey) {
-      try {
-        const systemPrompt = `You are the lead travel dispatcher for Kalidass Travels, Chennai.
-Analyze the customer's text message or spoken call recording.
-Extract the trip details accurately into JSON.
-
-Rules:
-1. customerName: Name if mentioned (e.g. Hari, Suresh), else "Guest"
-2. customerPhone: 10-digit Indian phone number if present in text, else ""
-3. pickup: Pickup city/locality (default: "Chennai")
-4. destination: Main destination or tour route (e.g. "Puducherry / Pondy")
-5. travelDates: e.g. "21st Nov 8:00 AM to 22nd Nov 8:00 PM"
-6. days: Total calendar days the vehicle is needed (e.g. 21st to 22nd Nov is 2 days). Minimum is 1.
-7. paxCount: Number of passengers / members traveling (e.g. "7 members" -> 7, "2 people" -> 2). Default 4.
-8. vehicleKey: Choose the best vehicle for the passenger count:
-   - If paxCount >= 7: "Innova" or "Innova Crysta" or "Tempo Traveller"
-   - If paxCount 5 or 6: "Maruti Ertiga" or "Innova"
-   - If paxCount <= 4: "Swift Dzire"
-9. tripType: "Round Trip", "One Way Drop", or "Local Package"
-10. estimatedKmOneWay: Approximate one-way distance in km from Chennai (Pondicherry is 151, Pichavaram is 225, Tirupati is 135, Bangalore is 346, Kumbakonam is 298).
-11. notes: Any special notes.
-
-Return ONLY raw JSON matching this schema, no markdown code fence, no commentary:
-{
-  "customerName": "Hari",
-  "customerPhone": "...",
-  "pickup": "Chennai",
-  "destination": "Pondicherry",
-  "travelDates": "21 Nov to 22 Nov",
-  "days": 2,
-  "paxCount": 7,
-  "vehicleKey": "Innova",
-  "tripType": "Round Trip",
-  "estimatedKmOneWay": 151,
-  "notes": "..."
-}`;
-
-        const parts: any[] = [];
-        if (rawText) {
-          parts.push({ text: `Customer Message / Enquiry:\n${rawText}` });
-        }
-        if (audioBase64) {
-          parts.push({
-            inlineData: {
-              mimeType: audioMimeType,
-              data: audioBase64
-            }
-          });
-          parts.push({ text: 'Please transcribe the spoken audio (Tamil/English) and extract the trip parameters.' });
-        }
-
-        const geminiModels = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite', 'gemini-pro-latest'];
-        for (const model of geminiModels) {
-          try {
-            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                systemInstruction: { parts: [{ text: systemPrompt }] },
-                contents: [{ role: 'user', parts }],
-                generationConfig: { temperature: 0.1, maxOutputTokens: 1000 }
-              })
-            });
-
-            if (res.ok) {
-              const data = await res.json();
-              const textPart = data.candidates?.[0]?.content?.parts?.find((p: any) => p.text && !p.thought)?.text || data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-              const jsonMatch = textPart.match(/\{[\s\S]*\}/);
-              if (jsonMatch) {
-                const parsed = JSON.parse(jsonMatch[0]);
-                const pax = Number(parsed.paxCount) || 4;
-                let autoVehicle = parsed.vehicleKey;
-                if (!autoVehicle || autoVehicle === 'Swift Dzire') {
-                  if (pax >= 7) autoVehicle = 'Innova';
-                  else if (pax >= 5) autoVehicle = 'Maruti Ertiga';
-                }
-                extracted = {
-                  ...extracted,
-                  ...parsed,
-                  paxCount: pax,
-                  vehicleKey: autoVehicle || extracted.vehicleKey,
-                  days: Math.max(1, Number(parsed.days) || 1),
-                  estimatedKmOneWay: Number(parsed.estimatedKmOneWay) || extracted.estimatedKmOneWay
-                };
-                break;
-              }
-            }
-          } catch (_) {}
-        }
-      } catch (_) {}
-    }
-  }
-
-  // Auto-detect distance if not provided or 0
-  if (!extracted.estimatedKmOneWay || extracted.estimatedKmOneWay === 0) {
-    const lowerDest = String(extracted.destination || '').toLowerCase();
-    for (const [place, km] of Object.entries(KNOWN_ONE_WAY_KM)) {
-      if (lowerDest.includes(place)) {
-        extracted.estimatedKmOneWay = km;
-        break;
-      }
-    }
-    if (!extracted.estimatedKmOneWay) extracted.estimatedKmOneWay = 150;
-  }
-
-  // Tariff calculation & Zero-Loss Margin Guard
   const tariff = loadTariffConfig();
-  const primaryVConf = (tariff.tempo_fleet as any)?.[extracted.vehicleKey] || (tariff.vehicles as any)?.[extracted.vehicleKey] || (tariff.vehicles as any)['Swift Dzire'];
-  if (extracted.tripType === 'One Way Drop' && !isVehicleEligibleForOneWay(extracted.vehicleKey, primaryVConf)) {
-    extracted.tripType = 'Round Trip';
-  }
-  const days = Math.max(1, Number(extracted.days) || 1);
-  const isRoundTrip = extracted.tripType === 'Round Trip';
-  const baseDistanceKm = isRoundTrip ? extracted.estimatedKmOneWay * 2 : extracted.estimatedKmOneWay;
-  const localSightseeingBufferKm = isRoundTrip && days > 1 ? (days - 1) * 40 : 20;
-  const actualTotalEstimatedRunKm = baseDistanceKm + localSightseeingBufferKm;
+  const policies = getCommercialPolicies(tariff);
 
-  // Helper to calculate single vehicle fare (Single Master Tariff + Official Parivahan State Permit)
-  const calcFareForVehicle = (vKey: string) => {
-    const vConf = (tariff.tempo_fleet as any)?.[vKey] || (tariff.vehicles as any)?.[vKey] || (tariff.vehicles as any)['Swift Dzire'];
-    const effectiveRoundTrip = isRoundTrip || !isVehicleEligibleForOneWay(vKey, vConf);
-    const minKm = days * (vConf.min_km_per_day || (vConf.category === 'tempo' || vConf.category === 'coach' ? 300 : 250));
-    const billable = Math.max(minKm, actualTotalEstimatedRunKm);
-    const rate = !effectiveRoundTrip ? (vConf.one_way_rate || vConf.round_trip_rate + 2) : vConf.round_trip_rate;
-    const bataTotal = days * (vConf.driver_bata || 500);
-    const carHire = billable * rate;
-    const permitInfo = getStatePermitForRoute(
-      `${extracted.pickup} ${extracted.destination}`,
-      vKey,
-      isRoundTrip,
-      extracted.estimatedKmOneWay,
-      tariff
-    );
-    const statePermitEst = permitInfo.permitCost;
-    const total = carHire + bataTotal + statePermitEst;
-    return {
-      vConf,
-      minKm,
-      billable,
-      rate,
-      bataTotal,
-      carHire,
-      statePermitEst,
-      stateName: permitInfo.stateName,
-      tollsEst: permitInfo.tollsEst,
-      total,
-      dailyBata: vConf.driver_bata || 500
+  // 1. Structured intent extraction (LLM ONLY parses JSON; 100% of math is deterministic in unifiedQuoteEngine)
+  const attachments = audioBase64
+    ? [{ mimeType: audioMimeType, data: audioBase64, name: 'voice_note.mp3' }]
+    : [];
+
+  let intent: any;
+  if (mode === 'ai' && (rawText || audioBase64)) {
+    intent = await extractTripIntentWithGemini({
+      text: rawText,
+      attachments,
+      apiKey,
+    });
+  } else {
+    const reqStops = Array.isArray(body.stops) && body.stops.length > 0
+      ? body.stops
+      : (body.destination ? [body.destination] : ['Puducherry']);
+    const tripTypeStr = String(body.tripType || 'Round Trip').toLowerCase();
+    const mappedTripType = tripTypeStr.includes('local')
+      ? 'local'
+      : tripTypeStr.includes('one')
+        ? 'oneway'
+        : 'round';
+    intent = {
+      isQuoteRequest: true,
+      tripCategory: mappedTripType === 'local' ? 'local' : 'outstation',
+      tripType: mappedTripType,
+      pickup: body.pickup || 'Chennai',
+      stops: reqStops,
+      drop: reqStops[reqStops.length - 1] || body.destination || 'Puducherry',
+      returnToOrigin: mappedTripType === 'round',
+      days: Math.max(1, Number(body.days) || 1),
+      paxCount: Number(body.paxCount) || null,
+      paxLabel: body.paxCount ? String(body.paxCount) : '',
+      vehicleKeys: body.vehicleKey ? [body.vehicleKey] : ['Swift Dzire'],
+      travelDates: body.travelDates || '',
+      pickupTime: body.pickupTime || '',
+      needGst: Boolean(body.needGst),
+      mentionsGst: Boolean(body.mentionsGst || body.needGst),
+      mentionsNightDriving: Boolean(body.mentionsNightDriving),
+      nightDrivingNights: Number(body.nightDrivingNights) || 0,
+      mentionsLocalSightseeing: Boolean(body.mentionsLocalSightseeing),
+      mentionsLuggage: Boolean(body.mentionsLuggage),
+      mentionsAirportPickup: String(body.pickup || '').toLowerCase().includes('airport'),
+      customerName: body.customerName || 'Guest',
+      customerPhone: body.customerPhone || '',
+      oneWayKm: Number(body.estimatedKmOneWay) || 0,
+      notes: body.notes || '',
     };
+  }
+
+  // 2. Deterministic calculation via Unified Quote Engine
+  const quotes = await calculateUnifiedQuoteOptions(intent, tariff);
+  const primary = quotes[0];
+
+  // Build comparison vehicle options if customer only requested 1 vehicle (for FastQuoteDesk 3-option mode)
+  let comparisonQuotes = quotes;
+  if (quotes.length === 1) {
+    let compKeys = ['Swift Dzire', 'Maruti Ertiga', 'Innova'];
+    if ((primary.paxCount || 0) >= 8 || primary.vehicleCategory === 'tempo' || primary.vehicleCategory === 'coach') {
+      compKeys = ['Innova', 'Innova Crysta', primary.vehicleKey === 'Innova' || primary.vehicleKey === 'Innova Crysta' ? 'Tempo Traveller' : primary.vehicleKey];
+    } else if (primary.vehicleKey === 'Innova Crysta' || primary.vehicleKey === 'Innova' || (primary.paxCount || 0) >= 5) {
+      compKeys = ['Maruti Ertiga', 'Innova', 'Innova Crysta'];
+    }
+    if (!compKeys.includes(primary.vehicleKey)) {
+      compKeys = [primary.vehicleKey, ...compKeys.slice(0, 2)];
+    }
+    comparisonQuotes = await calculateUnifiedQuoteOptions({ ...intent, vehicleKeys: compKeys }, tariff);
+  }
+
+  const whatsappSingleBill = formatWhatsAppQuote(quotes);
+  const whatsappMultiBill = formatWhatsAppQuote(comparisonQuotes);
+
+  const estOneWayKm = primary.tripType === 'round'
+    ? Math.round((primary.estimatedRoadKm || primary.billedKm) / 2)
+    : Math.round(primary.estimatedRoadKm || primary.billedKm);
+
+  const extracted = {
+    customerName: intent.customerName || body.customerName || 'Guest',
+    customerPhone: intent.customerPhone || body.customerPhone || '',
+    pickup: primary.pickup,
+    destination: primary.stops.length > 1 ? primary.stops.join(' ➔ ') : primary.drop,
+    stops: primary.stops,
+    travelDates: primary.travelDates || '',
+    pickupTime: primary.pickupTime || '',
+    days: primary.days,
+    paxCount: primary.paxCount || 4,
+    paxLabel: primary.paxLabel || '',
+    vehicleKey: primary.vehicleKey,
+    vehicleKeys: quotes.map((q) => q.vehicleKey),
+    tripType: primary.tripType === 'oneway' ? 'One Way Drop' : primary.tripType === 'local' ? 'Local Package' : 'Round Trip',
+    estimatedKmOneWay: estOneWayKm,
+    needGst: primary.needGst,
+    mentionsGst: primary.mentionsGst,
+    mentionsNightDriving: primary.mentionsNightDriving,
+    nightDrivingNights: primary.nightDrivingNights,
+    mentionsLocalSightseeing: primary.mentionsLocalSightseeing,
+    mentionsLuggage: primary.mentionsLuggage,
+    mentionsAirportPickup: primary.mentionsAirportPickup,
+    notes: intent.notes || '',
   };
 
-  const primaryCalc = calcFareForVehicle(extracted.vehicleKey);
-  const billableKm = primaryCalc.billable;
-  const ratePerKm = primaryCalc.rate;
-  const carAndFuelCharge = primaryCalc.carHire;
-  const dailyBata = primaryCalc.dailyBata;
-  const driverBataTotal = primaryCalc.bataTotal;
-  const statePermitEst = primaryCalc.statePermitEst;
-  const totalQuoteFare = primaryCalc.total;
-
-  // Internal Cost & Zero-Loss Calculation (Internal Operator Eyes Only)
-  const mileage = VEHICLE_MILEAGE[extracted.vehicleKey] || 15.0;
-  const estimatedLitres = actualTotalEstimatedRunKm / mileage;
-  const realFuelCost = Math.round(estimatedLitres * DIESEL_PRICE_PER_LITRE);
-  const realDriverPayout = driverBataTotal;
-  const hardOutOfPocketCost = realFuelCost + realDriverPayout + statePermitEst;
-  const netOwnerProfit = totalQuoteFare - hardOutOfPocketCost;
-  const profitMarginPercent = Math.round((netOwnerProfit / totalQuoteFare) * 100);
-  const isSafe = netOwnerProfit >= (days * 1200);
-
-  // Road toll estimates based on route
-  const tollsAmount = primaryCalc.tollsEst || 400;
-  const estimatedTollsText = `approx ₹${tollsAmount.toLocaleString('en-IN')} via Fastag actuals`;
-
-  // Determine appropriate multi-options based on passenger count
-  let optionKeys = ['Swift Dzire', 'Maruti Ertiga', 'Innova'];
-  if (extracted.paxCount >= 7) {
-    optionKeys = ['Innova', 'Innova Crysta', 'Tempo Traveller'];
-  } else if (extracted.paxCount >= 5) {
-    optionKeys = ['Maruti Ertiga', 'Innova', 'Innova Crysta'];
-  }
-
-  const multiVehicleLines = optionKeys.map((key) => {
-    const c = calcFareForVehicle(key);
-    let tag = '';
-    let label = key;
-    if (key === 'Swift Dzire') label = 'Swift Dzire (Sedan AC)';
-    else if (key === 'Maruti Ertiga') label = 'Maruti Ertiga (6+1 Seater AC)';
-    else if (key === 'Innova') {
-      label = 'Toyota Innova (7+1 Seater AC)';
-      tag = extracted.paxCount >= 7 ? ' *(Best for 7 pax)*' : '';
-    } else if (key === 'Innova Crysta') {
-      label = 'Innova Crysta (7+1 Seater AC)';
-      tag = ' *(Luxury ride)*';
-    } else if (key === 'Tempo Traveller') {
-      label = 'Tempo Traveller (12-Seater AC)';
-      tag = ' *(Spacious for groups)*';
-    }
-    const permitLine = c.statePermitEst > 0
-      ? ` & ${c.stateName} State Permit`
-      : '';
-    return `• ${label}${tag}\n  Fare: ₹${c.total.toLocaleString('en-IN')} (Includes ${c.billable.toLocaleString('en-IN')} km, Fuel & Driver Bata${permitLine})\n  Extra km: ₹${c.rate}/km`;
-  }).join('\n\n');
-
-  // Multi-Option Clean WhatsApp Bill
-  const whatsappMultiBill = `KALIDASS TRAVELS
-
-Trip: ${extracted.pickup} to ${extracted.destination} (${days} ${days === 1 ? 'Day' : 'Days'}, ${extracted.tripType})
-Dates: ${extracted.travelDates}
-Passengers: ${extracted.paxCount} Members
-
-VEHICLE OPTIONS:
-${multiVehicleLines}
-
-Toll & Parking: Extra (Pay as per actual slip)
-
-To confirm: Call +91 89395 39211 (₹500 advance)`;
-
-  // Fallback single-vehicle bill
-  const permitLine = primaryCalc.statePermitEst > 0
-    ? `\n• ${primaryCalc.statePermitInfo.stateName} Permit = ₹${primaryCalc.statePermitEst.toLocaleString('en-IN')}`
-    : '';
-  const balanceAmt = Math.max(0, totalQuoteFare - 500);
-
-  const whatsappSingleBill = `*KALIDASS TRAVELS*
-${extracted.pickup} ⇄ ${extracted.destination} (${days} Day${days > 1 ? 's' : ''})
-Pickup: ${extracted.travelDates}
-Vehicle: ${extracted.vehicleKey} AC
-
-*BILLING (${billableKm.toLocaleString('en-IN')} KM PACKAGE)*
-• ${billableKm.toLocaleString('en-IN')} km × ₹${ratePerKm}/km = ₹${carAndFuelCharge.toLocaleString('en-IN')}
-• Driver Bata (${days} Day${days > 1 ? 's' : ''}) = ₹${driverBataTotal.toLocaleString('en-IN')}${permitLine}
-*Estimated Fare: ₹${totalQuoteFare.toLocaleString('en-IN')} + Extra*
-(Pickup to drop + local visits)
-
-*Extra (Pay as per slip):*
-• Toll & Parking
-
-*Over-limit (Only if > ${billableKm.toLocaleString('en-IN')} km):*
-• Extra km: ₹${ratePerKm} / km
-
-*To Confirm:*
-• Advance now: ₹500
-• Balance to driver: ₹${balanceAmt.toLocaleString('en-IN')} + Extra
-Call: +91 89395 39211`;
+  const profitMarginPercent = primary.totalFare > 0
+    ? Math.round(((primary.estNetMargin || 0) / primary.totalFare) * 100)
+    : 0;
+  const isSafe = (primary.estNetMargin || 0) >= (primary.days * 1200);
 
   return {
     success: true,
     extracted,
+    quotes,
     calculation: {
-      days,
-      ratePerKm,
-      minRunKm: primaryCalc.minKm,
-      actualTotalEstimatedRunKm,
-      billableKm,
-      carAndFuelCharge,
-      dailyBata,
-      driverBataTotal,
-      totalQuoteFare,
-      realFuelCost,
-      realDriverPayout,
-      hardOutOfPocketCost,
-      netOwnerProfit,
+      days: primary.days,
+      ratePerKm: primary.ratePerKm,
+      minRunKm: primary.minPackageKm,
+      actualTotalEstimatedRunKm: primary.estimatedRoadKm,
+      billableKm: primary.billedKm,
+      carAndFuelCharge: primary.kmCost,
+      dailyBata: primary.dailyBata,
+      driverBataTotal: primary.driverBata,
+      statePermit: primary.statePermit,
+      hillCharge: primary.hillCharge,
+      includedToll: primary.includedToll,
+      gstAmount: primary.gstAmount,
+      totalQuoteFare: primary.totalFare,
+      advance: policies.advance,
+      balanceToDriver: primary.balanceToDriver,
+      realFuelCost: primary.estFuelCost || 0,
+      realDriverPayout: primary.driverBata,
+      hardOutOfPocketCost: (primary.estFuelCost || 0) + primary.driverBata + primary.statePermit + primary.hillCharge,
+      netOwnerProfit: primary.estNetMargin || 0,
       profitMarginPercent,
       isSafe,
-      estimatedTollsText,
-      tollsAmount
+      tollsPolicy: primary.tollsPolicy,
     },
-    whatsappBill: whatsappMultiBill,
-    whatsappSingleBill
+    whatsappBill: quotes.length === 1 && intent.explicitVehicleProvided ? whatsappSingleBill : whatsappMultiBill,
+    whatsappSingleBill,
+    whatsappMultiBill,
   };
 }

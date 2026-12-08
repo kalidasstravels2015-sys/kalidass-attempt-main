@@ -166,7 +166,8 @@ function parseBookingInquiryClient(rawText, phoneInput = '', guestNameInput = ''
   // 11. Financial Calculations
   let chauffeurPayout = 0;
   let companyMargin = 0;
-  let advanceSuggested = 500;
+  const isLargeVehicle = /tempo|traveller|urbania|mini\s*bus|12|14|17|20|26/i.test(String(vehicleCategory || ''));
+  let advanceSuggested = isLargeVehicle ? 1000 : 500;
 
   if (estimatedFare > 0) {
     if (serviceCategory === 'Acting Driver') {
@@ -176,7 +177,7 @@ function parseBookingInquiryClient(rawText, phoneInput = '', guestNameInput = ''
     } else {
       chauffeurPayout = Math.round((estimatedFare * 0.80) / 50) * 50;
       companyMargin = estimatedFare - chauffeurPayout;
-      advanceSuggested = 500;
+      advanceSuggested = isLargeVehicle ? 1000 : 500;
     }
   } else {
     estimatedFare = 0;
@@ -192,7 +193,7 @@ function parseBookingInquiryClient(rawText, phoneInput = '', guestNameInput = ''
     `💰 *All-Inclusive Fare:* ₹${estimatedFare.toLocaleString('en-IN')}\n` +
     `*(Includes Toll, Driver Beta & Fuel. No hidden charges)*\n\n` +
     `🔒 *To Confirm Booking:*\n` +
-    `Pay *₹500 Advance* via UPI: *8939539211@okbizaxis* (Kalidass Travels)\n` +
+    `Pay *₹${advanceSuggested.toLocaleString('en-IN')} Advance* via UPI: *saravn.appu@okhdfcbank* (Kalidass Travels)\n` +
     `Vehicle & driver allocated instantly upon payment.\n\n` +
     `📞 24/7 Helpline: +91 89395 39211`;
 

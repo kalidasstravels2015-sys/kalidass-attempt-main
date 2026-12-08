@@ -3,13 +3,15 @@ import tariffConfig from '../../../data/tariff_config.json';
 import tnBusFares from '../../../data/tnBusFares.json';
 import { buildWhatsAppUrl, buildMapsBlock } from '../../../utils/whatsapp';
 import { getNextQuotationId } from '../../../utils/sequenceGenerator';
-import { getStatePermitForRoute, getHillChargeForRoute } from '../../../utils/masterTariff';
 import {
-  computeRoundTripPackageKm,
-  estimateRouteToll,
   isVehicleEligibleForOneWay,
-  ONE_WAY_INELIGIBLE_MESSAGE
+  ONE_WAY_INELIGIBLE_MESSAGE,
 } from '../../../utils/routeDistanceAndToll';
+import {
+  calculateUnifiedQuoteSync,
+  formatWhatsAppQuote,
+  getCommercialPolicies,
+} from '../../../utils/unifiedQuoteEngine';
 
 // Preset high-ticket highway outstation and airport routes targeting Google Ads & Outstation callers
 const POPULAR_CALL_ROUTES = [
@@ -97,76 +99,64 @@ export default function DeskPhoneQuoteEngine({
     return matched ? matched.distanceKm : 150;
   }, [useCustomDrop, customDistanceKm, selectedRouteIdx]);
 
-  // Automated Tariff Calculation Engine
+  // Automated Tariff Calculation Engine (powered by Unified Single Source of Truth)
+  const policies = useMemo(() => getCommercialPolicies(tariffConfig), []);
   const rates = useMemo(() => {
-    const vConfig = tariffConfig.vehicles;
     const result = {};
 
     VEHICLE_KEYS.forEach(({ key }) => {
-      const v = vConfig[key] || vConfig['Swift Dzire'];
-      let calculated = 0;
-      let minKm = v.min_km_per_day * travelDays;
-      let driverBataTotal = v.driver_bata * travelDays;
+      const mappedTripType =
+        tripType === 'Local Package'
+          ? 'local'
+          : tripType === 'Airport Transfer'
+            ? 'airport'
+            : tripType === 'One Way Drop'
+              ? 'oneway'
+              : 'round';
 
-      const tollEstimate = (tripType === 'Round Trip' || tripType === 'One Way Drop')
-        ? estimateRouteToll({
-            destinationText: activeDrop,
-            oneWayKm: distanceKmOneWay,
-            vehicleNameOrId: key,
-            tripType: tripType === 'Round Trip' ? 'round' : 'oneway',
-            days: travelDays,
-          })
-        : null;
+      const quote = calculateUnifiedQuoteSync(
+        {
+          pickup: activePickup,
+          drop: activeDrop,
+          stops: [activeDrop],
+          vehicleKey: key,
+          tripType: mappedTripType,
+          tripCategory: mappedTripType === 'local' ? 'local' : mappedTripType === 'airport' ? 'airport' : 'outstation',
+          days: travelDays,
+          oneWayKm: distanceKmOneWay,
+          localPackageHours: 8,
+          travelDates: travelDateTime,
+        },
+        tariffConfig
+      );
 
-      const hillInfo = getHillChargeForRoute(activeDrop, key);
-      const hillCharge = hillInfo.hillCharge || 0;
-
-      if (tripType === 'Round Trip') {
-        const pkg = computeRoundTripPackageKm(distanceKmOneWay, v.min_km_per_day || 250, travelDays);
-        const billableKm = pkg.billedKm;
-        const permitInfo = getStatePermitForRoute(`${activePickup} ${activeDrop}`, key, true, distanceKmOneWay);
-        calculated = (billableKm * v.round_trip_rate) + driverBataTotal + permitInfo.permitCost + hillCharge + (tollEstimate?.estimatedToll || 0);
-      } else if (tripType === 'One Way Drop') {
-        const billableKm = Math.max(v.min_drop_km || 130, distanceKmOneWay);
-        const permitInfo = getStatePermitForRoute(`${activePickup} ${activeDrop}`, key, false, distanceKmOneWay);
-        // Standard one-way formula: km * one_way_rate + 1 day bata + state permit + hill + toll
-        calculated = (billableKm * v.one_way_rate) + v.driver_bata + permitInfo.permitCost + hillCharge + (tollEstimate?.estimatedToll || 0);
-      } else if (tripType === 'Airport Transfer') {
-        // MAA Airport flat or KM rate
-        const billableKm = Math.max(130, distanceKmOneWay);
-        const permitInfo = getStatePermitForRoute(`${activePickup} ${activeDrop}`, key, false, distanceKmOneWay);
-        calculated = (billableKm * v.one_way_rate) + 300 + permitInfo.permitCost; // Airport parking/bata + permit
-      } else {
-        // Local 8hr / 80km package
-        calculated = v.local_8hr_pkg || 2200;
-      }
-
-      // Round to nearest 50
-      const finalFare = Math.round(calculated / 50) * 50;
+      const finalFare = quote.totalFare;
       const driverShare = Math.round((finalFare * 0.82) / 50) * 50;
       const companyMargin = finalFare - driverShare;
 
       result[key] = {
+        quote,
         totalFare: finalFare,
         driverShare,
         companyMargin,
-        advance: !isVehicleEligibleForOneWay(key, v) ? 2000 : 500,
-        balanceDue: Math.max(0, finalFare - (!isVehicleEligibleForOneWay(key, v) ? 2000 : 500)),
-        ratePerKm: tripType === 'One Way Drop' ? v.one_way_rate : v.round_trip_rate,
-        oneWayBlocked: tripType === 'One Way Drop' && !isVehicleEligibleForOneWay(key, v),
-        tollEstimate
+        advance: policies.advance,
+        balanceDue: Math.max(0, finalFare - policies.advance),
+        ratePerKm: quote.ratePerKm,
+        oneWayBlocked: quote.oneWayForcedRound,
+        tollEstimate: quote.tollResult
       };
     });
 
     return result;
-  }, [distanceKmOneWay, tripType, travelDays]);
+  }, [activePickup, activeDrop, distanceKmOneWay, tripType, travelDays, travelDateTime, policies]);
 
   // Active vehicle final fare (with operator override capability)
   const currentVehicleRate = rates[selectedVehicle] || rates['Swift Dzire'];
   const effectiveFare = Number(overrideFare) > 0 ? Number(overrideFare) : currentVehicleRate.totalFare;
   const effectiveDriverShare = Math.round((effectiveFare * 0.82) / 50) * 50;
   const effectiveProfit = effectiveFare - effectiveDriverShare;
-  const effectiveAdvance = 500;
+  const isLargeVehicle = /tempo|traveller|urbania|mini\s*bus|12-?seater|14-?seater|17-?seater|20-?seater|26-?seater/i.test(String(selectedVehicle || ''));
+  const effectiveAdvance = Number(currentVehicleRate?.quote?.advance) || (isLargeVehicle ? (policies.tempoAdvance || 1000) : (policies.advance || 500));
   const effectiveBalance = Math.max(0, effectiveFare - effectiveAdvance);
 
   const [showQrModal, setShowQrModal] = useState(false);
@@ -175,11 +165,11 @@ export default function DeskPhoneQuoteEngine({
   // Auto-generate professional Quote ID in order, starting from 101
   const quoteId = useMemo(() => getNextQuotationId(), []);
 
-  // UPI QR Code URL for ₹500 advance
+  // UPI QR Code URL for booking advance (Official UPI ID from tariff_config.json)
   const upiQrUrl = useMemo(() => {
-    const upiStr = `upi://pay?pa=8939539211@okbizaxis&pn=Kalidass%20Travels&am=500&cu=INR&tn=${encodeURIComponent(`Advance ${quoteId}`)}`;
+    const upiStr = `upi://pay?pa=${policies.upiId}&pn=Kalidass%20Travels&am=${effectiveAdvance}&cu=INR&tn=${encodeURIComponent(`Advance ${quoteId}`)}`;
     return `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&data=${encodeURIComponent(upiStr)}`;
-  }, [quoteId]);
+  }, [quoteId, policies, effectiveAdvance]);
 
   // Normal SMS text template (when customer asks for SMS instead of WhatsApp)
   const smsMessage = useMemo(() => {
@@ -187,33 +177,25 @@ export default function DeskPhoneQuoteEngine({
       `Kalidass Travels Quote ${quoteId}: ` +
       `${activePickup} to ${activeDrop} | ${selectedVehicle} (${tripType}) | ` +
       `Fare: ₹${effectiveFare.toLocaleString('en-IN')}. ` +
-      `To lock cab, pay ₹500 advance to UPI: 8939539211@okbizaxis & share screenshot. ` +
-      `Ph: 8939539211`
+      `To lock cab, pay ₹${effectiveAdvance.toLocaleString('en-IN')} advance to UPI: ${policies.upiId} & share screenshot. ` +
+      `Ph: ${policies.helpline}`
     );
-  }, [quoteId, activePickup, activeDrop, selectedVehicle, tripType, effectiveFare]);
+  }, [quoteId, activePickup, activeDrop, selectedVehicle, tripType, effectiveFare, effectiveAdvance, policies]);
 
-  // Professional WhatsApp Quotation Template
+  // Canonical WhatsApp Quotation Template (Zero Emojis, Zero Asterisk Labels, 100% Unified Engine Parity)
   const whatsAppMessage = useMemo(() => {
-    const custLabel = callerName.trim() ? callerName.trim() : 'Sir/Madam';
-    const mapsBlock = buildMapsBlock(activePickup, activeDrop, tripType);
-
-    const tollHint = currentVehicleRate?.tollEstimate?.estimatedToll > 0
-      ? ` (Incl. Est. FASTag Toll: ₹${currentVehicleRate.tollEstimate.estimatedToll.toLocaleString('en-IN')})`
-      : '';
-
-    return (
-      `🚕 *KALIDASS TRAVELS — TRIP QUOTE*\n\n` +
-      `Namaskaram ${custLabel}!\n` +
-      `📍 *Route:* ${activePickup} ➔ ${activeDrop}\n` +
-      `🚗 *Car:* ${selectedVehicle} (${tripType})\n` +
-      `💰 *Estimated Fare:* ₹${effectiveFare.toLocaleString('en-IN')} + Parking\n` +
-      `*(Includes Fuel, Driver Bata${tollHint}. Parking as per actual slip)*\n\n` +
-      `🔒 *To Confirm Booking:*\n` +
-      `Pay *₹500 Advance* via UPI: *8939539211@okbizaxis* (Kalidass Travels)\n` +
-      `Vehicle & driver allocated instantly upon payment. Balance ₹${effectiveBalance.toLocaleString('en-IN')} payable to driver directly.\n\n` +
-      `📞 24/7 Helpline: +91 89395 39211`
-    );
-  }, [quoteId, callerName, activePickup, activeDrop, selectedVehicle, tripType, travelDateTime, distanceKmOneWay, effectiveFare, effectiveBalance]);
+    const baseQuote = currentVehicleRate?.quote;
+    if (!baseQuote) return '';
+    const quoteForFormat = Number(overrideFare) > 0
+      ? {
+          ...baseQuote,
+          totalFare: effectiveFare,
+          balanceToDriver: Math.max(0, effectiveFare - policies.advance),
+          customAgreedFare: effectiveFare,
+        }
+      : baseQuote;
+    return formatWhatsAppQuote(quoteForFormat, { quoteRefId: quoteId });
+  }, [currentVehicleRate, overrideFare, effectiveFare, policies, quoteId]);
 
   const handleOpenWhatsApp = () => {
     const clean = callerPhone.replace(/[^0-9]/g, '').slice(-10);
@@ -730,20 +712,20 @@ export default function DeskPhoneQuoteEngine({
                 <div className="bg-white p-2 rounded-xl shadow-xs border border-emerald-200 shrink-0">
                   <img
                     src={upiQrUrl}
-                    alt="Kalidass Travels ₹500 Advance UPI QR Code"
+                    alt={`Kalidass Travels ₹${effectiveAdvance.toLocaleString('en-IN')} Advance UPI QR Code`}
                     className="w-32 h-32 object-contain"
                   />
                 </div>
                 <div className="space-y-1.5 text-center sm:text-left flex-1">
                   <div className="flex items-center justify-center sm:justify-start gap-1.5 font-bold text-emerald-900 text-sm">
                     <span className="material-symbols-outlined text-emerald-700 text-[18px]">verified</span>
-                    <span>Kalidass Travels UPI QR Code (₹500 Advance)</span>
+                    <span>Kalidass Travels UPI QR Code (₹{effectiveAdvance.toLocaleString('en-IN')} Advance)</span>
                   </div>
                   <div className="text-emerald-950 font-mono-code font-bold">
-                    UPI ID: <span className="bg-white px-2 py-0.5 rounded border border-emerald-300">8939539211@okbizaxis</span>
+                    UPI ID: <span className="bg-white px-2 py-0.5 rounded border border-emerald-300">saravn.appu@okhdfcbank</span>
                   </div>
                   <p className="text-emerald-800 text-[11px] leading-relaxed">
-                    Share this QR code image with the customer on WhatsApp. Customer can scan with <strong>Google Pay, PhonePe, or Paytm</strong> to pay the ₹500 advance. Once received, click <strong>"₹500 Advance Paid"</strong> below.
+                    Share this QR code image with the customer on WhatsApp. Customer can scan with <strong>Google Pay, PhonePe, or Paytm</strong> to pay the ₹{effectiveAdvance.toLocaleString('en-IN')} advance. Once received, click <strong>"₹{effectiveAdvance.toLocaleString('en-IN')} Advance Paid"</strong> below.
                   </p>
                   <div className="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2">
                     <a
@@ -793,7 +775,7 @@ export default function DeskPhoneQuoteEngine({
               title="Show QR Code to share with customer on WhatsApp"
             >
               <span className="material-symbols-outlined text-[18px] text-emerald-700">qr_code_2</span>
-              <span>QR Code (₹500)</span>
+              <span>QR Code (₹{effectiveAdvance.toLocaleString('en-IN')})</span>
             </button>
 
             <button
@@ -811,7 +793,7 @@ export default function DeskPhoneQuoteEngine({
               className="h-10 px-4 bg-m3-primary hover:bg-m3-primary/90 text-white rounded-m3-full text-xs font-bold flex items-center gap-1.5 shadow-m3-1 transition-all"
             >
               <span className="material-symbols-outlined text-[18px]">verified</span>
-              <span>3. ₹500 Advance Paid (Confirm Duty)</span>
+              <span>3. ₹{effectiveAdvance.toLocaleString('en-IN')} Advance Paid (Confirm Duty)</span>
             </button>
           </div>
         </div>
