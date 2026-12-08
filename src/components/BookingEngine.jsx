@@ -17,7 +17,12 @@ import {
   ChevronRight,
   Receipt,
   Navigation,
-  Wallet
+  Wallet,
+  Plus,
+  ArrowUp,
+  ArrowDown,
+  ExternalLink,
+  Sparkles
 } from 'lucide-react';
 import WhatsAppIcon from './react/WhatsAppIcon.jsx';
 import GeminiIcon from './react/GeminiIcon.jsx';
@@ -32,8 +37,12 @@ import {
   ROUTE_REALISTIC_HOURS,
   computeRoundTripPackageKm,
   resolveExactRouteDistance,
+  resolveMultiStopRoute,
   resolveAirportLoopDistance,
   calculateExactRouteToll,
+  calculateMultiStopToll,
+  formatRealisticLegDuration,
+  buildGoogleMapsMultiStopUrl,
   matchKnownDestination,
   resolveEffectivePermitState,
   isChennaiOrigin,
@@ -44,7 +53,7 @@ import {
   MAA_AIRPORT_COORDS,
 } from '../utils/airportTransferFare';
 import { getEffectiveOutstationMinDailyKm } from '../utils/outstationFareHelper';
-import { getHillChargeForRoute, detectDestinationStateCode, getStatePermitBreakdown } from '../utils/masterTariff';
+import { getHillChargeForRoute, detectDestinationStateCode, getStatePermitBreakdown, getMultiStatePermitBreakdown } from '../utils/masterTariff';
 import { buildBookingRateSummarySchema } from '../utils/bookingRateSchema';
 
 // Local Chennai localities to prevent mistaken outstation bookings inside Chennai
@@ -730,16 +739,33 @@ export default function BookingEngine({
   const [outstationDrop, setOutstationDrop] = useState(
     detectedDestination || initialDrop || ''
   );
+  // Multi-stop outstation support: Stop 1 = outstationDrop/destCoords; Stops 2..5 = extraStops (max 4 extra = 5 total)
+  const [extraStops, setExtraStops] = useState([]);
+  const [stopStatusAnnouncement, setStopStatusAnnouncement] = useState('');
+  const extraStopCounterRef = useRef(1);
+  const extraStopInputRefs = useRef({});
+  const canAddMultiStops = !effectiveLockDestination && !hideDestination;
+  const hasPrimaryDestination = Boolean((outstationDrop || '').trim());
   
-  // Resolve default days based on destination and package
+  // Resolve default days based on ALL destination stops and package
   const minDaysForTrip = useMemo(() => {
     if (initialDays) return Number(initialDays);
-    const raw = (outstationDrop || detectedDestination || initialDrop || '').toLowerCase().trim();
-    for (const [key, dest] of Object.entries(KNOWN_DESTINATIONS)) {
-      if (raw.includes(key)) return dest.defaultDays || 1;
+    const stopTexts = [
+      outstationDrop || detectedDestination || initialDrop || '',
+      ...extraStops.map((s) => s?.text || ''),
+    ].filter(Boolean);
+    let maxDays = prefill.days ? Number(prefill.days) : 1;
+    for (const st of stopTexts) {
+      const raw = st.toLowerCase().trim();
+      for (const [key, dest] of Object.entries(KNOWN_DESTINATIONS)) {
+        if (raw.includes(key)) {
+          maxDays = Math.max(maxDays, dest.defaultDays || 1);
+          break;
+        }
+      }
     }
-    return prefill.days ? Number(prefill.days) : 1;
-  }, [outstationDrop, detectedDestination, initialDrop, prefill.days, initialDays]);
+    return maxDays;
+  }, [outstationDrop, extraStops, detectedDestination, initialDrop, prefill.days, initialDays]);
 
   const defaultDaysForDest = minDaysForTrip;
 
@@ -998,6 +1024,16 @@ export default function BookingEngine({
       setDestCoords(coords);
       setValidationError('');
     });
+    // Attach autocomplete to any dynamically added multi-stop inputs
+    Object.entries(extraStopInputRefs.current || {}).forEach(([stopId, el]) => {
+      if (!el) return;
+      attach({ current: el }, (addr, coords) => {
+        setExtraStops((prev) =>
+          prev.map((s) => (s.id === stopId ? { ...s, text: addr, coords } : s))
+        );
+        setValidationError('');
+      });
+    });
     attach(localPickupInputRef, (addr) => {
       setOutstationPickup(addr);
       setValidationError('');
@@ -1080,7 +1116,7 @@ export default function BookingEngine({
       clearInterval(checkTimer);
       clearTimeout(stopTimer);
     };
-  }, [viewMode, activeTab, airportDirection, initAutocomplete]);
+  }, [viewMode, activeTab, airportDirection, extraStops.length, initAutocomplete]);
 
   // Quote Reference ID (Sequential format: Q-DDMMYY-X e.g. Q-071126-1)
   const [quoteRefId, setQuoteRefId] = useState(() => {
@@ -1168,6 +1204,9 @@ export default function BookingEngine({
   const renderStatePermitRow = () => {
     if (!currentBreakdown?.isInterstate || !(currentBreakdown?.statePermit > 0)) return null;
     const pb = currentBreakdown.permitBreakdown;
+    const multiItems = Array.isArray(currentBreakdown.multiPermitItems) && currentBreakdown.multiPermitItems.length > 1
+      ? currentBreakdown.multiPermitItems
+      : null;
     const bd = pb?.breakdown;
     const taxModeLabel = pb?.taxMode === 'DAYS'
       ? `Daily × ${pb.multiplier} Day${pb.multiplier > 1 ? 's' : ''}`
@@ -1192,42 +1231,66 @@ export default function BookingEngine({
           <span itemProp="name" className="inline-flex items-center gap-1.5 underline decoration-dotted underline-offset-4 decoration-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400">
             <span>State Entry Tax ({currentBreakdown.stateCode})</span>
             <span className="text-[10px] font-semibold text-blue-600 dark:text-blue-400">
-              {bd?.verified ? 'Why?' : ''} {showPermitBreakdown ? '▲' : '▼'}
+              {(bd?.verified || multiItems) ? 'Why?' : ''} {showPermitBreakdown ? '▲' : '▼'}
             </span>
           </span>
           <span className="font-bold text-slate-900 dark:text-white">
             ₹{currentBreakdown.statePermit?.toLocaleString('en-IN')}
           </span>
         </button>
-        {showPermitBreakdown && pb && (
+        {showPermitBreakdown && (multiItems || pb) && (
           <div className="mt-1.5 rounded-lg border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/60 dark:bg-slate-800/80 px-2.5 py-2 text-[11px] space-y-1">
-            <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-blue-800 dark:text-blue-300">
-              <span>{bd?.verified ? 'Verified Parivahan CheckPost' : 'Parivahan CheckPost Estimate'}</span>
-              <span>{taxModeLabel}</span>
-            </div>
-            {bd ? (
-              <div className="space-y-0.5 border-t border-blue-200/50 dark:border-slate-700/60 pt-1 text-slate-700 dark:text-slate-200">
-                <div className="flex justify-between"><span>MV Tax</span><span className="font-mono">₹{bd.mvTax}</span></div>
-                {bd.serviceCharge > 0 && (
-                  <div className="flex justify-between"><span>Service / User Charge</span><span className="font-mono">₹{bd.serviceCharge}</span></div>
-                )}
-                {bd.permitFee > 0 && (
-                  <div className="flex justify-between"><span>{bd.permitLabel || 'Permit Fee'}</span><span className="font-mono">₹{bd.permitFee}</span></div>
-                )}
-                {bd.otherTax > 0 && (
-                  <div className="flex justify-between"><span>{bd.otherLabel || 'Cess / Token Fee'}</span><span className="font-mono">₹{bd.otherTax}</span></div>
-                )}
-                {pb.multiplier > 1 && (
-                  <div className="flex justify-between font-semibold border-t border-blue-200/50 dark:border-slate-700/60 pt-0.5">
-                    <span>₹{pb.unitRate} × {pb.multiplier} {pb.taxMode === 'DAYS' ? 'days' : 'slabs'}</span>
-                    <span className="font-mono">₹{pb.statePermit}</span>
+            {multiItems ? (
+              <>
+                <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-blue-800 dark:text-blue-300">
+                  <span>Multi-State Parivahan Permits</span>
+                  <span>{multiItems.length} States</span>
+                </div>
+                <div className="space-y-1 border-t border-blue-200/50 dark:border-slate-700/60 pt-1 text-slate-700 dark:text-slate-200">
+                  {multiItems.map((st) => (
+                    <div key={st.stateCode} className="space-y-0.5">
+                      <div className="flex justify-between items-center">
+                        <span>{st.stateName} ({st.stateCode}) • {st.taxMode === 'DAYS' ? `${st.multiplier}d` : `${st.validityDays}d slab`}</span>
+                        <span className="font-bold font-mono">₹{st.statePermit?.toLocaleString('en-IN')}</span>
+                      </div>
+                      {st.proratedNote && (
+                        <div className="text-[9.5px] text-slate-500 dark:text-slate-400">{st.proratedNote}</div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-blue-800 dark:text-blue-300">
+                  <span>{bd?.verified ? 'Verified Parivahan CheckPost' : 'Parivahan CheckPost Estimate'}</span>
+                  <span>{taxModeLabel}</span>
+                </div>
+                {bd ? (
+                  <div className="space-y-0.5 border-t border-blue-200/50 dark:border-slate-700/60 pt-1 text-slate-700 dark:text-slate-200">
+                    <div className="flex justify-between"><span>MV Tax</span><span className="font-mono">₹{bd.mvTax}</span></div>
+                    {bd.serviceCharge > 0 && (
+                      <div className="flex justify-between"><span>Service / User Charge</span><span className="font-mono">₹{bd.serviceCharge}</span></div>
+                    )}
+                    {bd.permitFee > 0 && (
+                      <div className="flex justify-between"><span>{bd.permitLabel || 'Permit Fee'}</span><span className="font-mono">₹{bd.permitFee}</span></div>
+                    )}
+                    {bd.otherTax > 0 && (
+                      <div className="flex justify-between"><span>{bd.otherLabel || 'Cess / Token Fee'}</span><span className="font-mono">₹{bd.otherTax}</span></div>
+                    )}
+                    {pb.multiplier > 1 && (
+                      <div className="flex justify-between font-semibold border-t border-blue-200/50 dark:border-slate-700/60 pt-0.5">
+                        <span>₹{pb.unitRate} × {pb.multiplier} {pb.taxMode === 'DAYS' ? 'days' : 'slabs'}</span>
+                        <span className="font-mono">₹{pb.statePermit}</span>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-[10px] text-slate-600 dark:text-slate-300 border-t border-blue-200/50 dark:border-slate-700/60 pt-1">
+                    {pb.statutoryBasis || pb.authority}
                   </div>
                 )}
-              </div>
-            ) : (
-              <div className="text-[10px] text-slate-600 dark:text-slate-300 border-t border-blue-200/50 dark:border-slate-700/60 pt-1">
-                {pb.statutoryBasis || pb.authority}
-              </div>
+              </>
             )}
           </div>
         )}
@@ -1237,10 +1300,20 @@ export default function BookingEngine({
 
   const renderVerifiedTollRow = (showReturnRule = false) => {
     const tollResult = currentBreakdown?.tollResult;
-    if (!tollResult?.verified || !(currentBreakdown?.includedToll > 0)) return null;
-    const labelText = showReturnRule
-      ? `Tolls (${tollResult.plazaCount} ${tollResult.plazaCount === 1 ? 'Plaza' : 'Plazas'} • ${tollResult.returnRule})`
-      : `Tolls (${tollResult.plazaCount} ${tollResult.plazaCount === 1 ? 'Plaza' : 'Plazas'})`;
+    const isExtraEstimate = Boolean(currentBreakdown?.tollIsExtraEstimate);
+    const displayTollAmt = isExtraEstimate ? (tollResult?.exactToll || 0) : (currentBreakdown?.includedToll || 0);
+    if (!tollResult?.verified || !(displayTollAmt > 0)) return null;
+
+    const unitWord = tollResult.isMultiStop
+      ? (tollResult.plazaCount === 1 ? 'Crossing' : 'Crossings')
+      : (tollResult.plazaCount === 1 ? 'Plaza' : 'Plazas');
+    const labelText = isExtraEstimate
+      ? `Est. FASTag Tolls (${tollResult.plazaCount} ${unitWord} • Actuals)`
+      : showReturnRule
+        ? `Tolls (${tollResult.plazaCount} ${unitWord} • ${tollResult.returnRule})`
+        : `Tolls (${tollResult.plazaCount} ${unitWord})`;
+
+    const hasLegBreakdowns = Array.isArray(tollResult.legBreakdowns) && tollResult.legBreakdowns.length > 0;
 
     return (
       <div
@@ -1250,7 +1323,7 @@ export default function BookingEngine({
         itemType="https://schema.org/UnitPriceSpecification"
       >
         <meta itemProp="priceCurrency" content="INR" />
-        <meta itemProp="price" content={String(currentBreakdown.includedToll)} />
+        <meta itemProp="price" content={String(displayTollAmt)} />
         <button
           type="button"
           onClick={() => setShowTollBreakdown((prev) => !prev)}
@@ -1264,8 +1337,10 @@ export default function BookingEngine({
               {showTollBreakdown ? '▲' : '▼'}
             </span>
           </span>
-          <span className={`font-bold text-slate-900 dark:text-white ${showReturnRule ? '' : 'font-mono'}`}>
-            ₹{currentBreakdown.includedToll?.toLocaleString('en-IN')}
+          <span className={`font-bold ${isExtraEstimate ? 'text-slate-700 dark:text-slate-200' : 'text-slate-900 dark:text-white'} ${showReturnRule ? '' : 'font-mono'}`}>
+            {isExtraEstimate
+              ? `~₹${displayTollAmt.toLocaleString('en-IN')} (Extra)`
+              : `₹${displayTollAmt.toLocaleString('en-IN')}`}
           </span>
         </button>
         {showTollBreakdown && Array.isArray(tollResult.plazaBreakdown) && tollResult.plazaBreakdown.length > 0 && (
@@ -1274,19 +1349,48 @@ export default function BookingEngine({
               <span>{tollResult.tollClassLabel}</span>
               <span>{tollResult.returnRule}</span>
             </div>
-            {tollResult.plazaBreakdown.map((plaza, idx) => (
-              <div key={plaza.id || idx} className="flex items-start justify-between gap-2 border-t border-blue-200/50 dark:border-slate-700/60 pt-1">
-                <div>
-                  <div className="font-semibold text-slate-800 dark:text-slate-100">{plaza.name}</div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                    {plaza.highway} • Single ₹{plaza.single} • 24h Return ₹{plaza.return24h}
+            {hasLegBreakdowns ? (
+              tollResult.legBreakdowns.map((legBd) => (
+                <div key={legBd.legIndex} className="border-t border-blue-200/60 dark:border-slate-700/60 pt-1.5 space-y-1">
+                  <div className="flex items-center justify-between text-[10.5px] font-bold text-slate-800 dark:text-slate-100">
+                    <span>Leg {legBd.legIndex + 1}: {legBd.fromShort} ➔ {legBd.toShort}</span>
+                    <span className="font-mono text-blue-700 dark:text-blue-300">
+                      {legBd.plazaCount > 0 ? `₹${legBd.legToll.toLocaleString('en-IN')}` : '₹0 (No NHAI Plaza)'}
+                    </span>
                   </div>
+                  {legBd.plazas.map((plaza, idx) => (
+                    <div key={plaza.id || idx} className="flex items-start justify-between gap-2 pl-2 text-[10px]">
+                      <div>
+                        <span className="font-medium text-slate-700 dark:text-slate-200">{plaza.name}</span>
+                        {plaza.highway && <span className="text-slate-500 dark:text-slate-400"> ({plaza.highway})</span>}
+                      </div>
+                      <span className="font-semibold font-mono text-slate-800 dark:text-slate-100 shrink-0">
+                        ₹{plaza.applied?.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-                <span className="font-bold font-mono text-slate-900 dark:text-white shrink-0">
-                  ₹{plaza.applied?.toLocaleString('en-IN')}
-                </span>
+              ))
+            ) : (
+              tollResult.plazaBreakdown.map((plaza, idx) => (
+                <div key={plaza.id || idx} className="flex items-start justify-between gap-2 border-t border-blue-200/50 dark:border-slate-700/60 pt-1">
+                  <div>
+                    <div className="font-semibold text-slate-800 dark:text-slate-100">{plaza.name}</div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                      {plaza.highway} • Single ₹{plaza.single} • 24h Return ₹{plaza.return24h}
+                    </div>
+                  </div>
+                  <span className="font-bold font-mono text-slate-900 dark:text-white shrink-0">
+                    ₹{plaza.applied?.toLocaleString('en-IN')}
+                  </span>
+                </div>
+              ))
+            )}
+            {isExtraEstimate && (
+              <div className="text-[10px] text-slate-600 dark:text-slate-300 border-t border-blue-200/50 dark:border-slate-700/60 pt-1">
+                Verified NHAI FASTag estimate — paid at actuals as per receipt on multi-day trips.
               </div>
-            ))}
+            )}
           </div>
         )}
       </div>
@@ -1295,26 +1399,169 @@ export default function BookingEngine({
   const [resolvedAirportDistance, setResolvedAirportDistance] = useState({ resolved: false, oneWayKm: null, totalGarageLoopKm: null, plazas: [], verified: false, source: 'none' });
   const [isResolvingRoute, setIsResolvingRoute] = useState(false);
 
+  const allOutstationStops = useMemo(() => {
+    const first = { id: 'stop-0', text: outstationDrop, coords: destCoords };
+    return [first, ...extraStops];
+  }, [outstationDrop, destCoords, extraStops]);
+
+  const activeMultiStops = useMemo(
+    () => allOutstationStops.filter((s) => (s.text || '').trim().length > 0),
+    [allOutstationStops]
+  );
+
+  const isMultiStopActive = activeTab === 'outstation' && canAddMultiStops && activeMultiStops.length >= 2;
+
+  const handleAddStop = () => {
+    if (!canAddMultiStops || extraStops.length >= 4) return;
+    const nextId = `stop-${extraStopCounterRef.current++}`;
+    const nextTotal = extraStops.length + 2;
+    const isStop1Empty = !(outstationDrop || '').trim();
+    setExtraStops((prev) => [...prev, { id: nextId, text: '', coords: null }]);
+    setValidationError('');
+    setStopStatusAnnouncement(`Stop ${nextTotal} added. ${nextTotal} of 5 stops.`);
+    setTimeout(() => {
+      if (isStop1Empty && dropInputRef.current) {
+        dropInputRef.current.focus();
+      } else {
+        extraStopInputRefs.current[nextId]?.focus();
+      }
+    }, 60);
+  };
+
+  const handleRemoveStop = (index) => {
+    if (index === 0) {
+      if (extraStops.length > 0) {
+        const promoted = extraStops[0];
+        setOutstationDrop(promoted.text);
+        setDestCoords(promoted.coords || null);
+        setExtraStops((prev) => prev.slice(1));
+        setStopStatusAnnouncement(`Stop 1 removed. ${extraStops.length} stop${extraStops.length > 1 ? 's' : ''} remaining.`);
+      } else {
+        setOutstationDrop('');
+        setDestCoords(null);
+        setStopStatusAnnouncement('Destination cleared.');
+      }
+    } else {
+      const targetId = extraStops[index - 1]?.id;
+      if (targetId && extraStopInputRefs.current[targetId]) {
+        delete extraStopInputRefs.current[targetId];
+      }
+      setExtraStops((prev) => prev.filter((_, i) => i !== index - 1));
+      setStopStatusAnnouncement(`Stop ${index + 1} removed. ${extraStops.length} stop${extraStops.length > 1 ? 's' : ''} remaining.`);
+    }
+    setValidationError('');
+  };
+
+  const handleMoveStop = (fromIndex, toIndex) => {
+    const full = allOutstationStops.slice();
+    if (toIndex < 0 || toIndex >= full.length || fromIndex === toIndex) return;
+    const [moved] = full.splice(fromIndex, 1);
+    full.splice(toIndex, 0, moved);
+    setOutstationDrop(full[0].text);
+    setDestCoords(full[0].coords || null);
+    setExtraStops(full.slice(1).map((s, idx) => ({
+      id: s.id === 'stop-0' ? `stop-m-${extraStopCounterRef.current++}-${idx}` : s.id,
+      text: s.text,
+      coords: s.coords || null,
+    })));
+    setValidationError('');
+    setStopStatusAnnouncement(`Moved stop ${fromIndex + 1} to position ${toIndex + 1}.`);
+  };
+
+  const dismissPlacesDropdown = () => {
+    try {
+      document.querySelectorAll('.pac-container').forEach((el) => {
+        el.style.display = 'none';
+      });
+    } catch (_) {}
+  };
+
+  const handlePopularChipClick = (city) => {
+    dismissPlacesDropdown();
+    if (hasPrimaryDestination && extraStops.length > 0) {
+      const emptyStopIdx = extraStops.findIndex((s) => !(s.text || '').trim());
+      if (emptyStopIdx !== -1) {
+        const targetStop = extraStops[emptyStopIdx];
+        setExtraStops((prev) =>
+          prev.map((s) => (s.id === targetStop.id ? { ...s, text: city, coords: null } : s))
+        );
+        setValidationError('');
+        setStopStatusAnnouncement(`Stop ${emptyStopIdx + 2} set to ${city}.`);
+        return;
+      }
+    }
+    setDestCoords(null);
+    handleDestinationSelect(city);
+  };
+
+  const handleApplyOptimalOrder = () => {
+    const opt = effectiveRouteDistance?.optimizationSuggestion;
+    if (!opt || !Array.isArray(opt.optimalStopIndices) || activeMultiStops.length < 2) return;
+    const reordered = opt.optimalStopIndices
+      .map((idx) => activeMultiStops[idx])
+      .filter(Boolean);
+    if (reordered.length !== activeMultiStops.length) return;
+    setOutstationDrop(reordered[0].text);
+    setDestCoords(reordered[0].coords || null);
+    setExtraStops(
+      reordered.slice(1).map((s, idx) => ({
+        id: s.id === 'stop-0' ? `stop-opt-${extraStopCounterRef.current++}-${idx}` : s.id,
+        text: s.text,
+        coords: s.coords || null,
+      }))
+    );
+  };
+
+  const buildOutstationRouteKey = useCallback((tripMode = outstationTripType) => {
+    const originNorm = (outstationPickup || 'Chennai').trim().toLowerCase();
+    if (canAddMultiStops && activeMultiStops.length >= 2) {
+      const stopsNorm = activeMultiStops.map((s) => s.text.trim().toLowerCase()).join('>');
+      return `multi|${tripMode}|${originNorm}|${stopsNorm}`;
+    }
+    return `${originNorm}|${(outstationDrop || '').trim().toLowerCase()}`;
+  }, [outstationPickup, outstationDrop, outstationTripType, canAddMultiStops, activeMultiStops]);
+
+  const effectiveOutstationRequestTripType = useMemo(() => {
+    const vehMeta = findVehicleMeta(selectedVehicleKey);
+    if (outstationTripType === 'oneway' && !isVehicleEligibleForOneWay(selectedVehicleKey, vehMeta)) {
+      return 'round';
+    }
+    return outstationTripType;
+  }, [outstationTripType, selectedVehicleKey, findVehicleMeta]);
+
   useEffect(() => {
     if (activeTab !== 'outstation') return;
     const drop = (outstationDrop || '').trim();
-    if (!drop && !(originCoords && destCoords)) {
+    if (!drop && activeMultiStops.length === 0 && !(originCoords && destCoords)) {
       setResolvedRouteDistance({ oneWayKm: null, source: 'none' });
       return;
     }
 
     let cancelled = false;
-    const currentKey = `${(outstationPickup || 'Chennai').trim().toLowerCase()}|${drop.toLowerCase()}`;
+    const currentKey = buildOutstationRouteKey(effectiveOutstationRequestTripType);
     const timer = setTimeout(async () => {
-      const result = await resolveExactRouteDistance({
-        originText: outstationPickup || 'Chennai',
-        destText: drop,
-        originCoords,
-        destCoords,
-      });
-      if (!cancelled && result) {
-        setResolvedRouteDistance({ ...result, resolvedForKey: currentKey });
-        setSelectedRouteIndex(0);
+      if (canAddMultiStops && activeMultiStops.length >= 2) {
+        const result = await resolveMultiStopRoute({
+          originText: outstationPickup || 'Chennai',
+          originCoords,
+          stops: activeMultiStops,
+          tripType: effectiveOutstationRequestTripType,
+        });
+        if (!cancelled && result) {
+          setResolvedRouteDistance({ ...result, resolvedForKey: currentKey });
+          setSelectedRouteIndex(0);
+        }
+      } else {
+        const result = await resolveExactRouteDistance({
+          originText: outstationPickup || 'Chennai',
+          destText: drop,
+          originCoords,
+          destCoords,
+        });
+        if (!cancelled && result) {
+          setResolvedRouteDistance({ ...result, resolvedForKey: currentKey });
+          setSelectedRouteIndex(0);
+        }
       }
     }, 350);
 
@@ -1322,7 +1569,7 @@ export default function BookingEngine({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [activeTab, outstationPickup, outstationDrop, originCoords, destCoords]);
+  }, [activeTab, outstationPickup, outstationDrop, originCoords, destCoords, effectiveOutstationRequestTripType, canAddMultiStops, activeMultiStops, buildOutstationRouteKey]);
 
   useEffect(() => {
     if (activeTab !== 'airport') return;
@@ -1494,16 +1741,40 @@ export default function BookingEngine({
     }
   };
 
-  // Minimum realistic return date/time for outstation
+  // Minimum realistic days & return date/time (scales for multi-stop loop distance ~550 km/day)
+  const effectiveMinDaysForTrip = useMemo(() => {
+    let minD = minDaysForTrip || 1;
+    if (isMultiStopActive && effectiveRouteDistance?.isMultiStop && Number(effectiveRouteDistance?.totalKm) > 0) {
+      const loopKm = effectiveRouteDistance.tripType === 'oneway'
+        ? Number(effectiveRouteDistance.totalKm) * 2
+        : Number(effectiveRouteDistance.totalKm);
+      minD = Math.max(minD, Math.ceil(loopKm / 550));
+    }
+    return minD;
+  }, [minDaysForTrip, isMultiStopActive, effectiveRouteDistance]);
+
+  // Auto-bump outstationDays & returnDateTime when a multi-stop loop requires more days
+  useEffect(() => {
+    if (activeTab !== 'outstation' || outstationTripType !== 'round' || !isMultiStopActive) return;
+    if (effectiveMinDaysForTrip > outstationDays && pickupDateTime) {
+      const bumpedReturn = getDefaultReturnDateTime(pickupDateTime, effectiveMinDaysForTrip);
+      setOutstationDays(effectiveMinDaysForTrip);
+      setReturnDateTime(bumpedReturn);
+    }
+  }, [activeTab, outstationTripType, isMultiStopActive, effectiveMinDaysForTrip, outstationDays, pickupDateTime]);
+
   const minReturnDateTime = useMemo(() => {
     if (!pickupDateTime) return '';
+    const refKm = isMultiStopActive && effectiveRouteDistance?.totalKm
+      ? effectiveRouteDistance.totalKm
+      : resolvedDestination.roundTripKm;
     return getMinReturnDateTime(
       pickupDateTime,
       resolvedDestination.name || outstationDrop,
-      resolvedDestination.roundTripKm,
-      minDaysForTrip
+      refKm,
+      effectiveMinDaysForTrip
     );
-  }, [pickupDateTime, resolvedDestination, outstationDrop, minDaysForTrip]);
+  }, [pickupDateTime, resolvedDestination, outstationDrop, effectiveMinDaysForTrip, isMultiStopActive, effectiveRouteDistance]);
 
   // Handle pickup change
   // Calculate billing days by 24-hour elapsed cycles (up to 24 hrs = 1 Day)
@@ -1603,41 +1874,114 @@ export default function BookingEngine({
         ? Math.max(1, (new Date(returnDateTime).getTime() - new Date(pickupDateTime).getTime()) / (1000 * 60 * 60))
         : (outstationDays * 24);
 
+      const isMultiStop = Boolean(
+        isMultiStopActive &&
+        effectiveRouteDistance?.isMultiStop &&
+        Array.isArray(effectiveRouteDistance?.legs) &&
+        effectiveRouteDistance.legs.length >= 2
+      );
+      const multiStopNames = activeMultiStops.map((s) => shortenPlaceName(s.text, s.text));
+      const allStopsTextCombined = activeMultiStops.map((s) => s.text).join(', ');
+      const allStopCoords = [
+        ...activeMultiStops.map((s) => s.coords).filter(Boolean),
+        ...(Array.isArray(effectiveRouteDistance?.legs)
+          ? effectiveRouteDistance.legs.map((l) => l?.toCoords).filter(Boolean)
+          : []),
+      ];
+      const googleMapsUrl = isMultiStop
+        ? buildGoogleMapsMultiStopUrl(outstationPickup || 'Chennai', activeMultiStops, isRound ? 'round' : 'oneway')
+        : '';
+
       if (isRound) {
-        const pkgKm = computeRoundTripPackageKm(
-          resolvedDestination.oneWayKm > 0 ? resolvedDestination.oneWayKm : 0,
-          minDailyKm,
-          outstationDays
-        );
-        const minPackageKm = pkgKm.minPackageKm;
-        const billedKm = Math.max(pkgKm.billedKm, resolvedDestination.roundTripKm || 0);
+        // Guard: if a >7-seater forces Round Trip while a one-way multi-stop payload is still cached,
+        // double one-way km & crossings so Tempo / Mini Bus NEVER underbills as one-way.
+        const isOneWayPayloadForcedRound = Boolean(isMultiStop && effectiveRouteDistance.tripType === 'oneway');
+        const effectiveRoundDays = isOneWayPayloadForcedRound
+          ? Math.max(outstationDays, Math.ceil((Number(effectiveRouteDistance.totalKm) * 2) / 550))
+          : outstationDays;
+
+        let minPackageKm;
+        let billedKm;
+        if (isMultiStop && Number(effectiveRouteDistance.totalKm) > 0) {
+          const actualLoopKm = isOneWayPayloadForcedRound
+            ? Math.round(Number(effectiveRouteDistance.totalKm) * 2)
+            : Math.round(Number(effectiveRouteDistance.totalKm));
+          minPackageKm = effectiveRoundDays * minDailyKm;
+          billedKm = Math.max(minPackageKm, actualLoopKm);
+        } else {
+          const pkgKm = computeRoundTripPackageKm(
+            resolvedDestination.oneWayKm > 0 ? resolvedDestination.oneWayKm : 0,
+            minDailyKm,
+            outstationDays
+          );
+          minPackageKm = pkgKm.minPackageKm;
+          billedKm = Math.max(pkgKm.billedKm, resolvedDestination.roundTripKm || 0);
+        }
         const remainingKm = Math.max(0, billedKm - minPackageKm);
         const minPackageCost = minPackageKm * ratePerKm;
         const remainingKmCost = remainingKm * ratePerKm;
         const kmCost = minPackageCost + remainingKmCost;
-        const totalBata = outstationDays * bataPerDay;
-        const tollResult = calculateExactRouteToll({
-          plazas: effectiveRouteDistance?.plazas,
-          verified: effectiveRouteDistance?.verified,
-          destinationText: outstationDrop,
-          originText: outstationPickup || 'Chennai',
-          vehicleNameOrId: vKey,
-          tripType: 'round',
-          durationHours: tripDurationHours,
-          days: outstationDays,
-        });
+        const totalBata = effectiveRoundDays * bataPerDay;
+
+        let tollResult = isMultiStop
+          ? calculateMultiStopToll({
+              legs: effectiveRouteDistance.legs,
+              vehicleNameOrId: vKey,
+              days: effectiveRoundDays,
+            })
+          : calculateExactRouteToll({
+              plazas: effectiveRouteDistance?.plazas,
+              verified: effectiveRouteDistance?.verified,
+              destinationText: outstationDrop,
+              originText: outstationPickup || 'Chennai',
+              vehicleNameOrId: vKey,
+              tripType: 'round',
+              durationHours: tripDurationHours,
+              days: outstationDays,
+            });
+        if (isOneWayPayloadForcedRound && tollResult?.verified) {
+          tollResult = {
+            ...tollResult,
+            exactToll: tollResult.exactToll * 2,
+            totalCrossings: tollResult.totalCrossings * 2,
+            plazaCount: tollResult.plazaCount * 2,
+            returnRule: `${effectiveRoundDays}-Day Both-Way FASTag`,
+          };
+        }
+        // Add verified NHAI FASTag tolls directly into Estimated Total (matching single-stop BookingEngine behavior)
+        const tollIsExtraEstimate = false;
         const includedToll = tollResult.verified ? tollResult.exactToll : 0;
-        
-        const stateCode = resolveEffectivePermitState(resolvedDestination.stateCode, effectiveRouteDistance);
-        const isInterstate = Boolean(stateCode && stateCode !== 'TN');
+
         const vehicleCategory = vehicleMeta.category || 'sedan';
-        const permitBreakdown = isInterstate ? getStatePermitBreakdown(stateCode, vehicleCategory, outstationTripType === 'round' ? outstationDays : 1, tariffConfig) : null;
-        const statePermit = permitBreakdown?.statePermit || 0;
+        let stateCode = 'TN';
+        let isInterstate = false;
+        let permitBreakdown = null;
+        let multiPermitItems = [];
+        let statePermit = 0;
+
+        if (isMultiStop) {
+          const candidateStates = [
+            ...(Array.isArray(effectiveRouteDistance?.crossesStates) ? effectiveRouteDistance.crossesStates : []),
+            ...activeMultiStops.map((s) => detectDestinationStateCode(s.text || '', tariffConfig)),
+          ];
+          const multiPermit = getMultiStatePermitBreakdown(candidateStates, vehicleCategory, effectiveRoundDays, tariffConfig);
+          isInterstate = multiPermit.isInterstate;
+          stateCode = multiPermit.stateCodeLabel;
+          statePermit = multiPermit.totalPermit;
+          multiPermitItems = multiPermit.items;
+          permitBreakdown = multiPermit.items.length === 1 ? multiPermit.items[0] : null;
+        } else {
+          stateCode = resolveEffectivePermitState(resolvedDestination.stateCode, effectiveRouteDistance);
+          isInterstate = Boolean(stateCode && stateCode !== 'TN');
+          permitBreakdown = isInterstate ? getStatePermitBreakdown(stateCode, vehicleCategory, outstationTripType === 'round' ? outstationDays : 1, tariffConfig) : null;
+          statePermit = permitBreakdown?.statePermit || 0;
+        }
+
         const hillInfo = getHillChargeForRoute(
-          outstationDrop || resolvedDestination.name,
+          isMultiStop ? allStopsTextCombined : (outstationDrop || resolvedDestination.name),
           vKey,
           null,
-          destCoords || effectiveRouteDistance?.destCoords || null,
+          isMultiStop ? allStopCoords : (destCoords || effectiveRouteDistance?.destCoords || null),
           effectiveRouteDistance
         );
         const hillCharge = hillInfo.hillCharge || 0;
@@ -1647,7 +1991,12 @@ export default function BookingEngine({
         const totalFare = baseSubtotal + gstAmount;
 
         const originName = formatRouteEndpoint(outstationPickup, 'Chennai');
-        const destName = resolvedDestination.name || formatRouteEndpoint(outstationDrop, 'Outstation');
+        const destName = isMultiStop
+          ? multiStopNames.join(' ➔ ')
+          : (resolvedDestination.name || formatRouteEndpoint(outstationDrop, 'Outstation'));
+        const routeSummaryStr = isMultiStop
+          ? `${originName} ➔ ${multiStopNames.join(' ➔ ')} ➔ ${originName}`
+          : `${originName} ⇄ ${destName}`;
 
         return {
           billedKm,
@@ -1660,11 +2009,18 @@ export default function BookingEngine({
           kmCost,
           driverBata: totalBata,
           includedToll,
+          tollIsExtraEstimate,
           tollResult,
           isInterstate,
           stateCode,
           statePermit,
           permitBreakdown,
+          multiPermitItems,
+          isMultiStop,
+          legs: isMultiStop ? effectiveRouteDistance.legs : [],
+          totalLoopKm: isMultiStop ? effectiveRouteDistance.totalKm : null,
+          optimizationSuggestion: isMultiStop ? effectiveRouteDistance.optimizationSuggestion : null,
+          googleMapsUrl,
           routeLabel: effectiveRouteDistance?.routeLabel || null,
           entryCheckpost: effectiveRouteDistance?.entryCheckpost || null,
           routeAlternatives: effectiveRouteDistance?.alternatives || [],
@@ -1678,17 +2034,21 @@ export default function BookingEngine({
           advance,
           originName,
           destName,
-          tripTypeTag: `Round Trip (${outstationDays} Day${outstationDays > 1 ? 's' : ''})`,
-          routeSummary: `${originName} ⇄ ${destName}`,
+          tripTypeTag: isMultiStop
+            ? `Multi-Stop Round Trip (${outstationDays} Day${outstationDays > 1 ? 's' : ''})`
+            : `Round Trip (${outstationDays} Day${outstationDays > 1 ? 's' : ''})`,
+          routeSummary: routeSummaryStr,
           tripSubtext: `Includes ${billedKm} km (${outstationDays} Day${outstationDays > 1 ? 's' : ''}) • Extra: ₹${ratePerKm}/km`,
           metaDateStr: formattedReturnDate
             ? `Pickup: ${formattedPickupDate}\nReturn: ${formattedReturnDate}\nRound Trip (${outstationDays} Day${outstationDays > 1 ? 's' : ''}) • ~${billedKm} km`
             : `Pickup: ${formattedPickupDate} • Round Trip • ~${billedKm} km`
         };
       } else {
-        // One-Way Drop
+        // One-Way Drop (Single or Multi-Stop Via)
         const minDropKm = vConfig.min_drop_km || (vehicleMeta.category === 'tempo' ? 250 : 130);
-        const estimatedKm = resolvedDestination.oneWayKm || minDropKm;
+        const estimatedKm = (isMultiStop && Number(effectiveRouteDistance.totalKm) > 0)
+          ? Math.round(Number(effectiveRouteDistance.totalKm))
+          : (resolvedDestination.oneWayKm || minDropKm);
         const minPackageKm = minDropKm;
         const billedKm = Math.max(estimatedKm, minDropKm);
         const remainingKm = Math.max(0, billedKm - minPackageKm);
@@ -1696,27 +2056,55 @@ export default function BookingEngine({
         const remainingKmCost = remainingKm * ratePerKm;
         const kmCost = minPackageCost + remainingKmCost;
         const totalBata = bataPerDay;
-        const tollResult = calculateExactRouteToll({
-          plazas: effectiveRouteDistance?.plazas,
-          verified: effectiveRouteDistance?.verified,
-          destinationText: outstationDrop,
-          originText: outstationPickup || 'Chennai',
-          vehicleNameOrId: vKey,
-          tripType: 'oneway',
-          durationHours: 12,
-          days: 1,
-        });
+        const tollResult = isMultiStop
+          ? calculateMultiStopToll({
+              legs: effectiveRouteDistance.legs,
+              vehicleNameOrId: vKey,
+              days: 1,
+            })
+          : calculateExactRouteToll({
+              plazas: effectiveRouteDistance?.plazas,
+              verified: effectiveRouteDistance?.verified,
+              destinationText: outstationDrop,
+              originText: outstationPickup || 'Chennai',
+              vehicleNameOrId: vKey,
+              tripType: 'oneway',
+              durationHours: 12,
+              days: 1,
+            });
+        const tollIsExtraEstimate = false;
         const includedToll = tollResult.verified ? tollResult.exactToll : 0;
-        const stateCode = resolveEffectivePermitState(resolvedDestination.stateCode, effectiveRouteDistance);
-        const isInterstate = Boolean(stateCode && stateCode !== 'TN');
+
         const vehicleCategory = vehicleMeta.category || 'sedan';
-        const permitBreakdown = isInterstate ? getStatePermitBreakdown(stateCode, vehicleCategory, outstationTripType === 'round' ? outstationDays : 1, tariffConfig) : null;
-        const statePermit = permitBreakdown?.statePermit || 0;
+        let stateCode = 'TN';
+        let isInterstate = false;
+        let permitBreakdown = null;
+        let multiPermitItems = [];
+        let statePermit = 0;
+
+        if (isMultiStop) {
+          const candidateStates = [
+            ...(Array.isArray(effectiveRouteDistance?.crossesStates) ? effectiveRouteDistance.crossesStates : []),
+            ...activeMultiStops.map((s) => detectDestinationStateCode(s.text || '', tariffConfig)),
+          ];
+          const multiPermit = getMultiStatePermitBreakdown(candidateStates, vehicleCategory, 1, tariffConfig);
+          isInterstate = multiPermit.isInterstate;
+          stateCode = multiPermit.stateCodeLabel;
+          statePermit = multiPermit.totalPermit;
+          multiPermitItems = multiPermit.items;
+          permitBreakdown = multiPermit.items.length === 1 ? multiPermit.items[0] : null;
+        } else {
+          stateCode = resolveEffectivePermitState(resolvedDestination.stateCode, effectiveRouteDistance);
+          isInterstate = Boolean(stateCode && stateCode !== 'TN');
+          permitBreakdown = isInterstate ? getStatePermitBreakdown(stateCode, vehicleCategory, 1, tariffConfig) : null;
+          statePermit = permitBreakdown?.statePermit || 0;
+        }
+
         const hillInfo = getHillChargeForRoute(
-          outstationDrop || resolvedDestination.name,
+          isMultiStop ? allStopsTextCombined : (outstationDrop || resolvedDestination.name),
           vKey,
           null,
-          destCoords || effectiveRouteDistance?.destCoords || null,
+          isMultiStop ? allStopCoords : (destCoords || effectiveRouteDistance?.destCoords || null),
           effectiveRouteDistance
         );
         const hillCharge = hillInfo.hillCharge || 0;
@@ -1726,7 +2114,9 @@ export default function BookingEngine({
         const totalFare = baseSubtotal + gstAmount;
 
         const originName = formatRouteEndpoint(outstationPickup, 'Chennai');
-        const destName = resolvedDestination.name || formatRouteEndpoint(outstationDrop, 'Outstation');
+        const destName = isMultiStop
+          ? multiStopNames.join(' ➔ ')
+          : (resolvedDestination.name || formatRouteEndpoint(outstationDrop, 'Outstation'));
 
         return {
           billedKm,
@@ -1739,11 +2129,18 @@ export default function BookingEngine({
           kmCost,
           driverBata: totalBata,
           includedToll,
+          tollIsExtraEstimate,
           tollResult,
           isInterstate,
           stateCode,
           statePermit,
           permitBreakdown,
+          multiPermitItems,
+          isMultiStop,
+          legs: isMultiStop ? effectiveRouteDistance.legs : [],
+          totalLoopKm: isMultiStop ? effectiveRouteDistance.totalKm : null,
+          optimizationSuggestion: isMultiStop ? effectiveRouteDistance.optimizationSuggestion : null,
+          googleMapsUrl,
           routeLabel: effectiveRouteDistance?.routeLabel || null,
           entryCheckpost: effectiveRouteDistance?.entryCheckpost || null,
           routeAlternatives: effectiveRouteDistance?.alternatives || [],
@@ -1757,7 +2154,7 @@ export default function BookingEngine({
           advance,
           originName,
           destName,
-          tripTypeTag: 'One-Way Drop',
+          tripTypeTag: isMultiStop ? `Multi-Stop One-Way (${activeMultiStops.length} Stops)` : 'One-Way Drop',
           routeSummary: `${originName} ➔ ${destName}`,
           tripSubtext: `Includes ${billedKm} km One-Way Drop • Extra: ₹${ratePerKm}/km`,
           metaDateStr: `Pickup: ${formattedPickupDate} • One-Way Drop • ~${billedKm} km`
@@ -1952,11 +2349,18 @@ export default function BookingEngine({
   const logCalculationEvent = (vehicleName, fare, overrideQuoteId = null, eventStatus = 'Calculated (No WhatsApp)') => {
     try {
       const activeQuoteId = overrideQuoteId || quoteRefId;
+      const multiDropLabel = isMultiStopActive
+        ? activeMultiStops.map((s) => shortenPlaceName(s.text, s.text)).join(' ➔ ')
+        : outstationDrop;
       const payload = {
         calculatorEngine: 'Kalidass Unified Booking Engine',
-        tripType: activeTab === 'outstation' ? (outstationTripType === 'round' ? 'Outstation Round Trip' : 'One-Way Drop') : activeTab,
+        tripType: activeTab === 'outstation'
+          ? (isMultiStopActive
+              ? (outstationTripType === 'round' ? 'Multi-Stop Round Trip' : 'Multi-Stop One-Way')
+              : (outstationTripType === 'round' ? 'Outstation Round Trip' : 'One-Way Drop'))
+          : activeTab,
         pickup: outstationPickup,
-        drop: outstationDrop || (activeTab === 'local' ? 'Chennai Local' : activeTab === 'airport' ? 'Chennai Airport' : 'Outstation'),
+        drop: multiDropLabel || (activeTab === 'local' ? 'Chennai Local' : activeTab === 'airport' ? 'Chennai Airport' : 'Outstation'),
         vehicle: vehicleName,
         distanceKm: currentBreakdown.billedKm || 'N/A',
         estimatedFare: fare,
@@ -1967,7 +2371,8 @@ export default function BookingEngine({
           days: outstationDays,
           pickupDate: formattedPickupDate,
           returnDate: (activeTab === 'outstation' && outstationTripType === 'round') ? formattedReturnDate : '',
-          needGst
+          needGst,
+          ...(isMultiStopActive ? { stops: activeMultiStops.map((s) => s.text.trim()) } : {}),
         }
       };
       if (typeof window !== 'undefined' && typeof window.trackSiteActivity === 'function') {
@@ -2144,11 +2549,17 @@ Ref: ${cleanRef}`;
       ? `\n_(Note: AC off during steep uphill ghat climbs)_`
       : '';
 
-    const tollVerified = Boolean(currentBreakdown.tollResult?.verified && currentBreakdown.includedToll > 0);
+    const tollIsExtra = Boolean(currentBreakdown.tollIsExtraEstimate && currentBreakdown.tollResult?.verified && currentBreakdown.tollResult?.exactToll > 0);
+    const tollVerified = Boolean(!tollIsExtra && currentBreakdown.tollResult?.verified && currentBreakdown.includedToll > 0);
+    const tollUnit = currentBreakdown.tollResult?.isMultiStop ? 'Crossings' : 'Plazas';
     const tollBillingLine = tollVerified
-      ? `\n• Tolls (${currentBreakdown.tollResult.plazaCount} Plazas): ₹${currentBreakdown.includedToll.toLocaleString('en-IN')}`
+      ? `\n• Tolls (${currentBreakdown.tollResult.plazaCount} ${tollUnit}): ₹${currentBreakdown.includedToll.toLocaleString('en-IN')}`
       : '';
-    const extraLabel = tollVerified ? 'Parking' : 'Toll & Parking';
+    const extraLabel = tollVerified
+      ? 'Parking'
+      : tollIsExtra
+        ? `Tolls (~₹${currentBreakdown.tollResult.exactToll.toLocaleString('en-IN')}, ${currentBreakdown.tollResult.plazaCount} ${tollUnit}) & Parking`
+        : 'Toll & Parking';
 
     const minPackageKm = currentBreakdown.minPackageKm || billedKm;
     const remainingKm = currentBreakdown.remainingKm || 0;
@@ -2190,6 +2601,16 @@ Ref: ${cleanRef}`;
         dropInputRef.current?.focus();
         return;
       }
+      if (canAddMultiStops && extraStops.length > 0) {
+        for (let idx = 0; idx < extraStops.length; idx++) {
+          const st = extraStops[idx];
+          if (!st.text || !st.text.trim()) {
+            setValidationError(`Please enter Stop ${idx + 2} or remove the empty stop`);
+            extraStopInputRefs.current[st.id]?.focus();
+            return;
+          }
+        }
+      }
       if (!pickupDateTime) {
         setValidationError('Please select pickup date & time to view fare');
         return;
@@ -2198,13 +2619,13 @@ Ref: ${cleanRef}`;
         setValidationError('Pickup date & time cannot be in the past');
         return;
       }
-      if (!hideDestination && isDropInChennai) {
+      if (!hideDestination && extraStops.length === 0 && isDropInChennai) {
         setValidationError(`"${outstationDrop.split(',')[0]}" is inside Chennai city limits. Outstation round trips are for inter-city travel (min 250 km/day). Please switch to Local Package or choose an outstation city.`);
         return;
       }
       const normPickupCity = (outstationPickup || '').split(',')[0].trim().toLowerCase();
       const normDropCity = (outstationDrop || '').split(',')[0].trim().toLowerCase();
-      if (!hideDestination && normPickupCity && normDropCity && normPickupCity === normDropCity) {
+      if (!hideDestination && extraStops.length === 0 && normPickupCity && normDropCity && normPickupCity === normDropCity) {
         setValidationError('Pickup and destination cities cannot be the same for an outstation trip. Please enter a different destination or switch to Local Package.');
         dropInputRef.current?.focus();
         return;
@@ -2284,16 +2705,28 @@ Ref: ${cleanRef}`;
         }
       }
     } else if (activeTab === 'outstation' && outstationDrop.trim()) {
-      const currentRouteKey = `${(outstationPickup || 'Chennai').trim().toLowerCase()}|${outstationDrop.trim().toLowerCase()}`;
-      if (!resolvedRouteDistance?.oneWayKm || resolvedRouteDistance?.resolvedForKey !== currentRouteKey) {
+      const currentRouteKey = buildOutstationRouteKey(effectiveOutstationRequestTripType);
+      const isMultiReq = canAddMultiStops && activeMultiStops.length >= 2;
+      const needsResolve = isMultiReq
+        ? (!resolvedRouteDistance?.totalKm || resolvedRouteDistance?.resolvedForKey !== currentRouteKey)
+        : (!resolvedRouteDistance?.oneWayKm || resolvedRouteDistance?.resolvedForKey !== currentRouteKey);
+
+      if (needsResolve) {
         setIsResolvingRoute(true);
         try {
-          const res = await resolveExactRouteDistance({
-            originText: outstationPickup || 'Chennai',
-            destText: outstationDrop.trim(),
-            originCoords,
-            destCoords,
-          });
+          const res = isMultiReq
+            ? await resolveMultiStopRoute({
+                originText: outstationPickup || 'Chennai',
+                originCoords,
+                stops: activeMultiStops,
+                tripType: effectiveOutstationRequestTripType,
+              })
+            : await resolveExactRouteDistance({
+                originText: outstationPickup || 'Chennai',
+                destText: outstationDrop.trim(),
+                originCoords,
+                destCoords,
+              });
           if (res) {
             setResolvedRouteDistance({ ...res, resolvedForKey: currentRouteKey });
             setSelectedRouteIndex(0);
@@ -2508,57 +2941,265 @@ Ref: ${cleanRef}`;
                 </div>
               </div>
 
-              {/* Drop Location */}
+              {/* Drop Location(s) — Single Destination or Multi-Stop Chain (Google Maps Hybrid Progressive Rail, Up to 5 Stops) */}
               {!hideDestination && (
-                <div>
-                  <label htmlFor="drop-input" className="flex items-center gap-1.5 text-xs font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
-                    <Navigation className="w-3.5 h-3.5 text-slate-500 rotate-45" />
-                    <span>Destination</span>
-                  </label>
-                  <div className="relative flex items-center">
-                    <input
-                      id="drop-input"
-                      ref={dropInputRef}
-                      type="text"
-                      data-autocomplete-input="true"
-                      autoComplete="off"
-                      value={outstationDrop}
-                      onFocus={handleInputFocus}
-                      onChange={(e) => {
-                        setDestCoords(null);
-                        handleDestinationSelect(e.target.value);
-                      }}
-                      placeholder={dropPlaceholder || "e.g. Pondicherry, Tirupati, Bangalore, Madurai"}
-                      className={`w-full pl-3.5 pr-20 min-h-[48px] sm:min-h-[50px] text-xs sm:text-sm border rounded-m3-sm font-medium transition-all ${
-                        validationError && !outstationDrop.trim()
-                          ? 'border-2 border-red-500 ring-2 ring-red-400/40 bg-red-50/40 dark:bg-red-950/30 focus:border-red-600 bg-m3-surface-container-low'
-                          : isDropInChennai
-                          ? 'border-amber-500 focus:border-amber-600 focus:bg-amber-50/20 bg-m3-surface-container-low'
-                          : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/60 focus:border-blue-600 focus:bg-white dark:focus:bg-m3-surface bg-m3-surface-container-low dark:bg-m3-surface-container-low text-m3-on-surface dark:text-white placeholder-slate-400'
-                      }`}
-                    />
-                    <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center">
-                      {outstationDrop && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDestCoords(null);
-                            setOutstationDrop('');
-                            dropInputRef.current?.focus();
-                          }}
-                          className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white active:scale-90 transition-transform cursor-pointer text-xs"
-                          aria-label="Clear drop location"
-                        >
-                          ✕
-                        </button>
-                      )}
-                      <div className="w-8 h-8 flex items-center justify-center pointer-events-none">
-                        <MapPin className="w-4 h-4 text-blue-600" />
-                      </div>
-                    </div>
+                <div className="space-y-2">
+                  <div role="status" aria-live="polite" className="sr-only">
+                    {stopStatusAnnouncement}
                   </div>
 
-                  {isDropInChennai && (
+                  {/* Unified Route Rail Container when Multi-Stop is active */}
+                  <div
+                    className={
+                      extraStops.length > 0
+                        ? 'pl-3 border-l-2 border-dashed border-blue-300/90 dark:border-blue-700/70 space-y-2.5'
+                        : 'space-y-2'
+                    }
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <label htmlFor="drop-input" className="flex items-center gap-1.5 text-xs font-semibold text-m3-on-surface-variant dark:text-slate-300">
+                          {extraStops.length > 0 ? (
+                            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-blue-600 text-white text-[10px] font-bold">
+                              1
+                            </span>
+                          ) : (
+                            <Navigation className="w-3.5 h-3.5 text-slate-500 rotate-45" />
+                          )}
+                          <span>{extraStops.length > 0 ? 'Stop 1 (First Destination)' : 'Destination'}</span>
+                        </label>
+
+                        {/* Empty-state subtle label-row trigger (0px vertical height cost, upfront multi-city discoverability) */}
+                        {canAddMultiStops && !hasPrimaryDestination && extraStops.length === 0 && (
+                          <button
+                            type="button"
+                            onClick={handleAddStop}
+                            data-testid="add-stop-header-trigger"
+                            aria-label="Add another stop for a multi-city trip"
+                            className="inline-flex items-center gap-1 py-0.5 px-1.5 -mr-1 rounded-m3-sm text-[11px] font-semibold text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                          >
+                            <Plus className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            <span>Add stop</span>
+                          </button>
+                        )}
+
+                        {extraStops.length > 0 && (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleMoveStop(0, 1)}
+                              className="p-1 rounded text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                              aria-label="Move Stop 1 down"
+                              title="Move Stop 1 down"
+                            >
+                              <ArrowDown className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveStop(0)}
+                              className="px-1.5 py-0.5 rounded text-[10px] font-semibold text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                              aria-label="Remove Stop 1"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                      <div className="relative flex items-center">
+                        <input
+                          id="drop-input"
+                          ref={dropInputRef}
+                          type="text"
+                          data-autocomplete-input="true"
+                          autoComplete="off"
+                          aria-invalid={Boolean(validationError && !outstationDrop.trim()) || undefined}
+                          value={outstationDrop}
+                          onFocus={handleInputFocus}
+                          onChange={(e) => {
+                            setDestCoords(null);
+                            handleDestinationSelect(e.target.value);
+                          }}
+                          placeholder={dropPlaceholder || "e.g. Pondicherry, Tirupati, Hogenakkal, Yelagiri"}
+                          className={`w-full pl-3.5 pr-20 min-h-[48px] sm:min-h-[50px] text-xs sm:text-sm border rounded-m3-sm font-medium transition-all ${
+                            validationError && !outstationDrop.trim()
+                              ? 'border-2 border-red-500 ring-2 ring-red-400/40 bg-red-50/40 dark:bg-red-950/30 focus:border-red-600 bg-m3-surface-container-low'
+                              : isDropInChennai
+                              ? 'border-amber-500 focus:border-amber-600 focus:bg-amber-50/20 bg-m3-surface-container-low'
+                              : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/60 focus:border-blue-600 focus:bg-white dark:focus:bg-m3-surface bg-m3-surface-container-low dark:bg-m3-surface-container-low text-m3-on-surface dark:text-white placeholder-slate-400'
+                          }`}
+                        />
+                        <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center">
+                          {outstationDrop && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                dismissPlacesDropdown();
+                                if (dropInputRef.current) dropInputRef.current.value = '';
+                                setDestCoords(null);
+                                setOutstationDrop('');
+                                requestAnimationFrame(() => {
+                                  dismissPlacesDropdown();
+                                  dropInputRef.current?.focus();
+                                });
+                              }}
+                              className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white active:scale-90 transition-transform cursor-pointer text-xs"
+                              aria-label="Clear drop location"
+                            >
+                              ✕
+                            </button>
+                          )}
+                          <div className="w-8 h-8 flex items-center justify-center pointer-events-none">
+                            <MapPin className="w-4 h-4 text-blue-600" />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Additional Stops (Stops 2..5) */}
+                    {canAddMultiStops && extraStops.map((stop, idx) => {
+                      const stopNum = idx + 2;
+                      const fullIdx = idx + 1;
+                      const isLast = idx === extraStops.length - 1;
+                      const isEmptyError = Boolean(validationError && !stop.text.trim());
+                      return (
+                        <div key={stop.id}>
+                          <div className="flex items-center justify-between mb-1">
+                            <label
+                              htmlFor={`extra-stop-${stop.id}`}
+                              className="flex items-center gap-1.5 text-xs font-semibold text-m3-on-surface-variant dark:text-slate-300"
+                            >
+                              <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-blue-600 text-white text-[10px] font-bold">
+                                {stopNum}
+                              </span>
+                              <span>
+                                {outstationTripType === 'oneway' && isLast
+                                  ? `Stop ${stopNum} (Final Drop)`
+                                  : `Stop ${stopNum}`}
+                              </span>
+                            </label>
+                            <div className="flex items-center gap-0.5">
+                              <button
+                                type="button"
+                                onClick={() => handleMoveStop(fullIdx, fullIdx - 1)}
+                                className="p-1 rounded text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                aria-label={`Move Stop ${stopNum} up`}
+                                title={`Move Stop ${stopNum} up`}
+                              >
+                                <ArrowUp className="w-3.5 h-3.5" />
+                              </button>
+                              {!isLast && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleMoveStop(fullIdx, fullIdx + 1)}
+                                  className="p-1 rounded text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                  aria-label={`Move Stop ${stopNum} down`}
+                                  title={`Move Stop ${stopNum} down`}
+                                >
+                                  <ArrowDown className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveStop(fullIdx)}
+                                className="px-1.5 py-0.5 rounded text-[10px] font-semibold text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                aria-label={`Remove Stop ${stopNum}`}
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </div>
+                          <div className="relative flex items-center">
+                            <input
+                              id={`extra-stop-${stop.id}`}
+                              ref={(el) => {
+                                if (el) extraStopInputRefs.current[stop.id] = el;
+                                else delete extraStopInputRefs.current[stop.id];
+                              }}
+                              type="text"
+                              data-autocomplete-input="true"
+                              autoComplete="off"
+                              aria-invalid={isEmptyError || undefined}
+                              value={stop.text}
+                              onFocus={handleInputFocus}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setExtraStops((prev) =>
+                                  prev.map((s) => (s.id === stop.id ? { ...s, text: val, coords: null } : s))
+                                );
+                                setValidationError('');
+                              }}
+                              placeholder={stopNum === 2 ? 'e.g. Yelagiri, Mysore, Kodaikanal' : `Add stop ${stopNum} city or landmark`}
+                              className={`w-full pl-3.5 pr-20 min-h-[44px] sm:min-h-[46px] text-xs sm:text-sm border rounded-m3-sm font-medium transition-all ${
+                                isEmptyError
+                                  ? 'border-2 border-red-500 ring-2 ring-red-400/40 bg-red-50/40 dark:bg-red-950/30 focus:border-red-600'
+                                  : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/60 focus:border-blue-600 focus:bg-white dark:focus:bg-m3-surface bg-m3-surface-container-low dark:bg-m3-surface-container-low text-m3-on-surface dark:text-white placeholder-slate-400'
+                              }`}
+                            />
+                            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center">
+                              {stop.text && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    dismissPlacesDropdown();
+                                    const stopEl = extraStopInputRefs.current[stop.id];
+                                    if (stopEl) stopEl.value = '';
+                                    setExtraStops((prev) =>
+                                      prev.map((s) => (s.id === stop.id ? { ...s, text: '', coords: null } : s))
+                                    );
+                                    requestAnimationFrame(() => {
+                                      dismissPlacesDropdown();
+                                      extraStopInputRefs.current[stop.id]?.focus();
+                                    });
+                                  }}
+                                  className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white active:scale-90 transition-transform cursor-pointer text-xs"
+                                  aria-label={`Clear Stop ${stopNum}`}
+                                >
+                                  ✕
+                                </button>
+                              )}
+                              <div className="w-8 h-8 flex items-center justify-center pointer-events-none">
+                                <MapPin className="w-4 h-4 text-blue-600" />
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    {/* Google Maps Ghost Row — Progressive Reveal Once Stop 1 Is Entered or Multi-Stop Is Active */}
+                    {canAddMultiStops && (hasPrimaryDestination || extraStops.length > 0) && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                        {extraStops.length < 4 ? (
+                          <button
+                            type="button"
+                            onClick={handleAddStop}
+                            data-testid="add-stop-ghost-row"
+                            className="group inline-flex items-center gap-2 py-1.5 px-1 -mx-1 rounded-m3-sm text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-300 active:scale-[0.99] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                          >
+                            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full border border-slate-400 dark:border-slate-500 text-slate-600 dark:text-slate-300 group-hover:border-blue-600 group-hover:text-blue-600 group-hover:bg-blue-50 dark:group-hover:bg-blue-950/60 transition-colors shrink-0">
+                              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                            </span>
+                            <span>
+                              {extraStops.length === 0
+                                ? 'Add stop (Multi-City)'
+                                : `Add another stop (${extraStops.length + 1}/5)`}
+                            </span>
+                          </button>
+                        ) : (
+                          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                            Maximum 5 stops reached
+                          </span>
+                        )}
+                        {extraStops.length > 0 && outstationTripType === 'round' && (
+                          <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                            Returns to {formatRouteEndpoint(outstationPickup, 'Chennai')}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {isDropInChennai && extraStops.length === 0 && (
                     <div className="mt-2 p-2.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/60 rounded-m3-md text-xs text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 animate-fadeIn">
                       <div className="flex items-start gap-1.5">
                         <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
@@ -2581,27 +3222,32 @@ Ref: ${cleanRef}`;
                 </div>
               )}
 
-              {/* Popular Chips (M3 Wrapping Suggestion Chip Row) */}
+              {/* Popular Chips (M3 Wrapping Suggestion Chip Row — Paired Directly Below Destination When Empty, Smart-Fills Empty Stops in Multi-Stop) */}
               {!hideDestination && showPopularChips && (
-                <div className="flex items-start gap-2 pt-0.5">
+                <div className="flex items-start gap-2 pt-0.5" data-testid="popular-chips-row">
                   <span className="shrink-0 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 select-none">
                     POPULAR:
                   </span>
                   <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
-                    {['Tirupati', 'Kanchipuram', 'Pondicherry', 'Mahabalipuram', 'Kumbakonam', 'Bangalore'].map(city => (
-                      <button
-                        key={city}
-                        type="button"
-                        onClick={() => handleDestinationSelect(city)}
-                        className={`shrink-0 min-h-[30px] px-2.5 py-1 text-[11px] sm:text-xs rounded-m3-full border transition-all duration-150 cursor-pointer active:scale-95 inline-flex items-center justify-center whitespace-nowrap focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none ${
-                          outstationDrop.toLowerCase().includes(city.toLowerCase())
-                            ? 'bg-blue-600 border-blue-600 text-white font-semibold shadow-xs'
-                            : 'bg-white dark:bg-m3-surface border-slate-300 dark:border-m3-outline-variant text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-m3-surface-container-high font-medium'
-                        }`}
-                      >
-                        {city}
-                      </button>
-                    ))}
+                    {['Tirupati', 'Kanchipuram', 'Pondicherry', 'Mahabalipuram', 'Kumbakonam', 'Bangalore'].map(city => {
+                      const isCitySelected = allOutstationStops.some((s) =>
+                        (s.text || '').toLowerCase().includes(city.toLowerCase())
+                      );
+                      return (
+                        <button
+                          key={city}
+                          type="button"
+                          onClick={() => handlePopularChipClick(city)}
+                          className={`shrink-0 min-h-[30px] px-2.5 py-1 text-[11px] sm:text-xs rounded-m3-full border transition-all duration-150 cursor-pointer active:scale-95 inline-flex items-center justify-center whitespace-nowrap focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none ${
+                            isCitySelected
+                              ? 'bg-blue-600 border-blue-600 text-white font-semibold shadow-xs'
+                              : 'bg-white dark:bg-m3-surface border-slate-300 dark:border-m3-outline-variant text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-m3-surface-container-high font-medium'
+                          }`}
+                        >
+                          {city}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -3111,6 +3757,76 @@ Ref: ${cleanRef}`;
                 </div>
               </div>
             )}
+
+            {/* Multi-Stop Route Optimization Banner + Vertical Leg Stepper + Google Maps Link */}
+            {activeTab === 'outstation' && currentBreakdown.isMultiStop && Array.isArray(currentBreakdown.legs) && currentBreakdown.legs.length >= 2 && (
+              <div className="mt-2.5 pt-2.5 border-t border-m3-outline-variant/60 dark:border-m3-outline-variant/40 space-y-2.5">
+                {currentBreakdown.optimizationSuggestion && currentBreakdown.optimizationSuggestion.savedKm >= 20 && (
+                  <div className="p-2.5 rounded-m3-md bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <div className="flex items-start gap-1.5 text-emerald-900 dark:text-emerald-200">
+                      <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                      <div>
+                        <span className="font-bold">Save ~{currentBreakdown.optimizationSuggestion.savedKm} km</span>{' '}
+                        with a shorter order:{' '}
+                        <span className="font-semibold">
+                          {currentBreakdown.optimizationSuggestion.optimalStopIndices
+                            .map((idx) => shortenPlaceName(activeMultiStops[idx]?.text || '', ''))
+                            .filter(Boolean)
+                            .join(' ➔ ')}
+                        </span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleApplyOptimalOrder}
+                      className="shrink-0 px-3 py-1 rounded-m3-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] active:scale-95 transition-all cursor-pointer"
+                    >
+                      Optimize Order
+                    </button>
+                  </div>
+                )}
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-m3-on-surface-variant dark:text-gray-300">
+                    <span>Route Breakdown ({currentBreakdown.legs.length} Legs • ~{currentBreakdown.totalLoopKm} km)</span>
+                    {currentBreakdown.googleMapsUrl && (
+                      <a
+                        href={currentBreakdown.googleMapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline font-semibold"
+                      >
+                        <span>View on Google Maps</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+                  </div>
+                  <ol className="space-y-1.5 pl-1">
+                    {currentBreakdown.legs.map((leg, idx) => {
+                      const isHeavy = ['tempo', 'coach'].includes(selectedVehicle?.category) || Number(selectedVehicle?.seats || 4) >= 12;
+                      const durStr = formatRealisticLegDuration(leg.durationMinutes, leg.km, isHeavy);
+                      const fromShort = shortenPlaceName(leg.fromText, leg.fromText);
+                      const toShort = shortenPlaceName(leg.toText, leg.toText);
+                      return (
+                        <li key={idx} className="flex items-start justify-between gap-2 text-[11px]">
+                          <div className="flex items-start gap-2 min-w-0">
+                            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 text-[10px] font-bold shrink-0 mt-0.5">
+                              {idx + 1}
+                            </span>
+                            <span className="font-medium text-slate-800 dark:text-slate-200 truncate">
+                              {fromShort} ➔ {toShort}
+                            </span>
+                          </div>
+                          <span className="shrink-0 font-mono text-[10.5px] text-slate-600 dark:text-slate-300">
+                            {leg.km} km • {durStr}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* CONDITIONAL LAYOUT:
@@ -3380,9 +4096,11 @@ Ref: ${cleanRef}`;
                         ₹{currentBreakdown.totalFare.toLocaleString('en-IN')}
                       </span>
                       <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-0.5 block">
-                        {currentBreakdown.tollResult?.verified
-                          ? '+ Parking as per actual'
-                          : '+ Toll & Parking as per actual slip'}
+                        {currentBreakdown.tollIsExtraEstimate && currentBreakdown.tollResult?.exactToll > 0
+                          ? `+ Tolls (~₹${currentBreakdown.tollResult.exactToll.toLocaleString('en-IN')}) & Parking as per actual`
+                          : currentBreakdown.tollResult?.verified
+                            ? '+ Parking as per actual'
+                            : '+ Toll & Parking as per actual slip'}
                       </span>
                     </div>
                   </div>
@@ -3455,7 +4173,7 @@ Ref: ${cleanRef}`;
                         type="button"
                         onClick={() => {
                           if (vehicleScrollerRef.current) {
-                            vehicleScrollerRef.current.scrollBy({ left: -160, behavior: 'smooth' });
+                            vehicleScrollerRef.current.scrollBy({ left: -200, behavior: 'smooth' });
                           }
                         }}
                         aria-label="Scroll left"
@@ -3468,7 +4186,7 @@ Ref: ${cleanRef}`;
                         type="button"
                         onClick={() => {
                           if (vehicleScrollerRef.current) {
-                            vehicleScrollerRef.current.scrollBy({ left: 160, behavior: 'smooth' });
+                            vehicleScrollerRef.current.scrollBy({ left: 200, behavior: 'smooth' });
                           }
                         }}
                         aria-label="Scroll right"
@@ -3483,7 +4201,7 @@ Ref: ${cleanRef}`;
 
                 <div 
                   ref={vehicleScrollerRef}
-                  className="flex gap-2 overflow-x-auto no-scrollbar py-1 scroll-smooth"
+                  className="flex gap-2.5 overflow-x-auto no-scrollbar py-1 scroll-smooth snap-x snap-mandatory"
                 >
                   {activeVehicleList.map((item) => {
                     const isSelected = selectedVehicleKey === item.key;
@@ -3497,7 +4215,7 @@ Ref: ${cleanRef}`;
                             setOutstationTripType('round');
                           }
                         }}
-                        className={`group relative flex items-center gap-2 px-2.5 py-1.5 rounded-m3-md border shrink-0 transition-all cursor-pointer min-h-[48px] sm:min-h-[52px] active:scale-95 ${
+                        className={`group relative flex items-center gap-2.5 sm:gap-3 px-3 py-2.5 rounded-m3-md border shrink-0 snap-start transition-all cursor-pointer min-h-[84px] sm:min-h-[96px] active:scale-95 ${
                           isSelected
                             ? 'border-blue-600 bg-blue-50/90 dark:bg-blue-950/60 shadow-m3-0 ring-1 ring-blue-600/30'
                             : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/50 bg-white dark:bg-m3-surface hover:border-slate-300 hover:bg-slate-50'
@@ -3506,23 +4224,24 @@ Ref: ${cleanRef}`;
                         <img
                           src={item.image}
                           alt={item.name}
-                          className="w-20 sm:w-24 h-12 sm:h-14 object-contain shrink-0 transition-transform group-hover:scale-105"
+                          className="w-28 sm:w-32 h-16 sm:h-20 object-contain shrink-0 transition-transform group-hover:scale-105"
                           loading="lazy"
-                          width={getFleetImageDimensions(item.image, 96).width}
-                          height={getFleetImageDimensions(item.image, 96).height}
+                          width={getFleetImageDimensions(item.image, 128).width}
+                          height={getFleetImageDimensions(item.image, 128).height}
                         />
-                        <div className="text-left leading-tight pr-0.5">
-                          <div className={`text-xs font-bold whitespace-nowrap ${isSelected ? 'text-blue-600 dark:text-blue-400' : 'text-slate-800 dark:text-gray-200'}`}>
+                        <div className="flex flex-col justify-center gap-0.5 text-left leading-tight pr-2">
+                          <div className={`text-xs sm:text-[13px] font-bold whitespace-nowrap ${isSelected ? 'text-blue-600 dark:text-blue-400' : 'text-slate-800 dark:text-gray-200'}`}>
                             {item.name}
                           </div>
-                          <div className="text-[10px] text-slate-600 dark:text-slate-300 font-medium mt-0.5 whitespace-nowrap flex items-center gap-1">
-                            <span>{item.seats} Seats</span>
-                            <span>•</span>
-                            <span>{item.bags ? `${item.bags} Bags` : (item.seats >= 12 ? '10+ Bags' : '2 Bags')}</span>
+                          <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap">
+                            {item.seats} Seats
+                          </div>
+                          <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap">
+                            {item.bags ? `${item.bags} Bags` : (item.seats >= 12 ? '10+ Bags' : '2 Bags')}
                           </div>
                         </div>
                         {isSelected && (
-                          <div className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0" />
+                          <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-blue-600 shrink-0" />
                         )}
                       </button>
                     );
@@ -3586,7 +4305,7 @@ Ref: ${cleanRef}`;
                     </div>
                   )}
 
-                  {currentBreakdown.tollResult?.verified && currentBreakdown.includedToll > 0 ? (
+                  {currentBreakdown.tollResult?.verified && (currentBreakdown.includedToll > 0 || (currentBreakdown.tollIsExtraEstimate && currentBreakdown.tollResult?.exactToll > 0)) ? (
                     renderVerifiedTollRow(true)
                   ) : (activeTab === 'outstation' || Boolean(currentBreakdown.ratePerKm)) && (
                     <div className="flex justify-between items-center py-0.5">
@@ -3729,9 +4448,11 @@ Ref: ${cleanRef}`;
                         ₹{currentBreakdown.totalFare.toLocaleString('en-IN')}
                       </span>
                       <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-0.5 block">
-                        {currentBreakdown.tollResult?.verified
-                          ? '+ Parking as per actual'
-                          : '+ Toll & Parking as per actual slip'}
+                        {currentBreakdown.tollIsExtraEstimate && currentBreakdown.tollResult?.exactToll > 0
+                          ? `+ Tolls (~₹${currentBreakdown.tollResult.exactToll.toLocaleString('en-IN')}) & Parking as per actual`
+                          : currentBreakdown.tollResult?.verified
+                            ? '+ Parking as per actual'
+                            : '+ Toll & Parking as per actual slip'}
                       </span>
                     </div>
                   </div>

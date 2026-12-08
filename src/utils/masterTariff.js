@@ -261,6 +261,66 @@ export function getStatePermitBreakdown(
   };
 }
 
+/**
+ * Aggregates unique interstate Parivahan CheckPost border taxes across a multi-stop loop
+ * (e.g., TN -> KA -> KL -> TN sums KA + KL once each without double-charging).
+ */
+export function getMultiStatePermitBreakdown(
+  stateCodes = [],
+  vehicleCategoryOrName = 'sedan',
+  days = 1,
+  tariffOverride = null
+) {
+  const uniqueNonTn = Array.from(
+    new Set(
+      (Array.isArray(stateCodes) ? stateCodes : [])
+        .map((c) => String(c || '').toUpperCase().trim())
+        .filter((c) => c && c !== 'TN')
+    )
+  );
+
+  if (uniqueNonTn.length === 0) {
+    return {
+      isInterstate: false,
+      stateCodes: [],
+      stateCodeLabel: 'TN',
+      totalPermit: 0,
+      items: [],
+    };
+  }
+
+  const safeDays = Math.max(1, Number(days) || 1);
+  const items = uniqueNonTn
+    .map((code) => {
+      // On multi-state loops (e.g. AP + PY in 2 days), daily-billed states like PY cannot occupy
+      // days spent in other non-TN states — bill estimated days in PY (min 1) with extra PY days at actuals.
+      const effectiveDaysForState =
+        code === 'PY' && uniqueNonTn.length >= 2
+          ? Math.max(1, safeDays - (uniqueNonTn.length - 1))
+          : safeDays;
+      const bd = getStatePermitBreakdown(code, vehicleCategoryOrName, effectiveDaysForState, tariffOverride);
+      if (bd && code === 'PY' && uniqueNonTn.length >= 2 && effectiveDaysForState < safeDays) {
+        return {
+          ...bd,
+          proratedNote: `Est. ${effectiveDaysForState}d in PY (extra PY days at actuals)`,
+        };
+      }
+      return bd;
+    })
+    .filter((item) => item && item.statePermit > 0);
+
+  const totalPermit = items.reduce((sum, item) => sum + (Number(item.statePermit) || 0), 0);
+  const activeCodes = items.map((item) => item.stateCode);
+
+  return {
+    isInterstate: items.length > 0,
+    stateCodes: activeCodes,
+    stateCodeLabel: activeCodes.join(' + ') || uniqueNonTn.join(' + '),
+    totalPermit,
+    items,
+  };
+}
+
 const HILL_STATION_ZONES = [
   // Tamil Nadu Hill Stations & Ghat Sections
   { label: 'yelagiri', lat: 12.585, lng: 78.640, radiusMeters: 5500 },
@@ -334,14 +394,19 @@ export function getHillChargeForRoute(
     matchedHill = keywords.find((kw) => normalized.includes(String(kw).toLowerCase())) || null;
   }
 
-  if (!matchedHill && coords && Number.isFinite(Number(coords.lat)) && Number.isFinite(Number(coords.lng))) {
-    const cLat = Number(coords.lat);
-    const cLng = Number(coords.lng);
-    const zone = HILL_STATION_ZONES.find(
-      (z) => haversineDistanceMeters(cLat, cLng, z.lat, z.lng) <= z.radiusMeters
-    );
-    if (zone) {
-      matchedHill = zone.label;
+  const coordsList = Array.isArray(coords) ? coords : (coords ? [coords] : []);
+  if (!matchedHill && coordsList.length > 0) {
+    for (const pt of coordsList) {
+      if (!pt || !Number.isFinite(Number(pt.lat)) || !Number.isFinite(Number(pt.lng))) continue;
+      const cLat = Number(pt.lat);
+      const cLng = Number(pt.lng);
+      const zone = HILL_STATION_ZONES.find(
+        (z) => haversineDistanceMeters(cLat, cLng, z.lat, z.lng) <= z.radiusMeters
+      );
+      if (zone) {
+        matchedHill = zone.label;
+        break;
+      }
     }
   }
 

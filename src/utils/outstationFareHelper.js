@@ -73,9 +73,9 @@ export function getEffectiveOutstationMinDailyKm({
 }) {
   const isCoachOrTempo = vehicleCategory === 'tempo' || vehicleCategory === 'coach';
   if (isCoachOrTempo) {
-    return vehicleMinDailyKm || 300;
+    return Math.max(Number(vehicleMinDailyKm) || 300, 300);
   }
-  return destMinDailyKm || vehicleMinDailyKm || 250;
+  return Math.max(Number(destMinDailyKm) || 0, Number(vehicleMinDailyKm) || 0, 250);
 }
 
 /**

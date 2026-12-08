@@ -21,8 +21,11 @@ const STATE_CHECKPOST_ANCHORS = [
   { state: 'PY', name: 'Karaikal Border', lat: 10.9254, lng: 79.838, radiusMeters: 4500 },
   { state: 'AP', name: 'Tada / Sullurpeta Border (NH 16)', lat: 13.536, lng: 80.025, radiusMeters: 4000 },
   { state: 'AP', name: 'Chittoor / Palamaner Border', lat: 13.217, lng: 79.1, radiusMeters: 6000 },
+  { state: 'AP', name: 'V. Kota / NE-7 Border (AP)', lat: 12.9896, lng: 78.5007, radiusMeters: 8000 },
   { state: 'AP', name: 'Renigunta / Tirupati Border', lat: 13.38, lng: 79.58, radiusMeters: 5000 },
   { state: 'KA', name: 'Attibele / Hosur Border (NH 44)', lat: 12.778, lng: 77.77, radiusMeters: 3500 },
+  { state: 'KA', name: 'Nangali / Kolar Border (NH 75)', lat: 13.2006, lng: 78.5152, radiusMeters: 6000 },
+  { state: 'KA', name: 'Bangarpet / Hoskote Border (NE-7)', lat: 12.9992, lng: 78.3256, radiusMeters: 8000 },
   { state: 'KL', name: 'Walayar Border (NH 544)', lat: 10.838, lng: 76.846, radiusMeters: 4000 },
   { state: 'KL', name: 'Kumily / Thekkady Border', lat: 9.61, lng: 77.16, radiusMeters: 4500 },
 ];
@@ -67,7 +70,14 @@ function matchPlazasAlongRoute(coordinates) {
     }
   }
   matched.sort((a, b) => a.segmentIndex - b.segmentIndex);
-  return matched.map((m) => m.plaza);
+  const seenPaired = new Set();
+  const deduped = [];
+  for (const m of matched) {
+    if (seenPaired.has(m.plaza.id)) continue;
+    deduped.push(m.plaza);
+    if (m.plaza.pairedWith) seenPaired.add(m.plaza.pairedWith);
+  }
+  return deduped;
 }
 
 function detectRouteStateAndCheckpost(coordinates) {
@@ -227,24 +237,155 @@ export function evaluateOsrmCandidates(candidates = []) {
   };
 }
 
+// Canonical verified city/landmark coordinates across South India so short queries never
+// fall back to state/UT boundary centroids (e.g. "Pondicherry" -> Karaikal) or fail under
+// Nominatim burst rate limits during multi-stop trip resolution.
+export const CANONICAL_CITY_COORDS = {
+  chennai: { lat: 13.0827, lng: 80.2707 },
+  tirupati: { lat: 13.6288, lng: 79.4192 },
+  tirumala: { lat: 13.6833, lng: 79.3472 },
+  srikalahasti: { lat: 13.7498, lng: 79.6984 },
+  kanipakam: { lat: 13.2816, lng: 79.0372 },
+  pondicherry: { lat: 11.9341, lng: 79.8306 },
+  puducherry: { lat: 11.9341, lng: 79.8306 },
+  auroville: { lat: 12.0069, lng: 79.8106 },
+  thiruvannamalai: { lat: 12.2253, lng: 79.0747 },
+  tiruvannamalai: { lat: 12.2253, lng: 79.0747 },
+  kanchipuram: { lat: 12.8342, lng: 79.7036 },
+  kancheepuram: { lat: 12.8342, lng: 79.7036 },
+  kanchi: { lat: 12.8342, lng: 79.7036 },
+  kanchepuram: { lat: 12.8342, lng: 79.7036 },
+  kanjipuram: { lat: 12.8342, lng: 79.7036 },
+  kanhipuram: { lat: 12.8342, lng: 79.7036 },
+  vellore: { lat: 12.9165, lng: 79.1325 },
+  sholingur: { lat: 13.1112, lng: 79.4235 },
+  mahabalipuram: { lat: 12.6269, lng: 80.1927 },
+  mamallapuram: { lat: 12.6269, lng: 80.1927 },
+  hogenakkal: { lat: 12.1182, lng: 77.7768 },
+  dharmapuri: { lat: 12.1211, lng: 78.1582 },
+  krishnagiri: { lat: 12.5186, lng: 78.2137 },
+  hosur: { lat: 12.7409, lng: 77.8253 },
+  yelagiri: { lat: 12.5796, lng: 78.6347 },
+  yercaud: { lat: 11.7753, lng: 78.2093 },
+  salem: { lat: 11.6643, lng: 78.1460 },
+  'kolli hills': { lat: 11.2485, lng: 78.3387 },
+  chidambaram: { lat: 11.3982, lng: 79.6954 },
+  thirukadaiyur: { lat: 11.0762, lng: 79.8054 },
+  kumbakonam: { lat: 10.9602, lng: 79.3845 },
+  navagraha: { lat: 10.9602, lng: 79.3845 },
+  thanjavur: { lat: 10.7870, lng: 79.1378 },
+  tanjore: { lat: 10.7870, lng: 79.1378 },
+  velankanni: { lat: 10.6819, lng: 79.8437 },
+  nagapattinam: { lat: 10.7672, lng: 79.8449 },
+  karaikal: { lat: 10.9254, lng: 79.8380 },
+  trichy: { lat: 10.7905, lng: 78.7047 },
+  tiruchirappalli: { lat: 10.7905, lng: 78.7047 },
+  madurai: { lat: 9.9252, lng: 78.1198 },
+  dindigul: { lat: 10.3624, lng: 77.9695 },
+  palani: { lat: 10.4489, lng: 77.5209 },
+  rameswaram: { lat: 9.2876, lng: 79.3129 },
+  rameshwaram: { lat: 9.2876, lng: 79.3129 },
+  kanyakumari: { lat: 8.0883, lng: 77.5385 },
+  tirunelveli: { lat: 8.7139, lng: 77.7567 },
+  tiruchendur: { lat: 8.4966, lng: 78.1277 },
+  nagercoil: { lat: 8.1833, lng: 77.4119 },
+  thoothukudi: { lat: 8.7642, lng: 78.1348 },
+  tuticorin: { lat: 8.7642, lng: 78.1348 },
+  courtallam: { lat: 8.9341, lng: 77.2778 },
+  kutralam: { lat: 8.9341, lng: 77.2778 },
+  karaikudi: { lat: 10.0735, lng: 78.7732 },
+  coimbatore: { lat: 11.0168, lng: 76.9558 },
+  erode: { lat: 11.3410, lng: 77.7172 },
+  tirupur: { lat: 11.1085, lng: 77.3411 },
+  tiruppur: { lat: 11.1085, lng: 77.3411 },
+  karur: { lat: 10.9601, lng: 78.0766 },
+  pollachi: { lat: 10.6581, lng: 77.0087 },
+  valparai: { lat: 10.3270, lng: 76.9554 },
+  ooty: { lat: 11.4102, lng: 76.6950 },
+  udhagamandalam: { lat: 11.4102, lng: 76.6950 },
+  coonoor: { lat: 11.3530, lng: 76.7959 },
+  kodaikanal: { lat: 10.2381, lng: 77.4892 },
+  theni: { lat: 10.0104, lng: 77.4768 },
+  bangalore: { lat: 12.9716, lng: 77.5946 },
+  bengaluru: { lat: 12.9716, lng: 77.5946 },
+  mysore: { lat: 12.2958, lng: 76.6394 },
+  mysuru: { lat: 12.2958, lng: 76.6394 },
+  coorg: { lat: 12.4244, lng: 75.7382 },
+  madikeri: { lat: 12.4244, lng: 75.7382 },
+  munnar: { lat: 10.0889, lng: 77.0595 },
+  thekkady: { lat: 9.6031, lng: 77.1615 },
+  kochi: { lat: 9.9312, lng: 76.2673 },
+  cochin: { lat: 9.9312, lng: 76.2673 },
+  ernakulam: { lat: 9.9816, lng: 76.2999 },
+  wayanad: { lat: 11.6854, lng: 76.1320 },
+  alleppey: { lat: 9.4981, lng: 76.3388 },
+  alappuzha: { lat: 9.4981, lng: 76.3388 },
+  sabarimala: { lat: 9.4328, lng: 77.0819 },
+  nilakkal: { lat: 9.3910, lng: 76.9708 },
+  pamba: { lat: 9.4139, lng: 77.0684 },
+  nellore: { lat: 14.4426, lng: 79.9865 },
+  vijayawada: { lat: 16.5062, lng: 80.6480 },
+  hyderabad: { lat: 17.3850, lng: 78.4867 },
+  goa: { lat: 15.4909, lng: 73.8278 },
+};
+
+const CANONICAL_CITY_KEYS_SORTED = Object.keys(CANONICAL_CITY_COORDS).sort((a, b) => b.length - a.length);
+
+export function resolveCanonicalCityCoords(query) {
+  const clean = String(query || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!clean) return null;
+  if (CANONICAL_CITY_COORDS[clean]) return { ...CANONICAL_CITY_COORDS[clean] };
+  // Strip trailing state/country qualifiers like ", tamil nadu, india" or "hills" / "temple"
+  const primary = clean.split(',')[0].trim();
+  if (CANONICAL_CITY_COORDS[primary]) return { ...CANONICAL_CITY_COORDS[primary] };
+  // Only match multi-word known tourist phrases (e.g. "vellore golden temple", "yelagiri hills", "kumbakonam navagraha")
+  // without hijacking specific street/landmark addresses in other areas.
+  const isCityOrTourPhrase =
+    clean.split(',').length <= 3 &&
+    !/\b(road|rd|street|st|nagar|colony|layout|phase|sector|cross|main|airport|station|junction|hospital|college|university|resort|hotel)\b/i.test(primary);
+  if (isCityOrTourPhrase) {
+    for (const key of CANONICAL_CITY_KEYS_SORTED) {
+      const re = new RegExp(`\\b${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+      if (re.test(primary)) {
+        return { ...CANONICAL_CITY_COORDS[key] };
+      }
+    }
+  }
+  return null;
+}
+
+export function pickBestNominatimCandidate(results) {
+  if (!Array.isArray(results) || results.length === 0) return null;
+  const preferredTypes = new Set(['city', 'town', 'village', 'municipality', 'suburb', 'hamlet', 'tourism', 'amenity']);
+  const nonState = results.find((r) => {
+    const t = String(r?.addresstype || r?.type || '').toLowerCase();
+    return preferredTypes.has(t);
+  });
+  const chosen = nonState || results.find((r) => String(r?.addresstype || '').toLowerCase() !== 'state') || results[0];
+  const lat = Number(chosen?.lat);
+  const lng = Number(chosen?.lon);
+  if (Number.isFinite(lat) && Number.isFinite(lng)) return { lat, lng };
+  return null;
+}
+
 async function geocodePlaceClient(query) {
   const clean = String(query || '').trim();
-  if (!clean || typeof fetch !== 'function') return null;
+  if (!clean) return null;
+  const canonical = resolveCanonicalCityCoords(clean);
+  if (canonical) return canonical;
+  if (typeof fetch !== 'function') return null;
   try {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), 3500) : null;
     const res = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&limit=1&q=${encodeURIComponent(clean)}`,
+      `https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&limit=5&q=${encodeURIComponent(clean)}`,
       { signal: controller?.signal }
     );
     if (timer) clearTimeout(timer);
     if (!res.ok) return null;
     const data = await res.json();
-    if (Array.isArray(data) && data[0]?.lat && data[0]?.lon) {
-      const lat = Number(data[0].lat);
-      const lng = Number(data[0].lon);
-      if (Number.isFinite(lat) && Number.isFinite(lng)) return { lat, lng };
-    }
+    const best = pickBestNominatimCandidate(data);
+    if (best) return best;
   } catch (_) {}
   return null;
 }
@@ -289,8 +430,8 @@ function resolvePlazasByIds(ids) {
  */
 export const KNOWN_DESTINATIONS = {
   // Pilgrimage & Nearby TN / AP / PY
-  tirupati: { name: 'Tirupati Balaji', oneWayKm: 135, roundTripKm: 270, stateCode: 'AP', defaultDays: 1, corridor: 'nh16_tirupati', plazaIds: ['pattaraiperumbudur', 'sv-puram-tirupati'] },
-  tirumala: { name: 'Tirumala Hills', oneWayKm: 155, roundTripKm: 310, stateCode: 'AP', defaultDays: 1, corridor: 'nh16_tirupati', plazaIds: ['pattaraiperumbudur', 'sv-puram-tirupati'] },
+  tirupati: { name: 'Tirupati Balaji', oneWayKm: 135, roundTripKm: 270, stateCode: 'AP', entryCheckpost: 'Renigunta / Tirupati Border', defaultDays: 1, corridor: 'nh16_tirupati', plazaIds: ['pattaraiperumbudur', 'sv-puram-tirupati'] },
+  tirumala: { name: 'Tirumala Hills', oneWayKm: 155, roundTripKm: 310, stateCode: 'AP', entryCheckpost: 'Renigunta / Tirupati Border', defaultDays: 1, corridor: 'nh16_tirupati', plazaIds: ['pattaraiperumbudur', 'sv-puram-tirupati'] },
   srikalahasti: { name: 'Srikalahasti Temple', oneWayKm: 115, roundTripKm: 230, stateCode: 'AP', defaultDays: 1, corridor: 'nh16_tirupati', plazaIds: ['nallur', 'sullurpeta'] },
   kanipakam: { name: 'Kanipakam Vinayaka', oneWayKm: 165, roundTripKm: 330, stateCode: 'AP', defaultDays: 1, corridor: 'nh48_vellore', plazaIds: ['nemili-sriperumbudur', 'chennasamudram'] },
   pondicherry: { name: 'Pondicherry & Auroville', oneWayKm: 151, roundTripKm: 302, stateCode: 'PY', crossesStates: ['PY'], entryCheckpost: 'Kalapet / Kanagachettykulam (ECR)', routeLabel: 'Via ECR (East Coast Road)', defaultDays: 1, corridor: 'ecr_coastal', plazaIds: ['akkarai-ecr'] },
@@ -550,7 +691,7 @@ export function estimateRoadKmFromCoords(originCoords, destCoords) {
 
 // ── In-memory + sessionStorage cache for free routing responses ──
 const routeMemoryCache = new Map();
-const CACHE_PREFIX = 'kt_route_km_v4:';
+const CACHE_PREFIX = 'kt_route_km_v9:';
 
 function readCachedRoute(cacheKey) {
   if (routeMemoryCache.has(cacheKey)) return routeMemoryCache.get(cacheKey);
@@ -1208,6 +1349,660 @@ export function calculateExactRouteToll({
     tollClassLabel: tollClass.label,
     returnRule,
   };
+}
+
+function extractClientLegPolyline(leg) {
+  const coords = [];
+  const steps = Array.isArray(leg?.steps) ? leg.steps : [];
+  for (const step of steps) {
+    const stepCoords = step?.geometry?.coordinates;
+    if (!Array.isArray(stepCoords)) continue;
+    for (const pt of stepCoords) {
+      if (!Array.isArray(pt) || pt.length < 2) continue;
+      const last = coords[coords.length - 1];
+      if (!last || last[0] !== pt[0] || last[1] !== pt[1]) {
+        coords.push(pt);
+      }
+    }
+  }
+  return coords;
+}
+
+function sampleClientTailApproach(coords, maxPoints = 10) {
+  if (!Array.isArray(coords) || coords.length < 2) return [];
+  const n = coords.length;
+  const tailStart = Math.max(0, n - Math.max(2, Math.ceil(n * 0.25)));
+  const step = Math.max(1, Math.floor((n - tailStart) / (maxPoints - 1)));
+  const sampled = [];
+  for (let i = tailStart; i < n; i += step) {
+    sampled.push(coords[i]);
+    if (sampled.length >= maxPoints - 1) break;
+  }
+  const finalPt = coords[n - 1];
+  const lastSampled = sampled[sampled.length - 1];
+  if (!lastSampled || lastSampled[0] !== finalPt[0] || lastSampled[1] !== finalPt[1]) {
+    sampled.push(finalPt);
+  }
+  return sampled;
+}
+
+function getClientPermutations(arr) {
+  if (arr.length <= 1) return [arr.slice()];
+  const result = [];
+  for (let i = 0; i < arr.length; i++) {
+    const rest = [...arr.slice(0, i), ...arr.slice(i + 1)];
+    for (const perm of getClientPermutations(rest)) {
+      result.push([arr[i], ...perm]);
+    }
+  }
+  return result;
+}
+
+function findClientOptimalStopOrder(distanceMatrix, stopCount, isRound) {
+  if (!Array.isArray(distanceMatrix) || stopCount < 2) return null;
+  if (!isRound && stopCount < 3) return null;
+  const evalPathMeters = (stopOrder1Based) => {
+    let total = 0;
+    let prev = 0;
+    for (const idx of stopOrder1Based) {
+      const d = distanceMatrix[prev]?.[idx];
+      if (!Number.isFinite(d)) return Infinity;
+      total += d;
+      prev = idx;
+    }
+    if (isRound) {
+      const ret = distanceMatrix[prev]?.[0];
+      if (!Number.isFinite(ret)) return Infinity;
+      total += ret;
+    }
+    return total;
+  };
+  const currentOrder = Array.from({ length: stopCount }, (_, i) => i + 1);
+  const currentMeters = evalPathMeters(currentOrder);
+  if (!Number.isFinite(currentMeters)) return null;
+  const permPool = isRound ? currentOrder : currentOrder.slice(0, -1);
+  const fixedTail = isRound ? [] : [currentOrder[currentOrder.length - 1]];
+  let bestOrder = currentOrder;
+  let bestMeters = currentMeters;
+  for (const perm of getClientPermutations(permPool)) {
+    const candidate = [...perm, ...fixedTail];
+    const meters = evalPathMeters(candidate);
+    if (meters < bestMeters) {
+      bestMeters = meters;
+      bestOrder = candidate;
+    }
+  }
+  const savedKm = Math.round((currentMeters - bestMeters) / 1000);
+  if (savedKm < 20) return null;
+  return {
+    optimalStopIndices: bestOrder.map((i) => i - 1),
+    currentKm: Math.round(currentMeters / 1000),
+    optimalKm: Math.round(bestMeters / 1000),
+    savedKm,
+  };
+}
+
+async function resolveSingleLegViaClientOsrm(fromPt, toPt, legIndex) {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 6000) : null;
+  try {
+    const res = await fetch(
+      `https://router.project-osrm.org/route/v1/driving/${fromPt.lng},${fromPt.lat};${toPt.lng},${toPt.lat}?overview=full&geometries=geojson&alternatives=true`,
+      { signal: controller?.signal }
+    );
+    if (timer) clearTimeout(timer);
+    if (!res.ok) return null;
+    const data = await res.json();
+    // Guard against OSRM demo-server waypoint snapping jumps (> 15 km off requested point)
+    if (Array.isArray(data?.waypoints) && data.waypoints.some((w) => Number(w?.distance || 0) > 15000)) {
+      return null;
+    }
+    const evaluated = evaluateOsrmCandidates(data?.routes || []);
+    if (!evaluated || !(evaluated.oneWayKm > 0)) return null;
+    const legCoords = evaluated.bestCoordinates || [];
+    return {
+      legIndex,
+      fromText: fromPt.text,
+      toText: toPt.text,
+      toCoords: { lat: toPt.lat, lng: toPt.lng },
+      km: Math.max(1, evaluated.oneWayKm),
+      durationMinutes: Math.max(1, evaluated.durationMinutes),
+      summary: String(evaluated.routeLabel || '').trim(),
+      plazas: Array.isArray(evaluated.plazas) ? evaluated.plazas : [],
+      crossesStates: Array.isArray(evaluated.crossesStates) ? evaluated.crossesStates : [],
+      entryCheckpost: evaluated.entryCheckpost || null,
+      approachCoords: sampleClientTailApproach(legCoords, 10),
+    };
+  } catch (_) {
+    if (timer) clearTimeout(timer);
+    return null;
+  }
+}
+
+async function resolveMultiStopViaClientOsrm({ originText, originCoords, stops, tripType }) {
+  if (typeof fetch !== 'function') return null;
+  const isRound = tripType === 'round';
+  const resolvedOrigin =
+    originCoords ||
+    (isChennaiOrigin(originText) ? CHENNAI_DEFAULT_COORDS : await geocodePlaceClient(originText));
+  if (!resolvedOrigin) return null;
+
+  const resolvedStops = [];
+  for (const s of stops) {
+    const pt =
+      (s?.coords && Number.isFinite(Number(s.coords.lat)) && Number.isFinite(Number(s.coords.lng)))
+        ? { lat: Number(s.coords.lat), lng: Number(s.coords.lng) }
+        : await geocodePlaceClient(s?.text || '');
+    if (!pt) return null;
+    resolvedStops.push({ text: String(s?.text || '').trim(), lat: pt.lat, lng: pt.lng });
+  }
+
+  const originObj = { text: originText || 'Chennai', lat: resolvedOrigin.lat, lng: resolvedOrigin.lng };
+  const waypoints = isRound ? [originObj, ...resolvedStops, originObj] : [originObj, ...resolvedStops];
+
+  try {
+    // Route each leg in parallel via 2-point OSRM with alternatives=true so OSRM never
+    // triggers its 5+ waypoint snapping jump (which could snap Chennai 145 km south) and
+    // each leg selects the primary NHAI highway corridor via evaluateOsrmCandidates().
+    const legPromises = [];
+    for (let i = 0; i < waypoints.length - 1; i++) {
+      legPromises.push(resolveSingleLegViaClientOsrm(waypoints[i], waypoints[i + 1], i));
+    }
+    const legResults = await Promise.all(legPromises);
+    if (legResults.some((l) => !l)) return null;
+
+    const legs = legResults;
+    const allPlazas = [];
+    const uniqueStates = new Set();
+    const checkposts = [];
+
+    for (const leg of legs) {
+      for (const p of leg.plazas) allPlazas.push(p);
+      for (const st of leg.crossesStates) uniqueStates.add(st);
+      if (leg.entryCheckpost && !checkposts.includes(leg.entryCheckpost)) checkposts.push(leg.entryCheckpost);
+    }
+
+    let optimizationSuggestion = null;
+    if (resolvedStops.length >= 2 && (isRound || resolvedStops.length >= 3)) {
+      try {
+        const uniquePts = [originObj, ...resolvedStops];
+        const tableCoords = uniquePts.map((w) => `${w.lng},${w.lat}`).join(';');
+        const tCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const tTimer = tCtrl ? setTimeout(() => tCtrl.abort(), 3500) : null;
+        const tRes = await fetch(
+          `https://router.project-osrm.org/table/v1/driving/${tableCoords}?annotations=distance`,
+          { signal: tCtrl?.signal }
+        );
+        if (tTimer) clearTimeout(tTimer);
+        if (tRes.ok) {
+          const tData = await tRes.json();
+          const badTableSnap =
+            Array.isArray(tData?.sources) && tData.sources.some((s) => Number(s?.distance || 0) > 15000);
+          if (!badTableSnap) {
+            optimizationSuggestion = findClientOptimalStopOrder(tData?.distances, resolvedStops.length, isRound);
+          }
+        }
+      } catch (_) {}
+    }
+
+    const totalKm = legs.reduce((sum, l) => sum + (Number(l.km) || 0), 0);
+    const totalDurationMinutes = legs.reduce((sum, l) => sum + (Number(l.durationMinutes) || 0), 0);
+    return {
+      isMultiStop: true,
+      tripType,
+      totalKm,
+      oneWayKm: isRound ? Math.round(totalKm / 2) : totalKm,
+      totalDurationMinutes,
+      origin: originObj,
+      stops: resolvedStops,
+      legs,
+      plazas: allPlazas,
+      plazaCount: allPlazas.length,
+      crossesStates: Array.from(uniqueStates),
+      entryCheckpost: checkposts.length > 0 ? checkposts.join(' • ') : null,
+      optimizationSuggestion,
+      verified: legs.every((l) => Array.isArray(l.approachCoords) && l.approachCoords.length >= 2),
+      source: 'osrm-multistop-client',
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+/**
+ * Resolves a multi-stop outstation trip (2 to 5 stops) with per-leg distances,
+ * per-leg NHAI toll plazas (preserving repeated crossings), multi-state border detection,
+ * physics-first hill detection across every stop, and shortest-order optimization suggestion.
+ * Delegates to resolveExactRouteDistance when stops.length === 1.
+ */
+export async function resolveMultiStopRoute({
+  originText = 'Chennai',
+  originCoords = null,
+  stops = [],
+  tripType = 'round',
+} = {}) {
+  const cleanOrigin = String(originText || 'Chennai').trim() || 'Chennai';
+  const normalizedTripType = String(tripType || 'round').toLowerCase().includes('one') ? 'oneway' : 'round';
+  const isRound = normalizedTripType === 'round';
+  const validStops = (Array.isArray(stops) ? stops : [])
+    .slice(0, 5)
+    .filter((s) => String(s?.text || '').trim() || (s?.coords && Number.isFinite(Number(s.coords.lat))));
+
+  if (validStops.length === 0) {
+    return { isMultiStop: false, totalKm: null, oneWayKm: null, legs: [], plazas: [], verified: false, source: 'none' };
+  }
+
+  if (validStops.length === 1) {
+    const single = await resolveExactRouteDistance({
+      originText: cleanOrigin,
+      destText: validStops[0].text || '',
+      originCoords,
+      destCoords: validStops[0].coords || null,
+    });
+    return { ...single, isMultiStop: false, legs: [] };
+  }
+
+  const originKey = originCoords
+    ? `${Number(originCoords.lat).toFixed(3)},${Number(originCoords.lng).toFixed(3)}`
+    : cleanOrigin.toLowerCase();
+  const stopsKey = validStops
+    .map((s) =>
+      s?.coords && Number.isFinite(Number(s.coords.lat))
+        ? `${Number(s.coords.lat).toFixed(3)},${Number(s.coords.lng).toFixed(3)}`
+        : String(s.text || '').trim().toLowerCase()
+    )
+    .join('>');
+  const cacheKey = `multi|${normalizedTripType}|${originKey}|${stopsKey}`;
+
+  const cached = readCachedRoute(cacheKey);
+  if (cached && cached.isMultiStop) {
+    return { ...cached, source: 'cache' };
+  }
+
+  let data = null;
+
+  if (typeof fetch === 'function') {
+    try {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 6500) : null;
+      const res = await fetch('/api/route-distance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tripType: normalizedTripType,
+          origin: {
+            text: cleanOrigin,
+            ...(originCoords ? { lat: originCoords.lat, lng: originCoords.lng } : {}),
+          },
+          stops: validStops.map((s) => ({
+            text: String(s.text || '').trim(),
+            ...(s.coords ? { lat: s.coords.lat, lng: s.coords.lng } : {}),
+          })),
+        }),
+        signal: controller?.signal,
+      });
+      if (timer) clearTimeout(timer);
+      if (res.ok) {
+        const parsed = await res.json();
+        if (parsed && Number(parsed.totalKm) > 0 && Array.isArray(parsed.legs)) {
+          data = parsed;
+        }
+      }
+    } catch (_) {
+      // Fall through to client OSRM fallback
+    }
+
+    if (!data) {
+      data = await resolveMultiStopViaClientOsrm({
+        originText: cleanOrigin,
+        originCoords,
+        stops: validStops,
+        tripType: normalizedTripType,
+      });
+    }
+  }
+
+  if (!data) {
+    // Coordinate-only haversine loop fallback when network/OSRM is unavailable
+    const pts = [];
+    const effOrigin = originCoords || (isChennaiOrigin(cleanOrigin) ? CHENNAI_DEFAULT_COORDS : null);
+    if (effOrigin) pts.push({ text: cleanOrigin, ...effOrigin });
+    for (const s of validStops) {
+      if (s?.coords && Number.isFinite(Number(s.coords.lat))) {
+        pts.push({ text: s.text || 'Stop', lat: Number(s.coords.lat), lng: Number(s.coords.lng) });
+      }
+    }
+    if (pts.length === validStops.length + 1) {
+      const chain = isRound ? [...pts, pts[0]] : pts;
+      const legs = [];
+      let totalKm = 0;
+      for (let i = 0; i < chain.length - 1; i++) {
+        const km = estimateRoadKmFromCoords(chain[i], chain[i + 1]) || 100;
+        totalKm += km;
+        legs.push({
+          legIndex: i,
+          fromText: chain[i].text,
+          toText: chain[i + 1].text,
+          toCoords: { lat: chain[i + 1].lat, lng: chain[i + 1].lng },
+          km,
+          durationMinutes: Math.round((km / 55) * 60),
+          summary: '',
+          plazas: [],
+          crossesStates: [],
+          entryCheckpost: null,
+          approachCoords: [],
+        });
+      }
+      return {
+        isMultiStop: true,
+        tripType: normalizedTripType,
+        totalKm,
+        oneWayKm: isRound ? Math.round(totalKm / 2) : totalKm,
+        totalDurationMinutes: legs.reduce((s, l) => s + l.durationMinutes, 0),
+        legs,
+        plazas: [],
+        plazaCount: 0,
+        crossesStates: [],
+        entryCheckpost: null,
+        isHillStation: false,
+        hillElevationM: null,
+        hillClimbM: null,
+        hillStopNames: [],
+        optimizationSuggestion: null,
+        verified: false,
+        source: 'haversine-multistop',
+        routeLabel: `${validStops.length}-Stop ${isRound ? 'Round-Trip Loop' : 'One-Way Chain'}`,
+        alternatives: [],
+      };
+    }
+    return { isMultiStop: true, totalKm: null, oneWayKm: null, legs: [], plazas: [], verified: false, source: 'none' };
+  }
+
+  // Upgrade any Chennai <-> KNOWN_DESTINATIONS leg whose OSRM back-road shortcut skipped verified NHAI highway plazas
+  const upgradedPlazas = [];
+  const upgradedStates = new Set();
+  const upgradedLegs = data.legs.map((leg) => {
+    const legPlazas = Array.isArray(leg.plazas) ? leg.plazas : [];
+    const legStates = Array.isArray(leg.crossesStates) ? [...leg.crossesStates] : [];
+    let finalPlazas = legPlazas;
+
+    const fromChennai = isChennaiOrigin(leg.fromText);
+    const toChennai = isChennaiOrigin(leg.toText);
+    if (fromChennai && !toChennai) {
+      const matched = matchKnownDestination(leg.toText || '');
+      const knownPlazas = matched?.plazaIds ? resolvePlazasByIds(matched.plazaIds) : null;
+      if (Array.isArray(knownPlazas) && knownPlazas.length > legPlazas.length) {
+        finalPlazas = knownPlazas;
+        // Replace shortcut-derived states (e.g. NE-7 clipping AP on Chennai->Bangalore) with
+        // the verified highway corridor's exact interstate list.
+        legStates.length = 0;
+      }
+      if (matched?.stateCode && matched.stateCode !== 'TN' && !legStates.includes(matched.stateCode)) {
+        legStates.push(matched.stateCode);
+      }
+      if (Array.isArray(matched?.crossesStates)) {
+        for (const st of matched.crossesStates) {
+          if (st && st !== 'TN' && !legStates.includes(st)) legStates.push(st);
+        }
+      }
+    } else if (toChennai && !fromChennai) {
+      const matched = matchKnownDestination(leg.fromText || '');
+      const knownPlazas = matched?.plazaIds ? resolvePlazasByIds(matched.plazaIds).slice().reverse() : null;
+      if (Array.isArray(knownPlazas) && knownPlazas.length > legPlazas.length) {
+        finalPlazas = knownPlazas;
+        legStates.length = 0;
+      }
+      if (matched?.stateCode && matched.stateCode !== 'TN' && !legStates.includes(matched.stateCode)) {
+        legStates.push(matched.stateCode);
+      }
+      if (Array.isArray(matched?.crossesStates)) {
+        for (const st of matched.crossesStates) {
+          if (st && st !== 'TN' && !legStates.includes(st)) legStates.push(st);
+        }
+      }
+    } else {
+      // Inter-city middle leg: ensure any known interstate stop's state permit is preserved
+      for (const endpointText of [leg.fromText, leg.toText]) {
+        const matched = matchKnownDestination(endpointText || '');
+        if (matched?.stateCode && matched.stateCode !== 'TN' && !legStates.includes(matched.stateCode)) {
+          legStates.push(matched.stateCode);
+        }
+      }
+    }
+
+    for (const p of finalPlazas) upgradedPlazas.push(p);
+    for (const st of legStates) upgradedStates.add(st);
+
+    return {
+      ...leg,
+      plazas: finalPlazas,
+      crossesStates: legStates,
+    };
+  });
+
+  // Batched physics-first hill detection across all destination legs in 1 single Open-Meteo request
+  // (avoids rate-limiting / silent null failures from rapid per-leg sequential calls)
+  const destLegCount = isRound ? Math.max(0, upgradedLegs.length - 1) : upgradedLegs.length;
+  let isHillStation = false;
+  let maxElevationM = null;
+  let maxClimbM = null;
+  const hillStopNames = [];
+
+  if (typeof fetch === 'function' && destLegCount > 0) {
+    const legSlices = [];
+    const batchLats = [];
+    const batchLngs = [];
+
+    for (let i = 0; i < destLegCount; i++) {
+      const leg = upgradedLegs[i];
+      const pts = Array.isArray(leg?.approachCoords) ? leg.approachCoords : [];
+      if (pts.length < 2) continue;
+      const startIdx = batchLats.length;
+      for (const pt of pts) {
+        if (!Array.isArray(pt) || pt.length < 2) continue;
+        batchLngs.push(Number(pt[0]).toFixed(4));
+        batchLats.push(Number(pt[1]).toFixed(4));
+      }
+      const endIdx = batchLats.length;
+      if (endIdx - startIdx >= 2) {
+        legSlices.push({ leg, startIdx, endIdx });
+      }
+    }
+
+    if (batchLats.length >= 2) {
+      try {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), 4500) : null;
+        const elevRes = await fetch(
+          `https://api.open-meteo.com/v1/elevation?latitude=${batchLats.join(',')}&longitude=${batchLngs.join(',')}`,
+          { signal: controller?.signal }
+        );
+        if (timer) clearTimeout(timer);
+        if (elevRes.ok) {
+          const elevData = await elevRes.json();
+          const allElevs = Array.isArray(elevData?.elevation) ? elevData.elevation.map(Number) : [];
+          for (const slice of legSlices) {
+            const elevs = allElevs.slice(slice.startIdx, slice.endIdx).filter((v) => Number.isFinite(v));
+            if (elevs.length < 2) continue;
+            const destElev = Math.round(elevs[elevs.length - 1]);
+            const minApproach = Math.round(Math.min(...elevs.slice(0, -1)));
+            const climb = Math.max(0, destElev - minApproach);
+            if (destElev >= 1050 || (destElev >= 600 && climb >= 250)) {
+              isHillStation = true;
+              maxElevationM = maxElevationM === null ? destElev : Math.max(maxElevationM, destElev);
+              maxClimbM = maxClimbM === null ? climb : Math.max(maxClimbM, climb);
+              if (slice.leg.toText) hillStopNames.push(slice.leg.toText);
+            }
+          }
+        }
+      } catch (_) {
+        // Fallback safely to coordinate geofence & keyword matching in getHillChargeForRoute
+      }
+    }
+  }
+
+  const finalResult = {
+    ...data,
+    legs: upgradedLegs,
+    plazas: upgradedPlazas,
+    plazaCount: upgradedPlazas.length,
+    crossesStates: Array.from(upgradedStates),
+    isMultiStop: true,
+    isHillStation,
+    hillElevationM: maxElevationM,
+    hillClimbM: maxClimbM,
+    hillStopNames,
+    routeLabel: `${validStops.length}-Stop ${isRound ? 'Loop' : 'Route'} (${upgradedLegs.length} Legs)`,
+    alternatives: [],
+  };
+
+  writeCachedRoute(cacheKey, finalResult);
+  return finalResult;
+}
+
+/**
+ * Calculates itemized per-leg NHAI FASTag tolls across a multi-stop route,
+ * preserving repeated crossings of the same plaza on different days/legs.
+ */
+export function calculateMultiStopToll({
+  legs = [],
+  vehicleNameOrId = '',
+  days = 1,
+} = {}) {
+  const tollClass = getNhaiTollClass(vehicleNameOrId);
+  const safeDays = Math.max(1, Number(days) || 1);
+  const within24h = safeDays <= 1;
+
+  if (!Array.isArray(legs) || legs.length === 0) {
+    return {
+      verified: false,
+      isMultiStop: true,
+      exactToll: 0,
+      singleWayToll: 0,
+      totalCrossings: 0,
+      plazaCount: 0,
+      plazaNames: [],
+      plazaBreakdown: [],
+      legBreakdowns: [],
+      tollClass: tollClass.key,
+      tollClassLabel: tollClass.label,
+      returnRule: 'Unverified route — pay as per slip',
+    };
+  }
+
+  let exactToll = 0;
+  let totalCrossings = 0;
+  const seenCounts = new Map();
+  const flatBreakdown = [];
+  const legBreakdowns = [];
+
+  for (let i = 0; i < legs.length; i++) {
+    const leg = legs[i];
+    const legPlazas = Array.isArray(leg?.plazas) ? leg.plazas : [];
+    const legItems = [];
+    let legToll = 0;
+
+    for (const plaza of legPlazas) {
+      const rateObj = plaza?.rates?.[tollClass.key] || plaza?.rates?.car;
+      if (!rateObj) continue;
+      const s = Number(rateObj.single) || 0;
+      const r24 = Number(rateObj.return24h) || Math.round((s * 1.5) / 5) * 5;
+      const prevCount = seenCounts.get(plaza.id) || 0;
+      const applied = within24h && prevCount % 2 === 1 ? Math.max(0, r24 - s) : s;
+      seenCounts.set(plaza.id, prevCount + 1);
+
+      legToll += applied;
+      exactToll += applied;
+      totalCrossings += 1;
+
+      const item = {
+        id: `${plaza.id}-leg${i}`,
+        plazaId: plaza.id,
+        name: plaza.name,
+        highway: plaza.highway || '',
+        single: s,
+        return24h: r24,
+        applied,
+        legIndex: i,
+        legLabel: `Leg ${i + 1}: ${String(leg.fromText || '').split(',')[0]} ➔ ${String(leg.toText || '').split(',')[0]}`,
+      };
+      legItems.push(item);
+      flatBreakdown.push(item);
+    }
+
+    legBreakdowns.push({
+      legIndex: i,
+      fromShort: String(leg.fromText || '').split(',')[0].trim(),
+      toShort: String(leg.toText || '').split(',')[0].trim(),
+      km: leg.km || 0,
+      plazaCount: legItems.length,
+      legToll,
+      plazas: legItems,
+    });
+  }
+
+  return {
+    verified: totalCrossings > 0,
+    isMultiStop: true,
+    exactToll,
+    singleWayToll: exactToll,
+    totalCrossings,
+    plazaCount: totalCrossings,
+    plazaNames: flatBreakdown.map((p) => p.name),
+    plazaBreakdown: flatBreakdown,
+    legBreakdowns,
+    tollClass: tollClass.key,
+    tollClassLabel: tollClass.label,
+    returnRule: safeDays > 1 ? `${safeDays}-Day Per-Leg FASTag` : '24h Multi-Stop FASTag',
+  };
+}
+
+/**
+ * Formats realistic leg travel duration, applying 80 km/h speed-governed scaling
+ * for commercial Tempo Travellers, Urbania, and Mini Buses.
+ */
+export function formatRealisticLegDuration(durationMinutes = 0, km = 0, isHeavyVehicle = false) {
+  let mins = Math.max(10, Number(durationMinutes) || Math.round(((Number(km) || 0) / 55) * 60));
+  if (isHeavyVehicle) {
+    const governedMins = Math.round(((Number(km) || 0) / 52) * 60);
+    mins = Math.max(Math.round(mins * 1.25), governedMins);
+  }
+  const rounded = Math.round(mins / 5) * 5;
+  const h = Math.floor(rounded / 60);
+  const m = rounded % 60;
+  if (h <= 0) return `~${m} min`;
+  if (m === 0) return `~${h} hr${h > 1 ? 's' : ''}`;
+  return `~${h}h ${m}m`;
+}
+
+/**
+ * Zero-cost Google Maps multi-stop deep link for visual route preview.
+ */
+export function buildGoogleMapsMultiStopUrl(originText = 'Chennai', stops = [], tripType = 'round') {
+  const cleanOrigin = String(originText || 'Chennai').trim() || 'Chennai';
+  const cleanStops = (Array.isArray(stops) ? stops : [])
+    .map((s) => String(typeof s === 'string' ? s : s?.text || '').trim())
+    .filter(Boolean);
+  if (cleanStops.length === 0) return '';
+
+  const isRound = String(tripType || 'round').toLowerCase().includes('round');
+  const params = new URLSearchParams({
+    api: '1',
+    origin: cleanOrigin,
+    travelmode: 'driving',
+  });
+
+  if (isRound) {
+    params.set('destination', cleanOrigin);
+    params.set('waypoints', cleanStops.join('|'));
+  } else {
+    params.set('destination', cleanStops[cleanStops.length - 1]);
+    if (cleanStops.length > 1) {
+      params.set('waypoints', cleanStops.slice(0, -1).join('|'));
+    }
+  }
+
+  return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
 
 /**

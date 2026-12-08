@@ -1,6 +1,11 @@
 import type { APIRoute } from 'astro';
 import nhaiTollData from '../../data/nhaiTollPlazas.json';
-import { evaluateOsrmCandidates, detectHillFromRouteCoords } from '../../utils/routeDistanceAndToll.js';
+import {
+  evaluateOsrmCandidates,
+  detectHillFromRouteCoords,
+  resolveCanonicalCityCoords,
+  pickBestNominatimCandidate,
+} from '../../utils/routeDistanceAndToll.js';
 
 export const prerender = false;
 
@@ -42,7 +47,10 @@ async function geocodePlace(query: string): Promise<Coords | null> {
   const clean = query.trim();
   if (!clean) return null;
 
-  const cacheKey = clean.toLowerCase();
+  const canonical = resolveCanonicalCityCoords(clean);
+  if (canonical) return canonical;
+
+  const cacheKey = clean.toLowerCase().replace(/\s+/g, ' ');
   if (geocodeCache.has(cacheKey)) {
     return geocodeCache.get(cacheKey) ?? null;
   }
@@ -50,7 +58,7 @@ async function geocodePlace(query: string): Promise<Coords | null> {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3500);
-    const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&limit=1&q=${encodeURIComponent(clean)}`;
+    const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&limit=5&q=${encodeURIComponent(clean)}`;
     const res = await fetch(url, {
       signal: controller.signal,
       headers: { 'User-Agent': 'KalidassTravelsBooking/1.0 (https://kalidasstravels.in)' },
@@ -58,13 +66,11 @@ async function geocodePlace(query: string): Promise<Coords | null> {
     clearTimeout(timer);
 
     if (!res.ok) return null;
-    const data = (await res.json()) as Array<{ lat?: string; lon?: string }>;
-    if (Array.isArray(data) && data[0]?.lat && data[0]?.lon) {
-      const coords = { lat: Number(data[0].lat), lng: Number(data[0].lon) };
-      if (Number.isFinite(coords.lat) && Number.isFinite(coords.lng)) {
-        geocodeCache.set(cacheKey, coords);
-        return coords;
-      }
+    const data = (await res.json()) as Array<{ lat?: string; lon?: string; type?: string; addresstype?: string }>;
+    const coords = pickBestNominatimCandidate(data);
+    if (coords) {
+      geocodeCache.set(cacheKey, coords);
+      return coords;
     }
   } catch {
     // Ignore timeout/network errors
