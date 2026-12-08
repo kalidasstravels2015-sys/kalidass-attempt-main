@@ -1,4 +1,4 @@
-# robots.txt for https://kalidasstravels.in — Last updated: 2026-11-30
+# robots.txt for https://kalidasstravels.in — Last updated: 2026-12-08
 
 # Allow all search engines and global crawlers
 User-agent: *

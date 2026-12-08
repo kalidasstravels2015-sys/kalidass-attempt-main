@@ -339,12 +339,14 @@ if (fs.existsSync(csvPath)) {
     let desc = fields[3];
     const url = fields[4];
 
-    // Enforce Rule 11 on Tempo Traveller, Force Urbania, and Mini Bus rows
+    // Enforce Rule 11 on Tempo Traveller, Force Urbania, and Mini Bus rows (flat ₹500 advance across all vehicles; Round Trip Only)
     if (/TEMPO|URBANIA|MINI-BUS/i.test(sku) || /TEMPO|URBANIA|MINI-BUS/i.test(fields[2])) {
-      desc = desc.replace(/₹500 advance/g, '₹2,000 advance');
+      desc = desc.replace(/₹2,000 advance/g, '₹500 advance');
       desc = desc.replace(/, ₹\d+\/km One-Way Drop \(/g, ' (Round Trip Only; ');
-      fields[3] = desc;
     }
+    // Enforce Rule 6 capacity & wording standard ("Passengers", never "Devotees")
+    desc = desc.replace(/\bDevotees\b/g, 'Passengers').replace(/\bdevotees\b/g, 'passengers');
+    fields[3] = desc;
 
     // 2a. Sync KT-TOUR-* rows
     if (sku.startsWith('KT-TOUR-')) {
@@ -431,11 +433,14 @@ if (fs.existsSync(csvPath)) {
                   breakdownStr += ` (All-inclusive ${est.days}-Day / ${est.billedKm.toLocaleString('en-IN')} km estimate including ${extras})`;
                 }
 
-                const isCoach = /TEMPO|URBANIA|MINI-BUS/i.test(sku) || /TEMPO|URBANIA|MINI-BUS/i.test(fields[2]);
-                const advAmt = isCoach ? '₹2,000' : '₹500';
+                const advAmt = '₹500';
                 const prefixIdx = fields[3].indexOf('Official Tariff Breakdown:');
                 const leadPrefix = prefixIdx !== -1 ? fields[3].slice(0, prefixIdx).trim() : `${fields[2]}.`;
-                const overviewClean = String(s.overview || '').trim().replace(/\s+/g, ' ');
+                const overviewClean = String(s.overview || '')
+                  .trim()
+                  .replace(/\s+/g, ' ')
+                  .replace(/\bDevotees\b/g, 'Passengers')
+                  .replace(/\bdevotees\b/g, 'passengers');
                 const overviewWithDot = overviewClean.endsWith('.') ? overviewClean : `${overviewClean}.`;
                 fields[3] = `${leadPrefix} ${breakdownStr}. ${overviewWithDot} Book instantly with ${advAmt} advance via Call/WhatsApp +91 89395 39211.`;
                 svcUpdated++;

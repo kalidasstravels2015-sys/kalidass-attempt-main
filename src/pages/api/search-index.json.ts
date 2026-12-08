@@ -56,7 +56,7 @@ export const GET: APIRoute = async () => {
       id: 'tool-tariff',
       type: 'tool',
       title: 'Cab Tariff & Rate Card (2026)',
-      subtitle: 'Sedan ₹14/km, Ertiga ₹18/km, Innova Crysta ₹22/km, Tempo Traveller',
+      subtitle: 'Sedan ₹14/km, Ertiga ₹17/km, Kia Carens ₹19/km, Innova Crysta ₹22/km, Tempo Traveller ₹24/km',
       category: 'Tools & Rates',
       badge: 'From ₹14/km',
       url: '/tariff/',

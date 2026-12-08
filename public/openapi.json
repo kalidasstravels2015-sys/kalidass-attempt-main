@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Kalidass Travels Fleet, Routes & Booking API",
-    "version": "1.2.0",
-    "description": "Public fleet catalog (Swift Dzire, Toyota Etios, Maruti Ertiga, Kia Carens, Toyota Innova, Innova Crysta, Force Urbania, 12-26 Seater Tempo Travellers, Vintage & Luxury Wedding Cars, and Ashok Leyland Bada Dost i4 9.8 ft Open-Body Cargo Mini Truck), curated route packages, and inquiry specification for Kalidass Travels — Chennai's premium outstation cab, Tempo Traveller, airport taxi, pilgrimage, wedding car, and goods carrier operator. AI agents and LLM assistants may query vehicle specifications, capacities, base tariffs, and route packages.",
+    "title": "Kalidass Travels Fleet, Routes, Search & Instant Quote API",
+    "version": "1.3.0",
+    "description": "Public fleet catalog (Swift Dzire, Toyota Etios, Maruti Ertiga, Kia Carens, Toyota Innova, Innova Crysta, Force Urbania, 12-26 Seater Tempo Travellers, Vintage & Luxury Wedding Cars, and Ashok Leyland Bada Dost i4 9.8 ft Open-Body Cargo Mini Truck), curated route packages, site search index, and instant quote calculator for Kalidass Travels — Chennai's outstation cab (including multi-stop up to 5 stops), Tempo Traveller, airport taxi, pilgrimage, wedding car, and goods carrier operator. Flat ₹500 booking advance applies across all passenger vehicles (UPI: saravn.appu@okhdfcbank; 100% deducted from final bill; refundable up to 6h prior).",
     "contact": {
       "name": "Kalidass Travels Support",
       "phone": "+91 89395 39211",
@@ -105,6 +105,68 @@
                     },
                     "currency": { "type": "string", "example": "INR" },
                     "site": { "type": "string", "example": "https://kalidasstravels.in" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quote-summary.json": {
+      "get": {
+        "operationId": "getInstantQuoteSummaryJson",
+        "summary": "Calculate a live itemized fare quote (base km, driver bata, verified NHAI FASTag tolls, state entry permit, hill surcharge, and ₹500 advance) for outstation, local hourly, airport, acting driver, or corporate trips",
+        "parameters": [
+          { "name": "service", "in": "query", "required": false, "schema": { "type": "string", "enum": ["outstation", "local", "airport", "acting-driver", "corporate"], "default": "outstation" } },
+          { "name": "dest", "in": "query", "required": false, "schema": { "type": "string", "example": "pondicherry" } },
+          { "name": "pickup", "in": "query", "required": false, "schema": { "type": "string", "default": "Chennai" } },
+          { "name": "vehicle", "in": "query", "required": false, "schema": { "type": "string", "example": "Sedan" } },
+          { "name": "days", "in": "query", "required": false, "schema": { "type": "integer", "default": 1 } },
+          { "name": "type", "in": "query", "required": false, "schema": { "type": "string", "enum": ["round", "oneway"], "default": "round" } },
+          { "name": "pkg", "in": "query", "required": false, "schema": { "type": "string", "example": "local_4hr_pkg" } },
+          { "name": "gst", "in": "query", "required": false, "schema": { "type": "boolean", "default": false } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Itemized fare quotation summary in INR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "totalFare": { "type": "number", "example": 6000 },
+                    "advance": { "type": "number", "example": 500 },
+                    "currency": { "type": "string", "example": "INR" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/search-index.json": {
+      "get": {
+        "operationId": "getSiteSearchIndexJson",
+        "summary": "Retrieve the complete machine-readable index of Kalidass Travels tour packages, vehicle fleet, verified chauffeurs, and calculator tools",
+        "responses": {
+          "200": {
+            "description": "Unified site search index JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": { "type": "string" },
+                      "type": { "type": "string", "enum": ["package", "fleet", "driver", "tool"] },
+                      "title": { "type": "string" },
+                      "subtitle": { "type": "string" },
+                      "category": { "type": "string" },
+                      "url": { "type": "string" }
+                    }
                   }
                 }
               }

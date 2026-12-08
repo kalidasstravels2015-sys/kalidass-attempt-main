@@ -136,8 +136,8 @@ if (fs.existsSync(csvPath)) {
     }
 
     if (/TEMPO|URBANIA|MINI-BUS/i.test(sku)) {
-      if (line.includes('₹500 advance')) {
-        console.error(`RULE 11 VIOLATION [chatgpt-product-catalog.csv]: Tempo/Urbania/MiniBus has ₹500 advance -> ${sku}`);
+      if (line.includes('₹2,000 advance')) {
+        console.error(`RULE 11 VIOLATION [chatgpt-product-catalog.csv]: Tempo/Urbania/MiniBus has stale ₹2,000 advance (must be flat ₹500) -> ${sku}`);
         failures++;
       }
       if (/^KT-(?:ROUTE-[A-Z0-9-]+-OW|MAA-DROP)-/i.test(sku) || (sku.startsWith('KT-FLEET-OUTSTATION-') && /One-Way Drop/i.test(line))) {
@@ -194,11 +194,11 @@ if (fs.existsSync(csvPath)) {
 
 // 5. Verify LLM / AI / OpenAPI discovery files
 const discoveryChecks = [
-  { file: 'public/ai.txt', mustInclude: ['Kia Carens', '₹19/km', '₹2,000', 'Bada Dost', '/mini-truck-rental-chennai/'] },
-  { file: 'public/llms.txt', mustInclude: ['Kia Carens', '₹19/km', 'Vintage', 'Bada Dost', '/mini-truck-rental-chennai/'], mustExclude: ['undefined.', '(undefined)', 'From ₹2,400', '₹42 / km'] },
-  { file: 'public/.well-known/llms.txt', mustInclude: ['Kia Carens', '₹19/km', 'Vintage', 'Bada Dost', '/mini-truck-rental-chennai/'], mustExclude: ['undefined.', '(undefined)', 'From ₹2,400', '₹42 / km'] },
-  { file: 'public/llms-full.txt', mustInclude: ['Kia Carens', '₹19/km', 'Vintage', 'Bada Dost', '/mini-truck-rental-chennai/'], mustExclude: ['(undefined)', 'from ₹2,400'] },
-  { file: 'public/openapi.json', mustInclude: ['Kia Carens', 'one_way_eligible', 'Vintage', 'Bada Dost', 'cargo_fleet'] },
+  { file: 'public/ai.txt', mustInclude: ['Kia Carens', '₹19/km', '₹500', 'Bada Dost', '/mini-truck-rental-chennai/'], mustExclude: ['live flight radar', 'live radar'] },
+  { file: 'public/llms.txt', mustInclude: ['Kia Carens', '₹19/km', 'Vintage', 'Bada Dost', '/mini-truck-rental-chennai/', 'saravn.appu@okhdfcbank'], mustExclude: ['undefined.', '(undefined)', 'From ₹2,400', '₹42 / km', 'live flight radar', 'Live flight radar'] },
+  { file: 'public/.well-known/llms.txt', mustInclude: ['Kia Carens', '₹19/km', 'Vintage', 'Bada Dost', '/mini-truck-rental-chennai/', 'saravn.appu@okhdfcbank'], mustExclude: ['undefined.', '(undefined)', 'From ₹2,400', '₹42 / km', 'live flight radar', 'Live flight radar'] },
+  { file: 'public/llms-full.txt', mustInclude: ['Kia Carens', '₹19/km', 'Vintage', 'Bada Dost', '/mini-truck-rental-chennai/'], mustExclude: ['(undefined)', 'from ₹2,400', 'live flight radar', 'Live flight radar', 'live radar'] },
+  { file: 'public/openapi.json', mustInclude: ['Kia Carens', 'one_way_eligible', 'Vintage', 'Bada Dost', 'cargo_fleet', '/api/quote-summary.json', '/api/search-index.json'] },
   { file: 'src/pages/api/fleet.json.ts', mustInclude: ['specialty_wedding_fleet', 'cargo_fleet', 'Bada Dost'] },
   { file: 'src/pages/api/routes.json.ts', mustInclude: ['vintage-luxury-wedding-cars', 'Bada Dost', 'chennai-to-yelagiri-hills'] },
 ];

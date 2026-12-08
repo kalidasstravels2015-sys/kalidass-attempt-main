@@ -333,9 +333,9 @@ export default function SiteSearchModal() {
       className="w-full h-full max-w-none max-h-none m-0 rounded-none sm:w-[calc(100%-2rem)] sm:max-w-2xl sm:h-auto sm:max-h-[85vh] sm:m-auto sm:rounded-[28px] bg-m3-surface text-m3-on-surface sm:shadow-m3-4 sm:border sm:border-m3-outline-variant/60 p-0 backdrop:bg-m3-scrim/60 backdrop:backdrop-blur-sm overflow-hidden"
     >
       <div className="flex flex-col h-full sm:max-h-[85vh]">
-        <h1 id="site-search-title" className="sr-only">
+        <h2 id="site-search-title" className="sr-only">
           Search and browse destinations and tour packages
-        </h1>
+        </h2>
 
         {/* Google Material 3 Search App Bar */}
         <div className="flex items-center gap-1.5 px-2 sm:px-3 min-h-[56px] border-b border-m3-outline-variant/50 bg-m3-surface shrink-0">
