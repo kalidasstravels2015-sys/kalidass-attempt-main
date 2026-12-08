@@ -4,6 +4,7 @@ import DeskChatRadar from './DeskChatRadar';
 import { buildMapsBlock } from '../../../utils/whatsapp';
 import { getNextEnquiryId, getNextBookingId, isSequentialId } from '../../../utils/sequenceGenerator';
 import { validateCustomerContact } from '../../../utils/bookingContactValidator';
+import { isVehicleEligibleForOneWay } from '../../../utils/vehicleEligibility';
 
 export default function DeskInquiries({
   leads,
@@ -151,7 +152,7 @@ export default function DeskInquiries({
   const handleSendWhatsAppQuote = (lead) => {
     const guestPhone = (lead.sourcePage || '').replace(/[^0-9]/g, '');
     const fare = Number(lead.estimatedFare) || 6000;
-    const advance = 500;
+    const advance = isVehicleEligibleForOneWay(lead.vehicle || '') ? 500 : 1000;
 
     const mapsBlock = buildMapsBlock(lead.pickup, lead.drop, lead.tripType || 'Round Trip');
 
@@ -159,12 +160,12 @@ export default function DeskInquiries({
       `🚕 *KALIDASS TRAVELS — TRIP QUOTE*\n\n` +
       `Namaskaram!\n` +
       `📍 *Route:* ${lead.pickup} ➔ ${lead.drop} (${lead.tripType || 'Round Trip'})\n` +
-      `🚗 *Car:* ${lead.vehicle || 'AC Cab'}\n` +
-      `💰 *All-Inclusive Fare:* ₹${fare.toLocaleString('en-IN')}\n` +
-      `*(Includes Toll, Driver Beta & Fuel. No hidden charges)*\n\n` +
+      `🚗 *Vehicle:* ${lead.vehicle || 'AC Cab'}\n` +
+      `💰 *Estimated Fare:* ₹${fare.toLocaleString('en-IN')}\n` +
+      `*(Includes Vehicle, Fuel & Driver Bata. Tolls & Parking extra at actuals unless 1-Day fixed package)*\n\n` +
       `🔒 *To Confirm Booking:*\n` +
-      `Pay *₹${advance} Advance* via UPI: *8939539211@okbizaxis* (Kalidass Travels)\n` +
-      `Vehicle & driver allocated instantly upon payment.\n\n` +
+      `Advance now: *₹${advance.toLocaleString('en-IN')}* (UPI: *saravn.appu@okhdfcbank*)\n` +
+      `Share payment screenshot on WhatsApp +91 89395 39211 for instant confirmation.\n\n` +
       `📞 24/7 Helpline: +91 89395 39211`;
 
     const cleanPhone = guestPhone.length >= 10 ? guestPhone.slice(-10) : '';

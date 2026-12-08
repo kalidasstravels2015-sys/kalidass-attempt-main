@@ -1,11 +1,15 @@
 import type { APIRoute } from 'astro';
-import nhaiTollData from '../../data/nhaiTollPlazas.json';
 import {
-  evaluateOsrmCandidates,
   detectHillFromRouteCoords,
   resolveCanonicalCityCoords,
   pickBestNominatimCandidate,
+  fetchVerifiedOsrmLeg,
+  fetchSaneOsrmTable,
+  resolveVerifiedAirportLoop,
+  sampleClientTailApproach,
+  findClientOptimalStopOrder,
 } from '../../utils/routeDistanceAndToll.js';
+import { MEDAVAKKAM_GARAGE_COORDS, MAA_AIRPORT_COORDS } from '../../utils/airportTransferFare.js';
 
 export const prerender = false;
 
@@ -14,33 +18,10 @@ interface Coords {
   lng: number;
 }
 
-interface RouteAlternative {
-  routeLabel: string;
-  oneWayKm: number;
-  durationMinutes: number;
-  plazaCount: number;
-  plazaNames: string[];
-  crossesStates: string[];
-  entryCheckpost: string | null;
-}
+const OSRM_HEADERS = { 'User-Agent': 'KalidassTravels/1.0 (https://kalidasstravels.in)' };
+const MAX_MULTI_STOPS = 5;
 
-interface RouteResult {
-  oneWayKm: number;
-  durationMinutes: number;
-  plazas: typeof nhaiTollData.plazas;
-  verified: boolean;
-  source: string;
-  routeLabel?: string;
-  crossesStates?: string[];
-  entryCheckpost?: string | null;
-  destCoords?: Coords | null;
-  isHillStation?: boolean;
-  hillElevationM?: number | null;
-  hillClimbM?: number | null;
-  alternatives?: RouteAlternative[];
-}
-
-const routeCache = new Map<string, RouteResult>();
+const routeCache = new Map<string, any>();
 const geocodeCache = new Map<string, Coords | null>();
 
 async function geocodePlace(query: string): Promise<Coords | null> {
@@ -58,15 +39,16 @@ async function geocodePlace(query: string): Promise<Coords | null> {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3500);
-    const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&limit=5&q=${encodeURIComponent(clean)}`;
+    const q = clean.toLowerCase().includes('india') ? clean : `${clean}, India`;
+    const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&limit=5&q=${encodeURIComponent(q)}`;
     const res = await fetch(url, {
       signal: controller.signal,
-      headers: { 'User-Agent': 'KalidassTravelsBooking/1.0 (https://kalidasstravels.in)' },
+      headers: { ...OSRM_HEADERS, Accept: 'application/json' },
     });
     clearTimeout(timer);
 
     if (!res.ok) return null;
-    const data = (await res.json()) as Array<{ lat?: string; lon?: string; type?: string; addresstype?: string }>;
+    const data = await res.json();
     const coords = pickBestNominatimCandidate(data);
     if (coords) {
       geocodeCache.set(cacheKey, coords);
@@ -85,7 +67,7 @@ export async function resolveRouteServerSide(
   destText = '',
   originCoords: Coords | null = null,
   destCoords: Coords | null = null
-): Promise<RouteResult> {
+) {
   let origin: Coords | null = originCoords;
   let dest: Coords | null = destCoords;
 
@@ -108,38 +90,20 @@ export async function resolveRouteServerSide(
   const cached = routeCache.get(cacheKey);
   if (cached) return cached;
 
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4000);
-    const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson&alternatives=true`;
-    const osrmRes = await fetch(osrmUrl, { signal: controller.signal });
-    clearTimeout(timer);
-
-    if (osrmRes.ok) {
-      const osrmData = (await osrmRes.json()) as {
-        routes?: Array<{
-          distance?: number;
-          duration?: number;
-          geometry?: { coordinates?: number[][] };
-        }>;
-      };
-      const result = evaluateOsrmCandidates(osrmData?.routes || []) as (RouteResult & { bestCoordinates?: number[][] }) | null;
-      if (result) {
-        const hillMeta = await detectHillFromRouteCoords(result.bestCoordinates);
-        const { bestCoordinates: _omit, ...cleanResult } = result;
-        const enriched: RouteResult = { ...cleanResult, ...hillMeta, destCoords: dest };
-        routeCache.set(cacheKey, enriched);
-        return enriched;
-      }
-    }
-  } catch {
-    // Fall through to unresolved response
+  const evaluated = await fetchVerifiedOsrmLeg(origin, dest, { timeoutMs: 4500, headers: OSRM_HEADERS });
+  if (evaluated) {
+    const hillMeta = await detectHillFromRouteCoords(evaluated.bestCoordinates);
+    const { bestCoordinates: _omit, ...cleanResult } = evaluated;
+    const enriched = { ...cleanResult, ...hillMeta, destCoords: dest };
+    routeCache.set(cacheKey, enriched);
+    return enriched;
   }
 
   return { oneWayKm: 0, durationMinutes: 0, plazas: [], verified: false, source: 'fallback' };
 }
 
 export const GET: APIRoute = async ({ url }) => {
+  const isAirportLoop = url.searchParams.get('airportLoop') === '1';
   const originLatParam = Number(url.searchParams.get('originLat'));
   const originLngParam = Number(url.searchParams.get('originLng'));
   const destLatParam = Number(url.searchParams.get('destLat'));
@@ -147,14 +111,38 @@ export const GET: APIRoute = async ({ url }) => {
   const originText = (url.searchParams.get('originText') || 'Chennai').trim();
   const destText = (url.searchParams.get('destText') || '').trim();
 
-  const origin: Coords | null =
-    Number.isFinite(originLatParam) && Number.isFinite(originLngParam) && originLatParam !== 0
-      ? { lat: originLatParam, lng: originLngParam }
-      : null;
-
   const dest: Coords | null =
     Number.isFinite(destLatParam) && Number.isFinite(destLngParam) && destLatParam !== 0
       ? { lat: destLatParam, lng: destLngParam }
+      : null;
+
+  if (isAirportLoop) {
+    const resolvedDest = dest || (await geocodePlace(destText));
+    if (!resolvedDest) {
+      return new Response(JSON.stringify({ error: 'Unable to resolve coordinates' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    const loop = await resolveVerifiedAirportLoop(MEDAVAKKAM_GARAGE_COORDS, MAA_AIRPORT_COORDS, resolvedDest, {
+      timeoutMs: 5000,
+      headers: OSRM_HEADERS,
+    });
+    if (!loop) {
+      return new Response(JSON.stringify({ error: 'No verified driving loop found' }), {
+        status: 502,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    return new Response(JSON.stringify(loop), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' },
+    });
+  }
+
+  const origin: Coords | null =
+    Number.isFinite(originLatParam) && Number.isFinite(originLngParam) && originLatParam !== 0
+      ? { lat: originLatParam, lng: originLngParam }
       : null;
 
   const result = await resolveRouteServerSide(originText, destText, origin, dest);
@@ -163,4 +151,131 @@ export const GET: APIRoute = async ({ url }) => {
     headers['Cache-Control'] = 'public, max-age=3600';
   }
   return new Response(JSON.stringify(result), { status: 200, headers });
+};
+
+export const POST: APIRoute = async ({ request }) => {
+  try {
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return new Response(JSON.stringify({ error: 'Invalid JSON payload' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    const tripType = String(body.tripType || 'round').toLowerCase().includes('one') ? 'oneway' : 'round';
+    const isRound = tripType === 'round';
+    const rawOrigin = body.origin || { text: 'Chennai' };
+    const rawStops = Array.isArray(body.stops) ? body.stops.slice(0, MAX_MULTI_STOPS) : [];
+    if (rawStops.length === 0) {
+      return new Response(JSON.stringify({ error: 'At least one destination stop is required' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    const resolvePoint = async (pt: any, fallbackText = '') => {
+      const text = String(pt?.text || fallbackText || '').trim();
+      let lat = Number(pt?.lat);
+      let lng = Number(pt?.lng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+        const geo = await geocodePlace(text);
+        if (geo) {
+          lat = geo.lat;
+          lng = geo.lng;
+        }
+      }
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+      return { text: text || fallbackText, lat, lng };
+    };
+
+    const origin = await resolvePoint(rawOrigin, 'Chennai');
+    if (!origin) {
+      return new Response(JSON.stringify({ error: 'Unable to resolve pickup coordinates' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    const resolvedStops = [];
+    for (const s of rawStops) {
+      const pt = await resolvePoint(s);
+      if (!pt) {
+        return new Response(JSON.stringify({ error: `Unable to resolve coordinates for "${s?.text || 'stop'}"` }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      resolvedStops.push(pt);
+    }
+
+    const waypoints = isRound ? [origin, ...resolvedStops, origin] : [origin, ...resolvedStops];
+    const evaluatedLegs = await Promise.all(
+      waypoints.slice(0, -1).map((pt, i) => fetchVerifiedOsrmLeg(pt, waypoints[i + 1], { headers: OSRM_HEADERS }))
+    );
+    if (evaluatedLegs.some((l) => !l)) {
+      return new Response(JSON.stringify({ error: 'No verified driving route found for these stops' }), {
+        status: 502,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    const legs = evaluatedLegs.map((ev: any, i: number) => ({
+      legIndex: i,
+      fromText: waypoints[i].text,
+      toText: waypoints[i + 1].text,
+      toCoords: { lat: waypoints[i + 1].lat, lng: waypoints[i + 1].lng },
+      km: Math.max(1, ev.oneWayKm),
+      durationMinutes: Math.max(1, ev.durationMinutes),
+      summary: String(ev.routeLabel || '').trim(),
+      plazas: Array.isArray(ev.plazas) ? ev.plazas : [],
+      crossesStates: Array.isArray(ev.crossesStates) ? ev.crossesStates : [],
+      entryCheckpost: ev.entryCheckpost || null,
+      approachCoords: sampleClientTailApproach(ev.bestCoordinates || [], 10),
+    }));
+
+    const allPlazas: any[] = [];
+    const uniqueStates = new Set<string>();
+    const checkposts: string[] = [];
+    for (const leg of legs) {
+      for (const p of leg.plazas) allPlazas.push(p);
+      for (const st of leg.crossesStates) uniqueStates.add(st);
+      if (leg.entryCheckpost && !checkposts.includes(leg.entryCheckpost)) checkposts.push(leg.entryCheckpost);
+    }
+
+    let optimizationSuggestion = null;
+    if (resolvedStops.length >= 2 && (isRound || resolvedStops.length >= 3)) {
+      const table = await fetchSaneOsrmTable([origin, ...resolvedStops], { headers: OSRM_HEADERS });
+      if (table) optimizationSuggestion = findClientOptimalStopOrder(table.distances, resolvedStops.length, isRound);
+    }
+
+    const totalKm = legs.reduce((sum, l) => sum + (Number(l.km) || 0), 0);
+    const totalDurationMinutes = legs.reduce((sum, l) => sum + (Number(l.durationMinutes) || 0), 0);
+
+    return new Response(
+      JSON.stringify({
+        isMultiStop: resolvedStops.length >= 2,
+        tripType,
+        totalKm,
+        oneWayKm: isRound ? Math.round(totalKm / 2) : totalKm,
+        totalDurationMinutes,
+        origin,
+        stops: resolvedStops,
+        legs,
+        plazas: allPlazas,
+        plazaCount: allPlazas.length,
+        crossesStates: Array.from(uniqueStates),
+        entryCheckpost: checkposts.length > 0 ? checkposts.join(' • ') : null,
+        optimizationSuggestion,
+        verified: legs.every((l) => Array.isArray(l.approachCoords) && l.approachCoords.length >= 2),
+        source: 'osrm-multistop',
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' } }
+    );
+  } catch (err: any) {
+    return new Response(JSON.stringify({ error: err?.message || 'Multi-stop route error' }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
 };

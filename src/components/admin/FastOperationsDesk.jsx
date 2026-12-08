@@ -1378,7 +1378,7 @@ To confirm booking:
       dropLocation: trip.dropLocation || '',
       vehicle: trip.vehicle || 'Swift Dzire',
       agreedRate: Number(trip.agreedRate) || '',
-      advance: Number(trip.advance) > 0 ? Number(trip.advance) : 500,
+      advance: Number(trip.advance) > 0 ? Number(trip.advance) : (isVehicleEligibleForOneWay(trip.vehicle || '') ? 500 : 1000),
       notes: getCleanNotes(trip.notes)
     });
     setConfirmWaPaste('');

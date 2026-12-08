@@ -28,7 +28,8 @@ import { getNextQuotationId, peekNextQuotationId } from '../utils/sequenceGenera
 import tnBusFares from '../data/tnBusFares.json';
 import tripsData from '../data/trips.json';
 import tariffConfig from '../data/tariff_config.json';
-import { estimateRoadExtrasFromMaster } from '../utils/masterTariff';
+import { estimateRoadExtrasFromMaster, getHillChargeForRoute } from '../utils/masterTariff';
+import { getEffectiveOutstationMinDailyKm } from '../utils/outstationFareHelper';
 import {
   computeRoundTripPackageKm,
   resolveExactRouteDistance,
@@ -487,20 +488,26 @@ export default function OutstationQuotationModal() {
     let bObj = {};
 
     if (effectiveTripType === 'round') {
-      const minKm = (days || 1) * (vehicle.minKm || 250);
-      const pkgKm = computeRoundTripPackageKm(effDistance, vehicle.minKm || 250, days || 1);
+      const effectiveDays = Math.max(1, Number(days) || 1);
+      const vehicleCategory = !isVehicleEligibleForOneWay(vehicle.key || vehicle.name) ? 'tempo' : 'sedan';
+      const minDailyKm = getEffectiveOutstationMinDailyKm({
+        vehicleMinDailyKm: vehicle.minKm,
+        vehicleCategory,
+      });
+      const minKm = effectiveDays * minDailyKm;
+      const pkgKm = computeRoundTripPackageKm(effDistance, minDailyKm, effectiveDays);
       const actualRoundTripKm = pkgKm.highwayRoundTripKm;
       const chargeableKm = pkgKm.billedKm;
       const remainingKm = pkgKm.remainingKm ?? Math.max(0, chargeableKm - minKm);
       const minPackageCost = minKm * rate;
       const remainingKmCost = remainingKm * rate;
       const freeBufferKm = Math.max(0, chargeableKm - actualRoundTripKm);
-      const bataTotal = (days || 1) * bata;
+      const bataTotal = effectiveDays * bata;
       const kmCost = minPackageCost + remainingKmCost;
-      const extras = estimateRoadExtras(pickup, drop, effDistance, days, true, vehicle.key || vehicle.name);
+      const extras = estimateRoadExtras(pickup, drop, effDistance, effectiveDays, true, vehicle.key || vehicle.name);
       const durationHours = (date && returnDate)
         ? Math.max(1, (new Date(returnDate).getTime() - new Date(date).getTime()) / (1000 * 60 * 60))
-        : (days || 1) * 24;
+        : effectiveDays * 24;
       const tollInfo = calculateExactRouteToll({
         plazas: resolvedRouteInfo?.plazas,
         verified: resolvedRouteInfo?.verified,
@@ -509,15 +516,26 @@ export default function OutstationQuotationModal() {
         vehicleNameOrId: vehicle.key || vehicle.name,
         tripType: 'round',
         durationHours,
-        days: days || 1,
+        days: effectiveDays,
       });
-      const includedToll = tollInfo.verified ? tollInfo.exactToll : 0;
+      // The 1-Day Toll Invariant: 1-day verified trips include tolls upfront; multi-day (>1 day) keep tolls strictly extra at actuals.
+      const isMultiDay = effectiveDays > 1;
+      const includedToll = !isMultiDay && tollInfo.verified ? tollInfo.exactToll : 0;
       const permitAmount = extras?.statePermitEst || 0;
-      totalCost = kmCost + bataTotal + permitAmount + includedToll;
+      const hillInfo = getHillChargeForRoute(
+        drop,
+        vehicle.key || vehicle.name,
+        tariffConfig,
+        resolvedRouteInfo?.destCoords || null,
+        resolvedRouteInfo
+      );
+      const hillCharge = hillInfo.hillCharge || 0;
+      totalCost = kmCost + bataTotal + permitAmount + includedToll + hillCharge;
 
       bObj = {
         base_km: minKm,
         min_package_km: minKm,
+        min_daily_km: minDailyKm,
         remaining_km: remainingKm,
         min_package_cost: minPackageCost,
         remaining_km_cost: remainingKmCost,
@@ -528,13 +546,15 @@ export default function OutstationQuotationModal() {
         km_cost: kmCost,
         driver_bata: bataTotal,
         daily_bata: bata,
-        days: days || 1,
+        days: effectiveDays,
         state_name: extras.stateName,
         state_permit_est: extras.statePermitEst,
+        hill_charge: hillCharge,
         toll_verified: tollInfo.verified,
         toll_included: includedToll,
+        toll_extra_actuals: isMultiDay || !tollInfo.verified,
         toll_plaza_count: tollInfo.plazaCount,
-        tolls_est: tollInfo.verified ? includedToll : extras.tollsEst,
+        tolls_est: tollInfo.verified ? tollInfo.exactToll : extras.tollsEst,
         driver_night_stay_est: extras.driverNightStayEst,
         road_extras_est: extras.roadExtrasEst
       };
@@ -560,7 +580,15 @@ export default function OutstationQuotationModal() {
       });
       const includedToll = tollInfo.verified ? tollInfo.exactToll : 0;
       const permitAmount = extras?.statePermitEst || 0;
-      totalCost = kmCost + bata + permitAmount + includedToll;
+      const hillInfo = getHillChargeForRoute(
+        drop,
+        vehicle.key || vehicle.name,
+        tariffConfig,
+        resolvedRouteInfo?.destCoords || null,
+        resolvedRouteInfo
+      );
+      const hillCharge = hillInfo.hillCharge || 0;
+      totalCost = kmCost + bata + permitAmount + includedToll + hillCharge;
 
       bObj = {
         base_km: minDropKm,
@@ -578,8 +606,10 @@ export default function OutstationQuotationModal() {
         days: 1,
         state_name: extras.stateName,
         state_permit_est: extras.statePermitEst,
+        hill_charge: hillCharge,
         toll_verified: tollInfo.verified,
         toll_included: includedToll,
+        toll_extra_actuals: !tollInfo.verified,
         toll_plaza_count: tollInfo.plazaCount,
         tolls_est: tollInfo.verified ? includedToll : extras.tollsEst,
         road_extras_est: extras.roadExtrasEst,
@@ -833,12 +863,12 @@ export default function OutstationQuotationModal() {
 💰 *ESTIMATED FARE & TERMS:*
 • Base Vehicle Meter Fare: ₹${(breakdown?.km_cost || finalEstimate).toLocaleString('en-IN')} (${breakdown?.chargeable_km || roundKm} km @ ₹${breakdown?.rate_per_km || (tripType === 'round' ? vehicle.roundTripRate : vehicle.oneWayRate)}/km)
 • Chauffeur Duty & Day Bata: ₹${(breakdown?.driver_bata || vehicle.bata * days).toLocaleString('en-IN')} (${days} ${days > 1 ? 'Days' : 'Day'})
-${breakdown?.toll_verified && breakdown?.toll_included > 0 ? `• FASTag Tolls (${breakdown.toll_plaza_count} Plazas): ₹${breakdown.toll_included.toLocaleString('en-IN')}\n` : ''}${breakdown?.state_permit_est > 0 ? `• State Entry Permit (${breakdown.state_name}): ₹${breakdown.state_permit_est.toLocaleString('en-IN')}\n` : ''}• Quoted Total Fare: *₹${finalEstimate.toLocaleString('en-IN')} + ${breakdown?.toll_verified ? 'Parking Extra' : 'Tolls/Parking Extra'}*
-• Highway FASTag Tolls: ${breakdown?.toll_verified ? `Included (₹${breakdown.toll_included.toLocaleString('en-IN')})` : (breakdown?.tolls_est > 0 ? `Approx. ~₹${breakdown.tolls_est} (Pay at Actuals as per FASTag receipts)` : 'Pay at Actuals as per FASTag receipts')}
+${breakdown?.toll_included > 0 ? `• FASTag Tolls (${breakdown.toll_plaza_count} Plazas): ₹${breakdown.toll_included.toLocaleString('en-IN')}\n` : ''}${breakdown?.hill_charge > 0 ? `• Hill / Ghat Surcharge: ₹${breakdown.hill_charge.toLocaleString('en-IN')}\n` : ''}${breakdown?.state_permit_est > 0 ? `• State Entry Permit (${breakdown.state_name}): ₹${breakdown.state_permit_est.toLocaleString('en-IN')}\n` : ''}• Quoted Total Fare: *₹${finalEstimate.toLocaleString('en-IN')} + ${breakdown?.toll_included > 0 ? 'Parking Extra' : 'Tolls & Parking Extra'}*
+• Highway FASTag Tolls: ${breakdown?.toll_included > 0 ? `Included (₹${breakdown.toll_included.toLocaleString('en-IN')})` : (breakdown?.tolls_est > 0 ? `Est. ~₹${breakdown.tolls_est.toLocaleString('en-IN')} (Pay at Actuals as per FASTag receipts)` : 'Pay at Actuals as per FASTag receipts')}
 • Parking Charges: Pay at Actuals as per receipts
-• Payment Policy: Pay 50% (₹${Math.round(finalEstimate * 0.5).toLocaleString('en-IN')}) on cab arrival, balance after trip completion
-• Booking Advance: ₹${/tempo|traveller|urbania|mini\s*bus|12|14|17|20|26/i.test(vehicle.name || '') ? '1,000' : '500'} to confirm & lock cab (100% deducted from final bill)
-• Duration Standard: 1 Day = up to 24 hrs / 250 km. Duration above 24 hrs billed extra.
+• Booking Advance: ₹${isVehicleEligibleForOneWay(vehicle.key || vehicle.name) ? '500' : '1,000'} via UPI (saravn.appu@okhdfcbank) to confirm & lock cab (100% deducted from final bill)
+• Balance: Pay balance at trip end (UPI, Card, Cash)
+• Duration Standard: 1 Day = up to 24 hrs / ${breakdown?.min_daily_km || vehicle.minKm || 250} km. Duration above 24 hrs billed extra.
 
 ━━━━━━━━━━━━━━━━━━━━
 ✅ *Inclusions:* Dedicated AC Vehicle, Fuel, Chauffeur Day Bata${breakdown?.state_permit_est > 0 ? ` & ${breakdown.state_name || ''} State Entry Permit` : ''} Included

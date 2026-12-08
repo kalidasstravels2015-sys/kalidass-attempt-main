@@ -562,7 +562,7 @@ function deterministicFallback(userText, pageContext) {
         `  - You pay actual border checkpost receipts.\n` +
         `• **Tolls & Parking (NOT INCLUDED):** Highway tolls and parking are also NOT included in the car rate. Pay actual plaza receipts.\n` +
         `• **Exception (1-Day Tirupati Package):** The same-day Chennai ⇄ Tirupati package (₹6,000 Sedan) ALREADY INCLUDES AP border permit and NH FASTag tolls.\n` +
-        `• **Advance:** ₹500 advance to lock your vehicle (deducted from your final bill).`,
+        `• **Advance:** ₹500 for cars / ₹1,000 for Tempo Traveller, Urbania & Mini Bus via UPI **saravn.appu@okhdfcbank** (100% deducted from your final bill).`,
       actionSuggestion: {
         type: 'permit_inquiry',
         label: 'Chat on WhatsApp',

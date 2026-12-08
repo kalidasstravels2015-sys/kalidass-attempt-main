@@ -7,7 +7,7 @@ import {
   isVehicleEligibleForOneWay,
 } from './routeDistanceAndToll';
 import { getEffectiveOutstationMinDailyKm } from './outstationFareHelper';
-import { getStatePermitBreakdown } from './masterTariff';
+import { getStatePermitBreakdown, getHillChargeForRoute } from './masterTariff';
 import { calculateAirportTransferFare } from './airportTransferFare';
 
 export interface QuoteRequest {
@@ -780,10 +780,14 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
     durationHours: isRound ? days * 24 : 12,
     days,
   });
-  const includedToll = tollResult.verified ? tollResult.exactToll : 0;
+  const isMultiDayOutstation = isRound && days > 1;
+  const includedToll = !isMultiDayOutstation && tollResult.verified ? tollResult.exactToll : 0;
 
-  const baseSubtotal = kmCost + totalBata + statePermit + includedToll;
-  const taxableAmount = kmCost + totalBata + includedToll;
+  const hillInfo = getHillChargeForRoute(destInput || dest.name, vehicle.key, tariffConfig);
+  const hillCharge = hillInfo.hillCharge || 0;
+
+  const baseSubtotal = kmCost + totalBata + statePermit + includedToll + hillCharge;
+  const taxableAmount = kmCost + totalBata + includedToll + hillCharge;
   const gstAmount = needGst ? Math.round(taxableAmount * 0.05) : 0;
   const totalFare = baseSubtotal + gstAmount;
   const netBalance = totalFare - advance;
@@ -799,6 +803,9 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
   if (totalBata > 0) {
     lineItems.push({ label: `Driver Bata (${days} Day${days > 1 ? 's' : ''})`, amount: `₹${totalBata.toLocaleString('en-IN')}` });
   }
+  if (hillCharge > 0) {
+    lineItems.push({ label: 'Hill / Ghat Surcharge', amount: `₹${hillCharge.toLocaleString('en-IN')}` });
+  }
   if (includedToll > 0) {
     lineItems.push({ label: `Tolls (${tollResult.plazaCount} Plazas)`, amount: `₹${includedToll.toLocaleString('en-IN')}` });
   }
@@ -806,7 +813,14 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
     lineItems.push({ label: `State Entry Tax (${stateCode})`, amount: `₹${statePermit.toLocaleString('en-IN')}` });
   }
   if (includedToll <= 0) {
-    lineItems.push({ label: 'Toll Gate Fees (FASTag)', amount: 'Extra as per slip' });
+    lineItems.push({
+      label: tollResult.verified && tollResult.exactToll > 0
+        ? `Est. FASTag Tolls (${tollResult.plazaCount} Plazas)`
+        : 'Toll Gate Fees (FASTag)',
+      amount: tollResult.verified && tollResult.exactToll > 0
+        ? `~₹${tollResult.exactToll.toLocaleString('en-IN')} (Extra at actuals)`
+        : 'Extra as per slip',
+    });
   }
   lineItems.push({ label: 'Parking Charges', amount: 'Extra as per slip' });
   if (needGst) {
