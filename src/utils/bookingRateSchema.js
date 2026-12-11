@@ -138,13 +138,21 @@ export function buildBookingRateSummarySchema({
     );
   }
 
-  // 3. Verified FASTag Tolls
+  // 3. Verified FASTag Tolls (1-day included OR multi-day pre-booking estimate)
   if (breakdown.tollResult?.verified && breakdown.includedToll > 0) {
     specs.push(
       buildPriceSpec({
-        name: `Tolls (${breakdown.tollResult.plazaCount} Plazas • ${breakdown.tollResult.returnRule || 'FASTag'})`,
+        name: `Tolls Included (${breakdown.tollResult.plazaCount} Plazas • ${breakdown.tollResult.returnRule || 'FASTag'})`,
         price: breakdown.includedToll,
         description: breakdown.routeLabel ? `Route: ${breakdown.routeLabel}` : 'NHAI FASTag verified toll plazas',
+      })
+    );
+  } else if (breakdown.tollResult?.verified && breakdown.tollResult?.exactToll > 0) {
+    specs.push(
+      buildPriceSpec({
+        name: `Est. FASTag Tolls (${breakdown.tollResult.totalCrossings || breakdown.tollResult.plazaCount} Plazas • Payable at actuals)`,
+        price: breakdown.tollResult.exactToll,
+        description: 'Pre-calculated NHAI FASTag toll estimate along Google route; paid directly at actuals.',
       })
     );
   }
@@ -237,7 +245,11 @@ export function buildBookingRateSummarySchema({
     '@id': `${pageUrl.split('#')[0]}#live-rate-summary`,
     name: `Rate Summary: ${routeLabel} (${vehicle.name})`,
     description: `Estimated total ₹${breakdown.totalFare.toLocaleString('en-IN')} for ${serviceName}. ${
-      breakdown.tollResult?.verified ? 'Includes verified FASTag tolls.' : 'Tolls & parking as per actual.'
+      breakdown.includedToll > 0
+        ? 'Includes verified FASTag tolls.'
+        : breakdown.tollResult?.exactToll > 0
+          ? `Est. FASTag tolls ~₹${breakdown.tollResult.exactToll.toLocaleString('en-IN')} (${breakdown.tollResult.totalCrossings || breakdown.tollResult.plazaCount} plazas, payable at actuals).`
+          : 'Tolls & parking as per actual.'
     }`,
     priceCurrency: 'INR',
     price: Number(breakdown.totalFare),

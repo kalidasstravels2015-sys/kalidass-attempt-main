@@ -22,7 +22,10 @@ import {
   ArrowUp,
   ArrowDown,
   ExternalLink,
-  Sparkles
+  Sparkles,
+  LocateFixed,
+  Loader2,
+  X
 } from 'lucide-react';
 import WhatsAppIcon from './react/WhatsAppIcon.jsx';
 import GeminiIcon from './react/GeminiIcon.jsx';
@@ -30,6 +33,7 @@ import { buildWhatsAppUrl, WHATSAPP_CONFIG } from '../utils/whatsapp';
 import tariffConfig from '../data/tariff_config.json';
 import { peekNextQuotationId, getNextQuotationId, getFormattedDateCode, formatWhatsAppRefId } from '../utils/sequenceGenerator';
 import { loadGoogleMaps } from '../lib/googleMapsLoader';
+import { resolveCurrentLocation } from '../utils/currentLocationHelper';
 import { getFleetImageDimensions } from '../utils/vehicleMetadata';
 import { formatPickedPlaceName, formatRouteEndpoint } from '../utils/placeFormatter';
 import {
@@ -139,23 +143,26 @@ function formatDateTimeDisplay(isoStr) {
   }
 }
 
-function getMinReturnDateTime(pickupIso, destKeyOrName, roundTripKm, minDays = 1) {
-  if (!pickupIso) return '';
+function getMinReturnDetails(pickupIso, destKeyOrNames, roundTripKm, minDays = 1) {
+  if (!pickupIso) return { iso: '', minHours: 8 };
   const d = new Date(pickupIso);
-  if (isNaN(d.getTime())) return '';
-  
-  const key = (destKeyOrName || '').toLowerCase().trim();
+  if (isNaN(d.getTime())) return { iso: '', minHours: 8 };
+
+  const names = Array.isArray(destKeyOrNames) ? destKeyOrNames : [destKeyOrNames];
   let minHours = 8;
-  for (const [k, hrs] of Object.entries(ROUTE_REALISTIC_HOURS)) {
-    if (key.includes(k)) {
-      minHours = hrs;
-      break;
+  for (const name of names) {
+    const key = String(name || '').toLowerCase().trim();
+    if (!key) continue;
+    for (const [k, hrs] of Object.entries(ROUTE_REALISTIC_HOURS)) {
+      if (key.includes(k)) {
+        minHours = Math.max(minHours, hrs);
+      }
     }
   }
-  if (minHours === 8 && roundTripKm) {
-    minHours = Math.max(8, Math.round(roundTripKm / 35));
+  if (roundTripKm) {
+    minHours = Math.max(minHours, Math.round(Number(roundTripKm) / 35));
   }
-  
+
   const minByHours = new Date(d.getTime() + minHours * 60 * 60 * 1000);
   const effectiveMinDays = Math.max(1, Number(minDays) || 1);
   // Day 1 is pickup day. Day N is pickup + (minDays - 1). Earliest return on Day N is 06:00 AM or minByHours
@@ -167,7 +174,11 @@ function getMinReturnDateTime(pickupIso, destKeyOrName, roundTripKm, minDays = 1
   const dd = String(finalMin.getDate()).padStart(2, '0');
   const hh = String(finalMin.getHours()).padStart(2, '0');
   const min = String(finalMin.getMinutes()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
+  return { iso: `${yyyy}-${mm}-${dd}T${hh}:${min}`, minHours };
+}
+
+function getMinReturnDateTime(pickupIso, destKeyOrNames, roundTripKm, minDays = 1) {
+  return getMinReturnDetails(pickupIso, destKeyOrNames, roundTripKm, minDays).iso;
 }
 
 function getDefaultReturnDateTime(pickupIso, days = 1) {
@@ -187,6 +198,33 @@ function getDefaultReturnDateTime(pickupIso, days = 1) {
   const hh = String(returnDate.getHours()).padStart(2, '0');
   const min = String(returnDate.getMinutes()).padStart(2, '0');
   return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
+}
+
+function getSmartDefaultReturnDateTime(pickupIso, days = 1, destKeyOrNames = '', roundTripKm = 0, minDays = days) {
+  const defaultRet = getDefaultReturnDateTime(pickupIso, days);
+  const minRet = getMinReturnDateTime(pickupIso, destKeyOrNames, roundTripKm, minDays);
+  if (minRet && (!defaultRet || defaultRet < minRet)) {
+    return minRet;
+  }
+  return defaultRet;
+}
+
+function buildReturnPromptNotice({ targetReturn, days, destLabel, km, minHours, minDays, mode = 'auto' }) {
+  const dateLabel = formatCompactDateTime(targetReturn) || formatDateTimeDisplay(targetReturn);
+  const cleanDest = String(destLabel || 'This route').trim() || 'This route';
+  const roundedKm = Number(km) > 0 ? Math.round(Number(km)) : 0;
+  const kmPart = roundedKm > 0 ? ` (~${roundedKm.toLocaleString('en-IN')} km round trip)` : '';
+  const prefix = mode === 'adjusted' ? 'Adjusted to earliest return:' : 'Return auto-selected:';
+
+  let reason;
+  if (minDays > 1 && days >= minDays && (!minHours || minHours <= minDays * 24 - 12)) {
+    reason = `${cleanDest}${kmPart} needs at least ${minDays} days for safe travel.`;
+  } else {
+    const hrs = Math.max(8, Number(minHours) || 8);
+    reason = `${cleanDest}${kmPart} needs at least ${hrs} hrs of travel time.`;
+  }
+
+  return { prefix, dateLabel, reason };
 }
 
 // 5 Standard city packages
@@ -790,13 +828,15 @@ export default function BookingEngine({
     
     const raw = (detectedDestination || initialDrop || '').toLowerCase().trim();
     let initDays = initialDays ? Number(initialDays) : (prefill.days ? Number(prefill.days) : 1);
+    let initRoundKm = 0;
     for (const [key, dest] of Object.entries(KNOWN_DESTINATIONS)) {
       if (raw.includes(key)) {
         initDays = Math.max(initDays, dest.defaultDays || 1);
+        initRoundKm = dest.roundTripKm || 0;
         break;
       }
     }
-    return getDefaultReturnDateTime(defPickup, initDays);
+    return getSmartDefaultReturnDateTime(defPickup, initDays, raw, initRoundKm, initDays);
   });
 
   // Ensure client-side clock syncs default dates if SSR build timestamp is in the past
@@ -807,7 +847,13 @@ export default function BookingEngine({
         const freshPickup = getDefaultPickupDateTime();
         setReturnDateTime((prevRet) => {
           if (!isValidIsoDateTime(prevRet) || new Date(prevRet).getTime() <= new Date(freshPickup).getTime()) {
-            return getDefaultReturnDateTime(freshPickup, minDaysForTrip || 1);
+            return getSmartDefaultReturnDateTime(
+              freshPickup,
+              minDaysForTrip || 1,
+              detectedDestination || initialDrop || '',
+              0,
+              minDaysForTrip || 1
+            );
           }
           return prevRet;
         });
@@ -815,9 +861,28 @@ export default function BookingEngine({
       }
       return prev;
     });
-  }, [minDaysForTrip]);
+  }, [minDaysForTrip, detectedDestination, initialDrop]);
 
-  const [clampedNotice, setClampedNotice] = useState('');
+  const [clampedNotice, setClampedNotice] = useState(null);
+  const [returnAutoHighlight, setReturnAutoHighlight] = useState(false);
+  const userEditedReturnRef = useRef(false);
+  const hasUserModifiedFormRef = useRef(false);
+  const lastAutoAdjustedRef = useRef(false);
+  const returnHighlightTimerRef = useRef(null);
+
+  const triggerReturnHighlight = useCallback(() => {
+    setReturnAutoHighlight(true);
+    if (returnHighlightTimerRef.current) clearTimeout(returnHighlightTimerRef.current);
+    returnHighlightTimerRef.current = setTimeout(() => {
+      setReturnAutoHighlight(false);
+    }, 2000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (returnHighlightTimerRef.current) clearTimeout(returnHighlightTimerRef.current);
+    };
+  }, []);
 
   // 4. Form State: Local Rental
   const [localPackageKey, setLocalPackageKey] = useState(prefill.package || initialLocalPackage || 'local_4hr_pkg');
@@ -976,6 +1041,26 @@ export default function BookingEngine({
   const returnInputRef = useRef(null);
   const vehicleScrollerRef = useRef(null);
   const [validationError, setValidationError] = useState('');
+  const [locatingField, setLocatingField] = useState(null);
+
+  const handleUseCurrentLocation = useCallback(async (fieldKey, onResolved) => {
+    if (locatingField) return;
+    setLocatingField(fieldKey);
+    setValidationError('');
+    try {
+      document.querySelectorAll('.pac-container').forEach((el) => {
+        el.style.display = 'none';
+      });
+    } catch (_) {}
+    try {
+      const { address, coords } = await resolveCurrentLocation();
+      onResolved(address, coords);
+    } catch (err) {
+      setValidationError(err?.message || 'Unable to fetch current location. Please type your area.');
+    } finally {
+      setLocatingField(null);
+    }
+  }, [locatingField]);
 
   const initAutocomplete = useCallback(() => {
     if (!window.google?.maps?.places?.Autocomplete) return;
@@ -1016,11 +1101,13 @@ export default function BookingEngine({
     };
 
     attach(pickupInputRef, (addr, coords) => {
+      hasUserModifiedFormRef.current = true;
       setOutstationPickup(addr);
       setOriginCoords(coords);
       setValidationError('');
     });
     attach(dropInputRef, (addr, coords) => {
+      hasUserModifiedFormRef.current = true;
       setOutstationDrop(addr);
       setDestCoords(coords);
       setValidationError('');
@@ -1029,6 +1116,7 @@ export default function BookingEngine({
     Object.entries(extraStopInputRefs.current || {}).forEach(([stopId, el]) => {
       if (!el) return;
       attach({ current: el }, (addr, coords) => {
+        hasUserModifiedFormRef.current = true;
         setExtraStops((prev) =>
           prev.map((s) => (s.id === stopId ? { ...s, text: addr, coords } : s))
         );
@@ -1203,6 +1291,11 @@ export default function BookingEngine({
   const [selectedRouteIndex, setSelectedRouteIndex] = useState(0);
   const [showTollBreakdown, setShowTollBreakdown] = useState(false);
   const [showPermitBreakdown, setShowPermitBreakdown] = useState(false);
+  const [pyPermitDaysOverride, setPyPermitDaysOverride] = useState(null);
+
+  useEffect(() => {
+    setPyPermitDaysOverride(null);
+  }, [outstationDrop, extraStops, outstationDays]);
 
   const renderStatePermitRow = () => {
     if (!currentBreakdown?.isInterstate || !(currentBreakdown?.statePermit > 0)) return null;
@@ -1211,8 +1304,18 @@ export default function BookingEngine({
       ? currentBreakdown.multiPermitItems
       : null;
     const bd = pb?.breakdown;
+    const tripDaysCount = Math.max(1, Number(currentBreakdown.tripDays || outstationDays) || 1);
+    const hasMultiStopPy = Boolean(
+      currentBreakdown.isMultiStop &&
+      tripDaysCount > 1 &&
+      (pb?.stateCode === 'PY' || multiItems?.some((st) => st.stateCode === 'PY'))
+    );
+    const pyActiveItem = pb?.stateCode === 'PY'
+      ? pb
+      : multiItems?.find((st) => st.stateCode === 'PY');
+    const currentPyDays = pyActiveItem?.multiplier || 1;
     const taxModeLabel = pb?.taxMode === 'DAYS'
-      ? `Daily × ${pb.multiplier} Day${pb.multiplier > 1 ? 's' : ''}`
+      ? (pb?.proratedNote ? `Est. ${pb.multiplier}d of ${tripDaysCount}d Trip` : `Daily × ${pb.multiplier} Day${pb.multiplier > 1 ? 's' : ''}`)
       : `${pb?.validityDays || 7}-Day Weekly Slab${pb?.multiplier > 1 ? ` × ${pb.multiplier}` : ''}`;
 
     return (
@@ -1232,7 +1335,10 @@ export default function BookingEngine({
           title="Click to see why this state border tax rate applies"
         >
           <span itemProp="name" className="inline-flex items-center gap-1.5 underline decoration-dotted underline-offset-4 decoration-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400">
-            <span>State Entry Tax ({currentBreakdown.stateCode})</span>
+            <span>
+              State Entry Tax ({currentBreakdown.stateCode}
+              {pyActiveItem?.proratedNote ? ` • Est. ${currentPyDays}d` : ''})
+            </span>
             <span className="text-[10px] font-semibold text-blue-600 dark:text-blue-400">
               {(bd?.verified || multiItems) ? 'Why?' : ''} {showPermitBreakdown ? '▲' : '▼'}
             </span>
@@ -1287,13 +1393,48 @@ export default function BookingEngine({
                         <span className="font-mono">₹{pb.statePermit}</span>
                       </div>
                     )}
+                    {pb.proratedNote && (
+                      <div className="text-[10px] text-blue-900/90 dark:text-blue-200/90 border-t border-blue-200/50 dark:border-slate-700/60 pt-1">
+                        {pb.proratedNote}
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div className="text-[10px] text-slate-600 dark:text-slate-300 border-t border-blue-200/50 dark:border-slate-700/60 pt-1">
-                    {pb.statutoryBasis || pb.authority}
+                    {pb.proratedNote || pb.statutoryBasis || pb.authority}
                   </div>
                 )}
               </>
+            )}
+            {hasMultiStopPy && (
+              <div className="border-t border-blue-200/50 dark:border-slate-700/60 pt-1.5 flex flex-wrap items-center justify-between gap-1.5">
+                <span className="text-[10px] font-semibold text-slate-700 dark:text-slate-200">
+                  Days in Pondicherry (PY):
+                </span>
+                <div className="flex items-center gap-1" role="group" aria-label="Days in Pondicherry">
+                  {Array.from({ length: Math.min(tripDaysCount, 5) }, (_, idx) => idx + 1).map((dOpt) => {
+                    const isActive = currentPyDays === dOpt;
+                    return (
+                      <button
+                        key={dOpt}
+                        type="button"
+                        aria-pressed={isActive}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPyPermitDaysOverride(dOpt);
+                        }}
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold transition-colors cursor-pointer ${
+                          isActive
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 hover:border-blue-400'
+                        }`}
+                      >
+                        {dOpt}d
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             )}
           </div>
         )}
@@ -1340,10 +1481,15 @@ export default function BookingEngine({
               {showTollBreakdown ? '▲' : '▼'}
             </span>
           </span>
-          <span className={`font-bold ${isExtraEstimate ? 'text-slate-700 dark:text-slate-200' : 'text-slate-900 dark:text-white'} ${showReturnRule ? '' : 'font-mono'}`}>
-            {isExtraEstimate
-              ? `~₹${displayTollAmt.toLocaleString('en-IN')} (Extra)`
-              : `₹${displayTollAmt.toLocaleString('en-IN')}`}
+          <span className={`font-bold ${isExtraEstimate ? 'text-slate-700 dark:text-slate-200' : 'text-slate-900 dark:text-white'} ${showReturnRule ? '' : 'font-mono'} text-right whitespace-nowrap`}>
+            {isExtraEstimate ? (
+              <>
+                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mr-1">(approx)</span>
+                <span>{displayTollAmt.toLocaleString('en-IN')}</span>
+              </>
+            ) : (
+              `₹${displayTollAmt.toLocaleString('en-IN')}`
+            )}
           </span>
         </button>
         {showTollBreakdown && Array.isArray(tollResult.plazaBreakdown) && tollResult.plazaBreakdown.length > 0 && (
@@ -1416,6 +1562,7 @@ export default function BookingEngine({
 
   const handleAddStop = () => {
     if (!canAddMultiStops || extraStops.length >= 4) return;
+    hasUserModifiedFormRef.current = true;
     const nextId = `stop-${extraStopCounterRef.current++}`;
     const nextTotal = extraStops.length + 2;
     const isStop1Empty = !(outstationDrop || '').trim();
@@ -1432,6 +1579,7 @@ export default function BookingEngine({
   };
 
   const handleRemoveStop = (index) => {
+    hasUserModifiedFormRef.current = true;
     if (index === 0) {
       if (extraStops.length > 0) {
         const promoted = extraStops[0];
@@ -1440,6 +1588,7 @@ export default function BookingEngine({
         setExtraStops((prev) => prev.slice(1));
         setStopStatusAnnouncement(`Stop 1 removed. ${extraStops.length} stop${extraStops.length > 1 ? 's' : ''} remaining.`);
       } else {
+        userEditedReturnRef.current = false;
         setOutstationDrop('');
         setDestCoords(null);
         setStopStatusAnnouncement('Destination cleared.');
@@ -1456,6 +1605,7 @@ export default function BookingEngine({
   };
 
   const handleMoveStop = (fromIndex, toIndex) => {
+    hasUserModifiedFormRef.current = true;
     const full = allOutstationStops.slice();
     if (toIndex < 0 || toIndex >= full.length || fromIndex === toIndex) return;
     const [moved] = full.splice(fromIndex, 1);
@@ -1480,6 +1630,7 @@ export default function BookingEngine({
   };
 
   const handlePopularChipClick = (city) => {
+    hasUserModifiedFormRef.current = true;
     dismissPlacesDropdown();
     if (hasPrimaryDestination && extraStops.length > 0) {
       const emptyStopIdx = extraStops.findIndex((s) => !(s.text || '').trim());
@@ -1498,6 +1649,7 @@ export default function BookingEngine({
   };
 
   const handleApplyOptimalOrder = () => {
+    hasUserModifiedFormRef.current = true;
     const opt = effectiveRouteDistance?.optimizationSuggestion;
     if (!opt || !Array.isArray(opt.optimalStopIndices) || activeMultiStops.length < 2) return;
     const reordered = opt.optimalStopIndices
@@ -1655,6 +1807,22 @@ export default function BookingEngine({
 
   // Resolve current destination object
   const resolvedDestination = useMemo(() => {
+    if (isMultiStopActive) {
+      const stopNames = activeMultiStops.map((s) => shortenPlaceName(s.text, s.text)).filter(Boolean);
+      const loopKm = Number(effectiveRouteDistance?.totalKm) || Math.max(outstationDays * 250, stopNames.length * 250);
+      const oneWayEst = Math.round(loopKm / 2);
+      const detectedState = detectDestinationStateCode(stopNames.join(' '), tariffConfig);
+      return {
+        name: stopNames.join(' ➔ ') || 'Multi-Stop Trip',
+        oneWayKm: oneWayEst,
+        highwayRoundTripKm: loopKm,
+        roundTripKm: loopKm,
+        stateCode: detectedState,
+        defaultDays: Math.max(1, Math.ceil(loopKm / 550)),
+        corridor: null,
+      };
+    }
+
     const chennaiOrigin = isChennaiOrigin(outstationPickup);
     const matched = chennaiOrigin ? matchKnownDestination(outstationDrop || '') : null;
     const liveOneWayKm = effectiveRouteDistance?.oneWayKm;
@@ -1689,7 +1857,7 @@ export default function BookingEngine({
       defaultDays: outstationDays,
       corridor: null,
     };
-  }, [outstationPickup, outstationDrop, outstationDays, shortenPlaceName, effectiveRouteDistance]);
+  }, [isMultiStopActive, activeMultiStops, outstationPickup, outstationDrop, outstationDays, shortenPlaceName, effectiveRouteDistance]);
 
   // Check if drop location entered for outstation is actually within Chennai (only when pickup is also in Chennai)
   const isDropInChennai = useMemo(() => {
@@ -1717,33 +1885,9 @@ export default function BookingEngine({
 
   // Destination select / change handler
   const handleDestinationSelect = (destination) => {
+    hasUserModifiedFormRef.current = true;
     setOutstationDrop(destination);
     setValidationError('');
-
-    const raw = (destination || '').toLowerCase().trim();
-    let destMinDays = initialDays ? Number(initialDays) : 1;
-    let foundDest = null;
-    if (isChennaiOrigin(outstationPickup)) {
-      for (const [key, dest] of Object.entries(KNOWN_DESTINATIONS)) {
-        if (raw.includes(key)) {
-          destMinDays = Math.max(destMinDays, dest.defaultDays || 1);
-          foundDest = dest;
-          break;
-        }
-      }
-    }
-
-    if (pickupDateTime && destMinDays > outstationDays) {
-      const newReturn = getDefaultReturnDateTime(pickupDateTime, destMinDays);
-      setReturnDateTime(newReturn);
-      setOutstationDays(destMinDays);
-      const destLabel = foundDest?.name || destination;
-      setClampedNotice(
-        `${destLabel} requires a minimum ${destMinDays}-day round trip. Return date set to ${formatDateTimeDisplay(newReturn)}.`
-      );
-    } else {
-      setClampedNotice('');
-    }
   };
 
   // Minimum realistic days & return date/time (scales for multi-stop loop distance ~550 km/day)
@@ -1754,34 +1898,51 @@ export default function BookingEngine({
         ? Number(effectiveRouteDistance.totalKm) * 2
         : Number(effectiveRouteDistance.totalKm);
       minD = Math.max(minD, Math.ceil(loopKm / 550));
+    } else if (!isMultiStopActive && Number(effectiveRouteDistance?.oneWayKm) > 0 && !matchKnownDestination(outstationDrop || '')) {
+      const estRoundKm = Number(effectiveRouteDistance.oneWayKm) * 2;
+      if (estRoundKm > 700) {
+        minD = Math.max(minD, Math.ceil(estRoundKm / 550));
+      }
     }
     return minD;
-  }, [minDaysForTrip, isMultiStopActive, effectiveRouteDistance]);
+  }, [minDaysForTrip, isMultiStopActive, effectiveRouteDistance, outstationDrop]);
 
-  // Auto-bump outstationDays & returnDateTime when a multi-stop loop requires more days
-  useEffect(() => {
-    if (activeTab !== 'outstation' || outstationTripType !== 'round' || !isMultiStopActive) return;
-    if (effectiveMinDaysForTrip > outstationDays && pickupDateTime) {
-      const bumpedReturn = getDefaultReturnDateTime(pickupDateTime, effectiveMinDaysForTrip);
-      setOutstationDays(effectiveMinDaysForTrip);
-      setReturnDateTime(bumpedReturn);
+  const allStopNamesForMin = useMemo(() => {
+    return [
+      resolvedDestination.name,
+      outstationDrop,
+      ...extraStops.map((s) => s?.text),
+    ].filter(Boolean);
+  }, [resolvedDestination.name, outstationDrop, extraStops]);
+
+  const effectiveRoundKmForMin = useMemo(() => {
+    if (isMultiStopActive && Number(effectiveRouteDistance?.totalKm) > 0) {
+      return effectiveRouteDistance.tripType === 'oneway'
+        ? Number(effectiveRouteDistance.totalKm) * 2
+        : Number(effectiveRouteDistance.totalKm);
     }
-  }, [activeTab, outstationTripType, isMultiStopActive, effectiveMinDaysForTrip, outstationDays, pickupDateTime]);
+    return Number(resolvedDestination.roundTripKm || 0);
+  }, [isMultiStopActive, effectiveRouteDistance, resolvedDestination.roundTripKm]);
 
-  const minReturnDateTime = useMemo(() => {
-    if (!pickupDateTime) return '';
-    const refKm = isMultiStopActive && effectiveRouteDistance?.totalKm
-      ? effectiveRouteDistance.totalKm
-      : resolvedDestination.roundTripKm;
-    return getMinReturnDateTime(
+  const minReturnDetails = useMemo(() => {
+    if (!pickupDateTime) return { iso: '', minHours: 8 };
+    return getMinReturnDetails(
       pickupDateTime,
-      resolvedDestination.name || outstationDrop,
-      refKm,
+      allStopNamesForMin,
+      effectiveRoundKmForMin,
       effectiveMinDaysForTrip
     );
-  }, [pickupDateTime, resolvedDestination, outstationDrop, effectiveMinDaysForTrip, isMultiStopActive, effectiveRouteDistance]);
+  }, [pickupDateTime, allStopNamesForMin, effectiveRoundKmForMin, effectiveMinDaysForTrip]);
 
-  // Handle pickup change
+  const minReturnDateTime = minReturnDetails.iso;
+
+  const getDisplayRouteLabel = useCallback(() => {
+    if (isMultiStopActive && activeMultiStops.length >= 2) {
+      return activeMultiStops.map((s) => shortenPlaceName(s.text, s.text)).join(' → ');
+    }
+    return resolvedDestination.name || outstationDrop || 'This trip';
+  }, [isMultiStopActive, activeMultiStops, shortenPlaceName, resolvedDestination.name, outstationDrop]);
+
   // Calculate billing days by 24-hour elapsed cycles (up to 24 hrs = 1 Day)
   const getDaysBetween = (pIso, rIso) => {
     if (!pIso || !rIso) return 1;
@@ -1794,11 +1955,90 @@ export default function BookingEngine({
     return Math.max(1, Math.ceil(diffHours / 24));
   };
 
+  // Auto-select earliest eligible return date & time whenever route/stops/pickup require more time
+  useEffect(() => {
+    if (activeTab !== 'outstation' || outstationTripType !== 'round' || !pickupDateTime) return;
+    if (!returnDateTime) return;
+
+    const needsMoreDays = outstationDays < effectiveMinDaysForTrip;
+    const belowMinReturn = Boolean(minReturnDateTime && returnDateTime < minReturnDateTime);
+
+    if (needsMoreDays || belowMinReturn) {
+      let targetReturn = minReturnDateTime;
+      if (needsMoreDays) {
+        const candidateForMinDays = getDefaultReturnDateTime(pickupDateTime, effectiveMinDaysForTrip);
+        targetReturn = minReturnDateTime && (!candidateForMinDays || candidateForMinDays < minReturnDateTime)
+          ? minReturnDateTime
+          : candidateForMinDays;
+      }
+      if (!targetReturn) return;
+
+      const newDays = Math.max(effectiveMinDaysForTrip, getDaysBetween(pickupDateTime, targetReturn));
+      if (targetReturn !== returnDateTime || newDays !== outstationDays) {
+        setReturnDateTime(targetReturn);
+        setOutstationDays(newDays);
+        setValidationError('');
+        lastAutoAdjustedRef.current = true;
+        if (hasUserModifiedFormRef.current) {
+          setClampedNotice(
+            buildReturnPromptNotice({
+              targetReturn,
+              days: newDays,
+              destLabel: getDisplayRouteLabel(),
+              km: effectiveRoundKmForMin,
+              minHours: minReturnDetails.minHours,
+              minDays: effectiveMinDaysForTrip,
+              mode: 'auto',
+            })
+          );
+          triggerReturnHighlight();
+        }
+      }
+      return;
+    }
+
+    // If user didn't manually lock a longer return date and switched to a shorter destination, restore its smart default
+    if (
+      hasUserModifiedFormRef.current &&
+      lastAutoAdjustedRef.current &&
+      !userEditedReturnRef.current &&
+      outstationDays > effectiveMinDaysForTrip
+    ) {
+      const smartRet = getSmartDefaultReturnDateTime(
+        pickupDateTime,
+        effectiveMinDaysForTrip,
+        allStopNamesForMin,
+        effectiveRoundKmForMin,
+        effectiveMinDaysForTrip
+      );
+      if (smartRet && smartRet !== returnDateTime) {
+        setReturnDateTime(smartRet);
+        setOutstationDays(effectiveMinDaysForTrip);
+        setClampedNotice(null);
+        lastAutoAdjustedRef.current = false;
+      }
+    }
+  }, [
+    activeTab,
+    outstationTripType,
+    pickupDateTime,
+    returnDateTime,
+    outstationDays,
+    effectiveMinDaysForTrip,
+    minReturnDateTime,
+    minReturnDetails.minHours,
+    effectiveRoundKmForMin,
+    allStopNamesForMin,
+    getDisplayRouteLabel,
+    triggerReturnHighlight,
+  ]);
+
   // Handle pickup change and auto-shift return date
   const handlePickupChange = (val) => {
+    hasUserModifiedFormRef.current = true;
     setPickupDateTime(val);
     setValidationError('');
-    setClampedNotice('');
+    setClampedNotice(null);
     if (!val) return;
 
     const pDate = new Date(val);
@@ -1807,48 +2047,74 @@ export default function BookingEngine({
       setValidationError('Pickup date & time cannot be in the past');
     }
 
-    // Maintain current duration or destination minimum days (whichever is larger)
-    const effectiveDays = Math.max(outstationDays || 1, minDaysForTrip || 1);
-    const shiftedReturn = getDefaultReturnDateTime(val, effectiveDays);
+    const effectiveDays = Math.max(outstationDays || 1, effectiveMinDaysForTrip || 1);
+    const defaultShifted = getDefaultReturnDateTime(val, effectiveDays);
+    const nextMin = getMinReturnDetails(val, allStopNamesForMin, effectiveRoundKmForMin, effectiveMinDaysForTrip);
+    const needsClamp = Boolean(nextMin.iso && (!defaultShifted || defaultShifted < nextMin.iso));
+    const shiftedReturn = needsClamp ? nextMin.iso : defaultShifted;
+    const nextDays = Math.max(effectiveMinDaysForTrip, getDaysBetween(val, shiftedReturn));
+
     setReturnDateTime(shiftedReturn);
-    setOutstationDays(effectiveDays);
+    setOutstationDays(nextDays);
+    if (needsClamp) {
+      lastAutoAdjustedRef.current = true;
+      setClampedNotice(
+        buildReturnPromptNotice({
+          targetReturn: shiftedReturn,
+          days: nextDays,
+          destLabel: getDisplayRouteLabel(),
+          km: effectiveRoundKmForMin,
+          minHours: nextMin.minHours,
+          minDays: effectiveMinDaysForTrip,
+          mode: 'auto',
+        })
+      );
+      triggerReturnHighlight();
+    }
   };
 
   // Handle return change and update duration with strict minimum clamping
   const handleReturnChange = (val) => {
+    hasUserModifiedFormRef.current = true;
     setValidationError('');
     if (!val) {
+      userEditedReturnRef.current = false;
+      lastAutoAdjustedRef.current = false;
       setReturnDateTime('');
-      setClampedNotice('');
+      setClampedNotice(null);
       return;
     }
 
-    const minReturn = getMinReturnDateTime(
-      pickupDateTime,
-      resolvedDestination.name || outstationDrop,
-      resolvedDestination.roundTripKm,
-      minDaysForTrip
-    );
-
-    // If user typed/picked a return earlier than allowed minimum
-    if (minReturn && val < minReturn) {
-      const clampedReturn = getDefaultReturnDateTime(pickupDateTime, minDaysForTrip);
-      setReturnDateTime(clampedReturn);
-      setOutstationDays(minDaysForTrip);
-      const destName = resolvedDestination.name || outstationDrop || 'Outstation trip';
-      const kmText = resolvedDestination.roundTripKm ? `~${resolvedDestination.roundTripKm.toLocaleString('en-IN')} km` : '';
+    // If user typed/picked a return earlier than allowed minimum, auto-select minimum and explain why
+    if (minReturnDateTime && val < minReturnDateTime) {
+      const clampedDays = Math.max(effectiveMinDaysForTrip, getDaysBetween(pickupDateTime, minReturnDateTime));
+      userEditedReturnRef.current = false;
+      lastAutoAdjustedRef.current = true;
+      setReturnDateTime(minReturnDateTime);
+      setOutstationDays(clampedDays);
       setClampedNotice(
-        `${destName} ${kmText ? `(${kmText}) ` : ''}requires a minimum ${minDaysForTrip}-day round trip. Return date set to ${formatDateTimeDisplay(clampedReturn)}.`
+        buildReturnPromptNotice({
+          targetReturn: minReturnDateTime,
+          days: clampedDays,
+          destLabel: getDisplayRouteLabel(),
+          km: effectiveRoundKmForMin,
+          minHours: minReturnDetails.minHours,
+          minDays: effectiveMinDaysForTrip,
+          mode: 'adjusted',
+        })
       );
+      triggerReturnHighlight();
       return;
     }
 
-    // Valid return date
-    setClampedNotice('');
+    // Valid return date selected by user
+    userEditedReturnRef.current = true;
+    lastAutoAdjustedRef.current = false;
+    setClampedNotice(null);
     setReturnDateTime(val);
     if (pickupDateTime) {
       const days = getDaysBetween(pickupDateTime, val);
-      setOutstationDays(Math.max(minDaysForTrip, days));
+      setOutstationDays(Math.max(effectiveMinDaysForTrip, days));
     }
   };
 
@@ -1972,7 +2238,12 @@ export default function BookingEngine({
             ...(Array.isArray(effectiveRouteDistance?.crossesStates) ? effectiveRouteDistance.crossesStates : []),
             ...activeMultiStops.map((s) => detectDestinationStateCode(s.text || '', tariffConfig)),
           ];
-          const multiPermit = getMultiStatePermitBreakdown(candidateStates, vehicleCategory, effectiveRoundDays, tariffConfig);
+          const pyStopCount = activeMultiStops.filter((s) => detectDestinationStateCode(s.text || '', tariffConfig) === 'PY').length;
+          const multiPermit = getMultiStatePermitBreakdown(candidateStates, vehicleCategory, effectiveRoundDays, tariffConfig, {
+            totalStops: activeMultiStops.length,
+            pyVisitDays: pyStopCount,
+            pyDaysOverride: pyPermitDaysOverride,
+          });
           isInterstate = multiPermit.isInterstate;
           stateCode = multiPermit.stateCodeLabel;
           statePermit = multiPermit.totalPermit;
@@ -2041,6 +2312,7 @@ export default function BookingEngine({
           permitBreakdown,
           multiPermitItems,
           isMultiStop,
+          tripDays: effectiveRoundDays,
           legs: isMultiStop ? effectiveRouteDistance.legs : [],
           totalLoopKm: isMultiStop ? effectiveRouteDistance.totalKm : null,
           optimizationSuggestion: isMultiStop ? effectiveRouteDistance.optimizationSuggestion : null,
@@ -2173,6 +2445,7 @@ export default function BookingEngine({
           permitBreakdown,
           multiPermitItems,
           isMultiStop,
+          tripDays: effectiveRoundDays,
           legs: isMultiStop ? effectiveRouteDistance.legs : [],
           totalLoopKm: isMultiStop ? effectiveRouteDistance.totalKm : null,
           optimizationSuggestion: isMultiStop ? effectiveRouteDistance.optimizationSuggestion : null,
@@ -2390,7 +2663,8 @@ export default function BookingEngine({
     outstationPickup,
     formattedPickupDate,
     formattedReturnDate,
-    needGst
+    needGst,
+    pyPermitDaysOverride
   ]);
 
   // Log calculation event silently for lead capture
@@ -2592,8 +2866,11 @@ Ref: ${cleanRef}`;
       ? `\n• Return: ${formattedReturnDate}`
       : '';
 
+    const pyWaNote = currentBreakdown.permitBreakdown?.proratedNote
+      ? ` (${currentBreakdown.permitBreakdown.proratedNote})`
+      : '';
     const permitLine = currentBreakdown.isInterstate && currentBreakdown.statePermit > 0
-      ? `\n• State Entry Tax (${currentBreakdown.stateCode}): ₹${currentBreakdown.statePermit.toLocaleString('en-IN')}`
+      ? `\n• State Entry Tax (${currentBreakdown.stateCode}): ₹${currentBreakdown.statePermit.toLocaleString('en-IN')}${pyWaNote}`
       : '';
 
     const hillLine = currentBreakdown.hillCharge > 0
@@ -2685,17 +2962,40 @@ Ref: ${cleanRef}`;
         return;
       }
       if (outstationTripType === 'round') {
-        if (!returnDateTime) {
+        const isMissingReturn = !returnDateTime;
+        const isNotAfterPickup = !isMissingReturn && new Date(returnDateTime).getTime() <= new Date(pickupDateTime).getTime();
+        const isBeforeMinimum = !isMissingReturn && Boolean(minReturnDateTime && returnDateTime < minReturnDateTime);
+
+        if (isMissingReturn || isNotAfterPickup || isBeforeMinimum) {
+          const targetReturn = minReturnDateTime || getSmartDefaultReturnDateTime(
+            pickupDateTime,
+            effectiveMinDaysForTrip,
+            allStopNamesForMin,
+            effectiveRoundKmForMin,
+            effectiveMinDaysForTrip
+          );
+          if (targetReturn) {
+            const nextDays = Math.max(effectiveMinDaysForTrip, getDaysBetween(pickupDateTime, targetReturn));
+            userEditedReturnRef.current = false;
+            lastAutoAdjustedRef.current = true;
+            setReturnDateTime(targetReturn);
+            setOutstationDays(nextDays);
+            setValidationError('');
+            setClampedNotice(
+              buildReturnPromptNotice({
+                targetReturn,
+                days: nextDays,
+                destLabel: getDisplayRouteLabel(),
+                km: effectiveRoundKmForMin,
+                minHours: minReturnDetails.minHours,
+                minDays: effectiveMinDaysForTrip,
+                mode: isMissingReturn ? 'auto' : 'adjusted',
+              })
+            );
+            triggerReturnHighlight();
+            return;
+          }
           setValidationError('Please select return date & time to calculate round-trip fare');
-          return;
-        }
-        if (new Date(returnDateTime).getTime() <= new Date(pickupDateTime).getTime()) {
-          setValidationError('Return date & time must be after pickup date & time');
-          return;
-        }
-        if (minReturnDateTime && returnDateTime < minReturnDateTime) {
-          const destName = resolvedDestination.name || outstationDrop || 'This destination';
-          setValidationError(`${destName} requires a minimum ${minDaysForTrip}-day round trip. Earliest return date & time is ${formatDateTimeDisplay(minReturnDateTime)}.`);
           return;
         }
       }
@@ -2988,9 +3288,25 @@ Ref: ${cleanRef}`;
                         ✕
                       </button>
                     )}
-                    <div className="w-8 h-8 flex items-center justify-center pointer-events-none">
-                      <MapPin className="w-4 h-4 text-blue-600" />
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleUseCurrentLocation('pickup', (addr, coords) => {
+                          setOutstationPickup(addr);
+                          setOriginCoords(coords);
+                        })
+                      }
+                      disabled={Boolean(locatingField)}
+                      title="Use current location"
+                      aria-label="Use current location for pickup"
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 active:scale-90 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-wait focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                    >
+                      {locatingField === 'pickup' ? (
+                        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <LocateFixed className="w-4 h-4" aria-hidden="true" />
+                      )}
+                    </button>
                   </div>
                 </div>
               </div>
@@ -3087,10 +3403,13 @@ Ref: ${cleanRef}`;
                             <button
                               type="button"
                               onClick={() => {
+                                hasUserModifiedFormRef.current = true;
+                                userEditedReturnRef.current = false;
                                 dismissPlacesDropdown();
                                 if (dropInputRef.current) dropInputRef.current.value = '';
                                 setDestCoords(null);
                                 setOutstationDrop('');
+                                setValidationError('');
                                 requestAnimationFrame(() => {
                                   dismissPlacesDropdown();
                                   dropInputRef.current?.focus();
@@ -3102,9 +3421,25 @@ Ref: ${cleanRef}`;
                               ✕
                             </button>
                           )}
-                          <div className="w-8 h-8 flex items-center justify-center pointer-events-none">
-                            <MapPin className="w-4 h-4 text-blue-600" />
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleUseCurrentLocation('drop', (addr, coords) => {
+                                setDestCoords(coords);
+                                handleDestinationSelect(addr);
+                              })
+                            }
+                            disabled={Boolean(locatingField)}
+                            title="Use current location"
+                            aria-label="Use current location for destination"
+                            className="w-8 h-8 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 active:scale-90 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-wait focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                          >
+                            {locatingField === 'drop' ? (
+                              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                            ) : (
+                              <LocateFixed className="w-4 h-4" aria-hidden="true" />
+                            )}
+                          </button>
                         </div>
                       </div>
                     </div>
@@ -3176,6 +3511,7 @@ Ref: ${cleanRef}`;
                               value={stop.text}
                               onFocus={handleInputFocus}
                               onChange={(e) => {
+                                hasUserModifiedFormRef.current = true;
                                 const val = e.target.value;
                                 setExtraStops((prev) =>
                                   prev.map((s) => (s.id === stop.id ? { ...s, text: val, coords: null } : s))
@@ -3211,9 +3547,26 @@ Ref: ${cleanRef}`;
                                   ✕
                                 </button>
                               )}
-                              <div className="w-8 h-8 flex items-center justify-center pointer-events-none">
-                                <MapPin className="w-4 h-4 text-blue-600" />
-                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleUseCurrentLocation(`stop-${stop.id}`, (addr, coords) => {
+                                    setExtraStops((prev) =>
+                                      prev.map((s) => (s.id === stop.id ? { ...s, text: addr, coords } : s))
+                                    );
+                                  })
+                                }
+                                disabled={Boolean(locatingField)}
+                                title="Use current location"
+                                aria-label={`Use current location for Stop ${stopNum}`}
+                                className="w-8 h-8 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 active:scale-90 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-wait focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                              >
+                                {locatingField === `stop-${stop.id}` ? (
+                                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                                ) : (
+                                  <LocateFixed className="w-4 h-4" aria-hidden="true" />
+                                )}
+                              </button>
                             </div>
                           </div>
                         </div>
@@ -3363,6 +3716,7 @@ Ref: ${cleanRef}`;
                         type="datetime-local"
                         value={isValidIsoDateTime(returnDateTime) ? returnDateTime : ''}
                         min={minReturnDateTime || pickupDateTime || minPickupDateTime}
+                        aria-describedby={clampedNotice ? 'return-date-prompt-msg' : undefined}
                         onClick={(e) => {
                           try { e.currentTarget.showPicker?.(); } catch (_) {}
                         }}
@@ -3373,7 +3727,9 @@ Ref: ${cleanRef}`;
                         className={`kt-datetime-input w-full px-2.5 min-h-[46px] sm:min-h-[48px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border rounded-m3-sm text-m3-on-surface dark:text-white font-medium focus:outline-none focus:border-2 focus:border-blue-600 focus:bg-white dark:focus:bg-m3-surface transition-all cursor-pointer ${
                           validationError && (!returnDateTime || (pickupDateTime && new Date(returnDateTime).getTime() <= new Date(pickupDateTime).getTime()))
                             ? 'border-2 border-red-500 ring-2 ring-red-400/40 bg-red-50/40 dark:bg-red-950/30'
-                            : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/60'
+                            : returnAutoHighlight
+                              ? 'border-blue-600 ring-2 ring-blue-500/35 bg-blue-50/50 dark:bg-blue-950/30'
+                              : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/60'
                         }`}
                       />
                       <div
@@ -3397,10 +3753,31 @@ Ref: ${cleanRef}`;
               </div>
 
               {/* Clamped minimum duration alert / notification */}
-              {clampedNotice && (
-                <div className="mt-2 p-2 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 rounded-m3-sm text-[11px] text-blue-800 dark:text-blue-300 flex items-center gap-1.5 animate-fadeIn">
-                  <Info className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                  <span>{clampedNotice}</span>
+              {outstationTripType === 'round' && clampedNotice && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  data-testid="return-date-prompt"
+                  className="mt-2 p-2.5 bg-blue-50/90 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 rounded-m3-sm text-[11px] sm:text-xs text-blue-950 dark:text-blue-100 flex items-start justify-between gap-2 animate-fadeIn"
+                >
+                  <div id="return-date-prompt-msg" className="flex items-start gap-2 min-w-0">
+                    <Clock className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span className="leading-snug">
+                      <strong className="font-bold text-blue-900 dark:text-white">
+                        {clampedNotice.prefix} {clampedNotice.dateLabel}
+                      </strong>
+                      {' — '}
+                      {clampedNotice.reason}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setClampedNotice(null)}
+                    aria-label="Dismiss return date note"
+                    className="shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-blue-700/70 hover:text-blue-950 hover:bg-blue-100 dark:text-blue-300 dark:hover:bg-blue-900/50 transition-colors cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
                 </div>
               )}
             </div>
@@ -3443,14 +3820,46 @@ Ref: ${cleanRef}`;
                       if (validationError) setValidationError('');
                     }}
                     placeholder="e.g. Medavakkam, T. Nagar, Velachery"
-                    className={`w-full pl-3.5 pr-10 min-h-[48px] sm:min-h-[50px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border rounded-m3-sm text-m3-on-surface dark:text-white placeholder-slate-400 focus:outline-none focus:border-2 transition-all ${
+                    className={`w-full pl-3.5 pr-20 min-h-[48px] sm:min-h-[50px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border rounded-m3-sm text-m3-on-surface dark:text-white placeholder-slate-400 focus:outline-none focus:border-2 transition-all ${
                       validationError && !outstationPickup.trim()
                         ? 'border-2 border-red-500 ring-2 ring-red-400/40 bg-red-50/40 dark:bg-red-950/30 focus:border-red-600'
                         : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/60 focus:border-blue-600 focus:bg-white dark:focus:bg-m3-surface'
                     }`}
                   />
-                  <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none">
-                    <MapPin className="w-4 h-4 text-blue-600" />
+                  <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center">
+                    {outstationPickup && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOriginCoords(null);
+                          setOutstationPickup('');
+                          localPickupInputRef.current?.focus();
+                        }}
+                        className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white active:scale-90 transition-transform cursor-pointer text-xs"
+                        aria-label="Clear pickup area"
+                      >
+                        ✕
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleUseCurrentLocation('local-pickup', (addr, coords) => {
+                          setOutstationPickup(addr);
+                          setOriginCoords(coords);
+                        })
+                      }
+                      disabled={Boolean(locatingField)}
+                      title="Use current location"
+                      aria-label="Use current location for pickup area"
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 active:scale-90 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-wait focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                    >
+                      {locatingField === 'local-pickup' ? (
+                        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <LocateFixed className="w-4 h-4" aria-hidden="true" />
+                      )}
+                    </button>
                   </div>
                 </div>
               </div>
@@ -3536,14 +3945,48 @@ Ref: ${cleanRef}`;
                       if (validationError) setValidationError('');
                     }}
                     placeholder="Enter hotel / area / destination city"
-                    className={`w-full pl-3.5 pr-10 min-h-[48px] sm:min-h-[50px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border rounded-m3-sm text-m3-on-surface dark:text-white placeholder-slate-400 font-medium focus:outline-none focus:border-2 transition-all ${
+                    className={`w-full pl-3.5 pr-20 min-h-[48px] sm:min-h-[50px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border rounded-m3-sm text-m3-on-surface dark:text-white placeholder-slate-400 font-medium focus:outline-none focus:border-2 transition-all ${
                       validationError && !airportDropAddress.trim()
                         ? 'border-2 border-red-500 ring-2 ring-red-400/40 bg-red-50/40 dark:bg-red-950/30 focus:border-red-600'
                         : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/60 focus:border-blue-600 focus:bg-white dark:focus:bg-m3-surface'
                     }`}
                   />
-                  <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none">
-                    <MapPin className="w-4 h-4 text-blue-600" />
+                  <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center">
+                    {airportDropAddress && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAirportDropAddress('');
+                          setAirportCoords(null);
+                          setResolvedAirportDistance({ resolved: false, oneWayKm: null, totalGarageLoopKm: null, plazas: [], verified: false, source: 'none' });
+                          airportLocationInputRef.current?.focus();
+                        }}
+                        className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white active:scale-90 transition-transform cursor-pointer text-xs"
+                        aria-label="Clear destination"
+                      >
+                        ✕
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleUseCurrentLocation('airport-dest', (addr, coords) => {
+                          setAirportDropAddress(addr);
+                          setAirportCoords(coords);
+                          setResolvedAirportDistance({ resolved: false, oneWayKm: null, totalGarageLoopKm: null, plazas: [], verified: false, source: 'none' });
+                        })
+                      }
+                      disabled={Boolean(locatingField)}
+                      title="Use current location"
+                      aria-label="Use current location for airport destination"
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 active:scale-90 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-wait focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                    >
+                      {locatingField === 'airport-dest' ? (
+                        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <LocateFixed className="w-4 h-4" aria-hidden="true" />
+                      )}
+                    </button>
                   </div>
                 </div>
 
@@ -4175,7 +4618,7 @@ Ref: ${cleanRef}`;
                       </span>
                       <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-0.5 block">
                         {currentBreakdown.tollIsExtraEstimate && currentBreakdown.tollResult?.exactToll > 0
-                          ? `+ Tolls (~₹${currentBreakdown.tollResult.exactToll.toLocaleString('en-IN')}) & Parking as per actual`
+                          ? `+ Tolls (approx ${currentBreakdown.tollResult.exactToll.toLocaleString('en-IN')}) & Parking as per actual`
                           : currentBreakdown.tollResult?.verified
                             ? '+ Parking as per actual'
                             : '+ Toll & Parking as per actual slip'}
@@ -4536,7 +4979,7 @@ Ref: ${cleanRef}`;
                       </span>
                       <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-0.5 block">
                         {currentBreakdown.tollIsExtraEstimate && currentBreakdown.tollResult?.exactToll > 0
-                          ? `+ Tolls (~₹${currentBreakdown.tollResult.exactToll.toLocaleString('en-IN')}) & Parking as per actual`
+                          ? `+ Tolls (approx ${currentBreakdown.tollResult.exactToll.toLocaleString('en-IN')}) & Parking as per actual`
                           : currentBreakdown.tollResult?.verified
                             ? '+ Parking as per actual'
                             : '+ Toll & Parking as per actual slip'}

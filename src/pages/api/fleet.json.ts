@@ -21,6 +21,7 @@ export const GET: APIRoute = async () => {
       one_way_rate_per_km_inr: oneWayEligible ? ((data as any).one_way_rate || data.round_trip_rate + 2) : null,
       driver_batta_per_day_inr: (data as any).driver_bata || 500,
       min_km_per_day: data.min_km_per_day || 250,
+      booking_advance_inr: oneWayEligible ? 500 : 1000,
       local_hourly_packages_inr: {
         "4h_40km": (data as any).local_4hr_pkg || null,
         "5h_50km": (data as any).local_5hr_pkg || null,

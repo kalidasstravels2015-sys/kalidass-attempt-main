@@ -23,17 +23,14 @@ import {
 } from 'lucide-react';
 import tariffConfig from '../../data/tariff_config.json';
 import {
-  resolveExactRouteDistance,
-  resolveMultiStopRoute,
-  resolveCanonicalCityCoords,
   isVehicleEligibleForOneWay,
   ONE_WAY_INELIGIBLE_MESSAGE
 } from '../../utils/routeDistanceAndToll';
+import { parseInquiryTextLocally } from '../../utils/unifiedQuoteEngine';
 import {
-  parseInquiryTextLocally,
-  calculateUnifiedQuoteSync,
-  formatWhatsAppQuote,
-} from '../../utils/unifiedQuoteEngine';
+  calculateQuoteFromDistance,
+  formatCleanWhatsAppQuote,
+} from '../../lib/pricingCore.js';
 
 const POPULAR_DESTINATIONS = [
   { name: 'Puducherry / Pondy', km: 151, short: 'Pondy' },
@@ -226,35 +223,35 @@ export default function FastQuoteDesk() {
 
   const [resolvedRouteData, setResolvedRouteData] = useState(null);
 
-  // Auto-resolve exact single-stop or multi-stop route distance via OSRM (zero paid API calls)
+  // Auto-resolve exact single-stop or multi-stop route distance via Google Routes API (/api/route-distance)
   useEffect(() => {
-    const activeStops = Array.isArray(stops) && stops.length > 0 ? stops : (destination ? [destination] : []);
+    const rawList =
+      Array.isArray(stops) && stops.length > 0
+        ? stops
+        : destination
+          ? String(destination).split(/\s*(?:➔|→|->|-|,)\s*/).map((s) => s.trim()).filter(Boolean)
+          : [];
+    const activeStops = rawList.filter(Boolean);
     if (activeStops.length === 0) return;
     let cancelled = false;
     const timer = setTimeout(async () => {
-      if (activeStops.length >= 2) {
-        try {
-          const res = await resolveMultiStopRoute({
-            originText: pickup || 'Chennai',
-            originCoords: resolveCanonicalCityCoords(pickup || 'Chennai'),
-            stops: activeStops.map((s) => ({ text: s, coords: resolveCanonicalCityCoords(s) })),
+      try {
+        const res = await fetch('/api/route-distance', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            origin: { text: pickup || 'Chennai' },
+            stops: activeStops.map((s) => ({ text: s })),
             tripType: tripType === 'One Way Drop' ? 'oneway' : 'round',
-          });
-          if (!cancelled && res && Number(res.totalKm) > 0) {
-            setResolvedRouteData(res);
-            setDistanceKmOneWay(Math.round(res.totalKm / 2));
-          }
-        } catch (_) {}
-      } else {
-        const res = await resolveExactRouteDistance({
-          originText: pickup || 'Chennai',
-          destText: activeStops[0],
+          }),
         });
-        if (!cancelled && res?.oneWayKm > 0) {
-          setResolvedRouteData(res);
-          setDistanceKmOneWay(res.oneWayKm);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled && data && Number(data.totalKm) > 0) {
+          setResolvedRouteData(data);
+          setDistanceKmOneWay(Number(data.oneWayKm) || Math.round(Number(data.totalKm) / 2));
         }
-      }
+      } catch (_) {}
     }, 300);
     return () => {
       cancelled = true;
@@ -262,7 +259,7 @@ export default function FastQuoteDesk() {
     };
   }, [pickup, destination, stops, tripType]);
 
-  // Helper for computing vehicle fare (100% Unified Quote Engine)
+  // Helper for computing vehicle fare (100% Unified Pricing Core + Google Routes)
   const getVehicleCalc = (vKey) => {
     const mappedTripType =
       tripType === 'Local Package'
@@ -271,47 +268,53 @@ export default function FastQuoteDesk() {
           ? 'oneway'
           : 'round';
 
-    const quote = calculateUnifiedQuoteSync(
-      {
-        pickup: pickup || 'Chennai',
-        stops: Array.isArray(stops) && stops.length > 0 ? stops : [destination],
-        drop: destination,
-        vehicleKey: vKey,
-        tripType: mappedTripType,
-        tripCategory: mappedTripType === 'local' ? 'local' : 'outstation',
-        days,
-        paxCount,
-        paxLabel,
-        travelDates,
-        pickupTime,
-        oneWayKm: distanceKmOneWay,
-        routeData: resolvedRouteData,
-        needGst,
-        mentionsGst,
-        mentionsNightDriving,
-        nightDrivingNights,
-        mentionsLocalSightseeing,
-        mentionsLuggage,
-        mentionsAirportPickup,
-        mentionsMinKmQuestion,
-      },
-      tariffConfig
-    );
+    const activeStops =
+      Array.isArray(stops) && stops.length > 0
+        ? stops
+        : String(destination || '').split(/\s*(?:➔|→|->|,)\s*/).map((s) => s.trim()).filter(Boolean);
+
+    const routeKm =
+      mappedTripType === 'round'
+        ? Number(resolvedRouteData?.totalKm) || Math.max(1, Number(distanceKmOneWay) || 150) * 2
+        : Number(resolvedRouteData?.oneWayKm) || Math.max(1, Number(distanceKmOneWay) || 150);
+
+    const quote = calculateQuoteFromDistance({
+      origin: pickup || 'Chennai',
+      stops: activeStops,
+      routeKm,
+      days,
+      vehicle: vKey,
+      paxCount,
+      tripType: mappedTripType,
+      localHours: mappedTripType === 'local' ? 8 : 0,
+      crossesStates: resolvedRouteData?.crossesStates,
+      isHillRoute: resolvedRouteData?.isHillRoute,
+      hillDestination: resolvedRouteData?.hillDestination,
+      legs: resolvedRouteData?.legs || [],
+      durationMinutes: resolvedRouteData?.totalDurationMinutes || 0,
+      routeSource: resolvedRouteData?.source || 'manual',
+      gst: needGst,
+      tariff: tariffConfig,
+    });
+
+    const mileage = quote.vehicle.category === 'coach' ? 6.5 : quote.vehicle.category === 'tempo' ? 7.5 : quote.vehicle.category === 'muv' ? 11.2 : quote.vehicle.category === 'suv' ? 14 : 16.5;
+    const realFuelCost = Math.round((quote.billedKm / mileage) * 93.5);
+    const netProfit = Math.max(0, quote.subtotal - realFuelCost - quote.driverBata);
 
     return {
       quote,
       billableKm: quote.billedKm,
       rate: quote.ratePerKm,
-      carHire: quote.kmCost,
-      dailyBata: quote.dailyBata,
+      carHire: quote.baseFare,
+      dailyBata: quote.vehicle.driverBata,
       driverBataTotal: quote.driverBata,
-      statePermitEst: quote.statePermit,
+      statePermitEst: quote.permitTotal,
       hillChargeEst: quote.hillCharge,
-      tollEstimate: quote.tollResult,
-      includedToll: quote.includedToll,
+      tollEstimate: null,
+      includedToll: 0,
       totalFare: quote.totalFare,
-      realFuelCost: quote.estFuelCost || 0,
-      netProfit: quote.estNetMargin || 0,
+      realFuelCost,
+      netProfit,
     };
   };
 
@@ -324,7 +327,7 @@ export default function FastQuoteDesk() {
     nightDrivingNights, mentionsLocalSightseeing, mentionsLuggage, mentionsAirportPickup, mentionsMinKmQuestion
   ]);
 
-  // Synchronize Live WhatsApp Quotation via Single Canonical Formatter
+  // Synchronize Live WhatsApp Quotation via Single Canonical Formatter (pricingCore.js)
   useEffect(() => {
     if (isCustomEdited) return;
 
@@ -340,10 +343,14 @@ export default function FastQuoteDesk() {
       if (!optionKeys.includes(vehicleKey)) {
         optionKeys = [vehicleKey, ...optionKeys.slice(0, 2)];
       }
-      const quotes = optionKeys.map((k) => getVehicleCalc(k).quote);
-      setEditableBill(formatWhatsAppQuote(quotes));
+      const blocks = optionKeys.map((k) =>
+        formatCleanWhatsAppQuote(getVehicleCalc(k).quote, { customerName, travelDates, pickupTime })
+      );
+      setEditableBill(blocks.join('\n\n==============================\n\n'));
     } else {
-      setEditableBill(formatWhatsAppQuote(primaryCalc.quote));
+      setEditableBill(
+        formatCleanWhatsAppQuote(primaryCalc.quote, { customerName, travelDates, pickupTime })
+      );
     }
   }, [customerName, pickup, destination, stops, vehicleKey, requestedVehicleKeys, travelDates, pickupTime, days, paxCount, paxLabel, tripType, quoteStyle, primaryCalc, isCustomEdited]);
 
@@ -595,19 +602,54 @@ export default function FastQuoteDesk() {
               </div>
             </div>
 
-            {/* 3. Destination / Multi-Stop Route */}
-            <div>
-              <span className="block text-[11px] font-semibold text-slate-600 mb-1.5 flex items-center gap-1">
-                <MapPin className="w-3 h-3" /> {stops.length >= 2 ? `Multi-Stop Route (${stops.length} Stops)` : 'Destination'}
-              </span>
+            {/* 3. Destination / Multi-Stop Route (Google Routes) */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-slate-600 flex items-center gap-1">
+                  <MapPin className="w-3 h-3" /> Route Stops (Google Routes)
+                </span>
+                <span className="text-[10px] font-mono text-slate-500">
+                  {resolvedRouteData?.source === 'google_routes'
+                    ? `Google: ${resolvedRouteData.totalKm} km`
+                    : `Est: ${(Number(distanceKmOneWay) || 150) * (tripType === 'One Way Drop' ? 1 : 2)} km`}
+                </span>
+              </div>
+              <input
+                id="fq-route-stops"
+                type="text"
+                value={destination}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setDestination(val);
+                  const parts = val
+                    .split(/\s*(?:➔|→|->|-|,)\s*/)
+                    .map((s) => s.trim())
+                    .filter(Boolean);
+                  const originLow = (pickup || 'Chennai').toLowerCase();
+                  if (parts.length >= 2 && parts[0].toLowerCase() === originLow) {
+                    parts.shift();
+                  }
+                  if (parts.length >= 2 && parts[parts.length - 1].toLowerCase() === originLow) {
+                    parts.pop();
+                  }
+                  setStops(parts.length > 0 ? parts : (val.trim() ? [val.trim()] : []));
+                  setResolvedRouteData(null);
+                  setIsCustomEdited(false);
+                }}
+                placeholder="e.g. Rameswaram - Madurai - Pondicherry"
+                className="w-full text-xs py-2 px-3 rounded-xl bg-slate-50 border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-900 font-medium"
+              />
               {stops.length >= 2 && (
-                <div className="mb-2 flex flex-wrap gap-1 bg-blue-50/70 border border-blue-200 rounded-xl p-2">
+                <div className="flex flex-wrap gap-1 bg-blue-50/70 border border-blue-200 rounded-xl p-2">
                   <span className="text-[10px] font-bold text-blue-900 bg-white px-2 py-0.5 rounded-md border border-blue-200">{pickup}</span>
                   {stops.map((st, idx) => (
                     <span key={`${st}-${idx}`} className="text-[10px] font-semibold text-blue-800 bg-white px-2 py-0.5 rounded-md border border-blue-200">
                       ➔ {st}
                     </span>
                   ))}
+                  {tripType !== 'One Way Drop' && (
+                    <span className="text-[10px] font-bold text-blue-900 bg-white px-2 py-0.5 rounded-md border border-blue-200">➔ {pickup}</span>
+                  )}
                 </div>
               )}
               <div className="flex flex-wrap gap-1.5">

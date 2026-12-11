@@ -3,11 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import baseTariffConfig from '../data/tariff_config.json';
 import {
-  extractTripIntentWithGemini,
-  calculateUnifiedQuoteOptions,
-  formatWhatsAppQuote,
-  getCommercialPolicies,
-} from '../utils/unifiedQuoteEngine.js';
+  extractTripIntent,
+  calculateQuoteFromDistance,
+  computeLiveGoogleQuote,
+  formatCleanWhatsAppQuote,
+  getPolicies,
+} from '../lib/pricingCore.js';
 
 // Known one-way distances from Chennai
 export const KNOWN_ONE_WAY_KM: Record<string, number> = {
@@ -184,143 +185,156 @@ RULES:
   }
 
   const tariff = loadTariffConfig();
-  const policies = getCommercialPolicies(tariff);
-
-  // 1. Structured intent extraction (LLM ONLY parses JSON; 100% of math is deterministic in unifiedQuoteEngine)
-  const attachments = audioBase64
-    ? [{ mimeType: audioMimeType, data: audioBase64, name: 'voice_note.mp3' }]
-    : [];
+  const policies = getPolicies(tariff);
+  const routesKey = process.env.GOOGLE_ROUTES_API_KEY || (() => {
+    try {
+      const envPath = path.resolve(process.cwd(), '.env');
+      if (fs.existsSync(envPath)) {
+        const m = fs.readFileSync(envPath, 'utf8').match(/^GOOGLE_ROUTES_API_KEY\s*=\s*(.+)$/m);
+        if (m) return m[1].replace(/["']/g, '').trim();
+      }
+    } catch (_) {}
+    return '';
+  })();
 
   let intent: any;
-  if (mode === 'ai' && (rawText || audioBase64)) {
-    intent = await extractTripIntentWithGemini({
-      text: rawText,
-      attachments,
-      apiKey,
-    });
-  } else {
-    const reqStops = Array.isArray(body.stops) && body.stops.length > 0
+  if (mode === 'ai' && rawText) {
+    intent = await extractTripIntent(rawText, [], apiKey || '');
+  }
+
+  const reqStops = intent?.stops?.length
+    ? intent.stops
+    : Array.isArray(body.stops) && body.stops.length > 0
       ? body.stops
       : (body.destination ? [body.destination] : ['Puducherry']);
-    const tripTypeStr = String(body.tripType || 'Round Trip').toLowerCase();
-    const mappedTripType = tripTypeStr.includes('local')
-      ? 'local'
-      : tripTypeStr.includes('one')
-        ? 'oneway'
-        : 'round';
-    intent = {
-      isQuoteRequest: true,
-      tripCategory: mappedTripType === 'local' ? 'local' : 'outstation',
-      tripType: mappedTripType,
-      pickup: body.pickup || 'Chennai',
-      stops: reqStops,
-      drop: reqStops[reqStops.length - 1] || body.destination || 'Puducherry',
-      returnToOrigin: mappedTripType === 'round',
-      days: Math.max(1, Number(body.days) || 1),
-      paxCount: Number(body.paxCount) || null,
-      paxLabel: body.paxCount ? String(body.paxCount) : '',
-      vehicleKeys: body.vehicleKey ? [body.vehicleKey] : ['Swift Dzire'],
-      travelDates: body.travelDates || '',
-      pickupTime: body.pickupTime || '',
-      needGst: Boolean(body.needGst),
-      mentionsGst: Boolean(body.mentionsGst || body.needGst),
-      mentionsNightDriving: Boolean(body.mentionsNightDriving),
-      nightDrivingNights: Number(body.nightDrivingNights) || 0,
-      mentionsLocalSightseeing: Boolean(body.mentionsLocalSightseeing),
-      mentionsLuggage: Boolean(body.mentionsLuggage),
-      mentionsAirportPickup: String(body.pickup || '').toLowerCase().includes('airport'),
-      customerName: body.customerName || 'Guest',
-      customerPhone: body.customerPhone || '',
-      oneWayKm: Number(body.estimatedKmOneWay) || 0,
-      notes: body.notes || '',
-    };
+  const tripTypeStr = String(intent?.tripType || body.tripType || 'Round Trip').toLowerCase();
+  const mappedTripType = tripTypeStr.includes('local') ? 'local' : tripTypeStr.includes('one') ? 'oneway' : 'round';
+  const daysNum = Math.max(1, Number(intent?.days || body.days) || 1);
+  const vehicleStr = intent?.vehicle || body.vehicleKey || 'Swift Dzire';
+  const originStr = intent?.origin || body.pickup || 'Chennai';
+  const overrideKm = Number(body.estimatedKmOneWay) > 0 && mode !== 'ai'
+    ? (mappedTripType === 'round' ? Number(body.estimatedKmOneWay) * 2 : Number(body.estimatedKmOneWay))
+    : 0;
+
+  const primaryQuote = await computeLiveGoogleQuote({
+    origin: originStr,
+    stops: reqStops,
+    days: daysNum,
+    vehicle: vehicleStr,
+    paxCount: intent?.paxCount || body.paxCount || null,
+    tripType: mappedTripType,
+    localHours: mappedTripType === 'local' ? (Number(intent?.localHours) || 8) : 0,
+    gst: Boolean(intent?.gst || body.needGst),
+    discount: Number(intent?.discount) || 0,
+    overrideKm,
+    apiKey: routesKey,
+    tariff,
+  });
+
+  // Reuse the same verified routeKm for comparison vehicles (0 extra Google Routes calls)
+  let compKeys = ['Swift Dzire', 'Maruti Ertiga', 'Innova'];
+  if (primaryQuote.vehicle.isLargeVehicle || (Number(body.paxCount) || 0) >= 8) {
+    compKeys = ['Innova', 'Innova Crysta', primaryQuote.vehicle.key];
+  } else if (primaryQuote.vehicle.key === 'Innova Crysta' || primaryQuote.vehicle.key === 'Innova') {
+    compKeys = ['Maruti Ertiga', 'Innova', 'Innova Crysta'];
   }
-
-  // 2. Deterministic calculation via Unified Quote Engine
-  const quotes = await calculateUnifiedQuoteOptions(intent, tariff);
-  const primary = quotes[0];
-
-  // Build comparison vehicle options if customer only requested 1 vehicle (for FastQuoteDesk 3-option mode)
-  let comparisonQuotes = quotes;
-  if (quotes.length === 1) {
-    let compKeys = ['Swift Dzire', 'Maruti Ertiga', 'Innova'];
-    if ((primary.paxCount || 0) >= 8 || primary.vehicleCategory === 'tempo' || primary.vehicleCategory === 'coach') {
-      compKeys = ['Innova', 'Innova Crysta', primary.vehicleKey === 'Innova' || primary.vehicleKey === 'Innova Crysta' ? 'Tempo Traveller' : primary.vehicleKey];
-    } else if (primary.vehicleKey === 'Innova Crysta' || primary.vehicleKey === 'Innova' || (primary.paxCount || 0) >= 5) {
-      compKeys = ['Maruti Ertiga', 'Innova', 'Innova Crysta'];
-    }
-    if (!compKeys.includes(primary.vehicleKey)) {
-      compKeys = [primary.vehicleKey, ...compKeys.slice(0, 2)];
-    }
-    comparisonQuotes = await calculateUnifiedQuoteOptions({ ...intent, vehicleKeys: compKeys }, tariff);
+  if (!compKeys.includes(primaryQuote.vehicle.key)) {
+    compKeys = [primaryQuote.vehicle.key, ...compKeys.slice(0, 2)];
   }
+  const comparisonQuotes = compKeys.map((k) =>
+    calculateQuoteFromDistance({
+      origin: primaryQuote.origin,
+      stops: primaryQuote.stops,
+      routeKm: primaryQuote.actualKm,
+      days: primaryQuote.days,
+      vehicle: k,
+      tripType: primaryQuote.tripType,
+      localHours: primaryQuote.localHours || 0,
+      crossesStates: primaryQuote.crossesStates,
+      isHillRoute: primaryQuote.isHillRoute,
+      hillDestination: primaryQuote.hillDestination,
+      legs: primaryQuote.legs,
+      durationMinutes: primaryQuote.durationMinutes,
+      gst: primaryQuote.gstIncluded,
+      discount: primaryQuote.discount,
+      tariff,
+    })
+  );
 
-  const whatsappSingleBill = formatWhatsAppQuote(quotes);
-  const whatsappMultiBill = formatWhatsAppQuote(comparisonQuotes);
+  const metaOpts = {
+    customerName: body.customerName || 'Guest',
+    travelDates: intent?.travelDates || body.travelDates || '',
+    pickupTime: intent?.pickupTime || body.pickupTime || '',
+  };
+  const whatsappSingleBill = formatCleanWhatsAppQuote(primaryQuote, metaOpts);
+  const whatsappMultiBill = comparisonQuotes
+    .map((q) => formatCleanWhatsAppQuote(q, metaOpts))
+    .join('\n\n==============================\n\n');
 
-  const estOneWayKm = primary.tripType === 'round'
-    ? Math.round((primary.estimatedRoadKm || primary.billedKm) / 2)
-    : Math.round(primary.estimatedRoadKm || primary.billedKm);
+  const estOneWayKm = primaryQuote.tripType === 'round'
+    ? Math.round(primaryQuote.actualKm / 2)
+    : primaryQuote.actualKm;
 
   const extracted = {
-    customerName: intent.customerName || body.customerName || 'Guest',
-    customerPhone: intent.customerPhone || body.customerPhone || '',
-    pickup: primary.pickup,
-    destination: primary.stops.length > 1 ? primary.stops.join(' ➔ ') : primary.drop,
-    stops: primary.stops,
-    travelDates: primary.travelDates || '',
-    pickupTime: primary.pickupTime || '',
-    days: primary.days,
-    paxCount: primary.paxCount || 4,
-    paxLabel: primary.paxLabel || '',
-    vehicleKey: primary.vehicleKey,
-    vehicleKeys: quotes.map((q) => q.vehicleKey),
-    tripType: primary.tripType === 'oneway' ? 'One Way Drop' : primary.tripType === 'local' ? 'Local Package' : 'Round Trip',
+    customerName: body.customerName || 'Guest',
+    customerPhone: body.customerPhone || '',
+    pickup: primaryQuote.origin,
+    destination: primaryQuote.stops.length > 1 ? primaryQuote.stops.join(' ➔ ') : (primaryQuote.stops[0] || 'Puducherry'),
+    stops: primaryQuote.stops,
+    travelDates: metaOpts.travelDates,
+    pickupTime: metaOpts.pickupTime,
+    days: primaryQuote.days,
+    paxCount: Number(intent?.paxCount || body.paxCount) || 4,
+    paxLabel: body.paxCount ? String(body.paxCount) : '',
+    vehicleKey: primaryQuote.vehicle.key,
+    vehicleKeys: [primaryQuote.vehicle.key],
+    tripType: primaryQuote.tripType === 'oneway' ? 'One Way Drop' : primaryQuote.tripType === 'local' ? 'Local Package' : 'Round Trip',
     estimatedKmOneWay: estOneWayKm,
-    needGst: primary.needGst,
-    mentionsGst: primary.mentionsGst,
-    mentionsNightDriving: primary.mentionsNightDriving,
-    nightDrivingNights: primary.nightDrivingNights,
-    mentionsLocalSightseeing: primary.mentionsLocalSightseeing,
-    mentionsLuggage: primary.mentionsLuggage,
-    mentionsAirportPickup: primary.mentionsAirportPickup,
-    notes: intent.notes || '',
+    needGst: primaryQuote.gstIncluded,
+    mentionsGst: primaryQuote.gstIncluded,
+    mentionsNightDriving: false,
+    nightDrivingNights: 0,
+    mentionsLocalSightseeing: false,
+    mentionsLuggage: false,
+    mentionsAirportPickup: primaryQuote.origin.toLowerCase().includes('airport'),
+    notes: body.notes || '',
   };
 
-  const profitMarginPercent = primary.totalFare > 0
-    ? Math.round(((primary.estNetMargin || 0) / primary.totalFare) * 100)
-    : 0;
-  const isSafe = (primary.estNetMargin || 0) >= (primary.days * 1200);
+  const mileage = primaryQuote.vehicle.category === 'coach' ? 6.5 : primaryQuote.vehicle.category === 'tempo' ? 7.5 : primaryQuote.vehicle.category === 'muv' ? 11.2 : primaryQuote.vehicle.category === 'suv' ? 14 : 16.5;
+  const realFuelCost = Math.round((primaryQuote.billedKm / mileage) * 93.5);
+  const netProfit = Math.max(0, primaryQuote.subtotal - realFuelCost - primaryQuote.driverBata);
+  const profitMarginPercent = primaryQuote.totalFare > 0 ? Math.round((netProfit / primaryQuote.totalFare) * 100) : 0;
+  const isSafe = netProfit >= (primaryQuote.days * 1200);
 
   return {
     success: true,
     extracted,
-    quotes,
+    quotes: [primaryQuote],
     calculation: {
-      days: primary.days,
-      ratePerKm: primary.ratePerKm,
-      minRunKm: primary.minPackageKm,
-      actualTotalEstimatedRunKm: primary.estimatedRoadKm,
-      billableKm: primary.billedKm,
-      carAndFuelCharge: primary.kmCost,
-      dailyBata: primary.dailyBata,
-      driverBataTotal: primary.driverBata,
-      statePermit: primary.statePermit,
-      hillCharge: primary.hillCharge,
-      includedToll: primary.includedToll,
-      gstAmount: primary.gstAmount,
-      totalQuoteFare: primary.totalFare,
-      advance: policies.advance,
-      balanceToDriver: primary.balanceToDriver,
-      realFuelCost: primary.estFuelCost || 0,
-      realDriverPayout: primary.driverBata,
-      hardOutOfPocketCost: (primary.estFuelCost || 0) + primary.driverBata + primary.statePermit + primary.hillCharge,
-      netOwnerProfit: primary.estNetMargin || 0,
+      days: primaryQuote.days,
+      ratePerKm: primaryQuote.ratePerKm,
+      minRunKm: primaryQuote.minKmTotal,
+      actualTotalEstimatedRunKm: primaryQuote.actualKm,
+      billableKm: primaryQuote.billedKm,
+      carAndFuelCharge: primaryQuote.baseFare,
+      dailyBata: primaryQuote.vehicle.driverBata,
+      driverBataTotal: primaryQuote.driverBata,
+      statePermit: primaryQuote.permitTotal,
+      hillCharge: primaryQuote.hillCharge,
+      includedToll: 0,
+      gstAmount: primaryQuote.gstAmount,
+      totalQuoteFare: primaryQuote.totalFare,
+      advance: primaryQuote.advance,
+      balanceToDriver: primaryQuote.balance,
+      realFuelCost,
+      realDriverPayout: primaryQuote.driverBata,
+      hardOutOfPocketCost: realFuelCost + primaryQuote.driverBata + primaryQuote.permitTotal + primaryQuote.hillCharge,
+      netOwnerProfit: netProfit,
       profitMarginPercent,
       isSafe,
-      tollsPolicy: primary.tollsPolicy,
+      tollsPolicy: primaryQuote.tollsPolicy,
     },
-    whatsappBill: quotes.length === 1 && intent.explicitVehicleProvided ? whatsappSingleBill : whatsappMultiBill,
+    whatsappBill: whatsappSingleBill,
     whatsappSingleBill,
     whatsappMultiBill,
   };

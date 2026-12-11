@@ -269,7 +269,8 @@ export function getMultiStatePermitBreakdown(
   stateCodes = [],
   vehicleCategoryOrName = 'sedan',
   days = 1,
-  tariffOverride = null
+  tariffOverride = null,
+  options = {}
 ) {
   const uniqueNonTn = Array.from(
     new Set(
@@ -290,19 +291,32 @@ export function getMultiStatePermitBreakdown(
   }
 
   const safeDays = Math.max(1, Number(days) || 1);
+  const totalStops = Number(options?.totalStops) || 0;
+  const pyVisitDays = Number(options?.pyVisitDays) || 0;
+  const pyDaysOverride = Number(options?.pyDaysOverride) || 0;
+
   const items = uniqueNonTn
     .map((code) => {
-      // On multi-state loops (e.g. AP + PY in 2 days), daily-billed states like PY cannot occupy
-      // days spent in other non-TN states — bill estimated days in PY (min 1) with extra PY days at actuals.
-      const effectiveDaysForState =
-        code === 'PY' && uniqueNonTn.length >= 2
-          ? Math.max(1, safeDays - (uniqueNonTn.length - 1))
-          : safeDays;
+      // On multi-state or multi-stop loops (e.g. Rameswaram + Madurai + Pondicherry in 3 days),
+      // daily-billed states like PY only apply for the days spent in PY (min 1) rather than all trip days.
+      let effectiveDaysForState = safeDays;
+      if (code === 'PY') {
+        if (pyDaysOverride >= 1) {
+          effectiveDaysForState = Math.min(safeDays, pyDaysOverride);
+        } else if (totalStops >= 2 && pyVisitDays < totalStops) {
+          effectiveDaysForState = Math.min(safeDays, Math.max(1, pyVisitDays));
+        } else if (uniqueNonTn.length >= 2) {
+          effectiveDaysForState = Math.max(1, safeDays - (uniqueNonTn.length - 1));
+        }
+      }
       const bd = getStatePermitBreakdown(code, vehicleCategoryOrName, effectiveDaysForState, tariffOverride);
-      if (bd && code === 'PY' && uniqueNonTn.length >= 2 && effectiveDaysForState < safeDays) {
+      if (bd && code === 'PY' && effectiveDaysForState < safeDays) {
+        const note = pyVisitDays === 0 && pyDaysOverride < 1 && totalStops >= 2
+          ? `Est. ${effectiveDaysForState}d transit across PY (extra PY days at actuals)`
+          : `Est. ${effectiveDaysForState}d in PY (extra PY days at actuals)`;
         return {
           ...bd,
-          proratedNote: `Est. ${effectiveDaysForState}d in PY (extra PY days at actuals)`,
+          proratedNote: note,
         };
       }
       return bd;

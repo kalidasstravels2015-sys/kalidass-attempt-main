@@ -2,8 +2,12 @@
 // 24/7 Operations Co-Pilot & Dispatch Partner for Kalidass Travels
 // Uses Unified Deterministic Quote Engine for 100% accurate fares, permits & hill charges
 // Equipped with Google Gemini Multi-Photo & PDF Document Vision & Live Google Search Grounding
-import { tryGenerateDeterministicChatQuote } from '../../../src/utils/unifiedQuoteEngine.js';
 import { getFormattedDateCode, formatWhatsAppRefId } from '../../../src/utils/sequenceGenerator.js';
+import {
+  extractTripIntent,
+  computeLiveGoogleQuote,
+  formatCleanWhatsAppQuote,
+} from '../../../src/lib/pricingCore.js';
 
 const SYSTEM_PROMPT = `You are the official 24/7 AI Operations Partner, Dispatch Genius, and Business Co-Pilot for Kalidass Travels, Chennai.
 Owner: Saravanan | Primary Helpline: +91 89395 39211 | Dispatch Desk: +91 90923 03060.
@@ -39,17 +43,17 @@ CORE OPERATIONAL RULES:
    - Use clean plain headers and clean bullet points (•).
    - Text must be 100% human-friendly, polite, and pleasant to read on WhatsApp.
 
-1. ACCURATE FARE QUOTATION (WEBSITE RATE SUMMARY FORMAT):
+1. ACCURATE FARE QUOTATION (MATCHES tariff_config.json):
    Whenever user asks for quote or pastes an enquiry:
    - Swift Dzire / Toyota Etios (4+1): Outstation ₹14/km (min 250km/day) + ₹500 driver bata/day | Local 8hr/80km ₹2,600 (extra ₹15/km, ₹150/hr).
-   - Maruti Ertiga (6+1): Outstation ₹17/km (min 250km/day) + ₹500 driver bata/day | Local 8hr/80km ₹3,400.
+   - Maruti Ertiga (6+1): Outstation ₹17/km (min 250km/day) + ₹700 driver bata/day | Local 8hr/80km ₹3,400.
+   - Kia Carens (6+1): Outstation ₹19/km (min 250km/day) + ₹700 driver bata/day | Local 8hr/80km ₹3,600.
+   - Toyota Innova (7+1): Outstation ₹20/km (min 250km/day) + ₹700 driver bata/day | Local 8hr/80km ₹3,800.
    - Innova Crysta (7+1): Outstation ₹22/km (min 250km/day) + ₹700 driver bata/day | Local 8hr/80km ₹5,400.
    - Tempo 12S: Outstation ₹24/km (min 300km/day) + ₹800 driver bata/day | Local 8hr/80km ₹6,600.
-   - Fixed 1-Day Packages (Tolls included upfront):
-     • Tirupati: Sedan ₹6,000 | Ertiga ₹7,500 | Crysta ₹10,000 | Tempo ₹12,500
-     • Pondicherry: Sedan ₹4,500 | Ertiga ₹5,800 | Crysta ₹7,500 | Tempo ₹8,500
-     • Kanchipuram: Sedan ₹3,800 | Ertiga ₹4,800 | Crysta ₹6,500 | Tempo ₹7,800
-     • Thiruvannamalai: Sedan ₹6,500 | Ertiga ₹7,900 | Crysta ₹10,500 | Tempo ₹12,500
+   - Force Urbania (16+1): Outstation ₹38/km (min 300km/day) + ₹1,100 driver bata/day.
+   - Advance: ₹500 for cars (≤7 seats), ₹1,000 for Tempo Traveller / Force Urbania / Mini Bus (100% deducted from final bill, UPI: saravn.appu@okhdfcbank).
+   - Tolls: Included on 1-Day fixed tour packages ONLY; payable at actuals on all multi-day & open outstation trips.
 
 2. Dispatch Helpline: +91 89395 39211 | Dispatch Desk: +91 90923 03060.
 3. ZERO WHATSAPP SELF-LINKS:
@@ -111,43 +115,44 @@ export async function onRequestPost({ request, env }) {
 
     const apiKey = (env && env.GEMINI_API_KEY) || (typeof process !== 'undefined' && process.env && process.env.GEMINI_API_KEY);
 
-    // 0. Deterministic Unified Quote Engine (LLM ONLY extracts JSON; 100% of math, permits, hill charges & formatting is deterministic)
-    try {
-      const dateCode = getFormattedDateCode();
-      const defaultQuoteRef = formatWhatsAppRefId(`Q-${dateCode}-1`);
-      const priorHistory = history.slice(-8);
-      if (
-        priorHistory.length > 0 &&
-        priorHistory[priorHistory.length - 1]?.role === 'user' &&
-        priorHistory[priorHistory.length - 1]?.content?.trim() === promptText
-      ) {
-        priorHistory.pop();
-      }
-      const unifiedMessages = [
-        ...priorHistory.map((h) => ({ role: h.role === 'user' ? 'user' : 'assistant', content: h.content })),
-        { role: 'user', content: promptText, attachments: allAttachments },
-      ];
-      const unifiedResult = await tryGenerateDeterministicChatQuote({
-        messages: unifiedMessages,
-        attachments: allAttachments,
-        apiKey,
-        mode: 'admin_copilot',
-        quoteRefId: defaultQuoteRef,
-      });
-      if (unifiedResult?.handled && unifiedResult.reply) {
-        return new Response(JSON.stringify({
-          success: true,
-          reply: unifiedResult.reply,
-          source: unifiedResult.source || 'unified_quote_engine',
-          model: unifiedResult.intent?.extractionSource || 'unified_quote_engine',
-          quotes: unifiedResult.quotes,
-          grounding: null
-        }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' }
-        });
-      }
-    } catch (_) {}
+    // 0. Unified Google Routes + Deterministic Pricing Core (only when no photo/PDF attachments need vision)
+    if (promptText && allAttachments.length === 0) {
+      try {
+        const dateCode = getFormattedDateCode();
+        const defaultQuoteRef = formatWhatsAppRefId(`Q-${dateCode}-1`);
+        const intent = await extractTripIntent(promptText, history.slice(-6), apiKey);
+        if (intent?.isQuoteRequest && (intent.stops?.length > 0 || Number(intent.localHours) > 0)) {
+          const quote = await computeLiveGoogleQuote({
+            origin: intent.origin || 'Chennai',
+            stops: intent.stops || [],
+            days: intent.days || 1,
+            vehicle: intent.vehicle || 'Swift Dzire',
+            paxCount: intent.paxCount,
+            tripType: intent.tripType || 'round',
+            localHours: intent.localHours || 0,
+            gst: Boolean(intent.gst),
+            discount: Number(intent.discount) || 0,
+            env,
+          });
+          const reply = formatCleanWhatsAppQuote(quote, {
+            travelDates: intent.travelDates || '',
+            pickupTime: intent.pickupTime || '',
+            quoteRef: defaultQuoteRef,
+          });
+          return new Response(JSON.stringify({
+            success: true,
+            reply,
+            source: 'google_routes_pricing_core',
+            model: 'google_routes_pricing_core',
+            quotes: [quote],
+            grounding: null,
+          }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' },
+          });
+        }
+      } catch (_) {}
+    }
 
     if (apiKey) {
       const contents = [];

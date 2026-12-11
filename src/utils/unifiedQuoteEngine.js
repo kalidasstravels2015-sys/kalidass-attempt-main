@@ -827,7 +827,11 @@ export function calculateUnifiedQuoteSync(params = {}, tariffOverride = null) {
     const resolvedState = resolveEffectivePermitState(knownDest?.stateCode || detectDestinationStateCode(primaryDestText, master), routeData);
     if (resolvedState && resolvedState !== 'TN') candidateStates.push(resolvedState);
   }
-  const multiPermit = getMultiStatePermitBreakdown(candidateStates, vehicle.category, effectiveDays, master);
+  const pyVisitDays = stops.filter((s) => detectDestinationStateCode(s, master) === 'PY').length;
+  const multiPermit = getMultiStatePermitBreakdown(candidateStates, vehicle.category, effectiveDays, master, {
+    totalStops: stops.length,
+    pyVisitDays,
+  });
   const statePermit = multiPermit.totalPermit;
   const permitItems = multiPermit.items;
   const isInterstate = multiPermit.isInterstate;

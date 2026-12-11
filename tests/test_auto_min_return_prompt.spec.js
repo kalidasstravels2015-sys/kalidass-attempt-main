@@ -1,0 +1,113 @@
+import { test, expect } from '@playwright/test';
+
+test.describe('BookingEngine Auto-Select Minimum Return Date & User Psychology Prompt', () => {
+  test('Rameswaram auto-selects minimum 48h return date, shows helpful prompt, and calculates fare in 1 click', async ({ page }) => {
+    const pageErrors = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    const engine = page.locator('#fare-calculator[data-hydrated="true"]');
+    await engine.waitFor({ state: 'visible', timeout: 10000 });
+
+    const pickupInput = engine.locator('#pickup-datetime-input');
+    const returnInput = engine.locator('#return-datetime-input');
+    const dropInput = engine.locator('#drop-input');
+    const promptBanner = engine.locator('[data-testid="return-date-prompt"]');
+
+    // Lock pickup to a known future date/time at 06:00 AM
+    await pickupInput.fill('2026-12-12T06:00');
+    await dropInput.fill('Rameswaram');
+
+    // Return date must immediately auto-select 2026-12-14T06:00 (48h = 2 Days), NOT 13 Dec 21:00
+    await expect(returnInput).toHaveValue('2026-12-14T06:00');
+    await expect(engine.locator('label[for="return-datetime-input"]')).toContainText('2 Days');
+
+    // Calm inline prompt appears right under dates explaining why
+    await expect(promptBanner).toBeVisible();
+    await expect(promptBanner).toContainText('Return auto-selected: 14 Dec, 06:00 AM');
+    await expect(promptBanner).toContainText('1,118 km');
+    await expect(promptBanner).toContainText('48 hrs');
+
+    // No scary blocking validation alert
+    await expect(engine.locator('#booking-validation-alert')).toHaveCount(0);
+
+    // Dismiss button works cleanly
+    await promptBanner.getByRole('button', { name: 'Dismiss return date note' }).click();
+    await expect(promptBanner).toHaveCount(0);
+
+    // Clicking View Instant Fare & Book works on the first click with zero blocking
+    await engine.locator('#view-fare-btn').click();
+    await expect(page.locator('#fare-result-summary-card')).toBeVisible({ timeout: 15000 });
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('Manually picking an earlier return date auto-selects minimum and explains adjustment', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    const engine = page.locator('#fare-calculator[data-hydrated="true"]');
+    await engine.waitFor({ state: 'visible', timeout: 10000 });
+
+    const pickupInput = engine.locator('#pickup-datetime-input');
+    const returnInput = engine.locator('#return-datetime-input');
+    const dropInput = engine.locator('#drop-input');
+    const promptBanner = engine.locator('[data-testid="return-date-prompt"]');
+
+    await pickupInput.fill('2026-12-12T06:00');
+    await dropInput.fill('Rameswaram');
+    await expect(returnInput).toHaveValue('2026-12-14T06:00');
+
+    // User manually attempts an earlier return (13 Dec, 09:00 PM)
+    await returnInput.fill('2026-12-13T21:00');
+
+    // Immediately snaps back to earliest valid return and shows reassuring explanation
+    await expect(returnInput).toHaveValue('2026-12-14T06:00');
+    await expect(promptBanner).toBeVisible();
+    await expect(promptBanner).toContainText('Adjusted to earliest return: 14 Dec, 06:00 AM');
+  });
+
+  test('Multi-stop Rameswaram + Pondicherry never blocks on View Instant Fare', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    const engine = page.locator('#fare-calculator[data-hydrated="true"]');
+    await engine.waitFor({ state: 'visible', timeout: 10000 });
+
+    await engine.locator('#pickup-datetime-input').fill('2026-12-12T06:00');
+    await engine.locator('#drop-input').fill('Rameswaram');
+    await engine.locator('[data-testid="add-stop-ghost-row"]').click();
+    const stop2Input = engine.locator('input[id^="extra-stop-"]').first();
+    await stop2Input.fill('Pondicherry');
+
+    // Wait briefly for route resolution / auto-sync
+    await page.waitForTimeout(800);
+
+    const returnVal = await engine.locator('#return-datetime-input').inputValue();
+    expect(returnVal >= '2026-12-14T06:00').toBe(true);
+    await expect(engine.locator('[data-testid="return-date-prompt"]')).toBeVisible();
+    await expect(engine.locator('#booking-validation-alert')).toHaveCount(0);
+
+    await engine.locator('#view-fare-btn').click();
+    await expect(page.locator('#fare-result-summary-card')).toBeVisible({ timeout: 15000 });
+  });
+
+  test('Switching from Rameswaram back to Pondicherry restores 1-day smart default when return was not manually edited', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    const engine = page.locator('#fare-calculator[data-hydrated="true"]');
+    await engine.waitFor({ state: 'visible', timeout: 10000 });
+
+    await engine.locator('#pickup-datetime-input').fill('2026-12-12T06:00');
+    await engine.locator('#drop-input').fill('Rameswaram');
+    await expect(engine.locator('#return-datetime-input')).toHaveValue('2026-12-14T06:00');
+
+    // Switch destination to Pondicherry via Popular chip
+    await engine.locator('[data-testid="popular-chips-row"]').getByRole('button', { name: 'Pondicherry' }).click();
+    await expect(engine.locator('#return-datetime-input')).toHaveValue('2026-12-12T21:00');
+    await expect(engine.locator('label[for="return-datetime-input"]')).toContainText('1 Day');
+    await expect(engine.locator('[data-testid="return-date-prompt"]')).toHaveCount(0);
+  });
+});

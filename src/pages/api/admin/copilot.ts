@@ -6,20 +6,28 @@ import tariffConfig from '../../../data/tariff_config.json' with { type: 'json' 
 import { cleanWhatsAppText } from '../../../utils/cleanWhatsAppText.js';
 import { getFormattedDateCode, formatWhatsAppRefId } from '../../../utils/sequenceGenerator.js';
 import { isVehicleEligibleForOneWay } from '../../../utils/routeDistanceAndToll';
-import { tryGenerateDeterministicChatQuote } from '../../../utils/unifiedQuoteEngine.js';
+import {
+  extractTripIntent,
+  computeLiveGoogleQuote,
+  formatCleanWhatsAppQuote,
+} from '../../../lib/pricingCore.js';
 
 export const prerender = false;
 
-function getGeminiApiKey() {
-  if (process.env.GEMINI_API_KEY) return process.env.GEMINI_API_KEY;
+function getEnvKey(name: string): string | null {
+  if (process.env[name]) return process.env[name] as string;
   try {
     const envPath = path.resolve(process.cwd(), '.env');
     if (fs.existsSync(envPath)) {
-      const match = fs.readFileSync(envPath, 'utf8').match(/GEMINI_API_KEY\s*=\s*(.+)/);
+      const match = fs.readFileSync(envPath, 'utf8').match(new RegExp(`^${name}\\s*=\\s*(.+)$`, 'm'));
       if (match) return match[1].replace(/["']/g, '').trim();
     }
   } catch (_) {}
   return null;
+}
+
+function getGeminiApiKey() {
+  return getEnvKey('GEMINI_API_KEY');
 }
 
 function buildMasterTariffReference(): string {
@@ -198,41 +206,43 @@ export async function processCopilotQuery(params: CopilotQueryParams) {
   const phoneMatch = promptText.match(/(?:\+91[\s-]?)?[6-9]\d{9}/);
   const detectedPhone = phoneMatch ? phoneMatch[0].replace(/[\s-]/g, '') : (params.phone || '');
 
-  // 0. Deterministic Unified Quote Engine (LLM ONLY extracts JSON; 100% of math, permits, hill charges & formatting is deterministic)
-  try {
-    const dateCode = getFormattedDateCode();
-    const defaultQuoteRef = formatWhatsAppRefId(`Q-${dateCode}-1`);
-    const priorHistoryForUnified = history.slice(0, 12);
-    if (
-      priorHistoryForUnified.length > 0 &&
-      priorHistoryForUnified[priorHistoryForUnified.length - 1]?.role === 'user' &&
-      priorHistoryForUnified[priorHistoryForUnified.length - 1]?.content?.trim() === promptText
-    ) {
-      priorHistoryForUnified.pop();
-    }
-    const unifiedMessages = [
-      ...priorHistoryForUnified.map((h) => ({ role: h.role === 'user' ? 'user' : 'assistant', content: h.content })),
-      { role: 'user', content: promptText, attachments: allAttachments },
-    ];
-    const unifiedResult = await tryGenerateDeterministicChatQuote({
-      messages: unifiedMessages,
-      attachments: allAttachments,
-      apiKey,
-      mode: 'admin_copilot',
-      quoteRefId: defaultQuoteRef,
-    });
-    if (unifiedResult?.handled && unifiedResult.reply) {
-      return {
-        success: true,
-        reply: unifiedResult.reply,
-        source: unifiedResult.source || 'unified_quote_engine',
-        model: unifiedResult.intent?.extractionSource || 'unified_quote_engine',
-        detectedPhone,
-        quotes: unifiedResult.quotes,
-        grounding: null,
-      };
-    }
-  } catch (_) {}
+  // 0. Unified Google Routes + Deterministic Pricing Core (only when no photo/PDF attachments need vision)
+  if (promptText && allAttachments.length === 0) {
+    try {
+      const dateCode = getFormattedDateCode();
+      const defaultQuoteRef = formatWhatsAppRefId(`Q-${dateCode}-1`);
+      const routesKey = getEnvKey('GOOGLE_ROUTES_API_KEY') || '';
+      const intent = await extractTripIntent(promptText, history.slice(-6), apiKey || '');
+      if (intent?.isQuoteRequest && (intent.stops?.length > 0 || Number(intent.localHours) > 0)) {
+        const quote = await computeLiveGoogleQuote({
+          origin: intent.origin || 'Chennai',
+          stops: intent.stops || [],
+          days: intent.days || 1,
+          vehicle: intent.vehicle || 'Swift Dzire',
+          paxCount: intent.paxCount,
+          tripType: intent.tripType || 'round',
+          localHours: intent.localHours || 0,
+          gst: Boolean(intent.gst),
+          discount: Number(intent.discount) || 0,
+          apiKey: routesKey,
+        });
+        const reply = formatCleanWhatsAppQuote(quote, {
+          travelDates: intent.travelDates || '',
+          pickupTime: intent.pickupTime || '',
+          quoteRef: defaultQuoteRef,
+        });
+        return {
+          success: true,
+          reply,
+          source: 'google_routes_pricing_core',
+          model: 'google_routes_pricing_core',
+          detectedPhone,
+          quotes: [quote],
+          grounding: null,
+        };
+      }
+    } catch (_) {}
+  }
 
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY is not configured on server');

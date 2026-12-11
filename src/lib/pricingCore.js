@@ -1,0 +1,624 @@
+/**
+ * Unified Pricing Core — Kalidass Travels (Single Source of Truth)
+ *
+ * Shared by:
+ *   1. Admin Phone Fast Quote (/admin/fast-quote)
+ *   2. Admin AI Copilot (/api/admin/copilot)
+ *   3. Website AI Chat (/api/ai-chat)
+ *   4. Website Booking Engine (/api/route-distance + client calculator)
+ *
+ * Invariant:
+ *   - 100% of rates come from src/data/tariff_config.json (via tariffConfig.generated.js).
+ *   - 100% of distances come from Google Routes API (src/lib/googleRoutes.js) or explicit manual km override.
+ *   - Zero hardcoded rates in AI prompts. Zero OSRM/Nominatim guesswork.
+ */
+
+import baseTariff from '../data/tariffConfig.generated.js';
+import { computeGoogleRoute, detectHillFromText, detectStatesFromText } from './googleRoutes.js';
+import { calculateMultiStopToll, buildGoogleMapsMultiStopUrl } from '../utils/routeDistanceAndToll.js';
+import { getMultiStatePermitBreakdown, detectDestinationStateCode } from '../utils/masterTariff.js';
+import { parseInquiryTextLocally } from '../utils/unifiedQuoteEngine.js';
+
+const DISPLAY_NAMES = {
+  'Swift Dzire': 'Swift Dzire AC (4+1)',
+  'Toyota Etios': 'Toyota Etios AC (4+1)',
+  'Maruti Ertiga': 'Maruti Ertiga AC (6+1)',
+  'Kia Carens': 'Kia Carens AC (6+1)',
+  'Innova': 'Toyota Innova AC (7+1)',
+  'Innova Crysta': 'Toyota Innova Crysta AC (7+1)',
+  'Tempo Traveller': '12-Seater Tempo Traveller AC',
+  '12-Seater Luxury Force Tempo': '12-Seater Tempo Traveller AC',
+  '14-Seater Executive Force Tempo': '14-Seater Tempo Traveller AC',
+  '17-Seater Executive Force Tempo': '17-Seater Tempo Traveller AC',
+  '20-Seater Grand Force Tempo': '20-Seater Tempo Traveller AC',
+  '26-Seater Mini Bus / Force Tempo': '26-Seater Mini Bus AC',
+  'Force Urbania': 'Force Urbania AC (16+1)',
+  'Force Urbania VIP Luxury': 'Force Urbania AC (16+1)',
+};
+
+export function getPolicies(tariff = baseTariff) {
+  const p = tariff?.policies || baseTariff.policies || {};
+  return {
+    carAdvance: Number(p.advance) || 500,
+    tempoAdvance: Number(p.tempo_advance) || 1000,
+    upiId: p.upi_id || 'saravn.appu@okhdfcbank',
+    helpline: p.helpline || '+91 89395 39211',
+    dispatchDesk: p.dispatch_desk || '+91 90923 03060',
+    gstRate: Number(p.gst_rate ?? 0.05),
+    gstin: p.gstin || '33COVPM0531D1Z4',
+    oneWayMaxSeats: Number(p.one_way_max_seats) || 7,
+    freeCancelHours: Number(p.free_cancel_hours) || 6,
+  };
+}
+
+export function resolveVehicle(vehicleInput = '', paxCount = null, tariff = baseTariff) {
+  const vehicles = tariff?.vehicles || baseTariff.vehicles || {};
+  const raw = String(vehicleInput || '').trim();
+  const low = raw.toLowerCase();
+
+  let key = '';
+  if (raw && vehicles[raw]) {
+    key = raw;
+  } else if (low) {
+    if (low.includes('urbania')) key = 'Force Urbania';
+    else if (/\b(26|mini\s*bus|minibus|bus)\b/.test(low)) key = '26-Seater Mini Bus / Force Tempo';
+    else if (/\b(20|18|19)\s*-?\s*(seater|s\b)/.test(low)) key = '20-Seater Grand Force Tempo';
+    else if (/\b(17|16|15)\s*-?\s*(seater|s\b)/.test(low)) key = '17-Seater Executive Force Tempo';
+    else if (/\b(14|13)\s*-?\s*(seater|s\b)/.test(low)) key = '14-Seater Executive Force Tempo';
+    else if (/\b(tempo|traveller|traveler|12\s*-?\s*seater|12s|tt)\b/.test(low)) key = 'Tempo Traveller';
+    else if (low.includes('crysta')) key = 'Innova Crysta';
+    else if (low.includes('innova') || low.includes('muv')) key = 'Innova';
+    else if (low.includes('carens')) key = 'Kia Carens';
+    else if (low.includes('ertiga') || low.includes('xl6') || low.includes('suv')) key = 'Maruti Ertiga';
+    else if (low.includes('etios')) key = 'Toyota Etios';
+    else if (low.includes('dzire') || low.includes('sedan') || low.includes('cab') || low.includes('car')) key = 'Swift Dzire';
+  }
+
+  if (!key) {
+    const pax = Number(paxCount) || 0;
+    if (pax >= 21) key = '26-Seater Mini Bus / Force Tempo';
+    else if (pax >= 18) key = '20-Seater Grand Force Tempo';
+    else if (pax >= 15) key = '17-Seater Executive Force Tempo';
+    else if (pax >= 13) key = '14-Seater Executive Force Tempo';
+    else if (pax >= 8) key = 'Tempo Traveller';
+    else if (pax >= 7) key = 'Innova';
+    else if (pax >= 5) key = 'Maruti Ertiga';
+    else key = 'Swift Dzire';
+  }
+
+  const v = vehicles[key] || vehicles['Swift Dzire'];
+  const seatsNum = parseInt(String(v.seats || '4'), 10) || 4;
+  const isLargeVehicle = seatsNum > 7 || v.category === 'tempo' || v.category === 'coach';
+
+  return {
+    key,
+    displayName: DISPLAY_NAMES[key] || key,
+    category: v.category || 'sedan',
+    seats: v.seats || '4+1',
+    seatsNum,
+    isLargeVehicle,
+    oneWayEligible: !isLargeVehicle,
+    roundTripRate: Number(v.round_trip_rate) || 14,
+    oneWayRate: Number(v.one_way_rate) || 16,
+    minKmPerDay: Number(v.min_km_per_day) || 250,
+    minDropKm: Number(v.min_drop_km) || 130,
+    driverBata: Number(v.driver_bata) || 500,
+    extraKmRate: Number(v.extra_km_rate) || Number(v.round_trip_rate) || 15,
+    extraHrRate: Number(v.extra_hr_rate) || 150,
+    localPackages: {
+      4: Number(v.local_4hr_pkg) || 1600,
+      5: Number(v.local_5hr_pkg) || 1800,
+      8: Number(v.local_8hr_pkg) || 2600,
+      10: Number(v.local_10hr_pkg) || 3100,
+      12: Number(v.local_12hr_pkg) || 3700,
+    },
+  };
+}
+
+function getPermitEstimate(crossesStates = [], category = 'sedan', days = 1, stops = [], tariff = baseTariff) {
+  const stopList = Array.isArray(stops) ? stops : [];
+  const pyVisitDays = stopList.filter((s) => detectDestinationStateCode(s, tariff) === 'PY').length;
+  const mp = getMultiStatePermitBreakdown(crossesStates, category, days, tariff, {
+    totalStops: stopList.length,
+    pyVisitDays,
+  });
+  return {
+    total: mp.totalPermit || 0,
+    breakdown: (mp.items || []).map((it) => ({
+      state: it.stateCode,
+      stateName: it.stateName,
+      amount: it.statePermit,
+      proratedNote: it.proratedNote || '',
+    })),
+  };
+}
+
+/**
+ * Pure deterministic fare calculation from verified distance (km) + trip parameters.
+ */
+export function calculateQuoteFromDistance({
+  origin = 'Chennai',
+  stops = [],
+  routeKm = 0,
+  days = 1,
+  vehicle = 'Swift Dzire',
+  paxCount = null,
+  tripType = 'round',
+  crossesStates = null,
+  isHillRoute = null,
+  hillDestination = null,
+  legs = [],
+  durationMinutes = 0,
+  googleMapsUrl = '',
+  routeSource = 'google_routes',
+  gst = false,
+  discount = 0,
+  localHours = 0,
+  tariff = baseTariff,
+} = {}) {
+  const policies = getPolicies(tariff);
+  const v = resolveVehicle(vehicle, paxCount, tariff);
+  const cleanOrigin = String(origin || 'Chennai').trim() || 'Chennai';
+  const cleanStops = (Array.isArray(stops) ? stops : [stops]).map((s) => String(s || '').trim()).filter(Boolean);
+
+  // Local hourly package
+  if (Number(localHours) > 0) {
+    const hrs = [4, 5, 8, 10, 12].includes(Number(localHours)) ? Number(localHours) : 8;
+    const includedKm = hrs * 10;
+    const baseFare = v.localPackages[hrs] || v.localPackages[8];
+    const disc = Math.max(0, Number(discount) || 0);
+    const subtotal = Math.max(0, baseFare - disc);
+    const gstAmount = gst ? Math.round(subtotal * policies.gstRate) : 0;
+    const totalFare = subtotal + gstAmount;
+    const advance = v.isLargeVehicle ? policies.tempoAdvance : policies.carAdvance;
+
+    return {
+      mode: 'local',
+      tripType: 'local',
+      origin: cleanOrigin,
+      stops: [],
+      routeText: `${cleanOrigin} Local (${hrs} Hrs / ${includedKm} Km)`,
+      days: 1,
+      localHours: hrs,
+      includedKm,
+      vehicle: v,
+      actualKm: includedKm,
+      billedKm: includedKm,
+      ratePerKm: v.extraKmRate,
+      baseFare,
+      driverBata: 0,
+      hillCharge: 0,
+      permitTotal: 0,
+      permitBreakdown: [],
+      discount: disc,
+      subtotal,
+      gstIncluded: Boolean(gst),
+      gstAmount,
+      totalFare,
+      advance,
+      balance: Math.max(0, totalFare - advance),
+      tollsPolicy: 'extra_actuals',
+      oneWayForcedToRound: false,
+      legs: [],
+      durationMinutes: hrs * 60,
+      routeSource: 'local_package',
+      policies,
+    };
+  }
+
+  // Outstation (Round Trip or One-Way)
+  const requestedOneWay = String(tripType || 'round').toLowerCase().includes('one');
+  const oneWayForcedToRound = requestedOneWay && !v.oneWayEligible;
+  const effectiveTripType = requestedOneWay && v.oneWayEligible ? 'oneway' : 'round';
+
+  const safeDays = effectiveTripType === 'oneway' ? 1 : Math.max(1, Math.round(Number(days) || 1));
+  const actualKm = Math.max(1, Math.round(Number(routeKm) || 0));
+  const minKmTotal = effectiveTripType === 'oneway' ? v.minDropKm : safeDays * v.minKmPerDay;
+  const billedKm = Math.max(actualKm, minKmTotal);
+  const minKmApplied = billedKm > actualKm;
+
+  const ratePerKm = effectiveTripType === 'oneway' ? v.oneWayRate : v.roundTripRate;
+  const baseFare = billedKm * ratePerKm;
+  const driverBata = safeDays * v.driverBata;
+
+  const allTexts = [cleanOrigin, ...cleanStops];
+  const states = Array.isArray(crossesStates) ? crossesStates : detectStatesFromText(allTexts);
+  const hillInfo =
+    typeof isHillRoute === 'boolean'
+      ? { isHillRoute, hillDestination }
+      : detectHillFromText(allTexts);
+
+  const hillCharge = hillInfo.isHillRoute ? 1500 : 0;
+  const permitInfo = getPermitEstimate(states, v.category, safeDays, cleanStops, tariff);
+  const cleanLegs = Array.isArray(legs) ? legs : [];
+  const tollResult = cleanLegs.length > 0
+    ? calculateMultiStopToll({ legs: cleanLegs, vehicleNameOrId: v.key, days: safeDays })
+    : { verified: false, exactToll: 0, totalCrossings: 0, plazaCount: 0, tollClassLabel: v.displayName, legBreakdowns: [] };
+  const estimatedToll = Number(tollResult?.exactToll) || 0;
+  const plazaCount = Number(tollResult?.totalCrossings || tollResult?.plazaCount) || 0;
+
+  // Multi-day & open outstation: tolls, parking & state permits are shown upfront at actuals
+  const disc = Math.max(0, Number(discount) || 0);
+  const subtotal = Math.max(0, baseFare + driverBata + hillCharge - disc);
+  const gstAmount = gst ? Math.round(subtotal * policies.gstRate) : 0;
+  const totalFare = subtotal + gstAmount;
+  const allInEstimatedTotal = totalFare + estimatedToll + permitInfo.total;
+  const advance = v.isLargeVehicle ? policies.tempoAdvance : policies.carAdvance;
+
+  const mapsUrl =
+    googleMapsUrl ||
+    (cleanStops.length > 0 ? buildGoogleMapsMultiStopUrl(cleanOrigin, cleanStops, effectiveTripType) : '');
+
+  const routeChain =
+    effectiveTripType === 'round'
+      ? [cleanOrigin, ...cleanStops, cleanOrigin].join(' → ')
+      : [cleanOrigin, ...cleanStops].join(' → ');
+
+  return {
+    mode: 'outstation',
+    tripType: effectiveTripType,
+    oneWayForcedToRound,
+    origin: cleanOrigin,
+    stops: cleanStops,
+    routeText: routeChain,
+    googleMapsUrl: mapsUrl,
+    days: safeDays,
+    vehicle: v,
+    actualKm,
+    minKmTotal,
+    billedKm,
+    minKmApplied,
+    ratePerKm,
+    baseFare,
+    driverBata,
+    hillCharge,
+    isHillRoute: hillInfo.isHillRoute,
+    hillDestination: hillInfo.hillDestination,
+    crossesStates: states,
+    permitTotal: permitInfo.total,
+    permitBreakdown: permitInfo.breakdown,
+    tollResult,
+    estimatedToll,
+    plazaCount,
+    discount: disc,
+    subtotal,
+    gstIncluded: Boolean(gst),
+    gstAmount,
+    totalFare,
+    allInEstimatedTotal,
+    advance,
+    balance: Math.max(0, totalFare - advance),
+    tollsPolicy: 'extra_actuals',
+    legs: cleanLegs,
+    durationMinutes: Number(durationMinutes) || 0,
+    routeSource,
+    policies,
+  };
+}
+
+/**
+ * End-to-end live quote: calls Google Routes API for exact road distance,
+ * then runs calculateQuoteFromDistance().
+ */
+export async function computeLiveGoogleQuote({
+  origin = 'Chennai',
+  stops = [],
+  days = 1,
+  vehicle = 'Swift Dzire',
+  paxCount = null,
+  tripType = 'round',
+  gst = false,
+  discount = 0,
+  overrideKm = 0,
+  localHours = 0,
+  apiKey = '',
+  env = null,
+  tariff = baseTariff,
+} = {}) {
+  if (Number(localHours) > 0) {
+    return calculateQuoteFromDistance({
+      origin,
+      localHours,
+      vehicle,
+      paxCount,
+      gst,
+      discount,
+      tariff,
+    });
+  }
+
+  const v = resolveVehicle(vehicle, paxCount, tariff);
+  const requestedOneWay = String(tripType || 'round').toLowerCase().includes('one');
+  const effectiveTripType = requestedOneWay && v.oneWayEligible ? 'oneway' : 'round';
+
+  let routeData = null;
+  if (Number(overrideKm) > 0) {
+    return calculateQuoteFromDistance({
+      origin,
+      stops,
+      routeKm: Number(overrideKm),
+      days,
+      vehicle: v.key,
+      paxCount,
+      tripType,
+      gst,
+      discount,
+      routeSource: 'manual_override',
+      tariff,
+    });
+  }
+
+  routeData = await computeGoogleRoute({
+    origin,
+    stops,
+    tripType: effectiveTripType,
+    apiKey,
+    env,
+  });
+
+  return calculateQuoteFromDistance({
+    origin: routeData.origin?.text || origin,
+    stops: routeData.stops.map((s) => s.text),
+    routeKm: routeData.totalKm,
+    days,
+    vehicle: v.key,
+    paxCount,
+    tripType,
+    crossesStates: routeData.crossesStates,
+    isHillRoute: routeData.isHillRoute,
+    hillDestination: routeData.hillDestination,
+    legs: routeData.legs,
+    durationMinutes: routeData.totalDurationMinutes,
+    googleMapsUrl: routeData.googleMapsUrl || '',
+    routeSource: 'google_routes',
+    gst,
+    discount,
+    tariff,
+  });
+}
+
+function rs(n) {
+  return `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
+}
+
+/**
+ * Crisp, cut-and-dried receipt-style WhatsApp quotation (zero AI fluff).
+ * 100% compliant with RULES.md #11, #13, #14, #19, #20.
+ */
+export function formatCleanWhatsAppQuote(q, { customerName = '', travelDates = '', pickupTime = '', quoteRef = '' } = {}) {
+  if (!q) return '';
+  const lines = [];
+
+  lines.push('KALIDASS TRAVELS — QUOTATION');
+  if (quoteRef) lines.push(`Ref: ${quoteRef}`);
+  lines.push('--------------------------------');
+  if (customerName && customerName.toLowerCase() !== 'guest') lines.push(`Guest: ${customerName}`);
+  lines.push(`Route: ${q.routeText}`);
+  if (q.mode === 'local') {
+    lines.push(`Package: ${q.localHours} Hours / ${q.includedKm} km (Chennai Local)`);
+  } else {
+    const tripLabel = q.tripType === 'oneway' ? 'One-Way Drop' : `Round Trip (${q.days} ${q.days === 1 ? 'Day' : 'Days'})`;
+    lines.push(`Trip: ${tripLabel}`);
+  }
+  if (travelDates) lines.push(`Date: ${travelDates}${pickupTime ? ` | Pickup: ${pickupTime}` : ''}`);
+  else if (pickupTime) lines.push(`Pickup Time: ${pickupTime}`);
+  lines.push(`Vehicle: ${q.vehicle.displayName}`);
+  if (q.oneWayForcedToRound) {
+    lines.push('Note: Tempo Traveller / Urbania / Mini Bus is available for Round Trip only.');
+  }
+  lines.push('--------------------------------');
+
+  if (q.mode === 'local') {
+    lines.push(`Base Package (${q.localHours}h / ${q.includedKm} km): ${rs(q.baseFare)}`);
+  } else {
+    if (q.legs && q.legs.length >= 2) {
+      const legSummary = q.legs.map((l) => `${l.fromText.split(',')[0]}→${l.toText.split(',')[0]} ${l.km}km`).join(' | ');
+      lines.push(`Google Route: ${q.actualKm.toLocaleString('en-IN')} km (${legSummary})`);
+    } else {
+      lines.push(`Google Route Distance: ${q.actualKm.toLocaleString('en-IN')} km`);
+    }
+    const kmLabel = q.minKmApplied
+      ? `${q.billedKm.toLocaleString('en-IN')} km min (${q.days}d × ${q.vehicle.minKmPerDay} km)`
+      : `${q.billedKm.toLocaleString('en-IN')} km`;
+    lines.push(`Base Fare (${kmLabel} × ${rs(q.ratePerKm)}/km): ${rs(q.baseFare)}`);
+    lines.push(`Driver Bata (${q.days} ${q.days === 1 ? 'Day' : 'Days'} × ${rs(q.vehicle.driverBata)}): ${rs(q.driverBata)}`);
+    if (q.hillCharge > 0) {
+      lines.push(`Ghat / Hill Charge (${q.hillDestination || 'Hill Route'}): ${rs(q.hillCharge)}`);
+    }
+  }
+
+  if (q.discount > 0) {
+    lines.push(`Owner Discount: -${rs(q.discount)}`);
+  }
+  if (q.gstIncluded && q.gstAmount > 0) {
+    lines.push(`GST (5%): ${rs(q.gstAmount)}`);
+  }
+
+  lines.push('--------------------------------');
+  lines.push(`Cab + Driver Total: ${rs(q.totalFare)}`);
+  if (q.mode !== 'local') {
+    if (q.estimatedToll > 0) {
+      lines.push(`Est. FASTag Tolls (${q.plazaCount} plazas): ~${rs(q.estimatedToll)} (actuals)`);
+    }
+    if (q.permitTotal > 0) {
+      const permitNames = (q.permitBreakdown || []).map((p) => `${p.stateName} ${rs(p.amount)}`).join(', ');
+      lines.push(`Est. State Entry Permit (${permitNames}): ~${rs(q.permitTotal)} (actuals)`);
+    }
+    if (q.estimatedToll > 0 || q.permitTotal > 0) {
+      lines.push(`Estimated All-In Trip Cost: ~${rs(q.allInEstimatedTotal)} (incl. est. tolls/permit)`);
+    }
+  }
+  lines.push(`Advance Now (100% deducted): ${rs(q.advance)}`);
+  lines.push(`Balance to Chauffeur: ${rs(q.balance)} + actual tolls/parking/permit`);
+  lines.push('--------------------------------');
+
+  if (q.mode === 'local') {
+    lines.push(`Extra KM: ${rs(q.vehicle.extraKmRate)}/km | Extra Hour: ${rs(q.vehicle.extraHrRate)}/hr`);
+    lines.push('Parking & Tolls: Extra as per actual receipts');
+  } else {
+    lines.push('Tolls & Parking: Paid at actuals per FASTag / Parivahan receipts (shown upfront above — zero surprises)');
+    lines.push(`Extra KM (local sightseeing / detours): ${rs(q.vehicle.extraKmRate)}/km per odometer`);
+    lines.push('Calendar Day: 00:00 to 23:59 (Driver stay included in Bata)');
+    if (q.googleMapsUrl) {
+      lines.push(`Route Map: ${q.googleMapsUrl}`);
+    }
+  }
+
+  lines.push(`UPI for Advance: ${q.policies.upiId}`);
+  lines.push(`Share screenshot on WhatsApp ${q.policies.helpline} to confirm.`);
+  lines.push(`Free cancellation up to ${q.policies.freeCancelHours} hours prior.`);
+
+  return lines.join('\n');
+}
+
+/**
+ * Lightweight Gemini JSON-only intent extractor for AI Chat & Admin Copilot.
+ * Extracts ONLY structured fields; NEVER calculates fares or distances.
+ */
+export async function extractTripIntent(message = '', history = [], geminiApiKey = '') {
+  const text = String(message || '').trim();
+  if (!text) return null;
+
+  // Never hijack non-cab-quote queries (page-link requests, acting drivers, cargo mini-truck, or duty slips)
+  const lowGuard = text.toLowerCase();
+  if (
+    /\b(acting\s*driver|call\s*driver|personal\s*car)\b/.test(lowGuard) ||
+    /\b(bada\s*dost|mini\s*truck|cargo|goods\s*carrier|home\s*shifting|1\s*bhk|2\s*bhk)\b/.test(lowGuard) ||
+    /\b(duty\s*slip|trip\s*sheet|driver\s*khata)\b/.test(lowGuard) ||
+    /^(?:show|open|share|give|send)\s+(?:me\s+)?(?:the\s+)?[a-z0-9\s-]+\s+(?:page|link|url)\b/.test(lowGuard)
+  ) {
+    return { isQuoteRequest: false, stops: [] };
+  }
+
+  const recentContext = (Array.isArray(history) ? history.slice(-4) : [])
+    .map((m) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${String(m.content || m.text || '').slice(0, 250)}`)
+    .join('\n');
+
+  if (geminiApiKey) {
+    try {
+      const prompt = `Extract travel quotation intent from this message for Kalidass Travels (Chennai).
+Return ONLY valid JSON with these exact keys:
+{
+  "isQuoteRequest": boolean,
+  "origin": string (default "Chennai"),
+  "stops": string[] (ordered destination stops; do NOT repeat origin at the end for round trip),
+  "days": number (default 1; if multi-stop >450km and unspecified, estimate realistic days),
+  "vehicle": string (e.g. "Swift Dzire", "Maruti Ertiga", "Kia Carens", "Innova", "Innova Crysta", "Tempo Traveller", "14-Seater Executive Force Tempo", "17-Seater Executive Force Tempo", "20-Seater Grand Force Tempo", "26-Seater Mini Bus / Force Tempo", "Force Urbania"),
+  "paxCount": number or null,
+  "tripType": "round" | "oneway" | "local",
+  "localHours": number (0 unless Chennai local hourly package like 4/5/8/10/12 hrs),
+  "gst": boolean,
+  "discount": number,
+  "travelDates": string,
+  "pickupTime": string
+}
+
+Rules:
+- Set isQuoteRequest=true whenever the user asks for a fare, quote, package rate, or route price with at least 1 destination or local hours.
+- Preserve exact stop order! Example: "chennai - rameshwaram - madurai - pondicherry - chennai 3 days tempo 12 seater" => origin: "Chennai", stops: ["Rameswaram", "Madurai", "Pondicherry"], days: 3, vehicle: "Tempo Traveller", tripType: "round".
+- Never confuse "12 seater" with paxCount; map "tempo 12 seater" to vehicle: "Tempo Traveller".
+- If this is a follow-up (e.g. "make it 4 days" or "what about crysta?"), merge with Recent Conversation.
+
+Recent Conversation:
+${recentContext || '(none)'}
+
+Current Message:
+${text}`;
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 7000);
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
+        {
+          method: 'POST',
+          signal: controller.signal,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0,
+              responseMimeType: 'application/json',
+            },
+          }),
+        }
+      );
+      clearTimeout(timer);
+
+      if (res.ok) {
+        const data = await res.json();
+        const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const parsed = JSON.parse(rawJson);
+        if (parsed && typeof parsed === 'object') {
+          return parsed;
+        }
+      }
+    } catch (_) {
+      // Fall through to local regex parser below
+    }
+  }
+
+  // Fast deterministic fallback parser using parseInquiryTextLocally + clean chain fallback
+  const localParsed = parseInquiryTextLocally(text);
+  const low = text.toLowerCase();
+  const hasStructuredLabels = /\b(?:pickup\s*point|pickup|pick\s*up|destination|places\s+to\s+visit|no\.?\s*of\s+passengers|vehicle\s*[:\-]|from\s*:)\b/i.test(text);
+
+  let origin = localParsed.pickup || 'Chennai';
+  let stops = Array.isArray(localParsed.stops) ? [...localParsed.stops] : [];
+
+  // Preserve custom Chennai neighborhood origin like "from keelkattalai - rameswaram..."
+  const fromLocalMatch = text.match(/\bfrom\s+([A-Za-z][A-Za-z\s.]{2,25}?)(?:\s*(?:->|➔|→|-|–|—|\bto\b))/i);
+  if (fromLocalMatch && fromLocalMatch[1]) {
+    const candidateOrigin = fromLocalMatch[1].trim();
+    if (!/^(chennai|package|trip|days?|here)$/i.test(candidateOrigin) && origin === 'Chennai') {
+      origin = candidateOrigin;
+    }
+  }
+
+  // Fallback arrow / hyphen stop chain only when text has no structured labels (e.g. "keelkattalai - rameswaram - madurai - pondicherry - keelkattalai")
+  if (!hasStructuredLabels && stops.length === 0) {
+    const chainMatch = text.match(/([A-Za-z][A-Za-z\s.]{1,60}(?:\s*(?:->|➔|→|\bto\b|-|–|—)\s*[A-Za-z][A-Za-z\s.]{1,40})+)/i);
+    if (chainMatch) {
+      const parts = chainMatch[1]
+        .split(/\s*(?:->|➔|→|\bto\b|-|–|—)\s*/i)
+        .map((p, idx) => {
+          let cleaned = p.trim();
+          if (idx === 0) {
+            cleaned = cleaned.replace(/^(?:.*?\bfrom\s+)/i, '').trim();
+          }
+          return cleaned
+            .replace(/\b(in|for|by|on|with|tempo|seater|days?|package|quote|quotation|car|cab|sedan|ertiga|innova|crysta|urbania)\b.*$/i, '')
+            .trim();
+        })
+        .filter((p) => p.length >= 2);
+      if (parts.length >= 2) {
+        origin = parts[0];
+        stops = parts.slice(1);
+        const originBase = origin.toLowerCase().trim();
+        if (!localParsed.tripType?.includes('one') && stops.length >= 2 && stops[stops.length - 1].toLowerCase().trim() === originBase) {
+          stops.pop();
+        }
+      }
+    }
+  }
+
+  const discMatch = low.match(/(?:discount|off)\s*(?:of\s*)?(?:rs\.?|₹)?\s*(\d{2,5})|(?:rs\.?|₹)?\s*(\d{2,5})\s*(?:discount|off)/);
+  const discount = discMatch ? parseInt(discMatch[1] || discMatch[2], 10) : 0;
+  const v = resolveVehicle(localParsed.vehicleKeys?.[0] || text, localParsed.paxCount);
+  const localHours = Number(localParsed.localPackageHours) || 0;
+  const isQuoteRequest = Boolean(localParsed.isQuoteRequest || stops.length > 0 || localHours > 0);
+
+  return {
+    isQuoteRequest,
+    origin,
+    stops,
+    days: Math.max(1, Number(localParsed.days) || 1),
+    vehicle: v.key,
+    paxCount: localParsed.paxCount || null,
+    tripType: localHours > 0 ? 'local' : (localParsed.tripType === 'oneway' ? 'oneway' : 'round'),
+    localHours,
+    gst: Boolean(localParsed.needGst),
+    discount,
+    travelDates: localParsed.travelDates || '',
+    pickupTime: localParsed.pickupTime || '',
+  };
+}

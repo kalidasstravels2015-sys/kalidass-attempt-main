@@ -159,8 +159,56 @@ export default defineConfig({
       {
         name: 'utf8-headers',
         configureServer(server) {
+          // Ensure .env secrets (GOOGLE_ROUTES_API_KEY, GEMINI_API_KEY, etc.) are loaded in dev server process.env
+          try {
+            const envPath = path.resolve(process.cwd(), '.env');
+            if (fs.existsSync(envPath)) {
+              for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+                const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+                if (m && !process.env[m[1]]) {
+                  process.env[m[1]] = m[2].replace(/^["']|["']$/g, '').trim();
+                }
+              }
+            }
+          } catch (_) {}
+
           server.middlewares.use((req, res, next) => {
             const url = req.url?.split('?')[0] || '';
+
+            if (url === '/api/route-distance' || url === '/api/route-distance/') {
+              const handleRouteDistance = async (rawBody = '') => {
+                try {
+                  const mod = await server.ssrLoadModule('/functions/api/route-distance.js');
+                  const fullUrl = `http://localhost${req.url || '/api/route-distance'}`;
+                  const webReq = new Request(fullUrl, {
+                    method: req.method,
+                    headers: { 'Content-Type': 'application/json' },
+                    ...(req.method === 'POST' ? { body: rawBody } : {}),
+                  });
+                  const webRes =
+                    req.method === 'POST'
+                      ? await mod.onRequestPost({ request: webReq, env: process.env, waitUntil: () => {} })
+                      : await mod.onRequestGet({ request: webReq, env: process.env, waitUntil: () => {} });
+                  res.statusCode = webRes.status;
+                  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                  res.end(await webRes.text());
+                } catch (err) {
+                  res.statusCode = 500;
+                  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                  res.end(JSON.stringify({ error: err?.message || 'Google Routes dev error' }));
+                }
+              };
+              if (req.method === 'POST') {
+                let rawBody = '';
+                req.on('data', (chunk) => { rawBody += chunk; });
+                req.on('end', () => handleRouteDistance(rawBody));
+                return;
+              }
+              if (req.method === 'GET') {
+                handleRouteDistance();
+                return;
+              }
+            }
 
             if (url === '/api/driver-close' || url === '/api/driver-close/') {
               const handleDriverClose = async (rawBody = '') => {
@@ -320,7 +368,7 @@ export default defineConfig({
               req.on('end', async () => {
                 try {
                   const data = JSON.parse(body || '{}');
-                  const { processAiConciergeQuery } = await import('./src/lib/aiConciergeEngine.ts?t=' + Date.now());
+                  const { processAiConciergeQuery } = await server.ssrLoadModule('/src/lib/aiConciergeEngine.ts');
                   const messages = data.messages || [];
                   const pageContext = data.pageContext || null;
                   let result = null;
@@ -336,20 +384,34 @@ export default defineConfig({
                     } catch (_) {}
                   }
 
-                  // 0. Deterministic Unified Quote Engine (LLM ONLY extracts JSON; 100% of math & formatting is deterministic)
+                  // 0. Unified Google Routes + Deterministic Pricing Core (single source of truth)
                   try {
-                    const { tryGenerateDeterministicChatQuote } = await import('./src/utils/unifiedQuoteEngine.js?t=' + Date.now());
-                    const unifiedResult = await tryGenerateDeterministicChatQuote({
-                      messages,
-                      apiKey,
-                      mode: 'customer',
-                    });
-                    if (unifiedResult?.handled && unifiedResult.reply) {
-                      result = {
-                        reply: unifiedResult.reply,
-                        source: unifiedResult.source || 'unified_quote_engine',
-                        meta: { quotes: unifiedResult.quotes },
-                      };
+                    const lastUserMsg = [...messages].reverse().find((m) => m.role === 'user')?.content || '';
+                    if (lastUserMsg) {
+                      const { extractTripIntent, computeLiveGoogleQuote, formatCleanWhatsAppQuote } = await import('./src/lib/pricingCore.js?t=' + Date.now());
+                      const intent = await extractTripIntent(lastUserMsg, messages.slice(0, -1), apiKey || '');
+                      if (intent?.isQuoteRequest && (intent.stops?.length > 0 || Number(intent.localHours) > 0)) {
+                        const quote = await computeLiveGoogleQuote({
+                          origin: intent.origin || 'Chennai',
+                          stops: intent.stops || [],
+                          days: intent.days || 1,
+                          vehicle: intent.vehicle || 'Swift Dzire',
+                          paxCount: intent.paxCount,
+                          tripType: intent.tripType || 'round',
+                          localHours: intent.localHours || 0,
+                          gst: Boolean(intent.gst),
+                          discount: Number(intent.discount) || 0,
+                          apiKey: process.env.GOOGLE_ROUTES_API_KEY || '',
+                        });
+                        result = {
+                          reply: formatCleanWhatsAppQuote(quote, {
+                            travelDates: intent.travelDates || '',
+                            pickupTime: intent.pickupTime || '',
+                          }),
+                          source: 'google_routes_pricing_core',
+                          meta: { quotes: [quote] },
+                        };
+                      }
                     }
                   } catch (_) {}
 
@@ -379,7 +441,7 @@ export default defineConfig({
                             }).join(' | ');
                             return `- ${pkg.name} (/services/${slug}/, ${pkg.roundTripKm} km RT, State: ${pkg.stateCode}): ${vr}`;
                           }).join('\n');
-                          liveTariffBlock = `\nLIVE MASTER TARIFF (SOURCE OF TRUTH - ALWAYS USE THESE EXACT UPDATED PRICES):\nVEHICLES:\n${vLines}\n\nSTATE PERMITS (PARIVAHAN):\n${pLines}\n\nTOUR PACKAGES:\n${tLines}\n`;
+                          liveTariffBlock = `\nLIVE MASTER TARIFF (SOURCE OF TRUTH - ALWAYS USE THESE EXACT UPDATED PRICES):\nVEHICLES:\n${vLines}\n\nSTATE PERMITS (PARIVAHAN):\n${pLines}\n\nTOUR PACKAGES:\n${tLines}\n\nACTING DRIVERS (/services/acting-drivers/):\n- City Duty: 4hr ₹750 | 8hr ₹1,200 (Extra ₹120/hr)\n- Outstation Round Trip: Sedan ₹1,700/day | SUV ₹1,800/day | Innova/Crysta ₹1,900/day | Luxury ₹2,200/day\n- One-Way Car Relocation: Pondicherry ₹1,900 | Trichy ₹2,770 | Bangalore ₹2,820 | Madurai ₹3,750 | Coimbatore ₹3,800\n\nCARGO / MINI TRUCK (/mini-truck-rental-chennai/):\n- Ashok Leyland Bada Dost i4 (9.8 ft, 1,860 kg payload): Chennai Local Shifting from ₹1,500 | Half-Day (4-5h/40km) from ₹2,200 | Full-Day (8-10h/100km) ₹3,000-₹4,000 | Outstation ₹22/km (min 250 km/day) + ₹800/day bata.\n`;
                         }
                       } catch (_) {}
 
@@ -419,8 +481,8 @@ CORE CONVERSATION & FORMAT RULES:
    - Output ONLY a single fenced code block (\`\`\`text ... \`\`\`) containing the copy-ready WhatsApp quote. Zero intro/outro fluff outside the code block, zero emojis.
    - NEVER put asterisks around field labels (write \`Pickup:\`, \`Vehicle:\`, \`Call:\`, NEVER \`*Vehicle:*\`).
    - Bold ONLY \`*KALIDASS TRAVELS*\`, section headers (\`*BILLING (<X> KM PACKAGE)*\`, \`*Extra (Pay as per slip):*\`, \`*Over-limit (Only if > <X> km):*\`, \`*To Confirm:*\`), and the total fare line (\`*Estimated Fare: ₹<Total> + Extra*\`).
-   - ADVANCE & UPI POLICY (ALL VEHICLES):
-     • Booking advance is flat \`₹500\` for ALL vehicles (Sedan, Ertiga, Innova, Crysta, Tempo Traveller, Force Urbania, Mini Bus). NEVER quote ₹2,000.
+   - ADVANCE & UPI POLICY (TIERED):
+     • Booking advance is ₹500 for Cars (≤7 seats: Dzire, Etios, Ertiga, Carens, Innova, Innova Crysta) and ₹1,000 for Tempo Traveller, Force Urbania & Mini Bus. NEVER quote ₹2,000.
      • Official UPI ID: \`saravn.appu@okhdfcbank\`
      • 100% deducted from final bill; fully refundable if cancelled 6+ hours before trip.
      • If asked "how to pay advance?", reply clearly: Pay ₹500 advance via UPI to **saravn.appu@okhdfcbank**, then share the payment screenshot on WhatsApp **+91 89395 39211** for instant booking confirmation.
@@ -607,7 +669,7 @@ ${promptCtx}`;
               req.on('end', async () => {
                 try {
                   const data = JSON.parse(body || '{}');
-                  const { processQuoteAssistant } = await import('./src/lib/quoteAssistantEngine.ts?t=' + Date.now());
+                  const { processQuoteAssistant } = await server.ssrLoadModule('/src/lib/quoteAssistantEngine.ts');
                   const result = await processQuoteAssistant(data);
                   res.setHeader('Content-Type', 'application/json; charset=utf-8');
                   res.end(JSON.stringify(result));
@@ -626,7 +688,7 @@ ${promptCtx}`;
               req.on('end', async () => {
                 try {
                   const data = JSON.parse(body || '{}');
-                  const { processCopilotQuery } = await import('./src/pages/api/admin/copilot.ts?t=' + Date.now());
+                  const { processCopilotQuery } = await server.ssrLoadModule('/src/pages/api/admin/copilot.ts');
                   const result = await processCopilotQuery(data);
                   res.setHeader('Content-Type', 'application/json; charset=utf-8');
                   res.end(JSON.stringify(result));

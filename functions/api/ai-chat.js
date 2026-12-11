@@ -1,5 +1,9 @@
 import { supabaseRequest } from './_supabase.js';
-import { tryGenerateDeterministicChatQuote } from '../../src/utils/unifiedQuoteEngine.js';
+import {
+  extractTripIntent,
+  computeLiveGoogleQuote,
+  formatCleanWhatsAppQuote,
+} from '../../src/lib/pricingCore.js';
 
 // Cloudflare Pages Function: /api/ai-chat
 // 24/7 AI Travel & Fare Assistant for Kalidass Travels (Chennai)
@@ -663,24 +667,40 @@ export async function onRequestPost({ request, env }) {
     // Check for Gemini API Key in Cloudflare env or process.env
     const apiKey = (env && env.GEMINI_API_KEY) || (typeof process !== 'undefined' && process.env && process.env.GEMINI_API_KEY);
 
-    // 0. Deterministic Unified Quote Engine (LLM ONLY parses JSON intent; 100% of math & formatting is deterministic)
+    // 0. Unified Google Routes + Deterministic Pricing Core
     try {
-      const unifiedResult = await tryGenerateDeterministicChatQuote({
-        messages,
-        apiKey,
-        mode: 'customer',
-      });
-      if (unifiedResult?.handled && unifiedResult.reply) {
-        logToWebhook(unifiedResult.reply, unifiedResult.source || 'unified_quote_engine');
-        return new Response(JSON.stringify({
-          success: true,
-          reply: unifiedResult.reply,
-          source: unifiedResult.source || 'unified_quote_engine',
-          quotes: unifiedResult.quotes
-        }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' }
-        });
+      const priorMsgs = messages.slice(0, -1);
+      if (lastUserMessage) {
+        const intent = await extractTripIntent(lastUserMessage, priorMsgs, apiKey || '');
+        if (intent?.isQuoteRequest && (intent.stops?.length > 0 || Number(intent.localHours) > 0)) {
+          const quote = await computeLiveGoogleQuote({
+            origin: intent.origin || 'Chennai',
+            stops: intent.stops || [],
+            days: intent.days || 1,
+            vehicle: intent.vehicle || 'Swift Dzire',
+            paxCount: intent.paxCount,
+            tripType: intent.tripType || 'round',
+            localHours: intent.localHours || 0,
+            gst: Boolean(intent.gst),
+            discount: Number(intent.discount) || 0,
+            env,
+          });
+          const reply = formatCleanWhatsAppQuote(quote, {
+            travelDates: intent.travelDates || '',
+            pickupTime: intent.pickupTime || '',
+          });
+          logToWebhook(reply, 'google_routes_pricing_core');
+          return new Response(JSON.stringify({
+            success: true,
+            reply,
+            source: 'google_routes_pricing_core',
+            quotes: [quote],
+            followups: ['Change vehicle type', 'Compare Sedan vs Ertiga vs Tempo', 'Book on WhatsApp']
+          }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' }
+          });
+        }
       }
     } catch (_) {}
 

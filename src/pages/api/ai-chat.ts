@@ -4,7 +4,11 @@ import path from 'node:path';
 import { processAiConciergeQuery, type ChatMessage } from '../../lib/aiConciergeEngine';
 import tariffConfig from '../../data/tariff_config.json';
 import { computeOutstationRoundTripEstimate } from '../../utils/outstationFareHelper';
-import { tryGenerateDeterministicChatQuote } from '../../utils/unifiedQuoteEngine';
+import {
+  extractTripIntent,
+  computeLiveGoogleQuote,
+  formatCleanWhatsAppQuote,
+} from '../../lib/pricingCore';
 
 function aiPkgLine(dest: string, days?: number) {
   const s = computeOutstationRoundTripEstimate({ destinationText: dest, vehicleKey: 'sedan', days, tariffConfig });
@@ -479,25 +483,52 @@ export const POST: APIRoute = async ({ request }) => {
 
     const pageContext = body.pageContext || null;
 
-    // 0. Deterministic Unified Quote Engine (LLM ONLY parses JSON intent; 100% of math & formatting is deterministic)
+    // 0. Unified Google Routes + Deterministic Pricing Core
     try {
-      const unifiedResult = await tryGenerateDeterministicChatQuote({
-        messages,
-        apiKey,
-        mode: 'customer',
-      });
-      if (unifiedResult?.handled && unifiedResult.reply) {
-        recordChatQuery(unifiedResult.reply, unifiedResult.source || 'unified_quote_engine');
-        return new Response(JSON.stringify({
-          success: true,
-          reply: unifiedResult.reply,
-          source: unifiedResult.source || 'unified_quote_engine',
-          quotes: unifiedResult.quotes,
-          followups: []
-        }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json; charset=utf-8' }
-        });
+      const lastUserMsg = [...messages].reverse().find((m) => m.role === 'user')?.content || '';
+      const priorMsgs = messages.slice(0, -1);
+      const routesKey = process.env.GOOGLE_ROUTES_API_KEY || (() => {
+        try {
+          const envPath = path.resolve(process.cwd(), '.env');
+          if (fs.existsSync(envPath)) {
+            const m = fs.readFileSync(envPath, 'utf8').match(/^GOOGLE_ROUTES_API_KEY\s*=\s*(.+)$/m);
+            if (m) return m[1].replace(/["']/g, '').trim();
+          }
+        } catch (_) {}
+        return '';
+      })();
+
+      if (lastUserMsg) {
+        const intent = await extractTripIntent(lastUserMsg, priorMsgs, apiKey || '');
+        if (intent?.isQuoteRequest && (intent.stops?.length > 0 || Number(intent.localHours) > 0)) {
+          const quote = await computeLiveGoogleQuote({
+            origin: intent.origin || 'Chennai',
+            stops: intent.stops || [],
+            days: intent.days || 1,
+            vehicle: intent.vehicle || 'Swift Dzire',
+            paxCount: intent.paxCount,
+            tripType: intent.tripType || 'round',
+            localHours: intent.localHours || 0,
+            gst: Boolean(intent.gst),
+            discount: Number(intent.discount) || 0,
+            apiKey: routesKey,
+          });
+          const reply = formatCleanWhatsAppQuote(quote, {
+            travelDates: intent.travelDates || '',
+            pickupTime: intent.pickupTime || '',
+          });
+          recordChatQuery(reply, 'google_routes_pricing_core');
+          return new Response(JSON.stringify({
+            success: true,
+            reply,
+            source: 'google_routes_pricing_core',
+            quotes: [quote],
+            followups: ['Change vehicle type', 'Compare Sedan vs Ertiga vs Tempo', 'Book on WhatsApp']
+          }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json; charset=utf-8' }
+          });
+        }
       }
     } catch (_) {}
 

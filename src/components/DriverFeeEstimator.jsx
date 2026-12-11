@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   Car, MapPin, Calendar, Calculator, ArrowRight, Check,
   ChevronDown, Info, User, Navigation, X,
-  ShieldCheck, CheckCircle2, Clock, AlertCircle, Phone
+  ShieldCheck, CheckCircle2, Clock, AlertCircle, Phone, LocateFixed, Loader2
 } from 'lucide-react';
 import LocationPicker from './LocationPicker';
 import WhatsAppIcon from './react/WhatsAppIcon.jsx';
@@ -12,6 +12,7 @@ import { formatPickedPlaceName } from '../utils/placeFormatter';
 import tnBusFares from '../data/tnBusFares.json';
 import tariffConfig from '../data/tariff_config.json';
 import { loadGoogleMaps } from '../lib/googleMapsLoader';
+import { resolveCurrentLocation } from '../utils/currentLocationHelper';
 import { trackCalculatorQuote, markQuoteConverted, trackEvent } from '../lib/analytics';
 import { getNextQuotationId, peekNextQuotationId } from '../utils/sequenceGenerator';
 import { useVirtualKeyboard } from '../hooks/useVirtualKeyboard';
@@ -225,6 +226,7 @@ export default function DriverFeeEstimator({
   const [fieldErrors,   setFieldErrors]   = useState({});
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const [pickerField, setPickerField] = useState('pickup');
+  const [locatingField, setLocatingField] = useState(null);
   const [quoteRefId, setQuoteRefId] = useState(() => (typeof window !== 'undefined' ? peekNextQuotationId() : 'Q-071126-1'));
 
   useEffect(() => {
@@ -243,6 +245,30 @@ export default function DriverFeeEstimator({
     loadGoogleMaps().catch(() => {});
     setPickerField(field);
     setLocationPickerOpen(true);
+  };
+
+  const handleUseCurrentLocation = async (field = 'pickup') => {
+    if (locatingField) return;
+    setLocatingField(field);
+    setFieldErrors(prev => ({ ...prev, [field]: undefined }));
+    try {
+      const { address } = await resolveCurrentLocation();
+      if (field === 'pickup') {
+        pickupPlaceRef.current = null;
+        setPickup(address);
+      } else {
+        dropPlaceRef.current = null;
+        setDrop(address);
+      }
+      setShowResult(false);
+    } catch (err) {
+      setFieldErrors(prev => ({
+        ...prev,
+        [field]: err?.message || 'Unable to fetch current location. Please type your area.',
+      }));
+    } finally {
+      setLocatingField(null);
+    }
   };
 
   const handleLocationConfirm = (address) => {
@@ -693,7 +719,7 @@ export default function DriverFeeEstimator({
               onFocus={handleLocationFocus}
               placeholder="e.g. Pallavaram, Chennai"
               autoComplete="off"
-              className={`${inputField} scroll-mt-20 sm:scroll-mt-24`}
+              className={`${inputField} pr-24 scroll-mt-20 sm:scroll-mt-24`}
             />
             <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
               {pickup && (
@@ -702,6 +728,20 @@ export default function DriverFeeEstimator({
                   <X className="w-4 h-4" />
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => handleUseCurrentLocation('pickup')}
+                disabled={Boolean(locatingField)}
+                className="w-7 h-7 flex items-center justify-center rounded-m3-sm hover:bg-m3-primary/10 text-m3-primary transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                title="Use current location"
+                aria-label="Use current location for pickup"
+              >
+                {locatingField === 'pickup' ? (
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <LocateFixed className="w-4 h-4" aria-hidden="true" />
+                )}
+              </button>
               <button
                 type="button"
                 onClick={() => handlePinClick('pickup')}
@@ -749,7 +789,7 @@ export default function DriverFeeEstimator({
               onFocus={handleLocationFocus}
               placeholder={activeTab === 'round' ? 'e.g. Tirupati, Madurai, Ooty' : 'e.g. Tirupati, Madurai'}
               autoComplete="off"
-              className={`${inputField} scroll-mt-20 sm:scroll-mt-24`}
+              className={`${inputField} pr-24 scroll-mt-20 sm:scroll-mt-24`}
             />
             <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
               {drop && (
@@ -758,6 +798,20 @@ export default function DriverFeeEstimator({
                   <X className="w-4 h-4" />
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => handleUseCurrentLocation('drop')}
+                disabled={Boolean(locatingField)}
+                className="w-7 h-7 flex items-center justify-center rounded-m3-sm hover:bg-m3-primary/10 text-m3-primary transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                title="Use current location"
+                aria-label="Use current location for destination"
+              >
+                {locatingField === 'drop' ? (
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <LocateFixed className="w-4 h-4" aria-hidden="true" />
+                )}
+              </button>
               <button
                 type="button"
                 onClick={() => handlePinClick('drop')}

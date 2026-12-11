@@ -1085,7 +1085,7 @@ export async function resolveExactRouteDistance({
       }
 
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = controller ? setTimeout(() => controller.abort(), 4500) : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
 
       const res = await fetch(`/api/route-distance?${params.toString()}`, {
         signal: controller?.signal,
@@ -1269,7 +1269,7 @@ export async function resolveAirportLoopDistance({ destText = '', destCoords = n
       }
 
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = controller ? setTimeout(() => controller.abort(), 4500) : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
       const res = await fetch(`/api/route-distance?${params.toString()}`, {
         signal: controller?.signal,
       });

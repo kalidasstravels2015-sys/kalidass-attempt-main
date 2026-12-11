@@ -8,10 +8,13 @@ import {
   ShieldCheck,
   Phone,
   AlertCircle,
+  LocateFixed,
+  Loader2,
 } from 'lucide-react';
 import WhatsAppIcon from './react/WhatsAppIcon.jsx';
 import LocationPicker from './LocationPicker.jsx';
 import { loadGoogleMaps } from '../lib/googleMapsLoader';
+import { resolveCurrentLocation } from '../utils/currentLocationHelper';
 import { formatPickedPlaceName } from '../utils/placeFormatter';
 import { WHATSAPP_CONFIG, buildWhatsAppUrl } from '../utils/whatsapp';
 import { VINTAGE_EVENT_FLEET, VINTAGE_BOOKING_TERMS } from '../data/vintageFleet.js';
@@ -191,6 +194,23 @@ export default function VintageBookingModal() {
     }
   };
 
+  const [locatingVenue, setLocatingVenue] = useState(false);
+
+  const handleUseCurrentVenue = async () => {
+    if (locatingVenue) return;
+    setLocatingVenue(true);
+    setValidationError('');
+    dismissPlacesDropdown();
+    try {
+      const { address } = await resolveCurrentLocation();
+      setVenue(address);
+    } catch (err) {
+      setValidationError(err?.message || 'Unable to fetch current location. Please type your venue.');
+    } finally {
+      setLocatingVenue(false);
+    }
+  };
+
   // Build standardized BookingEngine.jsx *Rate Summary* WhatsApp message
   const buildWhatsAppMessage = () => {
     const cleanVenue = venue.trim() || 'Chennai';
@@ -321,7 +341,7 @@ export default function VintageBookingModal() {
                       if (e.target.value.trim()) setValidationError('');
                     }}
                     placeholder="Search hotel, mandapam, studio or area..."
-                    className={`w-full pl-3.5 pr-20 min-h-[48px] text-xs sm:text-sm border rounded-m3-sm font-medium transition-all ${
+                    className={`w-full pl-3.5 pr-28 min-h-[48px] text-xs sm:text-sm border rounded-m3-sm font-medium transition-all ${
                       validationError && !venue.trim()
                         ? 'border-2 border-red-500 ring-2 ring-red-400/40 bg-red-50/40 focus:border-red-600'
                         : 'border-m3-outline-variant/80 focus:border-blue-600 focus:bg-white bg-m3-surface-container-low text-m3-on-surface placeholder-slate-400'
@@ -342,6 +362,20 @@ export default function VintageBookingModal() {
                         ✕
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={handleUseCurrentVenue}
+                      disabled={locatingVenue}
+                      aria-label="Use current location for venue"
+                      title="Use current location"
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                    >
+                      {locatingVenue ? (
+                        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <LocateFixed className="w-4 h-4" aria-hidden="true" />
+                      )}
+                    </button>
                     <button
                       type="button"
                       onClick={() => setMapPickerOpen(true)}

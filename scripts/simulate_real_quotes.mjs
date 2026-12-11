@@ -12,7 +12,11 @@ import {
   getCommercialPolicies,
 } from '../src/utils/unifiedQuoteEngine.js';
 import { getMultiStatePermitBreakdown, getHillChargeForRoute } from '../src/utils/masterTariff.js';
-import { computeOutstationRoundTripEstimate } from '../src/utils/outstationFareHelper.js';
+import {
+  calculateQuoteFromDistance,
+  formatCleanWhatsAppQuote,
+  extractTripIntent,
+} from '../src/lib/pricingCore.js';
 
 /**
  * Real-Data Simulation & Cross-Surface Parity Suite — Kalidass Travels
@@ -362,8 +366,41 @@ assertEq('S27 Guardrail: Bada Dost cargo query not hijacked', nonQuote3.handled,
 const nonQuote4 = await tryGenerateDeterministicChatQuote({ messages: [{ role: 'user', content: 'Prepare driver duty slip for confirmed booking #KT-101' }], mode: 'admin_copilot', offlineOnly: true });
 assertEq('S27 Guardrail: admin duty slip not hijacked', nonQuote4.handled, false);
 
+import { computeOutstationRoundTripEstimate } from '../src/utils/outstationFareHelper.js';
+
 // ---------------------------------------------------------------------------
-// SCENARIO 28: Static Sync Check — Ensure ALL 5 Surfaces Import unifiedQuoteEngine
+// SCENARIO 29: Owner Phone Test — 3-Day Chennai -> Rameswaram -> Madurai -> Pondicherry -> Chennai (Tempo 12S)
+// ---------------------------------------------------------------------------
+const ownerIntent = await extractTripIntent(
+  '3 day package from chennai - rameshwaram - madurai - pondicherry - chennai in tempo 12 seater',
+  [],
+  ''
+);
+assertEq('S29 Owner Route Parse: isQuoteRequest', ownerIntent.isQuoteRequest, true);
+assertEq('S29 Owner Route Parse: days', ownerIntent.days, 3);
+assertEq('S29 Owner Route Parse: vehicle', ownerIntent.vehicle, 'Tempo Traveller');
+assertEq('S29 Owner Route Parse: stops', ownerIntent.stops.join(' -> '), 'Rameswaram -> Madurai -> Pondicherry');
+
+const qOwner = calculateQuoteFromDistance({
+  origin: 'Chennai',
+  stops: ['Rameswaram', 'Madurai', 'Pondicherry'],
+  routeKm: 1214,
+  days: 3,
+  vehicle: 'tempo 12 seater',
+  tripType: 'round',
+  tariff: tariffConfig,
+});
+assertEq('S29 Owner Route Math: billedKm 1214', qOwner.billedKm, 1214);
+assertEq('S29 Owner Route Math: baseFare (1214*24)', qOwner.baseFare, 29136);
+assertEq('S29 Owner Route Math: driverBata (3*800)', qOwner.driverBata, 2400);
+assertEq('S29 Owner Route Math: totalFare', qOwner.totalFare, 31536);
+assertEq('S29 Owner Route Math: smart PY 1-day permit', qOwner.permitTotal, 1030);
+assertEq('S29 Owner Route Math: tempo advance 1000', qOwner.advance, 1000);
+assertEq('S29 Owner Route Math: balance 30536', qOwner.balance, 30536);
+auditQuoteText('S29 Owner Route Quote', formatCleanWhatsAppQuote(qOwner), { isMultiDay: true, expectedAdvance: 1000 });
+
+// ---------------------------------------------------------------------------
+// SCENARIO 28: Static Sync Check — Ensure ALL 5 Surfaces Import pricingCore or unifiedQuoteEngine
 // ---------------------------------------------------------------------------
 const surfaceFiles = [
   'src/pages/api/ai-chat.ts',
@@ -377,7 +414,11 @@ const surfaceFiles = [
 ];
 for (const rel of surfaceFiles) {
   const src = fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');
-  check(`S28 Wiring [${rel}] imports unifiedQuoteEngine`, src.includes('unifiedQuoteEngine'), 'Missing unifiedQuoteEngine import');
+  check(
+    `S28 Wiring [${rel}] uses shared pricingCore or unifiedQuoteEngine`,
+    src.includes('pricingCore') || src.includes('unifiedQuoteEngine'),
+    'Missing pricingCore / unifiedQuoteEngine import'
+  );
 }
 
 // Verify zero stale UPI in updated quote engines

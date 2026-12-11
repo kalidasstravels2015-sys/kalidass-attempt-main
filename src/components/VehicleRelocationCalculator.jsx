@@ -7,11 +7,14 @@ import {
   Info,
   Car,
   AlertCircle,
-  X
+  X,
+  LocateFixed,
+  Loader2
 } from 'lucide-react';
 import LocationPicker from './LocationPicker';
 import tnBusFares from '../data/tnBusFares.json';
 import { loadGoogleMaps } from '../lib/googleMapsLoader';
+import { resolveCurrentLocation } from '../utils/currentLocationHelper';
 import { trackCalculatorQuote, markQuoteConverted } from '../lib/analytics';
 import { getNextQuotationId } from '../utils/sequenceGenerator';
 import WhatsAppButton from './react/WhatsAppButton.jsx';
@@ -254,11 +257,32 @@ export default function VehicleRelocationCalculator({ currentLang = 'en' }) {
   const [fieldErrors, setFieldErrors] = useState({});
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const [pickerField, setPickerField] = useState('pickup');
+  const [locatingField, setLocatingField] = useState(null);
 
   const handlePinClick = (field = 'pickup') => {
     loadGoogleMaps().catch(() => {});
     setPickerField(field);
     setLocationPickerOpen(true);
+  };
+
+  const handleUseCurrentLocation = async (field = 'pickup') => {
+    if (locatingField) return;
+    setLocatingField(field);
+    setFieldErrors(prev => ({ ...prev, [field]: undefined }));
+    setError('');
+    try {
+      const { address } = await resolveCurrentLocation();
+      if (field === 'pickup') setPickup(address);
+      else setDrop(address);
+      setResult(null);
+    } catch (err) {
+      setFieldErrors(prev => ({
+        ...prev,
+        [field]: err?.message || 'Unable to fetch current location. Please type your area.',
+      }));
+    } finally {
+      setLocatingField(null);
+    }
   };
 
   const handleLocationConfirm = (address) => {
@@ -496,7 +520,7 @@ export default function VehicleRelocationCalculator({ currentLang = 'en' }) {
               data-autocomplete-input="true"
               value={pickup}
               placeholder="e.g. Coimbatore"
-              className={`w-full pl-3.5 pr-16 py-3 bg-m3-surface border rounded-m3-md outline-none text-sm font-medium text-m3-on-surface transition-all scroll-mt-20 sm:scroll-mt-24 ${
+              className={`w-full pl-3.5 pr-24 py-3 bg-m3-surface border rounded-m3-md outline-none text-sm font-medium text-m3-on-surface transition-all scroll-mt-20 sm:scroll-mt-24 ${
                 fieldErrors.pickup 
                   ? 'border-m3-error ring-1 ring-m3-error bg-m3-error-container/20' 
                   : 'border-m3-outline focus:border-m3-primary focus:ring-2 focus:ring-m3-primary'
@@ -515,6 +539,20 @@ export default function VehicleRelocationCalculator({ currentLang = 'en' }) {
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => handleUseCurrentLocation('pickup')}
+                disabled={Boolean(locatingField)}
+                className="w-7 h-7 flex items-center justify-center rounded-m3-sm hover:bg-m3-primary/10 text-m3-primary transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                title="Use current location"
+                aria-label="Use current location for pickup"
+              >
+                {locatingField === 'pickup' ? (
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <LocateFixed className="w-4 h-4" aria-hidden="true" />
+                )}
+              </button>
               <button
                 type="button"
                 onClick={() => handlePinClick('pickup')}
@@ -548,7 +586,7 @@ export default function VehicleRelocationCalculator({ currentLang = 'en' }) {
               data-autocomplete-input="true"
               value={drop}
               placeholder="e.g. Chennai"
-              className={`w-full pl-3.5 pr-16 py-3 bg-m3-surface border rounded-m3-md outline-none text-sm font-medium text-m3-on-surface transition-all scroll-mt-20 sm:scroll-mt-24 ${
+              className={`w-full pl-3.5 pr-24 py-3 bg-m3-surface border rounded-m3-md outline-none text-sm font-medium text-m3-on-surface transition-all scroll-mt-20 sm:scroll-mt-24 ${
                 fieldErrors.drop 
                   ? 'border-m3-error ring-1 ring-m3-error bg-m3-error-container/20' 
                   : 'border-m3-outline focus:border-m3-primary focus:ring-2 focus:ring-m3-primary'
@@ -567,6 +605,20 @@ export default function VehicleRelocationCalculator({ currentLang = 'en' }) {
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => handleUseCurrentLocation('drop')}
+                disabled={Boolean(locatingField)}
+                className="w-7 h-7 flex items-center justify-center rounded-m3-sm hover:bg-m3-primary/10 text-m3-primary transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                title="Use current location"
+                aria-label="Use current location for destination"
+              >
+                {locatingField === 'drop' ? (
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <LocateFixed className="w-4 h-4" aria-hidden="true" />
+                )}
+              </button>
               <button
                 type="button"
                 onClick={() => handlePinClick('drop')}
