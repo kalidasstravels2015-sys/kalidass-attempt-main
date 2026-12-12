@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import WhatsAppButton from './react/WhatsAppButton.jsx';
+import tariffConfig from '../data/tariff_config.json';
+import { computeOutstationRoundTripEstimate } from '../utils/outstationFareHelper.js';
 import { 
   Sparkles, 
   MapPin, 
@@ -19,6 +21,16 @@ import {
   Compass
 } from 'lucide-react';
 
+const fare = (dest, veh = 'sedan') => {
+  const est = computeOutstationRoundTripEstimate({ destinationText: dest, vehicleKey: veh, tariffConfig });
+  return est ? `₹${est.totalFare.toLocaleString('en-IN')}` : '';
+};
+
+const kmLabel = (dest) => {
+  const est = computeOutstationRoundTripEstimate({ destinationText: dest, vehicleKey: 'sedan', tariffConfig });
+  return est ? est.billedKm.toLocaleString('en-IN') : '';
+};
+
 export default function TempleTours() {
   const [activeDuration, setActiveDuration] = useState('all');
   const [showAllCards, setShowAllCards] = useState(false);
@@ -29,13 +41,13 @@ export default function TempleTours() {
       id: 'tirupati',
       type: '1day',
       name: 'Tirupati Balaji Darshan',
-      duration: '1 Day (320 km)',
-      sedan: '₹6,000',
-      ertiga: '₹7,500',
-      innova: '₹8,500',
-      crysta: '₹10,000',
-      tempo: '₹12,500',
-      highlights: 'Doorstep 4 AM pickup • AP Permit, Tolls, Alipiri check & Bata included',
+      duration: `1 Day (${kmLabel('tirupati')} km)`,
+      sedan: fare('tirupati', 'sedan'),
+      ertiga: fare('tirupati', 'ertiga'),
+      innova: fare('tirupati', 'innova'),
+      crysta: fare('tirupati', 'crysta'),
+      tempo: fare('tirupati', 'tempo'),
+      highlights: 'Doorstep 4 AM pickup • AP Permit, Verified Tolls & Bata included',
       slug: 'tirupati-package',
       badge: 'Most Popular'
     },
@@ -43,13 +55,13 @@ export default function TempleTours() {
       id: 'sabarimala',
       type: 'multiday',
       name: 'Sabarimala Yatra (Pamba / Nilakkal)',
-      duration: '3 Days / 2 Nights (1,350 km)',
-      sedan: '₹22,500',
-      ertiga: '₹26,500',
-      innova: '₹29,500',
-      crysta: '₹34,500',
-      tempo: '₹42,000',
-      highlights: 'Satvik teetotaler driver • Kerala State Permit • 3 Days Bata included',
+      duration: `3 Days / 2 Nights (${kmLabel('sabarimala')} km)`,
+      sedan: fare('sabarimala', 'sedan'),
+      ertiga: fare('sabarimala', 'ertiga'),
+      innova: fare('sabarimala', 'innova'),
+      crysta: fare('sabarimala', 'crysta'),
+      tempo: fare('sabarimala', 'tempo'),
+      highlights: 'Satvik teetotaler driver • Kerala Permit, Approx. Tolls & 3D Bata included',
       slug: 'sabarimala-trip',
       badge: 'Mandala / Makaravilakku'
     },
@@ -57,13 +69,13 @@ export default function TempleTours() {
       id: 'thiruvannamalai',
       type: '1day',
       name: 'Thiruvannamalai Girivalam',
-      duration: '1 Day / Pournami Night (400 km)',
-      sedan: '₹6,500',
-      ertiga: '₹7,900',
-      innova: '₹9,300',
-      crysta: '₹11,100',
-      tempo: '₹13,500',
-      highlights: 'Arunachaleswarar Darshan + 14 km Pournami Girivalam AC car standby',
+      duration: `1 Day / Pournami Night (${kmLabel('thiruvannamalai')} km)`,
+      sedan: fare('thiruvannamalai', 'sedan'),
+      ertiga: fare('thiruvannamalai', 'ertiga'),
+      innova: fare('thiruvannamalai', 'innova'),
+      crysta: fare('thiruvannamalai', 'crysta'),
+      tempo: fare('thiruvannamalai', 'tempo'),
+      highlights: 'Arunachaleswarar Darshan + 14 km Pournami Girivalam AC car standby & tolls',
       slug: 'thiruvannamalai-girivalam-trip',
       badge: 'Pournami Special'
     },
@@ -71,13 +83,13 @@ export default function TempleTours() {
       id: 'rameswaram',
       type: 'multiday',
       name: 'Rameswaram & Dhanushkodi',
-      duration: '2 Days / 1 Night (1,200 km)',
-      sedan: '₹18,500',
-      ertiga: '₹22,500',
-      innova: '₹25,000',
-      crysta: '₹30,000',
-      tempo: '₹35,000',
-      highlights: '22 Theertham baths, Pamban bridge, Ram Setu / Arichal Munai & APJ Memorial',
+      duration: `2 Days / 1 Night (${kmLabel('rameswaram')} km)`,
+      sedan: fare('rameswaram', 'sedan'),
+      ertiga: fare('rameswaram', 'ertiga'),
+      innova: fare('rameswaram', 'innova'),
+      crysta: fare('rameswaram', 'crysta'),
+      tempo: fare('rameswaram', 'tempo'),
+      highlights: '22 Theertham baths, Pamban bridge, Dhanushkodi • Est. tolls & bata included',
       slug: 'rameswaram-2-days',
       badge: 'Char Dham Sthalam'
     },
@@ -85,13 +97,13 @@ export default function TempleTours() {
       id: 'tiruchendur',
       type: 'multiday',
       name: 'Tiruchendur Murugan & Nava Tirupathi',
-      duration: '2 or 3 Days (1,280 km)',
-      sedan: '₹19,500',
-      ertiga: '₹23,500',
-      innova: '₹26,500',
-      crysta: '₹31,500',
-      tempo: '₹37,000',
-      highlights: 'Zero-climb seashore temple, 60+ Senior Aadhaar queue, Nazhikinaru, Kulasekarapattinam & Nava Tirupathi',
+      duration: `2 or 3 Days (${kmLabel('tiruchendur')} km)`,
+      sedan: fare('tiruchendur', 'sedan'),
+      ertiga: fare('tiruchendur', 'ertiga'),
+      innova: fare('tiruchendur', 'innova'),
+      crysta: fare('tiruchendur', 'crysta'),
+      tempo: fare('tiruchendur', 'tempo'),
+      highlights: 'Zero-climb seashore temple, 60+ Senior queue • Est. tolls & bata included',
       slug: 'tiruchendur-temple-tour',
       badge: '2nd Arupadai Veedu'
     },
@@ -99,13 +111,13 @@ export default function TempleTours() {
       id: 'navagraha',
       type: 'multiday',
       name: 'Kumbakonam 9 Navagraha Tour',
-      duration: '2 Days / 1 Night (750 km)',
-      sedan: '₹12,000',
-      ertiga: '₹14,800',
-      innova: '₹16,500',
-      crysta: '₹19,800',
-      tempo: '₹24,500',
-      highlights: 'All 9 planetary temples sequenced without backtracking • 2 Days Driver Bata (Tolls at actuals)',
+      duration: `2 Days / 1 Night (${kmLabel('navagraha')} km)`,
+      sedan: fare('navagraha', 'sedan'),
+      ertiga: fare('navagraha', 'ertiga'),
+      innova: fare('navagraha', 'innova'),
+      crysta: fare('navagraha', 'crysta'),
+      tempo: fare('navagraha', 'tempo'),
+      highlights: 'All 9 planetary temples sequenced without backtracking • Est. tolls & bata inc.',
       slug: 'navagraha-tour',
       badge: 'Complete 9 Temples'
     },
@@ -113,12 +125,12 @@ export default function TempleTours() {
       id: 'kanchipuram',
       type: '1day',
       name: 'Kanchipuram Temple & Silk City',
-      duration: '1 Day (150 km)',
-      sedan: '₹3,500',
-      ertiga: '₹4,500',
-      innova: '₹5,500',
-      crysta: '₹6,800',
-      tempo: '₹8,500',
+      duration: `1 Day (${kmLabel('kanchipuram')} km)`,
+      sedan: fare('kanchipuram', 'sedan'),
+      ertiga: fare('kanchipuram', 'ertiga'),
+      innova: fare('kanchipuram', 'innova'),
+      crysta: fare('kanchipuram', 'crysta'),
+      tempo: fare('kanchipuram', 'tempo'),
       highlights: 'Kamakshi Amman, Ekambareswarar, Varadharaja Perumal & Silk Saree weavers',
       slug: 'kanchipuram-temple-trip',
       badge: 'Divya Desam & Heritage'
@@ -127,13 +139,13 @@ export default function TempleTours() {
       id: 'chidambaram',
       type: '1day',
       name: 'Chidambaram Natarajar & Pichavaram',
-      duration: '1 Day (450 km)',
-      sedan: '₹7,400',
-      ertiga: '₹9,200',
-      innova: '₹11,000',
-      crysta: '₹13,500',
-      tempo: '₹16,500',
-      highlights: 'Akasha Lingam Spatika puja + Mangrove Forest boat ride + Tolls',
+      duration: `1 Day (${kmLabel('chidambaram')} km)`,
+      sedan: fare('chidambaram', 'sedan'),
+      ertiga: fare('chidambaram', 'ertiga'),
+      innova: fare('chidambaram', 'innova'),
+      crysta: fare('chidambaram', 'crysta'),
+      tempo: fare('chidambaram', 'tempo'),
+      highlights: 'Akasha Lingam Spatika puja + Mangrove Forest boat ride + Verified Tolls',
       slug: 'chidambaram-temple-trip',
       badge: 'Pancha Bhoota Sthalam'
     },
@@ -141,13 +153,13 @@ export default function TempleTours() {
       id: 'vellore',
       type: '1day',
       name: 'Vellore Sripuram Golden Temple',
-      duration: '1 Day (300 km)',
-      sedan: '₹4,800',
-      ertiga: '₹6,000',
-      innova: '₹7,200',
-      crysta: '₹8,800',
-      tempo: '₹10,500',
-      highlights: '1,500 kg Gold temple, Jalakandeswarar Fort temple + Tolls included',
+      duration: `1 Day (${kmLabel('vellore')} km)`,
+      sedan: fare('vellore', 'sedan'),
+      ertiga: fare('vellore', 'ertiga'),
+      innova: fare('vellore', 'innova'),
+      crysta: fare('vellore', 'crysta'),
+      tempo: fare('vellore', 'tempo'),
+      highlights: '1,500 kg Gold temple, Jalakandeswarar Fort temple + Verified Tolls included',
       slug: 'vellore-golden-temple',
       badge: 'Golden Temple'
     }
@@ -161,83 +173,83 @@ export default function TempleTours() {
     {
       title: 'Tirupati Balaji Darshan',
       duration: '1 Day / 2 Days',
-      badge: 'Starts ₹6,000 (All-Inclusive)',
+      badge: `Starts ${fare('tirupati')} (Est.)`,
       slug: 'tirupati-package',
       icon: Sun,
       desc: 'Complete doorstep round trip with Andhra permit, Alipiri checkpost clearance, and visit to Padmavathi Ammavari Temple (Tiruchanur).',
-      highlights: ['Doorstep 4 AM pickup across Chennai', 'AP Interstate Permit & Alipiri Toll included', 'Kalyana Katta tonsure guidance']
+      highlights: ['Doorstep 4 AM pickup across Chennai', 'AP Interstate Permit & NH Tolls included', 'Kalyana Katta tonsure guidance']
     },
     {
       title: 'Sabarimala Yatra (Pamba)',
       duration: '3 Days / 2 Nights',
-      badge: 'Starts ₹26,500 (1,350 km)',
+      badge: `Starts ${fare('sabarimala')} (${kmLabel('sabarimala')} km)`,
       slug: 'sabarimala-trip',
       icon: Landmark,
-      desc: 'Devotional 3D/2N pilgrimage with teetotaler drivers, devotional audio, Kerala Interstate Road Tax Permit, and pure-veg food halts.',
-      highlights: ['Satvik non-smoking driver', 'Kerala State Permit included', 'Kumily-Nilakkal hill driving specialist']
+      desc: 'Devotional 3D/2N pilgrimage with teetotaler drivers, Kerala Interstate Road Tax Permit, approx. tolls, and pure-veg food halts.',
+      highlights: ['Satvik non-smoking driver', 'Kerala State Permit & Approx. Tolls included', 'Kumily-Nilakkal hill driving specialist']
     },
     {
       title: 'Thiruvannamalai Girivalam',
       duration: '1 Day / Night Trip',
-      badge: 'Starts ₹6,500 (400 km)',
+      badge: `Starts ${fare('thiruvannamalai')} (${kmLabel('thiruvannamalai')} km)`,
       slug: 'thiruvannamalai-girivalam-trip',
       icon: Flame,
       desc: 'Agni Sthalam Arunachaleswarar darshan and 14 km Pournami Girivalam with AC vehicle standby for elderly family members.',
-      highlights: ['Arunachaleswarar & Ramana Ashram', 'Experienced night highway pilots', 'AC car standby on 14 km route']
+      highlights: ['Arunachaleswarar & Ramana Ashram', 'Verified tolls & driver bata included', 'AC car standby on 14 km route']
     },
     {
       title: 'Rameswaram & Dhanushkodi',
       duration: '2 Days / 1 Night',
-      badge: 'Starts ₹18,500 (1,200 km)',
+      badge: `Starts ${fare('rameswaram')} (${kmLabel('rameswaram')} km)`,
       slug: 'rameswaram-2-days',
       icon: Waves,
-      desc: 'Char Dham holy island pilgrimage featuring 22 Theertham baths, Pamban bridge drive, Dhanushkodi ghost town, and APJ Memorial.',
-      highlights: ['22 Theertham bath coordination', 'Dhanushkodi / Ram Setu drive', '2 Days driver bata included (Tolls at actuals)']
+      desc: 'Char Dham holy island pilgrimage featuring 22 Theertham baths, Pamban bridge drive, Dhanushkodi beach point, and APJ Memorial.',
+      highlights: ['22 Theertham bath coordination', 'Dhanushkodi / Ram Setu drive', '2 Days bata & approx. tolls included']
     },
     {
       title: 'Tiruchendur & Nava Tirupathi',
       duration: '2 or 3 Days',
-      badge: 'Starts ₹19,500 (1,280 km)',
+      badge: `Starts ${fare('tiruchendur')} (${kmLabel('tiruchendur')} km)`,
       slug: 'tiruchendur-temple-tour',
       icon: Waves,
       desc: 'Senior-friendly seashore Murugan & Guru Sthalam yatra with zero hill climbing, Nazhikinaru, Kulasekarapattinam (14 km), and 9 Nava Tirupathi temples.',
-      highlights: ['Zero-climb flat seashore temple', '60+ Senior Aadhaar queue drop', 'Planned 2.5-hr NH 38 bio-breaks']
+      highlights: ['Zero-climb flat seashore temple', '60+ Senior Aadhaar queue drop', 'Approx. NH 38 tolls & 2D bata included']
     },
     {
       title: 'Kumbakonam 9 Navagraha Tour',
       duration: '2 Days / 1 Night',
-      badge: 'Starts ₹12,000 (750 km)',
+      badge: `Starts ${fare('navagraha')} (${kmLabel('navagraha')} km)`,
       slug: 'navagraha-tour',
       icon: Compass,
       desc: 'Expertly sequenced 9-temple pilgrimage covering Suryanar, Thirunallar, Vaitheeswaran, and Alangudi without afternoon gate closures.',
-      highlights: ['Astronomical 9-temple sequence', 'Satvik food halts in Kumbakonam', '2 Days driver bata included']
+      highlights: ['Astronomical 9-temple sequence', 'Satvik food halts in Kumbakonam', 'Approx. tolls & 2D bata included']
     },
     {
       title: 'Kanchipuram Temple & Silk Tour',
-      duration: '1 Day (150 km)',
-      badge: 'Starts ₹3,500',
+      duration: `1 Day (${kmLabel('kanchipuram')} km)`,
+      badge: `Starts ${fare('kanchipuram')}`,
       slug: 'kanchipuram-temple-trip',
       icon: Sparkles,
       desc: 'Kamakshi Amman Shakti Peetham, Ekambareswarar Earth Lingam, and Varadharaja Perumal combined with authentic silk saree shopping.',
-      highlights: ['1-Day Divya Desam & Shiva circuit', 'Direct weaver cooperative visits', 'Senior citizen friendly pacing']
+      highlights: ['1-Day Divya Desam & Shiva circuit', 'Direct weaver cooperative visits', 'Verified NH 48 tolls included']
     },
     {
       title: 'Chidambaram & Pichavaram',
-      duration: '1 Day (450 km)',
-      badge: 'Starts ₹7,400',
+      duration: `1 Day (${kmLabel('chidambaram')} km)`,
       slug: 'chidambaram-temple-trip',
       icon: Landmark,
+      badge: `Starts ${fare('chidambaram')}`,
       desc: 'Thillai Natarajar Akasha Lingam Spatika puja combined with a peaceful boat ride through the Pichavaram Mangrove Forests.',
-      highlights: ['Cosmic Dance Akasha Sthalam', 'Scenic ECR coastal drive', 'Pichavaram mangrove canals boat ride']
+      highlights: ['Cosmic Dance Akasha Sthalam', 'Verified ECR tolls included', 'Pichavaram mangrove canals boat ride']
     },
     {
       title: 'Vellore Sripuram Golden Temple',
-      duration: '1 Day (300 km)',
-      badge: 'Starts ₹4,200',
+      duration: `1 Day (${kmLabel('vellore')} km)`,
+      badge: `Starts ${fare('vellore')}`,
       slug: 'vellore-golden-temple',
       icon: Sparkles,
       desc: 'Magnificent 1,500 kg pure gold temple darshan combined with the historic 16th-century granite Vellore Fort and Jalakandeswarar temple.',
-      highlights: ['Star-shaped spiritual park', 'Historic Vellore Fort temple', 'Bangalore expressway FASTag tolls included']
+      highlights: ['Star-shaped spiritual park', 'Historic Vellore Fort temple', 'Verified NH 48 tolls included']
     }
   ];
 

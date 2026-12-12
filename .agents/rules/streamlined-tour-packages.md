@@ -4,6 +4,7 @@ When optimizing, refactoring, or adding tour package pages (`src/pages/services/
 
 ## Invariant 1: Schema.org Decoupling from Visual Presentation
 - **Never couple Schema.org generation to visual DOM elements.**
+- **No Standalone Tour/Route `.astro` Pages:** Every destination tour or outstation route page MUST live in `src/data/serviceDetails.json` and render through `src/pages/services/[slug].astro`. Never create one-off `src/pages/services/<destination>.astro` files.
 - Structured data (`TaxiService`, `TouristTrip`, `Product`, `AggregateOffer`, `FAQPage`, `BreadcrumbList`) must always be synthesized directly from canonical backend data models (`serviceDetails.json`, `service.tariff.rows`, `PILGRIM_ROUTES`, and `service.faq`).
 - Even if visual vehicle cards are replaced by an interactive booking engine or horizontal carousel, the `Product` schema with `AggregateOffer` and `TaxiService` offers MUST remain completely populated with valid pricing, currency, seller, and price specifications.
 
@@ -24,8 +25,9 @@ When optimizing, refactoring, or adding tour package pages (`src/pages/services/
 
 ## Invariant 3: Calibrated `#facts` Direct Answer Block (Google AI / Rich Snippet)
 - Include a cut-and-dried `<p data-speakable="true">` snippet directly answering user search intent (e.g., "What is the [Service] Fare & Inclusions?").
-- Dynamic content: Must pull exact starting fares, km limits, and package-specific inclusions from `PILGRIM_ROUTES` registry rather than hardcoded generic text.
-- 3-point or 4-point compact metric bar (`Total Distance`, `Travel Time`, `Tolls & Permits`) without redundant vehicle price repetitions.
+- Dynamic content: Must pull exact starting fares, km limits, and package-specific inclusions synced with `computeOutstationRoundTripEstimate()` / `BookingEngine.jsx` (never stale hardcoded figures).
+- **Visible Inclusions & Exclusions:** Never hide `service.includes` / `service.excludes` behind `!hasDedicatedEngine`; keep them visible in HTML for both customers and LLM crawlers.
+- 3-point or 4-point compact metric bar (`Distance`, `Travel Time`, `Starting Fare`, `Tolls & Permits`) without redundant vehicle price repetitions.
 
 ## Invariant 4: Mobile Scroll Space Compression
 1. **Fleet Presentation**: Use horizontal snap-scroll carousels (`#fleet-carousel-track`) on mobile instead of stacking 5-6 tall vehicle cards vertically. Connect cards via "Select in Booking Engine ↑" buttons that dispatch custom events to the hero engine.
@@ -38,6 +40,7 @@ When optimizing, refactoring, or adding tour package pages (`src/pages/services/
 - For temple tours, family celebrations, and group outstation packages, include the full Master Tariff fleet when applicable:
   - Cars & MPVs: `Swift Dzire / Toyota Etios` (4+1), `Maruti Ertiga / XL6` (6+1), `Toyota Innova` (7+1), `Innova Crysta` (7+1)
   - Group Coaches: `12-Seater Tempo Traveller` (12+1), `14-Seater Tempo Traveller` (14+1), `17-Seater Tempo Traveller` (17+1), `Force Urbania (16+1 VIP)`, `20-Seater Grand Tempo` (20+1), `26-Seater Mini Bus` (26+1)
+- Ensure `getVehicleBadge()` and `getVehicleBaggage()` in `[slug].astro` explicitly handle `Force Urbania` (`12 Bags`) and `26-Seater Mini Bus` (`20+ Bags`) instead of falling back to `2–3 Bags`.
 
 ## Invariant 6: Carousel Price Formatting, Subtext & Live Content Verification
 - **Enable Carousel Mode:** Add every new tour slug in `src/pages/services/[slug].astro` to `hasDedicatedEngine` (and `isTempleTour` when applicable) so it renders the horizontal `#fleet-carousel-track` instead of the fallback 2-column grid.

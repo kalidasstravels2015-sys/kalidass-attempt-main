@@ -123,7 +123,7 @@ test.describe('Navagraha Mobile & Desktop Itinerary, Guide and Navigation', () =
     const speakable = page.locator('[data-speakable="true"]');
     await expect(speakable).toBeAttached();
     const text = await speakable.textContent();
-    expect(text).toContain('₹12,000 (Sedan)');
-    expect(text).toContain('~750 km complete 9 Navagraha circuit');
+    expect(text).toContain('₹10,200');
+    expect(text).toContain('620 km');
   });
 });

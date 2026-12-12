@@ -17,6 +17,7 @@ const LocationPicker = ({
   const searchInputRef = useRef(null);
   const autocompleteRef = useRef(null);
   const geocodeTimeoutRef = useRef(null);
+  const selectedCoordsRef = useRef(null);
 
   const [address, setAddress] = useState('');
   const [primaryName, setPrimaryName] = useState('');
@@ -50,13 +51,24 @@ const LocationPicker = ({
     setSecondaryAddress(secondary);
   }, []);
 
+  const toPlainCoords = (latlng) => {
+    if (!latlng) return null;
+    const lat = typeof latlng.lat === 'function' ? latlng.lat() : Number(latlng.lat);
+    const lng = typeof latlng.lng === 'function' ? latlng.lng() : Number(latlng.lng);
+    return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+  };
+
   const geocodePosition = useCallback((latlng) => {
+    const coords = toPlainCoords(latlng);
+    if (coords) selectedCoordsRef.current = coords;
     if (!window.google?.maps?.Geocoder) return;
     const geocoder = new window.google.maps.Geocoder();
 
     geocoder.geocode({ location: latlng }, (results, status) => {
       if (status === 'OK' && results && results[0]) {
-        updateResolvedAddress(formatPickedPlaceName(results[0]));
+        updateResolvedAddress(
+          formatPickedPlaceName(results[0]) || results[0].formatted_address || 'Selected location on map'
+        );
       } else {
         updateResolvedAddress('Selected location on map');
       }
@@ -71,6 +83,7 @@ const LocationPicker = ({
             lat: position.coords.latitude,
             lng: position.coords.longitude,
           };
+          selectedCoordsRef.current = pos;
           if (map) {
             map.setCenter(pos);
             map.setZoom(16);
@@ -78,11 +91,13 @@ const LocationPicker = ({
           }
         },
         () => {
+          selectedCoordsRef.current = defaultCenter;
           geocodePosition(defaultCenter);
         },
         { timeout: 8000, enableHighAccuracy: true }
       );
     } else {
+      selectedCoordsRef.current = defaultCenter;
       geocodePosition(defaultCenter);
     }
   }, [defaultCenter, geocodePosition]);
@@ -116,9 +131,12 @@ const LocationPicker = ({
       geocoder.geocode({ address: addrToSearch, componentRestrictions: { country: 'in' } }, (results, status) => {
         if (status === 'OK' && results && results[0]?.geometry?.location) {
           const loc = results[0].geometry.location;
+          selectedCoordsRef.current = toPlainCoords(loc);
           map.setCenter(loc);
           map.setZoom(16);
-          updateResolvedAddress(formatPickedPlaceName(results[0]));
+          updateResolvedAddress(
+            formatPickedPlaceName(results[0]) || results[0].formatted_address || 'Selected location on map'
+          );
         } else {
           tryGeolocation(map);
         }
@@ -137,9 +155,10 @@ const LocationPicker = ({
       autocomplete.addListener('place_changed', () => {
         const place = autocomplete.getPlace();
         if (place.geometry?.location) {
+          selectedCoordsRef.current = toPlainCoords(place.geometry.location);
           map.panTo(place.geometry.location);
           map.setZoom(16);
-          const resolved = formatPickedPlaceName(place);
+          const resolved = formatPickedPlaceName(place) || place.name || place.formatted_address || '';
           if (resolved) {
             updateResolvedAddress(resolved);
             setSearchQuery(place.name || resolved);
@@ -149,6 +168,14 @@ const LocationPicker = ({
 
       autocompleteRef.current = autocomplete;
     }
+
+    // Tap/click anywhere on the map to move the pin smoothly
+    map.addListener('click', (e) => {
+      if (e?.latLng) {
+        selectedCoordsRef.current = toPlainCoords(e.latLng);
+        map.panTo(e.latLng);
+      }
+    });
 
     // Map drag and movement event listeners
     map.addListener('dragstart', () => {
@@ -183,10 +210,12 @@ const LocationPicker = ({
           lat: position.coords.latitude,
           lng: position.coords.longitude,
         };
+        selectedCoordsRef.current = pos;
         if (mapInstanceRef.current) {
           mapInstanceRef.current.panTo(pos);
           mapInstanceRef.current.setZoom(17);
         }
+        geocodePosition(pos);
         setIsDragging(false);
       },
       (err) => {
@@ -212,6 +241,8 @@ const LocationPicker = ({
 
     setIsLoading(true);
     setLoadError(false);
+    setSearchQuery('');
+    selectedCoordsRef.current = null;
     updateResolvedAddress(
       initialAddress || (isTa ? 'முகவரி கண்டறியப்படுகிறது...' : 'Locating address...')
     );
@@ -257,12 +288,12 @@ const LocationPicker = ({
     : (isPickup ? 'Set Pickup Location' : 'Set Drop Location');
 
   const modalSubtitle = isTa
-    ? 'வரைபடத்தை நகர்த்தி துல்லியமான வாசற்படி அல்லது சந்திப்பை தேர்வு செய்யவும்'
-    : 'Drag map to position pin at your exact door or landmark';
+    ? 'வரைபடத்தை நகர்த்தவும் அல்லது விரும்பும் இடத்தைத் தட்டவும்'
+    : 'Drag map or tap anywhere to place the pin';
 
   const confirmBtnText = isTa
     ? (isPickup ? 'பிக்-அப் இடத்தை உறுதி செய்' : 'டிராப் இடத்தை உறுதி செய்')
-    : (isPickup ? 'Confirm Pickup Location' : 'Confirm Drop Location');
+    : (isPickup ? 'Confirm Pickup' : 'Confirm Drop');
 
   const modalContent = (
     <div
@@ -362,27 +393,40 @@ const LocationPicker = ({
           {/* Map Canvas */}
           <div ref={mapRef} className="w-full h-full" />
 
-          {/* Centered Interactive Target Pin */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none z-10 flex flex-col items-center">
-            {/* Animated Pin Marker */}
+          {/* Centered Interactive Target Pin (tip anchored at exact map center) */}
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none z-10">
+            {/* Exact ground center dot & soft shadow */}
             <div
-              className={`transition-all duration-200 ease-out origin-bottom ${
+              className={`w-3.5 h-1.5 rounded-full bg-black/35 blur-[1px] transition-all duration-200 ease-out ${
+                isDragging ? 'scale-75 opacity-45' : 'scale-100 opacity-85'
+              }`}
+            />
+            {/* Google-style teardrop pin whose bottom tip rests on the center dot */}
+            <div
+              className={`absolute bottom-0.5 left-1/2 -translate-x-1/2 transition-transform duration-200 ease-out origin-bottom ${
                 isDragging
-                  ? '-translate-y-5 scale-110 drop-shadow-2xl'
+                  ? '-translate-y-3 scale-110 drop-shadow-xl'
                   : 'translate-y-0 scale-100 drop-shadow-md'
               }`}
             >
-              <div className={`p-1.5 rounded-full ${isPickup ? 'bg-m3-primary text-white' : 'bg-m3-secondary text-white'} shadow-md border-2 border-white flex items-center justify-center`}>
-                <MapPin className="w-5 h-5 fill-current" />
-              </div>
+              <svg
+                width="38"
+                height="46"
+                viewBox="0 0 38 46"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+                className="block"
+              >
+                <path
+                  d="M19 2C9.611 2 2 9.611 2 19C2 30.8 16.4 42.6 18.2 44.05C18.67 44.43 19.33 44.43 19.8 44.05C21.6 42.6 36 30.8 36 19C36 9.611 28.389 2 19 2Z"
+                  fill={isPickup ? '#1A73E8' : '#0F766E'}
+                  stroke="#FFFFFF"
+                  strokeWidth="2.5"
+                />
+                <circle cx="19" cy="18.5" r="6" fill="#FFFFFF" />
+              </svg>
             </div>
-
-            {/* Ground Shadow & Reticle Pulse */}
-            <div
-              className={`transition-all duration-200 ease-out rounded-full bg-black/30 blur-[1.5px] mt-0.5 ${
-                isDragging ? 'w-3 h-1.5 opacity-40 scale-75' : 'w-4 h-2 opacity-80 scale-100'
-              }`}
-            />
           </div>
 
           {/* Floating 'Locate Me' GPS FAB */}
@@ -404,8 +448,8 @@ const LocationPicker = ({
               <Navigation className="w-4 h-4" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[10px] sm:text-[11px] font-bold text-m3-on-surface-variant uppercase tracking-wider">
-                {isTa ? 'தேர்ந்தெடுக்கப்பட்ட இடம்' : 'Selected Pinpoint Location'}
+              <p className="text-[11px] font-semibold text-m3-on-surface-variant">
+                {isTa ? 'தேர்ந்தெடுக்கப்பட்ட இடம்' : 'Selected location'}
               </p>
               <p className="text-xs sm:text-sm font-bold text-m3-on-surface truncate">
                 {primaryName || (isTa ? 'இடத்தைத் தேர்ந்தெடுக்கவும்' : 'Move map to select location')}
@@ -420,7 +464,7 @@ const LocationPicker = ({
 
           <button
             type="button"
-            onClick={() => onConfirm(address)}
+            onClick={() => onConfirm(address, selectedCoordsRef.current)}
             disabled={isDragging || isLoading || !address || address === 'Locating address...' || address === 'Unknown location'}
             className="w-full bg-m3-primary hover:bg-m3-primary/90 text-m3-on-primary py-3 sm:py-3.5 rounded-full font-bold text-xs sm:text-sm tracking-wide disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-[0.98] shadow-md flex items-center justify-center gap-2 cursor-pointer"
           >

@@ -17,7 +17,9 @@
      - 1-Day Fixed Packages: Tirupati (₹6,000 flat), Pondicherry (₹4,500 flat with ECR tolls & driver bata included), Kanchipuram (₹3,500 flat), Thiruvannamalai (₹6,500 flat).
      - Outstation Round Trip: Sedan ₹14/km + ₹500 bata (min 250 km/day), Ertiga ₹17/km + ₹700 bata, Kia Carens ₹19/km + ₹700 bata, Innova ₹20/km + ₹700 bata, Crysta ₹22/km + ₹700 bata, Tempo 12S ₹24/km + ₹800 bata (min 300 km/day).
    - If a custom route is requested, calculate purely from verified per-km rates with zero hallucinated discounts or buffers.
-   - **Multi-Day Tolls & Parking Strictly Extra (Never Bundle Even If Asked):** Even when a customer explicitly asks for an "all-inclusive" multi-day quote, NEVER invent or bundle estimated FASTag tolls, parking, or hill charges into the fixed total (since customers may cross tolls multiple times or change routes). Always quote the standard industry bill (`Cab Hire + Driver Bata + State Permit`) and state `Tolls & Parking: Extra (at actuals as per slip)`.
+   - **Multi-Day Toll Honesty (Web Booking Engine vs. Custom Dispatch Quotes):**
+     - **Website `BookingEngine` / `outstationFareHelper`:** When verified NHAI plaza tolls exist, include the `(approx) ₹X` toll line in `Estimated Total` so the on-screen math sums cleanly, paired with calm **`+ Parking as per actual`** underneath (never use scary jargon like `"toll diff."`).
+     - **Custom Multi-Stop / Open Outstation WhatsApp Quotes (without verified fixed route plazas):** Never invent unverified tolls; quote `Cab Hire + Driver Bata + State Permit` and state `Tolls & Parking: Extra (at actuals as per slip)`.
 
 4. **Peer-Level Collaborative Communication**:
    - Communicate directly, objectively, and concisely.
@@ -116,6 +118,7 @@
     - **Zero Over-Promising Invariant**: Never claim anything in hero subtitles, badges, or highlight points that is not 100% operationally guaranteed on every single trip. Forbidden over-promises include `"Zero Border Delay"`, `"Pre-cleared AP e-permit"`, unconditional `"Cab stays till darshan"` / unlimited waiting, or `"₹0 Advance"`. State honest service boundaries upfront (e.g., `"Car & Driver Only — Darshan tickets not included"`, exact starting rates synced to `serviceDetails.json`).
     - **Plain Everyday English for Everyone**: Use simple, clear words any customer can understand immediately (`Home Pickup & Drop`, `Anywhere in Chennai`, `Car & Driver Only`, `4 to 26 seater AC vehicles`). Avoid formal/technical jargon or niche words in hero micro-copy (`e-permit`, `standby`, `ghat-road trained`, `parikrama`, `satvik`).
     - **Zero Repetition Between Subtitle & Hero Points**: The 3 points next to/under the hero photo must never repeat information already stated in the 1-line subtitle directly above them. Keep mobile points stacked (bold title above short sub-label) so text never wraps awkwardly.
+    - **Calm Honest Totals (No Scary Caveats):** Never append scary surcharge disclaimers like `"toll diff. at actuals"` under `Estimated Total`. Never label a section `"100% Included In Total Fare"` when parking, tickets, or extra km are excluded—use `"Included In Estimated Total"` instead.
 
 12. **Chennai Airport (MAA) Arrival Pickup SOP (Zero-Confusion 3-Stage Flow)**:
     - **Never make the passenger navigate MLCP alone**: Always explain the exact escorted flow in 1 plain line so there are no surprises and zero confusion:

@@ -130,13 +130,13 @@ All fare summary cards and checkout actions must prioritize a calm, frictionless
     `Cab Hire (${chargeable_km} km @ ₹${rate_per_km}/km):`
     (Tamil: `வாகன கட்டணம் (${chargeable_km} கிமீ @ ₹${rate_per_km}/கிமீ):`).
   - Fuel & driver duty are already highlighted in the dedicated inclusions badge; the cab hire line exists for 100% mathematical pricing transparency.
-- **Separate Rows for Road Extras (State Entry Permit, Tolls, Parking — Option 1 Senior-Friendly Standard)**:
+- **Verified FASTag Toll Inclusion in `Estimated Total` & Calm Extras Copy:**
   - Road extras must NEVER be lumped together into a single composite line (such as `Tolls, Parking & Permits: Extra (At Actuals)`).
-  - Never place verbose parenthetical explanations (`Approx. ~₹130 (At Actuals • May vary)`, `₹0 (Within Tamil Nadu / No Permit)`) in the right-hand value column.
-  - Keep all `₹` numeric rows on top (`Cab Hire`, `Driver Allowance`, `State Entry Permit: ₹0`) and place all `Extra` rows at the bottom of the itemized list (`Tolls: Extra`, `Parking: Extra`), using the exact same word (`Extra` / `கூடுதல்`) as the `+ Extra` in the totals:
-    - `State Entry Permit:` **₹0** (or exact interstate permit figure) / `மாநில நுழைவு அனுமதி:` **₹0**
-    - `Tolls:` **Extra** / `டோல் கட்டணம்:` **கூடுதல்**
-    - `Parking:` **Extra** / `பார்க்கிங்:` **கூடுதல்**
+  - When verified NHAI/TNRDC plaza tolls are available (`tollResult.verified`), include the verified toll amount in `Estimated Total` so the itemized lines sum cleanly (`Cab Hire + Driver Bata + Est. FASTag Tolls + Hill/Permit = Estimated Total`):
+    - On 1-Day fixed routes: label `Tolls (N Plazas • 24h Return): ₹X`.
+    - On Multi-Day (`>1 day`) routes: label `Est. FASTag Tolls (N Plazas • Actuals): (approx) ₹X` so customers clearly understand tolls are approximate and settled at actuals.
+    - Under `Estimated Total`, display ONLY calm, non-scary **`+ Parking as per actual`** (never `"toll diff."` or double-counted `+ Tolls (approx)`).
+  - Only when verified plaza tolls are unavailable (`!tollResult.verified`), show `Tolls (FASTag): Extra as per actual` and `+ Toll & Parking as per actual slip` under `Estimated Total` (or `Tolls: Extra`, `Parking: Extra` in static itemized receipts).
 - **Minimalist Rate Summary (Zero Banner Fatigue)**:
   - Do not add noisy guarantee headlines (such as `Zero Hidden Charges Guarantee` or `Corporate Tax Invoice Guarantee` with shield icons) above the inclusions.
   - Do not add redundant advance bullet points (such as `Zero Advance Required • Pay Chauffeur After Darshan / Return`) under the price, as advance terms are already detailed inside the itemized breakdown table (`Advance Payment: ₹0`).

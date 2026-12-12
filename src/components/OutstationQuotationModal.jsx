@@ -15,12 +15,9 @@ import {
   Info,
   Sparkles,
   ArrowRight,
-  CheckCircle2,
-  LocateFixed,
-  Loader2
+  CheckCircle2
 } from 'lucide-react';
 import { loadGoogleMaps } from '../lib/googleMapsLoader';
-import { resolveCurrentLocation } from '../utils/currentLocationHelper';
 import LocationPicker from './LocationPicker';
 import { buildWhatsAppUrl, buildMapsLinks } from '../utils/whatsapp';
 import { formatPickedPlaceName } from '../utils/placeFormatter';
@@ -413,7 +410,6 @@ export default function OutstationQuotationModal() {
   const [breakdown, setBreakdown] = useState(null);
   const [showBreakdown, setShowBreakdown] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [gettingLocation, setGettingLocation] = useState(null);
   const [errors, setErrors] = useState({});
   const [bookingId, setBookingId] = useState(() => (typeof window !== 'undefined' ? peekNextQuotationId([], '#KT-OUT-') : '#KT-OUT-1'));
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
@@ -713,30 +709,6 @@ export default function OutstationQuotationModal() {
     }).catch(() => {});
   }, [isOpen, drop, pickup]);
 
-  // Current Geolocation for Pickup or Drop
-  const getCurrentLocation = async (field = 'pickup') => {
-    if (gettingLocation) return;
-    setGettingLocation(field);
-    setErrors(prev => ({ ...prev, [field]: undefined }));
-    try {
-      const { address } = await resolveCurrentLocation();
-      if (field === 'pickup') {
-        setPickup(address);
-        if (drop) resolveDistance(address, drop);
-      } else {
-        setDrop(address);
-        if (pickup) resolveDistance(pickup, address);
-      }
-    } catch (err) {
-      setErrors(prev => ({
-        ...prev,
-        [field]: err?.message || 'Unable to fetch GPS location. Please enter manually.',
-      }));
-    } finally {
-      setGettingLocation(null);
-    }
-  };
-
   // Listen to open modal events
   useEffect(() => {
     const handleOpen = (e) => {
@@ -1016,7 +988,7 @@ Please save my quote & confirm live cab availability.` + omMapsBlock;
                 onBlur={() => {
                   if (pickup && drop) resolveDistance(pickup, drop);
                 }}
-                className="w-full bg-transparent py-2.5 pl-3 pr-24 text-xs sm:text-sm font-semibold text-m3-on-surface placeholder:text-m3-on-surface-variant/60 outline-none"
+                className="w-full bg-transparent py-2.5 pl-3 pr-16 text-xs sm:text-sm font-semibold text-m3-on-surface placeholder:text-m3-on-surface-variant/60 outline-none"
               />
               <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-1">
                 {pickup && (
@@ -1034,24 +1006,10 @@ Please save my quote & confirm live cab availability.` + omMapsBlock;
                 )}
                   <button
                     type="button"
-                    onClick={() => getCurrentLocation('pickup')}
-                    disabled={Boolean(gettingLocation)}
-                    className="w-7 h-7 flex items-center justify-center rounded-m3-sm hover:bg-m3-primary/10 text-m3-primary transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
-                    title="Use current location"
-                    aria-label="Use current location for pickup"
-                  >
-                    {gettingLocation === 'pickup' ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
-                    )}
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => handlePinClick('pickup')}
-                    className="w-7 h-7 flex items-center justify-center rounded-m3-sm hover:bg-m3-surface-container text-m3-primary hover:bg-m3-primary/10 transition-colors cursor-pointer"
-                    title="Pinpoint pickup on map"
-                    aria-label="Pinpoint pickup on map"
+                    className="w-7 h-7 flex items-center justify-center rounded-m3-sm hover:bg-m3-primary/10 text-m3-primary transition-colors cursor-pointer"
+                    title="Choose on map"
+                    aria-label="Choose pickup location on map"
                   >
                     <MapPin className="w-3.5 h-3.5 text-m3-primary" />
                   </button>
@@ -1100,7 +1058,7 @@ Please save my quote & confirm live cab availability.` + omMapsBlock;
                 onBlur={() => {
                   if (pickup && drop) resolveDistance(pickup, drop);
                 }}
-                className="w-full bg-transparent py-2.5 pl-3 pr-24 text-xs sm:text-sm font-semibold text-m3-on-surface placeholder:text-m3-on-surface-variant/60 outline-none"
+                className="w-full bg-transparent py-2.5 pl-3 pr-16 text-xs sm:text-sm font-semibold text-m3-on-surface placeholder:text-m3-on-surface-variant/60 outline-none"
               />
               <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-1">
                 {drop && (
@@ -1118,24 +1076,10 @@ Please save my quote & confirm live cab availability.` + omMapsBlock;
                 )}
                 <button
                   type="button"
-                  onClick={() => getCurrentLocation('drop')}
-                  disabled={Boolean(gettingLocation)}
-                  className="w-7 h-7 flex items-center justify-center rounded-m3-sm hover:bg-m3-primary/10 text-m3-primary transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
-                  title="Use current location"
-                  aria-label="Use current location for destination"
-                >
-                  {gettingLocation === 'drop' ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
-                  )}
-                </button>
-                <button
-                  type="button"
                   onClick={() => handlePinClick('drop')}
-                  className="w-7 h-7 flex items-center justify-center rounded-m3-sm hover:bg-m3-surface-container text-m3-primary hover:bg-m3-primary/10 transition-colors cursor-pointer"
-                  title="Pinpoint destination on map"
-                  aria-label="Pinpoint destination on map"
+                  className="w-7 h-7 flex items-center justify-center rounded-m3-sm hover:bg-m3-primary/10 text-m3-primary transition-colors cursor-pointer"
+                  title="Choose on map"
+                  aria-label="Choose destination on map"
                 >
                   <MapPin className="w-3.5 h-3.5 text-m3-primary" />
                 </button>

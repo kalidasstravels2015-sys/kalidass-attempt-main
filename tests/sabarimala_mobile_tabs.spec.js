@@ -123,7 +123,7 @@ test.describe('Sabarimala Mobile & Desktop Itinerary, Guide and Navigation', () 
     const speakable = page.locator('[data-speakable="true"]');
     await expect(speakable).toBeAttached();
     const text = await speakable.textContent();
-    expect(text).toContain('₹26,500 (Ertiga SUV)');
-    expect(text).toContain('~1,350 km round-trip');
+    expect(text).toContain('₹22,071');
+    expect(text).toContain('1,344 km');
   });
 });

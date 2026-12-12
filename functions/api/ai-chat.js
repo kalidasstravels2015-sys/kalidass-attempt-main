@@ -65,19 +65,19 @@ CONTACT & DISPATCH HELPLINES:
 VERIFIED RATE CARD:
 ======================================================================
 
-1. CHENNAI ⇄ TIRUPATI / TIRUMALA PACKAGES (Round trip ~320 km, dedicated cab for all days):
+1. CHENNAI ⇄ TIRUPATI / TIRUMALA PACKAGES (Booking Engine estimates with NH 716 tolls, AP permit & driver bata):
    - AC Sedan (Swift Dzire / Toyota Etios - 4 Seats):
-     1 Day: ₹6,000 | 2 Days: ₹9,500 | 3 Days: ₹13,200 | 4 Days: ₹16,700 | 5 Days: ₹20,200 (Add ₹3,500/extra day beyond 3 days)
+     1 Day (270 km): ₹4,835 | 2 Days (500 km): ₹8,610 | 3 Days (750 km): ₹12,610
    - Comfort SUV (Maruti Ertiga / XL6 - 6 Seats):
-     1 Day: ₹7,500 | 2 Days: ₹11,500 | 3 Days: ₹15,800 | 4 Days: ₹19,800 | 5 Days: ₹23,800 (Add ₹4,000/extra day beyond 3 days)
+     1 Day (270 km): ₹6,325 | 2 Days (500 km): ₹10,990 | 3 Days (750 km): ₹15,940
    - Spacious MUV (Toyota Innova - 7 Seats):
-     1 Day: ₹8,500 | 2 Days: ₹12,500 | 3 Days: ₹17,500 | 4 Days: ₹21,500 | 5 Days: ₹25,500 (Add ₹4,000/extra day beyond 3 days)
+     1 Day (270 km): ₹8,185 | 2 Days (500 km): ₹13,540 | 3 Days (750 km): ₹19,240
    - Premium MUV (Toyota Innova Crysta - 7 Seats):
-     1 Day: ₹10,000 | 2 Days: ₹16,000 | 3 Days: ₹22,500 | 4 Days: ₹28,500 | 5 Days: ₹34,500 (Add ₹6,000/extra day beyond 3 days)
+     1 Day (270 km): ₹8,725 | 2 Days (500 km): ₹14,540 | 3 Days (750 km): ₹20,740
    - Tempo Traveller (12 Seats):
-     1 Day: ₹12,500 | 2 Days: ₹19,500 | 3 Days: ₹27,000 | 4 Days: ₹34,000 | 5 Days: ₹41,000 (Add ₹7,000/extra day beyond 3 days)
-   * SAME-DAY INCLUSIONS (1 Day): Covers Dedicated Cab, Fuel, NH FASTag Tolls, AP Border Permit, Tirumala Ghat Road hill climb & Driver Bata. ₹500 advance to confirm (deducted from bill).
-   * MULTI-DAY INCLUSIONS (2+ Days): Covers Dedicated Cab, Fuel, Tirumala hill climb & Driver Bata for all days. FASTag Tolls & AP permit at actual plazas (~₹950-₹1,100).
+     1 Day (300 km): ₹11,395 | 2 Days (600 km): ₹19,490 | 3 Days (900 km): ₹27,490
+   * SAME-DAY INCLUSIONS (1 Day): Covers Dedicated Cab, Fuel, Verified NH FASTag Tolls (₹185), AP Border Permit (₹370) & Driver Bata. ₹500 advance Cars / ₹1,000 Tempo. Parking extra at actuals.
+   * MULTI-DAY INCLUSIONS (2+ Days): Covers Dedicated Cab, Fuel, Driver Bata, AP Border Permit & Approx. NH FASTag Tolls (~₹240 for cars) in estimate. Parking extra at actuals.
    * ACTION PROTOCOL & DEEP-LINKING:
      - Tirupati (N days): [👉 Open Tirupati N-Day Calculator & View Live Quote](/services/tirupati-package/?days={N})
      - Pondicherry (N days): [👉 Open Pondicherry Calculator](/services/pondicherry-one-day-trip/?days={N})
@@ -101,27 +101,24 @@ VERIFIED RATE CARD:
 
 2. OTHER TEMPLE & TOUR PACKAGES (Round trip from Chennai):
    - Chidambaram Natarajar & Pichavaram Mangroves:
-     1 Day: Sedan ₹7,400 | Ertiga ₹9,200 | Innova ₹11,000
-     2 Days: Sedan ₹9,800 | Ertiga ₹12,000 | Innova ₹14,000
+     1 Day (458 km): Sedan ₹7,237 | Ertiga ₹8,811 | Innova ₹10,185
    - Thiruvannamalai Arunachaleswarar & Girivalam:
-     1 Day: Sedan ₹6,500 | Ertiga ₹7,900 | Innova ₹9,300
-     2 Days: Sedan ₹8,900 | Ertiga ₹10,900 | Innova ₹12,900
+     1 Day (390 km): Sedan ₹6,185 | Ertiga ₹7,555 | Innova ₹8,725
    - Kanchipuram Temple & Silk Weavers Tour:
-     1 Day: Sedan ₹4,155 | Ertiga ₹4,905 | Innova ₹5,755 | Crysta ₹6,355 | Tempo ₹8,380
+     1 Day (250 km): Sedan ₹4,075 | Ertiga ₹5,025 | Innova ₹5,775 | Crysta ₹6,275 | Tempo ₹8,255
    - Kumbakonam Navagraha (9 Planetary Temples):
-     2 Days: Sedan ₹14,500 | Ertiga ₹18,500 | Innova ₹22,500
-     3 Days: Sedan ₹19,500 | Ertiga ₹24,500 | Innova ₹29,500
+     2 Days (620 km): Sedan ₹10,200 | Ertiga ₹12,460 | Innova ₹14,320
+     3 Days (750 km): Sedan ₹12,520 | Ertiga ₹15,370 | Innova ₹17,620
    - Rameswaram, Ramanathaswamy & Dhanushkodi:
-     2 Days: Sedan ₹18,500 | Ertiga ₹23,500 | Innova ₹27,500
-     3 Days: Sedan ₹24,500 | Ertiga ₹30,500 | Innova ₹36,500
+     2 Days (1,118 km): Sedan ₹18,102 | Ertiga ₹21,856 | Innova ₹25,210
+     3 Days (1,118 km): Sedan ₹18,602 | Ertiga ₹22,556 | Innova ₹25,910
    - Sabarimala Pilgrimage (Ghat Road Expert Chauffeur):
-     3 Days: Sedan ₹24,000 | Ertiga ₹30,000 | Innova ₹36,000
-     4 Days: Sedan ₹29,500 | Ertiga ₹36,500 | Innova ₹43,500
+     3 Days (1,344 km): Sedan ₹22,071 | Ertiga ₹27,708 | Innova ₹32,390
+     4 Days: Add 1-day bata (KL permit & approx. tolls included; Nilakkal parking extra)
    - Vellore Sripuram Golden Temple:
-     1 Day: Sedan ₹4,200 | Ertiga ₹5,200 | Innova ₹6,200
+     1 Day (280 km): Sedan ₹4,575 | Ertiga ₹5,615 | Innova ₹6,455
    - Pondicherry & Auroville:
-     1 Day: Sedan ₹4,500 - ₹5,000 | Ertiga ₹5,800 - ₹6,200 | Innova ₹7,000
-     2 Days: Sedan ₹7,500 | Ertiga ₹9,200 | Innova ₹10,200
+     1 Day (320 km): Sedan ₹5,685 | Ertiga ₹7,265 | Innova ₹8,325
 
 3. LOCAL CHENNAI HOURLY PACKAGES:
    - Sedan (Dzire / Etios):
@@ -276,11 +273,11 @@ function deterministicFallback(userText, pageContext) {
             `  Because your trip duration is **${hrs} hours** (rather than the full 48 hours), our transparent tariff charges you pro-rata for 1 Day + ${extraHrs} hrs, **saving you ${savings}** compared to the full 2-day package!\n\n` +
             `• **Full 48-Hour 2-Day Package Rates:**\n` +
             `  If you require the cab for the complete 48 hours (e.g. 2 full calendar days or returning late night on Day 2):\n` +
-            `  - **Swift Dzire / Etios (4 Seats):** ₹9,500\n` +
-            `  - **Maruti Ertiga / XL6 (6 Seats):** ₹11,500\n` +
-            `  - **Toyota Innova (7 Seats):** ₹12,500\n` +
-            `  - **Toyota Innova Crysta (7 Seats):** ₹16,000\n` +
-            `  - **Tempo Traveller (12 Seats):** ₹19,500\n\n` +
+            `  - **Swift Dzire / Etios (4 Seats):** ₹8,610\n` +
+            `  - **Maruti Ertiga / XL6 (6 Seats):** ₹10,990\n` +
+            `  - **Toyota Innova (7 Seats):** ₹13,540\n` +
+            `  - **Toyota Innova Crysta (7 Seats):** ₹14,540\n` +
+            `  - **Tempo Traveller (12 Seats):** ₹19,490\n\n` +
             `✅ **Inclusions:** Dedicated AC Cab & Experienced Chauffeur, Fuel, AP State Border Permit, Tirumala Ghat Road ascent, and Driver Bata.\n` +
             `🛡️ **Policy:** Nominal **₹500 advance** to confirm & lock cab (avoids last-minute cancellation). Remaining balance paid post-trip!`,
           actionSuggestion: {
@@ -446,10 +443,7 @@ function deterministicFallback(userText, pageContext) {
   if (query.includes('chidambaram') || query.includes('pichavaram')) {
     return {
       reply: `Here are our **Chennai ⇄ Chidambaram & Pichavaram Tour Package** rates:\n\n` +
-        `• **1-Day Package (All-Inclusive):**\n` +
-        `  - AC Sedan: ₹7,400 | Maruti Ertiga: ₹9,200 | Toyota Innova: ₹11,000\n` +
-        `• **2-Day Package:**\n` +
-        `  - AC Sedan: ₹9,800 | Maruti Ertiga: ₹12,000 | Toyota Innova: ₹14,000\n\n` +
+        `• **1-Day Package (458 km):** AC Sedan: ₹7,237 | Maruti Ertiga: ₹8,811 | Toyota Innova: ₹10,185\n\n` +
         `✅ Covers dedicated AC cab, fuel, ECR highway tolls, Pichavaram mangrove stop & driver bata.\n` +
         `🛡️ ₹500 advance to lock cab (deducted from bill); balance paid post-trip!\n\n` +
         `[👉 Open Chidambaram Calculator](/services/chidambaram-temple-trip/)`,
@@ -464,8 +458,7 @@ function deterministicFallback(userText, pageContext) {
   if (query.includes('thiruvannamalai') || query.includes('tiruvannamalai') || query.includes('girivalam')) {
     return {
       reply: `Here are our **Chennai ⇄ Thiruvannamalai Arunachaleswarar Girivalam Package** rates:\n\n` +
-        `• **1-Day Package:** AC Sedan: ₹6,500 | Maruti Ertiga: ₹7,900 | Toyota Innova: ₹9,300\n` +
-        `• **2-Day Package:** AC Sedan: ₹8,900 | Maruti Ertiga: ₹10,900 | Toyota Innova: ₹12,900\n\n` +
+        `• **1-Day Package (390 km):** AC Sedan: ₹6,185 | Maruti Ertiga: ₹7,555 | Toyota Innova: ₹8,725\n\n` +
         `✅ Covers dedicated cab, fuel, NH tolls, Girivalam coordination & driver bata.\n` +
         `🛡️ ₹500 advance to lock cab (deducted from bill); balance paid post-trip!\n\n` +
         `[👉 Open Thiruvannamalai Calculator](/services/thiruvannamalai-girivalam-trip/)`,
@@ -480,8 +473,8 @@ function deterministicFallback(userText, pageContext) {
   if (query.includes('navagraha') || query.includes('kumbakonam')) {
     return {
       reply: `Here are our **Kumbakonam Navagraha (9 Planetary Temples) Tour Package** rates:\n\n` +
-        `• **2-Day Package:** AC Sedan: ₹14,500 | Maruti Ertiga: ₹18,500 | Toyota Innova: ₹22,500\n` +
-        `• **3-Day Package:** AC Sedan: ₹19,500 | Maruti Ertiga: ₹24,500 | Toyota Innova: ₹29,500\n\n` +
+        `• **2-Day Package (620 km):** AC Sedan: ₹10,200 | Maruti Ertiga: ₹12,460 | Toyota Innova: ₹14,320\n` +
+        `• **3-Day Package (750 km):** AC Sedan: ₹12,520 | Maruti Ertiga: ₹15,370 | Toyota Innova: ₹17,620\n\n` +
         `✅ Dedicated AC cab staying with you for all 9 temples, experienced temple route chauffeur.\n` +
         `🛡️ ₹500 advance to lock cab (deducted from bill); balance paid post-trip!\n\n` +
         `[👉 Open Navagraha Calculator](/services/navagraha-tour/)`,
@@ -496,8 +489,8 @@ function deterministicFallback(userText, pageContext) {
   if (query.includes('rameswaram') || query.includes('rameshwaram') || query.includes('dhanushkodi')) {
     return {
       reply: `Here are our **Chennai ⇄ Rameswaram & Dhanushkodi Tour Package** rates:\n\n` +
-        `• **2-Day Package:** AC Sedan: ₹18,500 | Maruti Ertiga: ₹23,500 | Toyota Innova: ₹27,500\n` +
-        `• **3-Day Package:** AC Sedan: ₹24,500 | Maruti Ertiga: ₹30,500 | Toyota Innova: ₹36,500\n\n` +
+        `• **2-Day Package (1,118 km):** AC Sedan: ₹18,102 | Maruti Ertiga: ₹21,856 | Toyota Innova: ₹25,210\n` +
+        `• **3-Day Package (1,118 km):** AC Sedan: ₹18,602 | Maruti Ertiga: ₹22,556 | Toyota Innova: ₹25,910\n\n` +
         `✅ Covers Pamban Bridge, Ramanathaswamy Temple, 22 Kundas bath, and Dhanushkodi.\n` +
         `🛡️ ₹500 advance to lock cab (deducted from bill); balance paid post-trip!\n\n` +
         `[👉 Open Rameswaram Calculator](/services/rameswaram-2-days/)`,
@@ -512,11 +505,11 @@ function deterministicFallback(userText, pageContext) {
   if (query.includes('kanchipuram') || query.includes('kanchi') || query.includes('kancheepuram') || query.includes('kanchee') || query.includes('kanchepuram') || query.includes('kanjipuram') || query.includes('kanji') || query.includes('kanhipuram') || query.includes('காஞ்சி') || query.includes('kamakshi') || query.includes('ekambareswarar')) {
     return {
       reply: `Here are our official **Chennai ⇄ Kanchipuram 1-Day Temple Tour** rates:\n\n` +
-        `• **Swift Dzire / Toyota Etios (4 Seats):** ₹4,155\n` +
-        `• **Maruti Ertiga / XL6 (6 Seats):** ₹4,905\n` +
-        `• **Toyota Innova (7 Seats):** ₹5,755\n` +
-        `• **Toyota Innova Crysta (7 Seats):** ₹6,355\n` +
-        `• **12-Seater Tempo Traveller:** ₹8,380\n\n` +
+        `• **Swift Dzire / Toyota Etios (4 Seats):** ₹4,075\n` +
+        `• **Maruti Ertiga / XL6 (6 Seats):** ₹5,025\n` +
+        `• **Toyota Innova (7 Seats):** ₹5,775\n` +
+        `• **Toyota Innova Crysta (7 Seats):** ₹6,275\n` +
+        `• **12-Seater Tempo Traveller:** ₹8,255\n\n` +
         `✅ **What is Included:** Dedicated AC cab for entire day, fuel, Chennai doorstep pickup & return drop, highway FASTag tolls, driver bata, and waiting at temples & silk saree weaver centers (Kamakshi Amman, Ekambareswarar, Varadharaja Perumal, Kailasanathar).\n` +
         `🛡️ **Policy:** Nominal ₹500 advance to confirm & lock cab (100% deducted from your bill). Remaining balance paid post-trip!\n\n` +
         `[👉 Open Kanchipuram 1-Day Tour Page & Live Calculator](/services/kanchipuram-temple-trip/)`,
@@ -531,7 +524,7 @@ function deterministicFallback(userText, pageContext) {
   if (query.includes('vellore') || query.includes('golden temple')) {
     return {
       reply: `Here are our **Chennai ⇄ Vellore Sripuram Golden Temple Tour** rates:\n\n` +
-        `• **Same-Day Return:** AC Sedan: ₹4,200 | Maruti Ertiga: ₹5,200 | Toyota Innova: ₹6,200\n\n` +
+        `• **Same-Day Return (280 km):** AC Sedan: ₹4,575 | Maruti Ertiga: ₹5,615 | Toyota Innova: ₹6,455\n\n` +
         `✅ Covers dedicated AC cab, NH toll plazas, and driver bata.\n` +
         `🛡️ ₹500 advance to lock cab (deducted from bill); balance paid post-trip!\n\n` +
         `[👉 Open Vellore Calculator](/services/vellore-golden-temple/)`,
@@ -546,8 +539,8 @@ function deterministicFallback(userText, pageContext) {
   if (query.includes('sabarimala') || query.includes('pamba')) {
     return {
       reply: `Here are our **Chennai ⇄ Sabarimala Mandala Pooja Tour Package** rates:\n\n` +
-        `• **3-Day Package:** AC Sedan: ₹24,000 | Maruti Ertiga: ₹30,000 | Toyota Innova: ₹36,000\n` +
-        `• **4-Day Package:** AC Sedan: ₹29,500 | Maruti Ertiga: ₹36,500 | Toyota Innova: ₹43,500\n\n` +
+        `• **3-Day Package (1,344 km):** AC Sedan: ₹22,071 | Maruti Ertiga: ₹27,708 | Toyota Innova: ₹32,390\n` +
+        `• *(Covers Kerala Permit ₹595+ & Approx. FASTag Tolls ~₹1,160; Nilakkal parking extra at actuals)*\n\n` +
         `✅ Specialized ghat-road senior chauffeurs, Nilakkal / Pamba transit coordination.\n` +
         `🛡️ ₹500 advance to lock cab (deducted from bill); balance paid post-trip!\n\n` +
         `[👉 Open Sabarimala Calculator](/services/sabarimala-trip/)`,
@@ -561,11 +554,8 @@ function deterministicFallback(userText, pageContext) {
 
   if (query.includes('permit') || query.includes('border') || query.includes('entry tax')) {
     return {
-      reply: `• **Interstate State Permits (NOT INCLUDED):**\n` +
-        `  - For all outstation trips outside Tamil Nadu (Andhra Pradesh, Karnataka, Kerala, Puducherry), state border entry permits are NOT included in the car rate.\n` +
-        `  - You pay actual border checkpost receipts.\n` +
-        `• **Tolls & Parking (NOT INCLUDED):** Highway tolls and parking are also NOT included in the car rate. Pay actual plaza receipts.\n` +
-        `• **Exception (1-Day Tirupati Package):** The same-day Chennai ⇄ Tirupati package (₹6,000 Sedan) ALREADY INCLUDES AP border permit and NH FASTag tolls.\n` +
+      reply: `• **Booking Engine Outstation Estimates:** Known route calculators pre-include verified FASTag tolls (1-Day) or approx. FASTag tolls (Multi-Day), interstate state permits (AP, KA, KL, PY, TS), hill fees & driver bata upfront — e.g. 1-Day Tirupati (₹4,835) includes ₹185 NH tolls & ₹370 AP permit.\n` +
+        `• **Excluded:** Local temple/beach/attraction parking fees & extra km beyond package limit are settled as per actuals.\n` +
         `• **Advance:** ₹500 for cars / ₹1,000 for Tempo Traveller, Urbania & Mini Bus via UPI **saravn.appu@okhdfcbank** (100% deducted from your final bill).`,
       actionSuggestion: {
         type: 'permit_inquiry',
@@ -585,7 +575,7 @@ function deterministicFallback(userText, pageContext) {
         `• **Toyota Innova Crysta:** ₹22 / km (Min 250 km/day, Driver Bata ₹700/day)\n` +
         `• **Tempo Traveller (12 Seater):** ₹24 / km Round Trip Only (Min 300 km/day, Driver Bata ₹800/day, ₹1,000 advance)\n` +
         `• **Force Urbania (16+1 VIP):** ₹38 / km Round Trip Only (Min 300 km/day, Driver Bata ₹1,100/day, ₹1,000 advance)\n` +
-        `• **Tolls, Parking & State Permits (NOT INCLUDED):** State border entry permits, highway tolls, and parking tickets are NOT included in the car rate. Pay actual receipts at toll plazas and border checkposts.\n` +
+        `• **Tolls, Permits & Parking:** Known route calculators include verified/approx. FASTag tolls, state permits & hill fees upfront in the estimate; local parking as per actual.\n` +
         `• **Booking Advance:** ₹500 for cars / ₹1,000 for Tempo & Urbania via UPI **saravn.appu@okhdfcbank** (100% deducted from your final bill).\n\n` +
         `[👉 Calculate Outstation Fare](/services/outstation-cabs/)`,
       actionSuggestion: {
@@ -599,7 +589,7 @@ function deterministicFallback(userText, pageContext) {
   return {
     reply: `Hello! I am your **Kalidass Travels AI Fare Assistant** 🚕\n\n` +
       `I can instantly help you with:\n` +
-      `• 🕉️ **Tirupati Balaji & Temple Packages** (Tirupati 1-Day Sedan ₹6,000 | Ertiga ₹7,500 all-inclusive)\n` +
+      `• 🕉️ **Tirupati Balaji & Temple Packages** (Tirupati 1-Day Sedan ₹4,835 | Ertiga ₹6,325 all-inclusive)\n` +
       `• ✈️ **Chennai Airport Taxi Transfers** (City hubs from ₹550 | 24/7 flight tracking)\n` +
       `• 👮 **Acting Drivers for Personal Car** (City 4hr ₹750, 8hr ₹1,200 | Outstation ₹1,700/day)\n` +
       `• ⏱️ **Local Chennai Hourly Packages** (4hr, 8hr, 12hr rentals)\n` +

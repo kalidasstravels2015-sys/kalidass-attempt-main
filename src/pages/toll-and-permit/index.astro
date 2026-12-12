@@ -1,0 +1,218 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Breadcrumbs from '../../components/SEO/Breadcrumbs.astro';
+import GoogleRatingBadge from '../../components/GoogleRatingBadge.astro';
+import FAQAccordion from '../../components/FAQAccordion.astro';
+import TollAndPermitFinder from '../../components/TollAndPermitFinder.jsx';
+import { getAllTollCorridors, getAllStatePermitSchedules, getNhaiDatasetMeta } from '../../lib/tollCorridors.js';
+import { Receipt, ShieldCheck, ArrowRight, Landmark, MapPin } from 'lucide-react';
+
+const corridors = getAllTollCorridors();
+const statePermits = getAllStatePermitSchedules();
+const meta = getNhaiDatasetMeta();
+
+const faqs = [
+  {
+    q: 'How can I check exact NHAI FASTag toll charges between any two cities?',
+    a: 'Enter any starting city and destination (up to 5 stops) in the Toll & State Permit Calculator above. It maps the highway path and computes plaza-by-plaza NHAI FASTag tolls for Private Cars, Taxi Sedans/SUVs, 12S-17S Tempo Travellers (LCV), and Mini Buses, plus any interstate border permit fees.',
+  },
+  {
+    q: 'Do white-board private cars pay interstate border permit tax?',
+    a: 'No. Personal white-board private cars pay ₹0 interstate checkpost entry permit when travelling across Tamil Nadu, Puducherry, Andhra Pradesh, Karnataka, Kerala, or Telangana. Interstate Parivahan CheckPost tax applies only to yellow-board commercial taxis, Tempo Travellers, and tourist buses.',
+  },
+  {
+    q: 'Why are Tempo Traveller toll charges higher than Car toll charges?',
+    a: 'NHAI classifies Hatchbacks, Sedans, Ertiga, and Innova under Car/Jeep/Van (Class 1), whereas 12-Seater to 17-Seater Tempo Travellers and Force Urbania fall under Light Commercial Vehicle (LCV Class 2), and 21S-26S Mini Buses fall under Bus/Truck (Class 3).',
+  },
+  {
+    q: 'How does the 24-hour return FASTag toll discount work?',
+    a: 'At most NHAI toll plazas, returning through the same plaza within 24 hours via active FASTag applies a return concession (~1.5x of single fare for both ways instead of 2x). Trips returning after 24 hours pay two single crossings. Travelling without an active FASTag incurs 2x single toll in cash.',
+  },
+];
+
+const hubSchema = [
+  {
+    '@type': 'WebApplication',
+    '@id': 'https://kalidasstravels.in/toll-and-permit/#calculator',
+    name: 'South India NHAI FASTag Toll & State Permit Calculator',
+    applicationCategory: 'TravelApplication',
+    operatingSystem: 'All',
+    url: 'https://kalidasstravels.in/toll-and-permit/',
+    description: `Free online NHAI FASTag toll and Parivahan interstate permit calculator across ${meta.totalPlazas} plazas and ${corridors.length} South India highway corridors for Cars, Tempo Travellers, and Buses.`,
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'INR',
+    },
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: 'https://kalidasstravels.in/toll-and-permit/?from={origin}&to={destination}',
+      'query-input': ['required name=origin', 'required name=destination'],
+    },
+  },
+  {
+    '@type': 'Dataset',
+    '@id': 'https://kalidasstravels.in/toll-and-permit/#dataset',
+    name: 'South India NHAI FASTag Toll & Parivahan State Permit Dataset (2026)',
+    description: `Verified FASTag toll rates across ${meta.totalPlazas} NHAI plazas and ${corridors.length} highway corridors for Cars, Tempo Travellers (LCV), and Buses, plus Parivahan CheckPost interstate entry tax schedules.`,
+    url: 'https://kalidasstravels.in/toll-and-permit/',
+    creator: { '@id': 'https://kalidasstravels.in/#localbusiness' },
+    dateModified: meta.updatedAt,
+    distribution: {
+      '@type': 'DataDownload',
+      encodingFormat: 'application/json',
+      contentUrl: 'https://kalidasstravels.in/api/tolls.json',
+    },
+  },
+  {
+    '@type': 'FAQPage',
+    '@id': 'https://kalidasstravels.in/toll-and-permit/#faq',
+    mainEntity: faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<Layout
+  title="Toll Gate Charges & State Permit Calculator (India) | Kalidass Travels"
+  description={`Check exact NHAI FASTag toll charges and Parivahan interstate permit fees between any starting point and destination across South India (${meta.totalPlazas} plazas, Car vs Tempo 12S vs Bus).`}
+  keywords="chennai toll charges calculator, nhai fastag toll charges tamil nadu, tempo traveller toll charges, interstate cab permit tax tamil nadu, pondicherry ap karnataka kerala permit fee"
+  schema={hubSchema}
+>
+  <Breadcrumbs items={[{ name: 'Home', item: '/' }, { name: 'Toll & State Permit Calculator', item: '/toll-and-permit/' }]} />
+
+  <section class="bg-m3-surface border-b border-m3-outline-variant py-3.5 sm:py-6 px-4">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+      <div class="space-y-0.5 sm:space-y-1">
+        <h1 class="text-xl sm:text-3xl font-bold font-heading text-m3-on-surface tracking-tight">
+          Toll &amp; State Border Permit Calculator
+        </h1>
+        <p class="lead text-xs sm:text-sm text-m3-on-surface-variant max-w-2xl" data-speakable="true">
+          NHAI FASTag plaza tolls (Car, Tempo Traveller, Mini Bus) and Parivahan interstate permit rates across South India.
+        </p>
+      </div>
+      <div class="shrink-0 self-start sm:self-center">
+        <GoogleRatingBadge variant="light" />
+      </div>
+    </div>
+  </section>
+
+  <main class="py-4 sm:py-6 px-3 sm:px-4 bg-m3-surface-container-low">
+    <div class="max-w-5xl mx-auto space-y-6">
+      <!-- Interactive Any-Route Highway Toll & Permit Calculator -->
+      <TollAndPermitFinder client:load syncUrl={true} initialViewMode="results" />
+
+      <!-- Quick State Permit Overview Strip -->
+      <section class="bg-m3-surface-container-lowest rounded-m3-lg border border-m3-outline-variant p-4 sm:p-6 shadow-m3-1 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-m3-on-surface font-heading flex items-center gap-2">
+              <Landmark className="w-5 h-5 text-m3-primary shrink-0" />
+              <span>Interstate CheckPost Permit Fees from Tamil Nadu (2026)</span>
+            </h2>
+            <p class="text-xs sm:text-sm text-m3-on-surface-variant mt-0.5">
+              Official Parivahan CheckPost tax rates for yellow-board tourist taxis and Tempo Travellers (white-board private cars pay ₹0).
+            </p>
+          </div>
+          <a
+            href="/state-permit-charges-from-chennai/"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-m3-full bg-m3-secondary-container hover:bg-m3-secondary-container/80 text-m3-on-secondary-container text-xs font-semibold transition self-start"
+          >
+            <span>Full Permit Schedule</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </a>
+        </div>
+
+        <div class="overflow-x-auto rounded-m3-md border border-m3-outline-variant">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-m3-surface-container-low text-m3-on-surface-variant border-b border-m3-outline-variant">
+              <tr>
+                <th class="py-3 px-4 font-semibold">Entry State</th>
+                <th class="py-3 px-4 font-semibold">Billing Mode</th>
+                <th class="py-3 px-4 font-semibold text-right">Sedan (4+1)</th>
+                <th class="py-3 px-4 font-semibold text-right">Ertiga (6+1)</th>
+                <th class="py-3 px-4 font-semibold text-right">Innova / Crysta</th>
+                <th class="py-3 px-4 font-semibold text-right">Tempo 12S / 14S</th>
+                <th class="py-3 px-4 font-semibold text-right">17S+ / Urbania</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-m3-outline-variant">
+              {statePermits.filter((s) => s.code !== 'TN').map((st) => (
+                <tr class="hover:bg-m3-surface-container-low/50">
+                  <td class="py-3 px-4 font-semibold text-m3-on-surface">{st.stateName} ({st.code})</td>
+                  <td class="py-3 px-4 text-m3-on-surface-variant">{st.taxMode === 'DAYS' ? 'Per Day' : `${st.validityDays}-Day Slab`}</td>
+                  <td class="py-3 px-4 text-right font-mono font-bold text-m3-on-surface">₹{Number(st.rates.sedan || 0).toLocaleString('en-IN')}</td>
+                  <td class="py-3 px-4 text-right font-mono font-bold text-m3-on-surface">₹{Number(st.rates.suv || 0).toLocaleString('en-IN')}</td>
+                  <td class="py-3 px-4 text-right font-mono font-bold text-m3-on-surface">₹{Number(st.rates.muv || 0).toLocaleString('en-IN')}</td>
+                  <td class="py-3 px-4 text-right font-mono font-bold text-m3-on-surface">₹{Number(st.rates.tempo || 0).toLocaleString('en-IN')}</td>
+                  <td class="py-3 px-4 text-right font-mono font-bold text-m3-on-surface">₹{Number(st.rates.coach || 0).toLocaleString('en-IN')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- All Corridor Toll Pages Directory -->
+      <section class="bg-m3-surface-container-lowest rounded-m3-lg border border-m3-outline-variant p-4 sm:p-6 shadow-m3-1 space-y-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-m3-on-surface font-heading flex items-center gap-2">
+            <Receipt className="w-5 h-5 text-m3-primary shrink-0" />
+            <span>Verified Highway Toll Directory ({corridors.length} South India Routes)</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-m3-on-surface-variant mt-0.5">
+            Select any corridor for plaza-by-plaza NHAI FASTag breakdowns, 24-hour return rates, Tempo Traveller tolls, and border permits.
+          </p>
+        </div>
+
+        <div class="overflow-x-auto rounded-m3-md border border-m3-outline-variant">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-m3-surface-container-low text-m3-on-surface-variant border-b border-m3-outline-variant">
+              <tr>
+                <th class="py-3 px-4 font-semibold">Corridor</th>
+                <th class="py-3 px-4 font-semibold text-right">Distance</th>
+                <th class="py-3 px-4 font-semibold text-center">Plazas</th>
+                <th class="py-3 px-4 font-semibold text-right">Car (1-Way)</th>
+                <th class="py-3 px-4 font-semibold text-right">Car (24h Ret.)</th>
+                <th class="py-3 px-4 font-semibold text-right">Tempo (1-Way)</th>
+                <th class="py-3 px-4 font-semibold text-right">State Permit</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-m3-outline-variant">
+              {corridors.map((c) => (
+                <tr class="hover:bg-m3-surface-container-low/50 transition-colors">
+                  <td class="py-3 px-4">
+                    <a href={`/toll-charges/${c.slug}/`} class="font-semibold text-m3-primary hover:underline">
+                      {c.origin} to {c.destination} Tolls
+                    </a>
+                    <div class="text-xs text-m3-on-surface-variant">{c.highwayLabel}</div>
+                  </td>
+                  <td class="py-3 px-4 text-right font-mono text-m3-on-surface-variant">{c.oneWayKm} km</td>
+                  <td class="py-3 px-4 text-center font-mono font-semibold text-m3-on-surface-variant">{c.plazaCount}</td>
+                  <td class="py-3 px-4 text-right font-mono font-bold text-m3-on-surface">₹{c.totals.carOneWay.toLocaleString('en-IN')}</td>
+                  <td class="py-3 px-4 text-right font-mono font-semibold text-m3-on-surface-variant">₹{c.totals.carReturn24h.toLocaleString('en-IN')}</td>
+                  <td class="py-3 px-4 text-right font-mono font-bold text-m3-on-surface">₹{c.totals.tempoOneWay.toLocaleString('en-IN')}</td>
+                  <td class="py-3 px-4 text-right font-mono text-m3-on-surface-variant">
+                    {c.permits.sedan.totalPermit > 0
+                      ? `${c.permits.sedan.stateCodeLabel}: ₹${c.permits.sedan.totalPermit}+`
+                      : '₹0 (Same State)'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="bg-m3-surface-container-lowest rounded-m3-lg border border-m3-outline-variant p-4 sm:p-6 shadow-m3-1">
+        <h2 class="text-base sm:text-lg font-bold text-m3-on-surface font-heading mb-4">
+          Frequently Asked Questions — Tolls &amp; Interstate Permits
+        </h2>
+        <FAQAccordion items={faqs} />
+      </section>
+    </div>
+  </main>
+</Layout>

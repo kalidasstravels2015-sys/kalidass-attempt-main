@@ -1,0 +1,353 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Breadcrumbs from '../../components/SEO/Breadcrumbs.astro';
+import GoogleRatingBadge from '../../components/GoogleRatingBadge.astro';
+import FAQAccordion from '../../components/FAQAccordion.astro';
+import TollAndPermitFinder from '../../components/TollAndPermitFinder.jsx';
+import { getAllTollCorridors, getNhaiDatasetMeta } from '../../lib/tollCorridors.js';
+import { Receipt, ArrowRight, Landmark, GitBranch } from 'lucide-react';
+
+export async function getStaticPaths() {
+  const corridors = getAllTollCorridors();
+  return corridors.map((corridor) => ({
+    params: { slug: corridor.slug },
+    props: { corridor },
+  }));
+}
+
+const { corridor } = Astro.props as { corridor: any };
+const meta = getNhaiDatasetMeta();
+const allCorridors = getAllTollCorridors();
+const nearbyCorridors = allCorridors.filter((c) => c.slug !== corridor.slug).slice(0, 8);
+const routeTitle = `${corridor.origin} to ${corridor.destination}`;
+const hasInterstate = corridor.permits.sedan.totalPermit > 0;
+const permitSummaryText = hasInterstate
+  ? `For commercial yellow-board taxis/tempos, ${corridor.permits.sedan.stateCodeLabel} border permit applies (Sedan ₹${corridor.permits.sedan.totalPermit}, Ertiga ₹${corridor.permits.suv.totalPermit}, Innova ₹${corridor.permits.muv.totalPermit}, Tempo 12S ₹${corridor.permits.tempo.totalPermit}); personal white-board cars pay ₹0 border tax.`
+  : 'No interstate permit is required (same-state highway route, ₹0 border tax).';
+
+const alternateNotesText = (corridor.alternateRoutes || []).length > 0
+  ? ` Alternate route ${corridor.alternateRoutes[0].label} costs ₹${corridor.alternateRoutes[0].totals.carOneWay} (${corridor.alternateRoutes[0].plazaCount} plazas).`
+  : '';
+
+const faqs = [
+  {
+    q: `How much is the toll from ${routeTitle} for a car?`,
+    a: corridor.plazaCount > 0
+      ? `One-way FASTag toll from ${routeTitle} (${corridor.oneWayKm} km via ${corridor.highwayLabel}) is ₹${corridor.totals.carOneWay.toLocaleString('en-IN')} for a Car (Sedan, Ertiga, Innova) across ${corridor.plazaCount} NHAI toll plazas. Returning within 24 hours costs ₹${corridor.totals.carReturn24h.toLocaleString('en-IN')}, while a multi-day round trip (>24 hrs) costs ₹${corridor.totals.carRoundTripMultiDay.toLocaleString('en-IN')}.${alternateNotesText}`
+      : `There are 0 NHAI highway toll plazas between ${routeTitle} (${corridor.oneWayKm} km via ${corridor.highwayLabel}), so NHAI FASTag toll is ₹0.`,
+  },
+  {
+    q: `How many toll gates are there from ${routeTitle}?`,
+    a: corridor.plazaCount > 0
+      ? `There are ${corridor.plazaCount} NHAI toll plazas between ${corridor.origin} and ${corridor.destination}: ${corridor.plazas.map((p: any) => p.name).join(', ')}.${alternateNotesText}`
+      : `There are 0 NHAI toll plazas on the main highway route from ${corridor.origin} to ${corridor.destination}. Only local municipal or hill-entry fees (if applicable) are collected at destination.`,
+  },
+  {
+    q: `What is the Tempo Traveller (12S-17S LCV) toll from ${routeTitle}?`,
+    a: corridor.plazaCount > 0
+      ? `A 12-Seater to 17-Seater Tempo Traveller or Force Urbania falls under NHAI's LCV category. One-way FASTag toll from ${routeTitle} is ₹${corridor.totals.tempoOneWay.toLocaleString('en-IN')} (₹${corridor.totals.tempoReturn24h.toLocaleString('en-IN')} within 24h return, or ₹${corridor.totals.tempoRoundTripMultiDay.toLocaleString('en-IN')} for multi-day round trips).`
+      : `NHAI FASTag highway toll from ${routeTitle} is ₹0 for Tempo Travellers as well (0 highway plazas).`,
+  },
+  {
+    q: `Is a state entry permit required from ${routeTitle}?`,
+    a: permitSummaryText,
+  },
+];
+
+const pageSchema = [
+  {
+    '@type': 'Dataset',
+    '@id': `${corridor.canonicalUrl}#dataset`,
+    name: `${routeTitle} NHAI FASTag Toll & Permit Charges (2026)`,
+    description: `Plaza-by-plaza NHAI FASTag toll breakdown for ${routeTitle} (${corridor.oneWayKm} km) across ${corridor.plazaCount} plazas for Car, Tempo Traveller (LCV), and Mini Bus.`,
+    url: corridor.canonicalUrl,
+    dateModified: meta.updatedAt,
+    creator: { '@id': 'https://kalidasstravels.in/#localbusiness' },
+    distribution: {
+      '@type': 'DataDownload',
+      encodingFormat: 'application/json',
+      contentUrl: 'https://kalidasstravels.in/api/tolls.json',
+    },
+  },
+  {
+    '@type': 'SpeakableSpecification',
+    '@id': `${corridor.canonicalUrl}#speakable`,
+    cssSelector: ['[data-speakable="true"]'],
+  },
+  {
+    '@type': 'FAQPage',
+    '@id': `${corridor.canonicalUrl}#faq`,
+    mainEntity: faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<Layout
+  title={`${routeTitle} Toll Charges 2026 (${corridor.plazaCount} Plazas: Car ₹${corridor.totals.carOneWay}, Tempo ₹${corridor.totals.tempoOneWay}) | Kalidass Travels`}
+  description={`${routeTitle} NHAI FASTag toll charges (${corridor.oneWayKm} km, ${corridor.plazaCount} plazas): Car ₹${corridor.totals.carOneWay} one-way / ₹${corridor.totals.carReturn24h} 24h return, Tempo 12S ₹${corridor.totals.tempoOneWay}, plus state border permit for private & commercial vehicles.`}
+  keywords={`${routeTitle.toLowerCase()} toll charges, ${routeTitle.toLowerCase()} toll gates count, ${corridor.destination.toLowerCase()} fastag toll price, tempo traveller toll ${routeTitle.toLowerCase()}`}
+  schema={pageSchema}
+>
+  <Breadcrumbs items={[
+    { name: 'Home', item: '/' },
+    { name: 'Toll & Permit Guide', item: '/toll-and-permit/' },
+    { name: `${routeTitle} Tolls`, item: `/toll-charges/${corridor.slug}/` },
+  ]} />
+
+  <section class="bg-m3-surface border-b border-m3-outline-variant py-6 sm:py-8 px-4">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="space-y-1">
+        <h1 class="text-2xl sm:text-3xl font-bold font-heading text-m3-on-surface tracking-tight">
+          {routeTitle} Toll Charges &amp; Plaza List (2026)
+        </h1>
+        <p class="lead text-sm text-m3-on-surface-variant">
+          {corridor.oneWayKm} km via {corridor.highwayLabel} &bull; {corridor.plazaCount} NHAI FASTag Toll {corridor.plazaCount === 1 ? 'Plaza' : 'Plazas'}
+        </p>
+      </div>
+      <div class="shrink-0 self-start sm:self-center">
+        <GoogleRatingBadge variant="light" />
+      </div>
+    </div>
+  </section>
+
+  <main class="py-6 sm:py-8 px-3 sm:px-4 bg-m3-surface-container-low">
+    <div class="max-w-5xl mx-auto space-y-6">
+      <!-- Direct Answer Box (Concise, verifiable toll summary) -->
+      <section class="bg-m3-surface-container-lowest rounded-m3-lg border border-m3-outline-variant p-4 sm:p-6 shadow-m3-1 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold uppercase tracking-wider text-m3-primary">
+            NHAI FASTag Summary — Verified {meta.updatedAt}
+          </div>
+          <span class="text-xs font-medium text-m3-on-surface-variant">{meta.source}</span>
+        </div>
+        <p class="text-sm sm:text-base text-m3-on-surface leading-relaxed font-normal" data-speakable="true">
+          {corridor.plazaCount > 0 ? (
+            <>
+              One-way FASTag toll from <strong>{routeTitle}</strong> ({corridor.oneWayKm} km via {corridor.highwayLabel}) is <strong>₹{corridor.totals.carOneWay.toLocaleString('en-IN')} for Cars</strong> (Sedan, Ertiga, Innova) across <strong>{corridor.plazaCount} NHAI toll {corridor.plazaCount === 1 ? 'plaza' : 'plazas'}</strong> (<strong>₹{corridor.totals.carReturn24h.toLocaleString('en-IN')}</strong> returning within 24 hours; <strong>₹{corridor.totals.carRoundTripMultiDay.toLocaleString('en-IN')}</strong> for multi-day round trips). For a <strong>12-Seater to 17-Seater Tempo Traveller (LCV)</strong>, one-way toll is <strong>₹{corridor.totals.tempoOneWay.toLocaleString('en-IN')}</strong> (multi-day round trip <strong>₹{corridor.totals.tempoRoundTripMultiDay.toLocaleString('en-IN')}</strong>). {permitSummaryText}
+            </>
+          ) : (
+            <>
+              The <strong>{routeTitle}</strong> highway corridor ({corridor.oneWayKm} km via {corridor.highwayLabel}) has <strong>0 NHAI toll plazas</strong> (<strong>₹0</strong> FASTag toll for Cars, Tempo Travellers, and Buses). {permitSummaryText}
+            </>
+          )}
+        </p>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+          <div class="p-3 rounded-m3-md bg-m3-surface-container-low border border-m3-outline-variant">
+            <div class="text-xs font-semibold text-m3-on-surface-variant">Car (1-Way)</div>
+            <div class="text-lg sm:text-xl font-bold text-m3-on-surface font-mono mt-0.5">₹{corridor.totals.carOneWay.toLocaleString('en-IN')}</div>
+          </div>
+          <div class="p-3 rounded-m3-md bg-m3-surface-container-low border border-m3-outline-variant">
+            <div class="text-xs font-semibold text-m3-on-surface-variant">Car (24h Return)</div>
+            <div class="text-lg sm:text-xl font-bold text-m3-on-surface font-mono mt-0.5">₹{corridor.totals.carReturn24h.toLocaleString('en-IN')}</div>
+          </div>
+          <div class="p-3 rounded-m3-md bg-m3-surface-container-low border border-m3-outline-variant">
+            <div class="text-xs font-semibold text-m3-on-surface-variant">Tempo LCV (1-Way)</div>
+            <div class="text-lg sm:text-xl font-bold text-m3-on-surface font-mono mt-0.5">₹{corridor.totals.tempoOneWay.toLocaleString('en-IN')}</div>
+          </div>
+          <div class="p-3 rounded-m3-md bg-m3-surface-container-low border border-m3-outline-variant">
+            <div class="text-xs font-semibold text-m3-on-surface-variant">State Permit (Taxi)</div>
+            <div class="text-lg sm:text-xl font-bold text-m3-on-surface font-mono mt-0.5">
+              {hasInterstate ? `₹${corridor.permits.sedan.totalPermit.toLocaleString('en-IN')}+` : '₹0'}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Semantic Plaza-by-Plaza HTML Table -->
+      <section class="bg-m3-surface-container-lowest rounded-m3-lg border border-m3-outline-variant p-4 sm:p-6 shadow-m3-1 space-y-4">
+        <h2 class="text-base sm:text-lg font-bold text-m3-on-surface font-heading flex items-center gap-2">
+          <Receipt className="w-5 h-5 text-m3-primary shrink-0" />
+          <span>{routeTitle} Toll Plaza List ({corridor.plazaCount} {corridor.plazaCount === 1 ? 'Plaza' : 'Plazas'})</span>
+        </h2>
+
+        {corridor.plazaCount > 0 ? (
+          <div class="overflow-x-auto rounded-m3-md border border-m3-outline-variant">
+            <table class="w-full text-left text-xs sm:text-sm">
+              <thead class="bg-m3-surface-container-low text-m3-on-surface-variant border-b border-m3-outline-variant">
+                <tr>
+                  <th class="py-3 px-3 font-semibold">#</th>
+                  <th class="py-3 px-4 font-semibold">Toll Plaza Name</th>
+                  <th class="py-3 px-3 font-semibold">Highway</th>
+                  <th class="py-3 px-3 font-semibold text-right">Km Marker</th>
+                  <th class="py-3 px-3 font-semibold text-right">Car (1-Way)</th>
+                  <th class="py-3 px-3 font-semibold text-right">Car (24h Ret.)</th>
+                  <th class="py-3 px-3 font-semibold text-right">Tempo (1-Way)</th>
+                  <th class="py-3 px-3 font-semibold text-right">Mini Bus 21S+</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-m3-outline-variant">
+                {corridor.plazas.map((p: any, idx: number) => (
+                  <tr class="hover:bg-m3-surface-container-low/50">
+                    <td class="py-2.5 px-3 font-mono text-m3-on-surface-variant">{idx + 1}</td>
+                    <td class="py-2.5 px-4 font-semibold text-m3-on-surface">{p.name}</td>
+                    <td class="py-2.5 px-3 text-m3-on-surface-variant">{p.highway}</td>
+                    <td class="py-2.5 px-3 text-right font-mono text-m3-on-surface-variant">{p.approxKmFromStart ? `~${p.approxKmFromStart} km` : '—'}</td>
+                    <td class="py-2.5 px-3 text-right font-mono font-bold text-m3-on-surface">₹{p.carSingle}</td>
+                    <td class="py-2.5 px-3 text-right font-mono text-m3-on-surface-variant">₹{p.carReturn24h}</td>
+                    <td class="py-2.5 px-3 text-right font-mono font-bold text-m3-on-surface">₹{p.tempoSingle}</td>
+                    <td class="py-2.5 px-3 text-right font-mono text-m3-on-surface-variant">₹{p.busSingle}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot class="bg-m3-surface-container-low border-t border-m3-outline-variant font-bold text-m3-on-surface">
+                <tr>
+                  <td colspan={4} class="py-3 px-4">Total One-Way FASTag Toll ({corridor.plazaCount} Plazas)</td>
+                  <td class="py-3 px-3 text-right font-mono">₹{corridor.totals.carOneWay.toLocaleString('en-IN')}</td>
+                  <td class="py-3 px-3 text-right font-mono">₹{corridor.totals.carReturn24h.toLocaleString('en-IN')}</td>
+                  <td class="py-3 px-3 text-right font-mono">₹{corridor.totals.tempoOneWay.toLocaleString('en-IN')}</td>
+                  <td class="py-3 px-3 text-right font-mono">₹{corridor.totals.busOneWay.toLocaleString('en-IN')}</td>
+                </tr>
+                <tr class="bg-m3-surface-container-lowest text-xs">
+                  <td colspan={4} class="py-2.5 px-4 text-m3-on-surface-variant font-medium">Multi-Day Round Trip (&gt;24 hrs) &bull; No-FASTag Cash = 2x 1-Way</td>
+                  <td class="py-2.5 px-3 text-right font-mono">₹{corridor.totals.carRoundTripMultiDay.toLocaleString('en-IN')}</td>
+                  <td class="py-2.5 px-3 text-right text-m3-on-surface-variant">—</td>
+                  <td class="py-2.5 px-3 text-right font-mono">₹{corridor.totals.tempoRoundTripMultiDay.toLocaleString('en-IN')}</td>
+                  <td class="py-2.5 px-3 text-right font-mono">₹{corridor.totals.busRoundTripMultiDay.toLocaleString('en-IN')}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        ) : (
+          <div class="p-4 rounded-m3-md bg-m3-surface-container-low border border-m3-outline-variant text-sm text-m3-on-surface">
+            <strong>0 NHAI Toll Gates:</strong> {routeTitle} ({corridor.oneWayKm} km) has no NHAI national highway toll plazas. Note that local municipal or ghat green-tax checkpoints (such as Ooty / Munnar) are collected separately.
+          </div>
+        )}
+      </section>
+
+      <!-- Alternate Highway Options (When Multiple Routes Exist) -->
+      {(corridor.alternateRoutes || []).length > 0 && (
+        <section class="bg-m3-surface-container-lowest rounded-m3-lg border border-m3-outline-variant p-4 sm:p-6 shadow-m3-1 space-y-4">
+          <h2 class="text-base sm:text-lg font-bold text-m3-on-surface font-heading flex items-center gap-2">
+            <GitBranch className="w-5 h-5 text-m3-primary shrink-0" />
+            <span>Alternate Route Comparison ({routeTitle})</span>
+          </h2>
+          {corridor.alternateRoutes.map((alt: any) => (
+            <div class="rounded-m3-md border border-m3-outline-variant overflow-hidden">
+              <div class="p-4 bg-m3-surface-container-low border-b border-m3-outline-variant flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="text-sm font-bold text-m3-on-surface">{alt.label}</div>
+                  {alt.note && <div class="text-xs text-m3-on-surface-variant">{alt.note}</div>}
+                </div>
+                <div class="text-right text-xs font-mono font-bold text-m3-on-surface">
+                  {alt.oneWayKm} km &bull; {alt.plazaCount} {alt.plazaCount === 1 ? 'Plaza' : 'Plazas'} &bull; Car 1-Way ₹{alt.totals.carOneWay} / Tempo ₹{alt.totals.tempoOneWay}
+                </div>
+              </div>
+              <div class="px-4 py-3 text-xs text-m3-on-surface-variant flex flex-wrap gap-2">
+                {alt.plazas.map((ap: any, i: number) => (
+                  <span class="px-2.5 py-1 rounded-m3-sm bg-m3-surface-container-low border border-m3-outline-variant font-medium text-m3-on-surface">
+                    {i + 1}. {ap.name} (₹{ap.carSingle} / Tempo ₹{ap.tempoSingle})
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+
+      <!-- State Entry Permit Box (White-Board Private vs Commercial Yellow-Board) -->
+      <section class="bg-m3-surface-container-lowest rounded-m3-lg border border-m3-outline-variant p-4 sm:p-6 shadow-m3-1 space-y-3">
+        <h2 class="text-base sm:text-lg font-bold text-m3-on-surface font-heading flex items-center gap-2">
+          <Landmark className="w-5 h-5 text-m3-primary shrink-0" />
+          <span>State Border Permit: {routeTitle}</span>
+        </h2>
+        {hasInterstate ? (
+          <>
+            <p class="text-xs sm:text-sm text-m3-on-surface-variant">
+              <strong class="text-m3-on-surface">White-Board Personal Cars: ₹0</strong> border permit tax. For <strong class="text-m3-on-surface">Yellow-Board Commercial Cabs &amp; Tempo Travellers</strong>, Parivahan CheckPost tax ({corridor.entryCheckpost || corridor.permits.sedan.stateCodeLabel}) applies:
+            </p>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
+              {[
+                { label: 'Sedan (4+1)', val: corridor.permits.sedan.totalPermit },
+                { label: 'Ertiga (6+1)', val: corridor.permits.suv.totalPermit },
+                { label: 'Innova / Crysta', val: corridor.permits.muv.totalPermit },
+                { label: 'Tempo 12S–17S', val: corridor.permits.tempo.totalPermit },
+                { label: '21S–26S Mini Bus', val: corridor.permits.coach.totalPermit },
+              ].map((item) => (
+                <div class="p-3 rounded-m3-md bg-m3-surface-container-low border border-m3-outline-variant">
+                  <div class="text-m3-on-surface-variant font-medium">{item.label}</div>
+                  <div class="text-base font-bold text-m3-on-surface font-mono mt-0.5">₹{item.val.toLocaleString('en-IN')}</div>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <p class="text-sm text-m3-on-surface-variant">
+            <strong class="text-m3-on-surface">₹0 State Entry Tax:</strong> Both {corridor.origin} and {corridor.destination} are in the same state, so no interstate Parivahan border permit is needed for local or outstation vehicles.
+          </p>
+        )}
+      </section>
+
+      <!-- Interactive Custom Starting Point Finder -->
+      <section class="space-y-3">
+        <h2 class="text-base sm:text-lg font-bold text-m3-on-surface font-heading">
+          Custom Starting Point or Multi-Stop Route
+        </h2>
+        <TollAndPermitFinder
+          client:visible
+          initialOrigin={`${corridor.origin}, India`}
+          initialStops={[`${corridor.destination}, India`]}
+          initialDays={corridor.defaultDays}
+          syncUrl={false}
+          initialViewMode="form"
+        />
+      </section>
+
+      <!-- Quiet Optional Cab / Acting Driver Strip -->
+      <section class="bg-m3-surface-container-low rounded-m3-lg border border-m3-outline-variant p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="text-xs font-bold uppercase tracking-wider text-m3-primary">
+            Outstation Cab, Tempo Traveller &amp; Acting Driver
+          </div>
+          <h2 class="text-base sm:text-lg font-bold font-heading text-m3-on-surface">
+            Need a Chauffeur-Driven Vehicle for {routeTitle}?
+          </h2>
+          <p class="text-xs sm:text-sm text-m3-on-surface-variant">
+            Sedan ₹14/km &bull; Ertiga ₹17/km &bull; Innova ₹20/km &bull; Innova Crysta ₹22/km &bull; Tempo 12S ₹24/km.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2 shrink-0">
+          <a
+            href={corridor.bookingUrl}
+            class="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[42px] rounded-m3-full bg-m3-primary hover:bg-m3-primary/90 text-m3-on-primary text-xs font-semibold transition"
+          >
+            <span>Check {routeTitle} Cab Tariff</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </a>
+          <a
+            href="/services/acting-drivers/"
+            class="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-m3-full bg-m3-surface-container-lowest hover:bg-m3-surface-container border border-m3-outline text-m3-on-surface text-xs font-semibold transition"
+          >
+            <span>Acting Driver Rates</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Related Corridors -->
+      <section class="bg-m3-surface-container-lowest rounded-m3-lg border border-m3-outline-variant p-4 sm:p-6 shadow-m3-1 space-y-3">
+        <h2 class="text-base font-bold text-m3-on-surface font-heading">More South India Toll Guides</h2>
+        <div class="flex flex-wrap gap-2">
+          {nearbyCorridors.map((nc) => (
+            <a
+              href={`/toll-charges/${nc.slug}/`}
+              class="px-3 py-1.5 rounded-m3-full bg-m3-surface-container-low hover:bg-m3-secondary-container border border-m3-outline-variant text-xs font-medium text-m3-on-surface transition"
+            >
+              {nc.origin} to {nc.destination} (₹{nc.totals.carOneWay})
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <section class="bg-m3-surface-container-lowest rounded-m3-lg border border-m3-outline-variant p-4 sm:p-6 shadow-m3-1">
+        <h2 class="text-base sm:text-lg font-bold text-m3-on-surface font-heading mb-4">
+          {routeTitle} Toll &amp; Permit FAQs
+        </h2>
+        <FAQAccordion items={faqs} />
+      </section>
+    </div>
+  </main>
+</Layout>

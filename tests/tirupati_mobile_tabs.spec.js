@@ -109,6 +109,6 @@ test.describe('Tirupati Mobile & Desktop Itinerary, Guide and Navigation', () =>
     const speakable = page.locator('[data-speakable="true"]');
     await expect(speakable).toBeAttached();
     const text = await speakable.textContent();
-    expect(text).toContain('₹6,000 (Sedan)');
+    expect(text).toContain('₹4,835');
   });
 });

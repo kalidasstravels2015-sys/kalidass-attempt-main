@@ -188,8 +188,8 @@ export default {
       "lng": 79.7799,
       "rates": {
         "car": {
-          "single": 70,
-          "return24h": 105
+          "single": 75,
+          "return24h": 110
         },
         "lcv": {
           "single": 120,
@@ -210,8 +210,8 @@ export default {
       "lng": 79.5381,
       "rates": {
         "car": {
-          "single": 105,
-          "return24h": 160
+          "single": 110,
+          "return24h": 165
         },
         "lcv": {
           "single": 190,
@@ -492,8 +492,8 @@ export default {
       "name": "Chittampatti",
       "highway": "NH-38",
       "state": "Tamil Nadu",
-      "lat": 10.04563,
-      "lng": 78.16715,
+      "lat": 9.98959,
+      "lng": 78.24409,
       "rates": {
         "car": {
           "single": 105,
@@ -602,8 +602,8 @@ export default {
       "name": "Vaikuntham",
       "highway": "NH-544",
       "state": "Tamil Nadu",
-      "lat": 11.4914,
-      "lng": 77.9255,
+      "lat": 11.50362,
+      "lng": 77.913,
       "rates": {
         "car": {
           "single": 80,
@@ -1344,6 +1344,72 @@ export default {
         "bus": {
           "single": 440,
           "return24h": 660
+        }
+      }
+    },
+    {
+      "id": "pudur-nh785",
+      "name": "Pudur (Madurai–Natham)",
+      "highway": "NH-785",
+      "state": "Tamil Nadu",
+      "lat": 10.11105,
+      "lng": 78.17898,
+      "rates": {
+        "car": {
+          "single": 200,
+          "return24h": 300
+        },
+        "lcv": {
+          "single": 320,
+          "return24h": 480
+        },
+        "bus": {
+          "single": 675,
+          "return24h": 1010
+        }
+      }
+    },
+    {
+      "id": "lembalakudi-nh536",
+      "name": "Lembalakudi (Karaikudi)",
+      "highway": "NH-536",
+      "state": "Tamil Nadu",
+      "lat": 10.29978,
+      "lng": 78.77071,
+      "rates": {
+        "car": {
+          "single": 45,
+          "return24h": 65
+        },
+        "lcv": {
+          "single": 70,
+          "return24h": 105
+        },
+        "bus": {
+          "single": 150,
+          "return24h": 225
+        }
+      }
+    },
+    {
+      "id": "nangli-nh75",
+      "name": "Nangli / Gaddurur",
+      "highway": "NH-75",
+      "state": "Karnataka",
+      "lat": 13.19422,
+      "lng": 78.5452,
+      "rates": {
+        "car": {
+          "single": 35,
+          "return24h": 50
+        },
+        "lcv": {
+          "single": 55,
+          "return24h": 80
+        },
+        "bus": {
+          "single": 115,
+          "return24h": 170
         }
       }
     }

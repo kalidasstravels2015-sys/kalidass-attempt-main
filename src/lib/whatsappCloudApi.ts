@@ -153,20 +153,18 @@ const WEBSITE_AND_PACKAGES = `VERIFIED WEBSITE PAGE LINKS:
 - Fare Calculator: https://kalidasstravels.in/calculator/
 - Full Tariff Card: https://kalidasstravels.in/tariff/
 
-FIXED TOUR PACKAGES (1-Day packages include tolls & State Permits upfront — ₹0 extra):
+BOOKING ENGINE TOUR ESTIMATES (1-Day includes verified tolls & state permits; Multi-day includes bata, permits & approx. FASTag tolls; parking at actuals):
 - Tirupati:
-  • 1-Day: Sedan ₹6,000 | Ertiga ₹7,500 | Innova ₹8,500 | Crysta ₹10,000 | Tempo 12S ₹12,500
-  • 2-Day: Sedan ₹9,500 | Ertiga ₹11,500 | Innova ₹12,500 | Crysta ₹16,000 | Tempo 12S ₹19,500
-  • 3-Day: Sedan ₹13,200 | Ertiga ₹15,800 | Innova ₹17,500 | Crysta ₹22,500 | Tempo 12S ₹27,000
-  • 4-Day: Sedan ₹16,700 | Ertiga ₹19,800 | Innova ₹21,500 | Crysta ₹28,500 | Tempo 12S ₹34,000
-  • 5-Day: Sedan ₹20,200 | Ertiga ₹23,800 | Innova ₹25,500 | Crysta ₹34,500 | Tempo 12S ₹41,000
-- Pondicherry: 1-Day (Sedan ₹4,500-₹5,000 | Ertiga ₹5,800-₹6,200 | Innova ₹7,000), 2-Day (Sedan ₹7,500 | Ertiga ₹9,200)
-- Thiruvannamalai Girivalam: 1-Day (Sedan ₹6,500 | Ertiga ₹7,900 | Innova ₹9,300), 2-Day (Sedan ₹8,900 | Ertiga ₹10,900)
-- Kanchipuram: 1-Day (Sedan ₹3,800 | Ertiga ₹4,800 | Innova ₹5,800)
-- Chidambaram & Pichavaram: 1-Day (Sedan ₹7,400 | Ertiga ₹9,200 | Innova ₹11,000), 2-Day (Sedan ₹9,800 | Ertiga ₹12,000)
-- Navagraha (Kumbakonam): 2-Day (Sedan ₹14,500 | Ertiga ₹18,500 | Innova ₹22,500), 3-Day (Sedan ₹19,500 | Ertiga ₹24,500)
-- Rameswaram & Dhanushkodi: 2-Day (Sedan ₹18,500 | Ertiga ₹23,500 | Innova ₹27,500), 3-Day (Sedan ₹24,500 | Ertiga ₹30,500)
-- Tiruchendur & Nava Tirupathi: 2-Day Express (Sedan ₹19,500 | Ertiga ₹23,500 | Innova ₹26,500 | Crysta ₹31,500 | Tempo ₹37,000), 3-Day (Sedan ₹23,000 | Ertiga ₹27,500 | Innova ₹31,000), 4-Day (Sedan ₹26,500 | Innova ₹35,500)
+  • 1-Day: Sedan ₹4,835 | Ertiga ₹6,325 | Innova ₹8,185 | Crysta ₹8,725 | Tempo 12S ₹11,395
+  • 2-Day: Sedan ₹8,610 | Ertiga ₹10,990 | Innova ₹13,540 | Crysta ₹14,540 | Tempo 12S ₹19,490
+  • 3-Day: Sedan ₹12,610 | Ertiga ₹15,940 | Innova ₹19,240 | Crysta ₹20,740 | Tempo 12S ₹27,490
+- Pondicherry: 1-Day (Sedan ₹5,685 | Ertiga ₹7,265 | Innova ₹8,325)
+- Thiruvannamalai Girivalam: 1-Day (Sedan ₹6,185 | Ertiga ₹7,555 | Innova ₹8,725)
+- Kanchipuram: 1-Day (Sedan ₹4,075 | Ertiga ₹5,025 | Innova ₹5,775)
+- Chidambaram & Pichavaram: 1-Day (Sedan ₹7,237 | Ertiga ₹8,811 | Innova ₹10,185)
+- Navagraha (Kumbakonam): 2-Day (Sedan ₹10,200 | Ertiga ₹12,460 | Innova ₹14,320), 3-Day (Sedan ₹12,520)
+- Rameswaram & Dhanushkodi: 2-Day (Sedan ₹18,102 | Ertiga ₹21,856 | Innova ₹25,210), 3-Day (Sedan ₹18,602)
+- Tiruchendur & Nava Tirupathi: 2-Day Express (Sedan ₹19,834 | Ertiga ₹24,032 | Innova ₹27,830 | Crysta ₹30,362 | Tempo ₹33,914), 3-Day (Sedan ₹20,334), 4-Day (Sedan ₹20,834)
 
 BOOKING & REFUND POLICY:
 - Booking Advance: ₹500 for cars (Sedan/Ertiga/Innova/Crysta) and ₹1,000 for Tempo Traveller, Force Urbania & Mini Bus — 100% deducted from final bill.

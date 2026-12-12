@@ -433,10 +433,10 @@ function getOnScreenContextReply(
         `  உங்கள் பயணம் முழு 48 மணிநேரம் இல்லாமல் **${hrs} மணிநேரம்** மட்டுமே என்பதால், காளிதாஸ் டிராவல்ஸ் நியாயமான புரோ-ரேட்டா முறையில் கணக்கிட்டு முழு 2-நாள் கட்டணத்தை விட **${savings} மிச்சப்படுத்துகிறது**!\n\n` +
         `• **முழு 48-மணிநேர 2-நாள் பேக்கேஜ்:**\n` +
         `  நீங்கள் காரை முழு 48 மணிநேரமும் (2 முழு நாள்கள்) பயன்படுத்த விரும்பினால்:\n` +
-        `  - **Swift Dzire / Etios (4 Seats):** ₹9,500\n` +
-        `  - **Maruti Ertiga / XL6 (6 Seats):** ₹11,500\n` +
-        `  - **Toyota Innova (7 Seats):** ₹12,500\n` +
-        `  - **Innova Crysta:** ₹16,000\n\n` +
+        `  - **Swift Dzire / Etios (4 Seats):** ₹8,610\n` +
+        `  - **Maruti Ertiga / XL6 (6 Seats):** ₹10,990\n` +
+        `  - **Toyota Innova (7 Seats):** ₹13,540\n` +
+        `  - **Innova Crysta:** ₹14,540\n\n` +
         `✅ **உள்ளடக்கம்:** சுத்தமான ஏசி கார், டிரைவர் பேட்டா, ஆந்திரா பெர்மிட் & திருமலை மலைப்பாதை அனுமதி.\n` +
         `🛡️ **பாலிசி:** காரை உறுதிசெய்து லாக் செய்ய **₹500 முன்பணம்** மட்டுமே. மீதமுள்ள தொகை பயண முடிவில்!\n\n` +
         `[👉 வாட்ஸ்அப்பில் முன்பதிவு செய்ய](${waUrl})`
@@ -449,11 +449,11 @@ function getOnScreenContextReply(
       `  Because your trip duration is **${hrs} hours** (rather than the full 48 hours), our transparent tariff charges you pro-rata for 1 Day + ${extraHrs} hrs, **saving you ${savings}** compared to the full 2-day package!\n\n` +
       `• **Full 48-Hour 2-Day Package Rates:**\n` +
       `  If you require the cab for the complete 48 hours (e.g. 2 full calendar days or returning late night on Day 2):\n` +
-      `  - **Swift Dzire / Etios (4 Seats):** ₹9,500\n` +
-      `  - **Maruti Ertiga / XL6 (6 Seats):** ₹11,500\n` +
-      `  - **Toyota Innova (7 Seats):** ₹12,500\n` +
-      `  - **Toyota Innova Crysta (7 Seats):** ₹16,000\n` +
-      `  - **Tempo Traveller (12 Seats):** ₹19,500\n\n` +
+      `  - **Swift Dzire / Etios (4 Seats):** ₹8,610\n` +
+      `  - **Maruti Ertiga / XL6 (6 Seats):** ₹10,990\n` +
+      `  - **Toyota Innova (7 Seats):** ₹13,540\n` +
+      `  - **Toyota Innova Crysta (7 Seats):** ₹14,540\n` +
+      `  - **Tempo Traveller (12 Seats):** ₹19,490\n\n` +
       `✅ **Inclusions:** Dedicated AC Cab & Experienced Chauffeur, Fuel, AP State Border Permit, Tirumala Ghat Road ascent, and Driver Bata.\n` +
       `🛡️ **Policy:** Nominal **₹500 advance** to confirm & lock cab (avoids last-minute cancellation). Remaining balance paid post-trip!\n\n` +
       `[👉 Confirm Booking on WhatsApp](${waUrl})`
@@ -469,11 +469,11 @@ function getOnScreenContextReply(
     return (
       `On your screen, you currently have the **1-Day Package (${fare})** for **${vehicle}**.\n\n` +
       `If you'd like to extend to our official **2-Day Package** for **${dest}**, here are the fixed rates:\n\n` +
-      `• **Swift Dzire / Etios (4 Seats):** ₹9,500\n` +
-      `• **Maruti Ertiga / XL6 (6 Seats):** ₹11,500\n` +
-      `• **Toyota Innova (7 Seats):** ₹12,500\n` +
-      `• **Toyota Innova Crysta (7 Seats):** ₹16,000\n` +
-      `• **Tempo Traveller (12 Seats):** ₹19,500\n\n` +
+      `• **Swift Dzire / Etios (4 Seats):** ₹8,610\n` +
+      `• **Maruti Ertiga / XL6 (6 Seats):** ₹10,990\n` +
+      `• **Toyota Innova (7 Seats):** ₹13,540\n` +
+      `• **Toyota Innova Crysta (7 Seats):** ₹14,540\n` +
+      `• **Tempo Traveller (12 Seats):** ₹19,490\n\n` +
       `✅ **Inclusions:** Dedicated AC cab & chauffeur for 2 days. Driver bata included.\n` +
       `🛡️ **Policy:** ₹500 advance to confirm & lock cab. Balance paid post-trip!\n\n` +
       `[👉 Confirm 2-Day Package on WhatsApp](${waUrl})`
@@ -1429,10 +1429,10 @@ function getContextualHelp(state: ConversationState, isTa: boolean): string {
   if (isTa) {
     return (
       `வணக்கம்! Kalidass Travels கட்டணங்களை உடனுக்குடன் கணக்கிடலாம்:\n\n` +
-      `• 🕉️ **திருப்பதி 1 அல்லது 2-நாள்:** Sedan ₹6,000 | Ertiga ₹7,500 (2-நாள்: ₹9,500 / ₹11,500)\n` +
-      `• ⏱️ **சென்னை லோக்கல் 8hr:** Sedan ₹2,200 | Ertiga ₹2,800\n` +
+      `• 🕉️ **திருப்பதி 1 அல்லது 2-நாள்:** Sedan ₹4,835 | Ertiga ₹6,325 (2-நாள்: ₹8,610 / ₹10,990)\n` +
+      `• ⏱️ **சென்னை லோக்கல் 8hr:** Sedan ₹2,600 | Ertiga ₹3,400\n` +
       `• 🛣️ **வெளியூர் (Outstation):** ₹14/கி.மீ Sedan | ₹17/கி.மீ Ertiga | ₹20/கி.மீ Innova\n` +
-      `• 🏖️ **பாண்டிச்சேரி:** Sedan ₹4,500 | Ertiga ₹5,800\n` +
+      `• 🏖️ **பாண்டிச்சேரி:** Sedan ₹5,685 | Ertiga ₹7,265\n` +
       `• ✈️ **சென்னை ஏர்போர்ட் டாக்ஸி:** ₹500 முதல் ₹800 வரை\n\n` +
       `உங்கள் பயண இடம் அல்லது விருப்பத்தை டைப் செய்யவும் (அல்லது மைக் பட்டனைத் தட்டி குரல் மூலமாகவும் பேசலாம்)!`
     );
@@ -1440,8 +1440,8 @@ function getContextualHelp(state: ConversationState, isTa: boolean): string {
 
   return (
     `I can instantly quote fares for you using Kalidass Travels' rate card:\n\n` +
-    `• 🕉️ **Tirupati Balaji (1, 2 or 3 Days):** Sedan ₹6,000 / ₹9,500 | Ertiga ₹7,500 / ₹11,500\n` +
-    `• ⏱️ **Local Chennai (4hr / 8hr / 10hr):** Sedan ₹2,200 | Ertiga ₹2,800 (8hr pkg)\n` +
+    `• 🕉️ **Tirupati Balaji (1 or 2 Days):** Sedan ₹4,835 / ₹8,610 | Ertiga ₹6,325 / ₹10,990\n` +
+    `• ⏱️ **Local Chennai (8hr / 10hr / 12hr):** Sedan ₹2,600 | Ertiga ₹3,400 (8hr pkg)\n` +
     `• 🛣️ **Outstation Intercity:** ₹14/km Sedan | ₹17/km Ertiga | ₹20/km Innova\n` +
     `• 🏖️ **Pondicherry, Chidambaram, Navagraha, Rameswaram, etc.**\n` +
     `• ✈️ **Chennai Airport Taxi (MAA):** Fixed transfers across all localities\n` +

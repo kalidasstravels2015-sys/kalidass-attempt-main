@@ -81,6 +81,7 @@ const isVellore = service.slug === 'vellore-golden-temple';
 const isPondicherry = service.slug === 'pondicherry-one-day-trip';
 const isTiruchendur = service.slug === 'tiruchendur-temple-tour';
 const isYercaud = service.slug === 'yercaud-hills-weekend';
+const isYelagiri = service.slug === 'chennai-to-yelagiri-hills';
 const isMahabalipuram = service.slug === 'mahabalipuram-ecr-temple-route';
 const isChennaiCity = service.slug === 'one-day-chennai-city-tour';
 const isBangalore = service.slug === 'chennai-to-bangalore-taxi';
@@ -125,10 +126,10 @@ const EXTRA_WEEKEND_OUTSTATION_SLUGS = new Set([
 const isExtraTemple = EXTRA_TEMPLE_SLUGS.has(service.slug);
 const isExtraWeekend = EXTRA_WEEKEND_OUTSTATION_SLUGS.has(service.slug);
 
-const isWeekendTrip = isPondicherry || isYercaud || isMahabalipuram || isChennaiCity || isBangalore || isMunnar || isCoorg || isExtraWeekend;
+const isWeekendTrip = isPondicherry || isYercaud || isYelagiri || isMahabalipuram || isChennaiCity || isBangalore || isMunnar || isCoorg || isExtraWeekend;
 const isTempleTour = service.category === 'Temple Tours' || isTirupati || isThiruvannamalai || isKanchipuram || isNavagraha || isRameswaram || isSabarimala || isChidambaram || isVellore || isTiruchendur || isThirukadaiyur || isVelankanni || isExtraTemple;
 
-const hasDedicatedEngine = isTirupati || isThiruvannamalai || isKanchipuram || isNavagraha || isRameswaram || isSabarimala || isChidambaram || isVellore || isPondicherry || isTiruchendur || isYercaud || isMahabalipuram || isChennaiCity || isBangalore || isThirukadaiyur || isVelankanni || isMunnar || isCoorg || isExtraTemple || isExtraWeekend;
+const hasDedicatedEngine = isTirupati || isThiruvannamalai || isKanchipuram || isNavagraha || isRameswaram || isSabarimala || isChidambaram || isVellore || isPondicherry || isTiruchendur || isYercaud || isYelagiri || isMahabalipuram || isChennaiCity || isBangalore || isThirukadaiyur || isVelankanni || isMunnar || isCoorg || isExtraTemple || isExtraWeekend;
 const isTour = isTempleTour || isWeekendTrip || ['Temple Tours', 'Popular Destinations'].includes(service.category) || hasDedicatedEngine;
 
 const guideLabels = isTempleTour ? {
@@ -207,6 +208,7 @@ const serviceShortNames: Record<string, string> = {
   "driver-car-for-weddings": "Wedding Car & Chauffeur",
   "mahabalipuram-ecr-temple-route": "Mahabalipuram & ECR Tour",
   "yercaud-hills-weekend": "Yercaud Weekend Package",
+  "chennai-to-yelagiri-hills": "Yelagiri Hills",
   "chennai-airport-taxi-transfers": "Chennai Airport Cab Transfer",
   "chennai-to-pondicherry-taxi": "Chennai to Pondicherry Taxi",
   "chennai-to-tirupati-one-day-package": "Tirupati 1-Day Package",
@@ -306,14 +308,18 @@ const isOneDayTollIncluded =
   isPondicherry ||
   isVellore ||
   isChidambaram ||
-  isMahabalipuram;
+  isMahabalipuram ||
+  isThirukadaiyur ||
+  service.slug === 'chennai-to-srikalahasti' ||
+  service.slug === 'chennai-to-kanipakam' ||
+  service.slug === 'chennai-to-hogenakkal' ||
+  service.slug === 'chennai-to-nellore';
 
 const isMultiDayTemple =
   isNavagraha ||
   isRameswaram ||
   isSabarimala ||
   isTiruchendur ||
-  isThirukadaiyur ||
   isVelankanni ||
   service.slug === 'madurai-meenakshi-temple-tour' ||
   service.slug === 'chennai-to-palani';
@@ -335,7 +341,7 @@ const formattedStartPrice = startingPrice
   : 'Clear Fixed Rates';
 
 const heroSubtitle = isTirupati
-  ? 'Private AC car from Chennai to Tirupati and back • Tolls covered on 1-Day tours.'
+  ? 'Private AC car from Chennai to Tirupati and back • Tolls & AP permit covered on 1-Day tours.'
   : isActingDriver
   ? 'Experienced call driver for your own car in Chennai • Local hourly or outstation trips.'
   : isAirportCorridor
@@ -343,11 +349,13 @@ const heroSubtitle = isTirupati
   : isCorporateOrGeneral
   ? `Private AC car with driver in Chennai • Clean yellow-board vehicles and clear billing.`
   : isMultiDayTemple
-  ? `Private AC car from Chennai to ${shortName} and back • Multi-day round trip with driver.`
+  ? `Private AC car from Chennai to ${shortName} and back • Est. tolls covered; parking as per actual.`
   : isTempleTour
-  ? `Private AC car from Chennai to ${shortName} and back • ${isOneDayTollIncluded ? 'Tolls covered on 1-Day tours.' : 'Tolls & parking as per actuals.'}`
+  ? `Private AC car from Chennai to ${shortName} and back • ${isOneDayTollIncluded ? 'Verified tolls covered on 1-Day tours.' : 'Est. tolls covered; parking as per actual.'}`
   : isPondicherry || isMahabalipuram || isChennaiCity
-  ? `Private AC car for ${shortName} • ${isOneDayTollIncluded ? 'Tolls covered on 1-Day tours.' : 'Full-day Chennai city sightseeing.'}`
+  ? `Private AC car for ${shortName} • ${isOneDayTollIncluded ? 'Verified tolls covered on 1-Day tours.' : 'Full-day Chennai city sightseeing.'}`
+  : isYelagiri
+  ? `Private AC car from Chennai to Yelagiri Hills and back • 2-Day hill station round trip with driver.`
   : `Private AC car from Chennai to ${shortName} • Round trip or one-way drop with driver.`;
 
 const heroPoints: Array<{ title: string; sub: string }> = isTirupati
@@ -377,7 +385,7 @@ const heroPoints: Array<{ title: string; sub: string }> = isTirupati
   : isMultiDayTemple
   ? [
       { title: 'Car & Driver Only', sub: 'Tickets & stay not included' },
-      { title: 'Home Pickup & Drop', sub: 'Tolls & parking extra' },
+      { title: 'Est. Tolls Included', sub: 'Parking extra as per actual' },
       { title: formattedStartPrice, sub: '4 to 26 seater AC vehicles' },
     ]
   : isTempleTour
@@ -394,13 +402,15 @@ const heroPoints: Array<{ title: string; sub: string }> = isTirupati
     ]
   : [
       { title: 'Home Pickup & Drop', sub: 'Anywhere in Chennai' },
-      { title: 'Tolls & Parking Extra', sub: 'Paid as per actual receipts' },
+      { title: 'Est. Tolls Included', sub: 'Parking extra as per actual' },
       { title: formattedStartPrice, sub: '4 to 26 seater AC vehicles' },
     ];
 
 // Helper to categorize vehicles and choose appropriate vehicle badges
 const getVehicleBadge = (name: string) => {
   const v = (name || '').toLowerCase();
+  if (v.includes('urbania')) return 'VIP Luxury Van';
+  if (v.includes('mini bus') || v.includes('26-seater')) return 'Large Group Bus';
   if (v.includes('tempo') || v.includes('traveller')) return 'Group Coach';
   if (v.includes('crysta')) return 'Executive Luxury';
   if (v.includes('ertiga') || v.includes('xl6')) return 'Family Favorite';
@@ -445,6 +455,12 @@ const getVehicleFleetImage = (name: string) => {
 // Helper to get vehicle luggage capacity
 const getVehicleBaggage = (name: string) => {
   const v = (name || '').toLowerCase();
+  if (v.includes('mini bus') || v.includes('26-seater')) {
+    return '20+ Bags';
+  }
+  if (v.includes('urbania')) {
+    return '12 Bags';
+  }
   if (v.includes('tempo') || v.includes('traveller') || v.includes('van') || v.includes('coach')) {
     return '8–10 Bags';
   }
@@ -472,221 +488,67 @@ const getVehicleActionLabel = (name: string) => {
   return clean ? `Book ${clean}` : 'Book Now';
 };
 
-// Multi-day & stay duration package rates for all pilgrimage packages
+// Shared engine estimator helper so [slug].astro routes & rates never drift from BookingEngine
+const engineEst = (dest: string, vehicleName = 'sedan', days?: number) =>
+  computeOutstationRoundTripEstimate({
+    destinationText: dest,
+    vehicleKey: resolveEngineVehicleKey(vehicleName),
+    days,
+    tariffConfig,
+  });
+
+const fmtRs = (n: number) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
+
+const ROUTE_STAY_DURATIONS: Record<string, { dest: string; days: number[] }> = {
+  'tirupati-package': { dest: 'tirupati', days: [1, 2, 3] },
+  'thiruvannamalai-girivalam-trip': { dest: 'thiruvannamalai', days: [1, 2, 3] },
+  'kanchipuram-temple-trip': { dest: 'kanchipuram', days: [1, 2, 3] },
+  'navagraha-tour': { dest: 'navagraha', days: [2, 3, 4] },
+  'sabarimala-trip': { dest: 'sabarimala', days: [3, 4, 5] },
+  'rameswaram-2-days': { dest: 'rameswaram', days: [2, 3, 4] },
+  'tiruchendur-temple-tour': { dest: 'tiruchendur', days: [2, 3, 4] },
+  'chidambaram-temple-trip': { dest: 'chidambaram', days: [1, 2, 3] },
+  'vellore-golden-temple': { dest: 'vellore', days: [1, 2, 3] },
+  'pondicherry-one-day-trip': { dest: 'pondicherry', days: [1, 2, 3] },
+  'mahabalipuram-ecr-temple-route': { dest: 'mahabalipuram', days: [1, 2] },
+  'yercaud-hills-weekend': { dest: 'yercaud', days: [2, 3, 4] },
+  'chennai-to-yelagiri-hills': { dest: 'yelagiri', days: [2, 3, 4] },
+  'chennai-to-velankanni': { dest: 'velankanni', days: [1, 2, 3] },
+  'chennai-to-thirukadaiyur': { dest: 'thirukadaiyur', days: [1, 2, 3] },
+  'chennai-to-munnar': { dest: 'munnar', days: [2, 3, 4] },
+  'chennai-to-coorg': { dest: 'coorg', days: [2, 3, 4] },
+};
+
+// Multi-day & stay duration package rates computed directly from tariffConfig + route helpers
 const getPackageStayRates = (slug: string, vehicleName: string, basePriceNum: number): Record<number, number> | null => {
-  const v = (vehicleName || '').toLowerCase();
-  
-  if (slug === 'tirupati-package') {
-    if (v.includes('tempo') || v.includes('traveller')) {
-      return { 1: 12500, 2: 19500, 3: 27000 };
-    }
-    if (v.includes('crysta')) {
-      return { 1: 10000, 2: 16000, 3: 22500 };
-    }
-    if (v.includes('innova')) {
-      return { 1: 8500, 2: 12500, 3: 17500 };
-    }
-    if (v.includes('ertiga') || v.includes('xl6')) {
-      return { 1: 7500, 2: 11500, 3: 15800 };
-    }
-    return { 1: basePriceNum || 6000, 2: 9500, 3: 13200 };
-  }
-
-  if (slug === 'thiruvannamalai-girivalam-trip') {
-    if (v.includes('tempo') || v.includes('traveller')) {
-      return { 1: 13500, 2: 16500, 3: 23500 };
-    }
-    if (v.includes('crysta')) {
-      return { 1: 11100, 2: 14000, 3: 20000 };
-    }
-    if (v.includes('innova')) {
-      return { 1: 9300, 2: 11500, 3: 16500 };
-    }
-    if (v.includes('ertiga') || v.includes('xl6')) {
-      return { 1: 7900, 2: 10000, 3: 14500 };
-    }
-    return { 1: basePriceNum || 6500, 2: 8300, 3: 12200 };
-  }
-
-  if (slug === 'kanchipuram-temple-trip') {
-    if (v.includes('tempo') || v.includes('traveller')) {
-      return { 1: 8380, 2: 16000, 3: 24000 };
-    }
-    if (v.includes('crysta')) {
-      return { 1: 6355, 2: 12400, 3: 18600 };
-    }
-    if (v.includes('innova')) {
-      return { 1: 5755, 2: 11200, 3: 16800 };
-    }
-    if (v.includes('ertiga') || v.includes('xl6')) {
-      return { 1: 4905, 2: 9500, 3: 14250 };
-    }
-    return { 1: basePriceNum || 4155, 2: 8000, 3: 12000 };
-  }
-
-  if (slug === 'navagraha-tour') {
-    if (v.includes('tempo') || v.includes('traveller')) {
-      return { 1: 24500, 2: 24500, 3: 29000 };
-    }
-    if (v.includes('crysta')) {
-      return { 1: 19800, 2: 19800, 3: 23500 };
-    }
-    if (v.includes('innova')) {
-      return { 1: 16500, 2: 16500, 3: 19800 };
-    }
-    if (v.includes('ertiga') || v.includes('xl6')) {
-      return { 1: 14800, 2: 14800, 3: 17500 };
-    }
-    return { 1: basePriceNum || 12000, 2: 12000, 3: 14500 };
-  }
-
-  if (slug === 'sabarimala-trip') {
-    if (v.includes('17-seater') || v.includes('17 seater')) {
-      return { 1: 50000, 2: 50000, 3: 50000, 4: 55000, 5: 62000 };
-    }
-    if (v.includes('tempo') || v.includes('traveller')) {
-      return { 1: 42000, 2: 42000, 3: 42000, 4: 46500, 5: 52000 };
-    }
-    if (v.includes('crysta')) {
-      return { 1: 34500, 2: 34500, 3: 34500, 4: 38500, 5: 43000 };
-    }
-    if (v.includes('innova')) {
-      return { 1: 29500, 2: 29500, 3: 29500, 4: 33000, 5: 37000 };
-    }
-    if (v.includes('ertiga') || v.includes('xl6')) {
-      const base = basePriceNum || 26920;
-      return { 1: base, 2: base, 3: base, 4: Math.max(base, 29500), 5: 33000 };
-    }
-    const base = basePriceNum || 26920;
-    return { 1: base, 2: base, 3: base, 4: Math.max(base, 29500), 5: 33000 };
-  }
-
-  if (slug === 'rameswaram-2-days') {
-    if (v.includes('tempo') || v.includes('traveller')) {
-      return { 1: 35000, 2: 35000, 3: 39500 };
-    }
-    if (v.includes('crysta')) {
-      return { 1: 30000, 2: 30000, 3: 33500 };
-    }
-    if (v.includes('innova')) {
-      return { 1: 25000, 2: 25000, 3: 28000 };
-    }
-    if (v.includes('ertiga') || v.includes('xl6')) {
-      return { 1: 22500, 2: 22500, 3: 25500 };
-    }
-    return { 1: basePriceNum || 18500, 2: 18500, 3: 21000 };
-  }
-
-  if (slug === 'tiruchendur-temple-tour') {
-    if (v.includes('tempo') || v.includes('traveller')) {
-      return { 1: 37000, 2: 43000, 3: 49000 };
-    }
-    if (v.includes('crysta')) {
-      return { 1: 31500, 2: 36500, 3: 41500 };
-    }
-    if (v.includes('innova')) {
-      return { 1: 26500, 2: 31000, 3: 35500 };
-    }
-    if (v.includes('ertiga') || v.includes('xl6')) {
-      return { 1: 23500, 2: 27500, 3: 31500 };
-    }
-    return { 1: basePriceNum || 19500, 2: 23000, 3: 26500 };
-  }
-
-  if (slug === 'chidambaram-temple-trip') {
-    if (v.includes('tempo') || v.includes('traveller')) {
-      return { 1: 16500, 2: 17500, 3: 24000 };
-    }
-    if (v.includes('crysta')) {
-      return { 1: 13500, 2: 14800, 3: 20000 };
-    }
-    if (v.includes('innova')) {
-      return { 1: 11000, 2: 12200, 3: 16500 };
-    }
-    if (v.includes('ertiga') || v.includes('xl6')) {
-      return { 1: 9200, 2: 10800, 3: 14800 };
-    }
-    return { 1: basePriceNum || 7400, 2: 8800, 3: 12000 };
-  }
-
-  if (slug === 'vellore-golden-temple') {
-    if (v.includes('tempo') || v.includes('traveller')) {
-      return { 1: 10500, 2: 16000, 3: 22500 };
-    }
-    if (v.includes('crysta')) {
-      return { 1: 8800, 2: 13500, 3: 19000 };
-    }
-    if (v.includes('innova')) {
-      return { 1: 7200, 2: 11000, 3: 15500 };
-    }
-    if (v.includes('ertiga') || v.includes('xl6')) {
-      return { 1: 6000, 2: 9800, 3: 14000 };
-    }
-    return { 1: basePriceNum || 4800, 2: 8000, 3: 11500 };
-  }
-
-  if (slug === 'pondicherry-one-day-trip') {
-    if (v.includes('tempo') || v.includes('traveller')) {
-      return { 1: 9500, 2: 12500, 3: 15500 };
-    }
-    if (v.includes('crysta')) {
-      return { 1: 7500, 2: 9800, 3: 12100 };
-    }
-    if (v.includes('innova')) {
-      return { 1: 6500, 2: 8400, 3: 10300 };
-    }
-    if (v.includes('ertiga') || v.includes('xl6')) {
-      return { 1: 5500, 2: 7200, 3: 8900 };
-    }
-    return { 1: basePriceNum || 4500, 2: 6000, 3: 7500 };
-  }
-
-  if (slug === 'mahabalipuram-ecr-temple-route') {
-    if (v.includes('tempo') || v.includes('traveller')) {
-      return { 1: 8000, 2: 9800, 3: 0 };
-    }
-    if (v.includes('crysta')) {
-      return { 1: 6500, 2: 7900, 3: 0 };
-    }
-    if (v.includes('innova')) {
-      return { 1: 5500, 2: 6700, 3: 0 };
-    }
-    if (v.includes('ertiga') || v.includes('xl6')) {
-      return { 1: 4500, 2: 5500, 3: 0 };
-    }
-    return { 1: basePriceNum || 3500, 2: 4300, 3: 0 };
-  }
-
   if (slug === 'one-day-chennai-city-tour') {
-    if (v.includes('tempo') || v.includes('traveller')) {
-      return { 1: 7500, 2: 8800, 3: 10100 };
-    }
-    if (v.includes('crysta')) {
-      return { 1: 6000, 2: 7100, 3: 8200 };
-    }
-    if (v.includes('innova')) {
-      return { 1: 5000, 2: 5900, 3: 6800 };
-    }
-    if (v.includes('ertiga') || v.includes('xl6')) {
-      return { 1: 4000, 2: 4800, 3: 5600 };
-    }
-    return { 1: basePriceNum || 3000, 2: 3600, 3: 4200 };
+    const vKey = resolveEngineVehicleKey(vehicleName);
+    const l8 = getLocalPackageEstimate({ vehicleKey: vKey, packageKey: 'local_8hr_pkg', tariffConfig })?.totalFare || 2600;
+    const l10 = getLocalPackageEstimate({ vehicleKey: vKey, packageKey: 'local_10hr_pkg', tariffConfig })?.totalFare || 3100;
+    const l12 = getLocalPackageEstimate({ vehicleKey: vKey, packageKey: 'local_12hr_pkg', tariffConfig })?.totalFare || basePriceNum || 3700;
+    return { 1: l8, 2: l10, 3: l12 };
   }
 
-  if (slug === 'yercaud-hills-weekend') {
-    if (v.includes('tempo') || v.includes('traveller')) {
-      return { 1: 21500, 2: 25500, 3: 29500 };
+  const staySpec = ROUTE_STAY_DURATIONS[slug];
+  if (staySpec) {
+    const rates: Record<number, number> = {};
+    for (const d of staySpec.days) {
+      const e = engineEst(staySpec.dest, vehicleName, d);
+      if (e) rates[d] = e.totalFare;
     }
-    if (v.includes('crysta')) {
-      return { 1: 17800, 2: 21300, 3: 24800 };
+    if (slug === 'navagraha-tour') {
+      return { 1: rates[2] || basePriceNum, 2: rates[3] || rates[2], 3: rates[4] || rates[3] };
     }
-    if (v.includes('innova')) {
-      return { 1: 15200, 2: 18300, 3: 21400 };
+    if (slug === 'sabarimala-trip') {
+      return { 1: rates[3] || basePriceNum, 2: rates[4] || rates[3], 3: rates[5] || rates[4] };
     }
-    if (v.includes('ertiga') || v.includes('xl6')) {
-      return { 1: 12800, 2: 15500, 3: 18200 };
+    if (slug === 'rameswaram-2-days' || slug === 'tiruchendur-temple-tour') {
+      return { 1: rates[2] || basePriceNum, 2: rates[3] || rates[2], 3: rates[4] || rates[3] };
     }
-    return { 1: basePriceNum || 10500, 2: 12800, 3: 15100 };
+    if (slug === 'yercaud-hills-weekend') {
+      return { 1: rates[2] || basePriceNum, 2: rates[3] || rates[2], 3: rates[4] || rates[3] };
+    }
+    return rates;
   }
 
   return null;
@@ -709,14 +571,14 @@ interface StayDropdownOption {
 const getVehiclePricingSpecs = (vehicleName: string) => {
   const v = (vehicleName || '').toLowerCase();
   const isUrbania = v.includes('urbania');
-  const isTempo = v.includes('tempo') || v.includes('traveller');
+  const isTempo = v.includes('tempo') || v.includes('traveller') || v.includes('26-seater') || v.includes('20-seater') || v.includes('17-seater') || v.includes('14-seater');
   const isCrysta = v.includes('crysta');
   const isInnova = v.includes('innova');
   const isErtiga = v.includes('ertiga') || v.includes('xl6');
 
-  const minKmDay = (isCrysta || isTempo || isUrbania) ? 300 : 250;
-  const rateKm = isUrbania ? 38 : isTempo ? 24 : isCrysta ? 22 : isInnova ? 20 : isErtiga ? 17 : 14;
-  const dailyBata = isUrbania ? 1100 : isTempo ? 800 : isCrysta ? 700 : isInnova ? 600 : isErtiga ? 500 : 500;
+  const minKmDay = (isTempo || isUrbania) ? 300 : 250;
+  const rateKm = v.includes('26-seater') ? 36 : isUrbania ? 38 : v.includes('20-seater') ? 30 : v.includes('17-seater') ? 26 : v.includes('14-seater') ? 25 : isTempo ? 24 : isCrysta ? 22 : isInnova ? 20 : isErtiga ? 17 : 14;
+  const dailyBata = v.includes('26-seater') ? 1000 : isUrbania ? 1100 : v.includes('20-seater') ? 900 : isTempo ? 800 : (isCrysta || isInnova || isErtiga) ? 700 : 500;
   const stayLodging = isTempo ? 1500 : isCrysta ? 1200 : isInnova ? 1100 : isErtiga ? 1000 : 800;
 
   return { minKmDay, rateKm, dailyBata, stayLodging };
@@ -733,10 +595,10 @@ const getFallbackStayOptions = (r: Record<number, number>, vehicleName: string):
       label: "1 Day (Same Day Return)",
       km: `~${minKmDay} km Minimum Run Included`,
       bata: `1 Day Driver Bata: ₹${dailyBata}`,
-      tolls: "FASTag Highway Tolls Included",
+      tolls: "Verified FASTag Highway Tolls Included",
       stay: "₹0 (Same-Day Return • Chauffeur Returns Home)",
       sightseeing: "Primary Temple / Circuit Visit",
-      inclusions: "Fuel, Highway Tolls & Driver Bata Included",
+      inclusions: "Fuel, Verified Tolls & Driver Bata Included",
       selected: true
     },
     {
@@ -746,10 +608,10 @@ const getFallbackStayOptions = (r: Record<number, number>, vehicleName: string):
       label: "2 Days / 1 Night (Driver Night Bata Included)",
       km: `${2 * minKmDay} km Min Coverage (${minKmDay} km/day @ ₹${rateKm}/km = ₹${(2 * minKmDay * rateKm).toLocaleString('en-IN')})`,
       bata: `2 Calendar Days Bata: ₹${(2 * dailyBata).toLocaleString('en-IN')}`,
-      tolls: "FASTag Tolls & State Permits: Payable at Actuals",
+      tolls: "Approx. FASTag Tolls Included • Parking at Actuals",
       stay: `1 Night Driver Lodging Allowance Included (₹${stayLodging.toLocaleString('en-IN')})`,
       sightseeing: "2 Days Local Sightseeing & Temple Route",
-      inclusions: "Fuel & Driver Night Bata Included • Tolls at Actuals"
+      inclusions: "Fuel, Driver Bata & Approx. Tolls Included • Parking Extra"
     },
     {
       value: "3",
@@ -758,10 +620,10 @@ const getFallbackStayOptions = (r: Record<number, number>, vehicleName: string):
       label: "3 Days / 2 Nights (2 Nights Driver Bata Included)",
       km: `${3 * minKmDay} km Min Coverage (${minKmDay} km/day @ ₹${rateKm}/km = ₹${(3 * minKmDay * rateKm).toLocaleString('en-IN')})`,
       bata: `3 Calendar Days Bata: ₹${(3 * dailyBata).toLocaleString('en-IN')}`,
-      tolls: "FASTag Tolls & State Permits: Payable at Actuals",
+      tolls: "Approx. FASTag Tolls Included • Parking at Actuals",
       stay: `2 Nights Driver Lodging Allowance Included (₹${(2 * stayLodging).toLocaleString('en-IN')})`,
       sightseeing: "3 Days Extended Sightseeing Circuit",
-      inclusions: "Fuel & 2 Nights Driver Bata Included • Tolls at Actuals"
+      inclusions: "Fuel, Driver Bata & Approx. Tolls Included • Parking Extra"
     }
   ];
 };
@@ -776,14 +638,13 @@ const resolveStayOptionDetails = (opt: StayDropdownOption, vehicleName: string):
     ...opt,
     km: opt.km || (isOneDay ? `~${minKmDay} km Minimum Run Included` : `${dayNum * minKmDay} km Min Run (${minKmDay} km/day @ ₹${rateKm}/km)`),
     bata: opt.bata || `${dayNum} Day${dayNum > 1 ? 's' : ''} Driver Bata: ₹${(dayNum * dailyBata).toLocaleString('en-IN')}`,
-    tolls: opt.tolls || (isOneDay ? "FASTag Highway Tolls Included" : "FASTag Tolls & State Permits: Payable at Actuals"),
+    tolls: opt.tolls || (isOneDay ? "Verified FASTag Highway Tolls Included" : "Approx. FASTag Tolls Included • Parking at Actuals"),
     stay: opt.stay || (isOneDay ? "₹0 (Same-Day Return)" : `${dayNum - 1} Night${dayNum > 2 ? 's' : ''} Driver Night Bata Included (₹${((dayNum - 1) * stayLodging).toLocaleString('en-IN')})`),
     sightseeing: opt.sightseeing || "Local Temples & Sightseeing Route"
   };
 };
 
-// Formalized Pilgrim Route Registry (Centralized standard for all 8 South India Temple Yatras)
-const PILGRIM_ROUTES: Record<string, {
+type RouteFactsConfig = {
   summaryTitle: string;
   summaryDesc: string;
   distance: string;
@@ -808,415 +669,448 @@ const PILGRIM_ROUTES: Record<string, {
     aggregators: string;
   }>;
   ctaHeading: string;
-}> = {
+};
+
+// Pre-compute canonical Sedan baseline estimates for registered routes
+const eTir = engineEst('tirupati', 'sedan', 1)!;
+const eTir2 = engineEst('tirupati', 'sedan', 2)!;
+const eTvm = engineEst('thiruvannamalai', 'sedan', 1)!;
+const eKan = engineEst('kanchipuram', 'sedan', 1)!;
+const eNav = engineEst('navagraha', 'sedan', 2)!;
+const eNav3 = engineEst('navagraha', 'sedan', 3)!;
+const eSabSed = engineEst('sabarimala', 'sedan', 3)!;
+const eSabErt = engineEst('sabarimala', 'ertiga', 3)!;
+const eRam = engineEst('rameswaram', 'sedan', 2)!;
+const eRam3 = engineEst('rameswaram', 'sedan', 3)!;
+const eTch = engineEst('tiruchendur', 'sedan', 2)!;
+const eTch3 = engineEst('tiruchendur', 'sedan', 3)!;
+const eChi = engineEst('chidambaram', 'sedan', 1)!;
+const eVel = engineEst('vellore', 'sedan', 1)!;
+const ePon = engineEst('pondicherry', 'sedan', 1)!;
+const eMah = engineEst('mahabalipuram', 'sedan', 1)!;
+const eYer = engineEst('yercaud', 'sedan', 2)!;
+const eYel = engineEst('yelagiri', 'sedan', 2)!;
+const eVlk = engineEst('velankanni', 'sedan', 2)!;
+const eVlk1 = engineEst('velankanni', 'sedan', 1)!;
+const eMun = engineEst('munnar', 'sedan', 3)!;
+const eCrg = engineEst('coorg', 'sedan', 3)!;
+const eChnCity12 = getLocalPackageEstimate({ vehicleKey: 'sedan', packageKey: 'local_12hr_pkg', tariffConfig })?.totalFare || 3700;
+const eChnCity8 = getLocalPackageEstimate({ vehicleKey: 'sedan', packageKey: 'local_8hr_pkg', tariffConfig })?.totalFare || 2600;
+
+// Formalized Route Registry (Synced directly to computeOutstationRoundTripEstimate)
+const PILGRIM_ROUTES: Record<string, RouteFactsConfig> = {
   'tirupati-package': {
     summaryTitle: 'Chennai to Tirupati: Route & Fare Summary',
-    summaryDesc: 'Doorstep round-trip cabs with verified drivers. Fares include tolls, AP permit, and driver bata.',
-    distance: '~135 to 155 km',
+    summaryDesc: 'Doorstep round-trip cabs with verified drivers. Fares include NH 716 tolls, AP interstate permit, and driver bata.',
+    distance: `~135 km (${eTir.billedKm} km RT)`,
     distanceSub: 'Alipiri / Tirumala Top',
     travelTime: '3.5 – 4 Hours',
     travelTimeSub: 'Via NH 716 / Tiruttani',
-    startingFare: '₹6,000 Flat',
-    startingFareSub: 'AC Sedan Round-Trip',
+    startingFare: `${fmtRs(eTir.totalFare)} Est.`,
+    startingFareSub: 'AC Sedan 1-Day Round-Trip',
     tollsLabel: 'Tolls & AP Permit',
-    tollsValue: '100% Included',
-    tollsSub: 'Zero Road Surcharges',
+    tollsValue: `~${fmtRs(eTir.includedToll)} + ₹${eTir.statePermit} Permit`,
+    tollsSub: 'Included • Parking extra',
     calloutTitle: 'Doorstep Pickup Anywhere in Chennai • ₹500 Advance to Confirm Booking',
-    calloutDesc: 'Includes Sri Padmavathi Ammavari Temple (Tiruchanur) stop, luggage guidance, and complete ghat road clearance.',
-    stayLabelSub: 'Tolls & Driver Bata Included',
+    calloutDesc: 'Includes Sri Padmavathi Ammavari Temple (Tiruchanur) stop, luggage guidance, and Tirumala ghat road clearance.',
+    stayLabelSub: 'Tolls, AP Permit & Bata Included',
     getDropdownOptions: (r, vehicleName) => {
       const { minKmDay, rateKm, dailyBata, stayLodging } = getVehiclePricingSpecs(vehicleName || '');
+      const vKey = resolveEngineVehicleKey(vehicleName || 'sedan');
+      const d1 = engineEst('tirupati', vKey, 1)!;
+      const d2 = engineEst('tirupati', vKey, 2)!;
+      const d3 = engineEst('tirupati', vKey, 3)!;
       return [
-        { 
-          value: "1", 
-          price: `₹${(r[1] || 6000).toLocaleString('en-IN')}`, 
-          duration: "1 Day (Same Day Return)", 
-          label: "1 Day (Same Day Return • ~320 km)", 
-          km: "~300–320 km Round-Trip Run Included",
-          bata: `1 Day Chauffeur Bata: ₹${dailyBata}`,
-          tolls: "AP State Entry Permit & FASTag Tolls: 100% Pre-Paid",
-          stay: "₹0 (Same-Day Return • Chauffeur Returns Home)",
+        {
+          value: "1",
+          price: fmtRs(r[1] || d1.totalFare),
+          duration: "1 Day (Same Day Return)",
+          label: `1 Day (Same Day Return • ${d1.billedKm} km)`,
+          km: `${d1.billedKm} km Round-Trip Run Included`,
+          bata: `1 Day Chauffeur Bata: ${fmtRs(d1.driverBata)}`,
+          tolls: `Verified Tolls (${fmtRs(d1.includedToll)}) & AP Permit (${fmtRs(d1.statePermit)}) Included`,
+          stay: "₹0 (Same-Day Return)",
           sightseeing: "Tirumala Hilltop + Sri Padmavathi Ammavari Temple (Tiruchanur)",
-          inclusions: "Fuel, FASTag Tolls, AP Border Permit & Driver Bata Included", 
-          selected: true 
+          inclusions: "Fuel, Verified FASTag Tolls, AP Border Permit & Driver Bata Included",
+          selected: true,
         },
-        { 
-          value: "2", 
-          price: `₹${(r[2] || 9500).toLocaleString('en-IN')}`, 
-          duration: "2 Days / 1 Night Stay", 
-          label: "2 Days / 1 Night (Driver Night Bata Included)", 
-          km: `${2 * minKmDay} km Min Run (${minKmDay} km/day @ ₹${rateKm}/km = ₹${(2 * minKmDay * rateKm).toLocaleString('en-IN')})`,
-          bata: `2 Calendar Days Bata: ₹${(2 * dailyBata).toLocaleString('en-IN')}`,
-          tolls: "FASTag Tolls & AP State Entry Permit: Payable at Actuals",
-          stay: `1 Night Driver Lodging Allowance Included (₹${stayLodging.toLocaleString('en-IN')})`,
+        {
+          value: "2",
+          price: fmtRs(r[2] || d2.totalFare),
+          duration: "2 Days / 1 Night Stay",
+          label: `2 Days / 1 Night (${d2.billedKm} km • Driver Bata & Est. Tolls Included)`,
+          km: `${d2.billedKm} km Min Run (${minKmDay} km/day @ ₹${rateKm}/km)`,
+          bata: `2 Calendar Days Bata: ${fmtRs(d2.driverBata)}`,
+          tolls: `Approx. Tolls (${fmtRs(d2.includedToll)}) & AP Permit (${fmtRs(d2.statePermit)}) Included`,
+          stay: `1 Night Driver Allowance Included (${fmtRs(stayLodging)})`,
           sightseeing: "Tirumala + Tiruchanur + Srinivasa Mangapuram + Kanipakam",
-          inclusions: "Fuel & Driver Night Bata Included • Tolls & AP Permit at Actuals" 
+          inclusions: "Fuel, Driver Bata, AP Permit & Approx. Tolls Included • Parking Extra",
         },
-        { 
-          value: "3", 
-          price: `₹${(r[3] || 13200).toLocaleString('en-IN')}`, 
-          duration: "3 Days / 2 Nights Stay", 
-          label: "3 Days / 2 Nights (2 Nights Driver Bata Included)", 
-          km: `${3 * minKmDay} km Min Run (${minKmDay} km/day @ ₹${rateKm}/km = ₹${(3 * minKmDay * rateKm).toLocaleString('en-IN')})`,
-          bata: `3 Calendar Days Bata: ₹${(3 * dailyBata).toLocaleString('en-IN')}`,
-          tolls: "FASTag Tolls & AP State Entry Permit: Payable at Actuals",
-          stay: `2 Nights Driver Lodging Allowance Included (₹${(2 * stayLodging).toLocaleString('en-IN')})`,
+        {
+          value: "3",
+          price: fmtRs(r[3] || d3.totalFare),
+          duration: "3 Days / 2 Nights Stay",
+          label: `3 Days / 2 Nights (${d3.billedKm} km • 2 Nights Bata Included)`,
+          km: `${d3.billedKm} km Min Run (${minKmDay} km/day @ ₹${rateKm}/km)`,
+          bata: `3 Calendar Days Bata: ${fmtRs(d3.driverBata)}`,
+          tolls: `Approx. Tolls (${fmtRs(d3.includedToll)}) & AP Permit (${fmtRs(d3.statePermit)}) Included`,
+          stay: `2 Nights Driver Allowance Included (${fmtRs(2 * stayLodging)})`,
           sightseeing: "Tirumala + Srikalahasti + Kanipakam + Local Temples",
-          inclusions: "Fuel & 2 Nights Driver Bata Included • Tolls & AP Permit at Actuals" 
-        }
+          inclusions: "Fuel, Driver Bata, AP Permit & Approx. Tolls Included • Parking Extra",
+        },
       ];
     },
-    baseInclusionsText: 'Fuel, FASTag Tolls, AP Border Permit & Driver Bata Included',
+    baseInclusionsText: 'Fuel, Verified FASTag Tolls, AP Border Permit & Driver Bata Included',
     comparisonTitle: 'Why Devotees Choose Kalidass Travels vs Online Cab Aggregators',
-    comparisonDesc: 'Popular online aggregators advertise low initial base rates, but devotees often face substantial surprise expenses at interstate toll plazas and checkposts. Here is how we compare:',
+    comparisonDesc: 'Popular online aggregators advertise low initial base rates, but devotees often face surprise expenses at interstate checkposts and toll plazas. Here is how we compare:',
     comparisonRows: [
-      { feature: 'Round-Trip Pricing', kalidass: '₹6,000 Flat All-Inclusive (Sedan)', aggregators: 'Base fare only; return tolls & return driver charges billed extra' },
-      { feature: 'AP Interstate Border Tax', kalidass: '100% Included (Zero Border Delay)', aggregators: 'Passenger must pay ₹500 – ₹700 cash at the checkpost' },
-      { feature: 'NH Highway Tolls', kalidass: 'All FASTag Tolls Paid by Us', aggregators: 'Passenger pays ₹350+ out of pocket at toll plazas' },
+      { feature: 'Round-Trip Pricing', kalidass: `${fmtRs(eTir.totalFare)} (1D Sedan) / ${fmtRs(eTir2.totalFare)} (2D Sedan)`, aggregators: 'Base fare only; return tolls & return driver charges billed extra' },
+      { feature: 'AP Interstate Border Tax', kalidass: `₹${eTir.statePermit} Permit Pre-Included (Sedan)`, aggregators: 'Passenger must pay ₹500 – ₹700 cash at the checkpost' },
+      { feature: 'NH Highway Tolls', kalidass: `Verified Tolls (~${fmtRs(eTir.includedToll)}) Included`, aggregators: 'Passenger pays out of pocket at NH 716 toll plazas' },
       { feature: 'Tirumala Ghat Road Ascent', kalidass: 'Guaranteed hill climb to temple queue', aggregators: 'High cancellation rate; many city drivers refuse steep ghat roads' },
-      { feature: 'Advance Payment', kalidass: '₹500 Advance (Balance after trip completion)', aggregators: '100% upfront card/wallet prepayment with strict cancellation fees' },
-      { feature: 'Pilgrimage Assistance', kalidass: 'Driver guides to queue, lockers & Tiruchanur', aggregators: 'Curbside drop only; no knowledge of TTD guidelines' }
+      { feature: 'Advance Payment', kalidass: '₹500 Advance (₹1,000 Tempo/Urbania)', aggregators: '100% upfront card/wallet prepayment with strict cancellation fees' },
+      { feature: 'Pilgrimage Assistance', kalidass: 'Driver guides to queue, lockers & Tiruchanur', aggregators: 'Curbside drop only; no knowledge of TTD guidelines' },
     ],
-    ctaHeading: 'Ready to Book Your Chennai to Tirupati Cab (1, 2 or 3 Days)?'
+    ctaHeading: 'Ready to Book Your Chennai to Tirupati Cab (1, 2 or 3 Days)?',
   },
   'thiruvannamalai-girivalam-trip': {
     summaryTitle: 'Chennai to Thiruvannamalai Girivalam Cab: Key Trip Facts & Fares',
-    summaryDesc: 'Planning your sacred Arunachaleswarar darshan and 14 km Pournami Girivalam? Kalidass Travels provides dedicated doorstep round-trip cabs with verified chauffeurs, car standby along the Girivalam path for seniors, zero night surge fees, and 100% all-inclusive pricing.',
-    distance: '~195 km (~400 km RT)',
+    summaryDesc: 'Planning your sacred Arunachaleswarar darshan and 14 km Pournami Girivalam? Kalidass Travels provides dedicated doorstep round-trip cabs with verified chauffeurs, Girivalam standby, zero night surge fees, and verified highway toll coverage.',
+    distance: `~195 km (${eTvm.billedKm} km RT)`,
     distanceSub: 'Via Tindivanam / Gingee',
     travelTime: '4 – 4.5 Hours',
     travelTimeSub: 'Via GST Road & NH 77',
-    startingFare: '₹6,500 Flat',
-    startingFareSub: 'AC Sedan Round-Trip',
+    startingFare: `${fmtRs(eTvm.totalFare)} Est.`,
+    startingFareSub: 'AC Sedan 1-Day Round-Trip',
     tollsLabel: 'Highway Tolls & Bata',
-    tollsValue: '100% Included',
+    tollsValue: `${fmtRs(eTvm.includedToll)} Included`,
     tollsSub: 'Zero Night Surges on Pournami',
     calloutTitle: 'Dedicated Car Standby along Girivalam for Seniors • ₹500 Advance to Confirm Booking',
-    calloutDesc: 'Includes Sri Arunachaleswarar Temple, 14 km Girivalam path standby, Sri Ramana Maharshi Ashram, and complete toll coverage.',
+    calloutDesc: 'Includes Sri Arunachaleswarar Temple, 14 km Girivalam path standby, Sri Ramana Maharshi Ashram, and verified toll coverage.',
     stayLabelSub: 'Girivalam Standby & Tolls Included',
     getDropdownOptions: (r) => [
-      { value: "1", price: `₹${r[1].toLocaleString('en-IN')}`, duration: "1 Day (Daytime Return)", inclusions: "Fuel, Highway Tolls, Temple Visit & Driver Bata Included", label: "1 Day (Daytime Return • 6 AM to 10 PM)", selected: true },
-      { value: "2", price: `₹${r[2].toLocaleString('en-IN')}`, duration: "Overnight Pournami Package (Girivalam Standby)", inclusions: "Fuel, All-Night Girivalam Standby & 2 Days Driver Bata Included • Tolls at Actuals", label: "Overnight Pournami Package (All-Night Standby)" },
-      { value: "3", price: `₹${r[3].toLocaleString('en-IN')}`, duration: "2 Days / 1 Night Stay", inclusions: "Fuel, 2 Days Sightseeing & Driver Night Bata Included • Tolls at Actuals", label: "2 Days / 1 Night (Driver Night Bata Included)" }
+      { value: "1", price: fmtRs(r[1] || eTvm.totalFare), duration: "1 Day (Daytime Return)", inclusions: `Fuel, Verified Tolls (${fmtRs(eTvm.includedToll)}), Temple Visit & Driver Bata Included`, label: `1 Day (Daytime Return • ${eTvm.billedKm} km)`, selected: true },
+      { value: "2", price: fmtRs(r[2] || eTvm.totalFare), duration: "Overnight Pournami Package (Girivalam Standby)", inclusions: "Fuel, Girivalam Standby, 2 Days Bata & Approx. Tolls Included • Parking extra", label: "Overnight / 2-Day Pournami Package" },
+      { value: "3", price: fmtRs(r[3] || eTvm.totalFare), duration: "3 Days / 2 Nights Stay", inclusions: "Fuel, 3 Days Sightseeing, Driver Bata & Approx. Tolls Included • Parking extra", label: "3 Days / 2 Nights (Extended Ashram Stay)" },
     ],
-    baseInclusionsText: 'Fuel, Highway Tolls, Girivalam Standby & Driver Bata Included',
+    baseInclusionsText: `Fuel, Verified Tolls (${fmtRs(eTvm.includedToll)}), Girivalam Standby & Driver Bata Included`,
     comparisonTitle: 'Why Pilgrims Choose Kalidass Travels vs Online Cab Aggregators',
-    comparisonDesc: 'Online app aggregators show low initial base fares, but pilgrims often face midnight surge charges, driver cancellations, and refusal to wait during the 14 km Girivalam. Here is how we compare:',
+    comparisonDesc: 'Online app aggregators show low initial base fares, but pilgrims often face midnight surge charges and refusal to wait during the 14 km Girivalam. Here is how we compare:',
     comparisonRows: [
-      { feature: 'Round-Trip Pricing', kalidass: '₹6,500 Flat All-Inclusive (Sedan)', aggregators: 'Base fare only; return tolls & return driver charges billed extra' },
-      { feature: 'Pournami Night Surcharges', kalidass: '₹0 Surge (Same rate on Full Moon)', aggregators: '1.5x to 2.5x dynamic midnight surge multipliers' },
-      { feature: 'NH Highway Tolls', kalidass: 'All FASTag Tolls Paid by Us', aggregators: 'Passenger pays ₹380+ out of pocket at toll plazas' },
+      { feature: 'Round-Trip Pricing', kalidass: `${fmtRs(eTvm.totalFare)} Est. 1-Day Package (Sedan)`, aggregators: 'Base fare only; return tolls & return driver charges billed extra' },
+      { feature: 'Pournami Night Surcharges', kalidass: '₹0 Surge (Calm ₹150/night only if driven 10 PM–5 AM)', aggregators: '1.5x to 2.5x dynamic midnight surge multipliers' },
+      { feature: 'NH Highway Tolls', kalidass: `Verified Tolls (${fmtRs(eTvm.includedToll)}) Included`, aggregators: 'Passenger pays out of pocket at toll plazas' },
       { feature: '14 km Girivalam Standby', kalidass: 'Dedicated car & driver standby at road junctions', aggregators: 'Curbside drop at town outskirts; drivers leave immediately' },
-      { feature: 'Advance Payment', kalidass: '₹500 Advance (Balance after trip completion)', aggregators: '100% upfront card/wallet prepayment with strict cancellation fees' },
-      { feature: 'Temple & Ashram Guidance', kalidass: 'Driver guides to parking, lockers & Ramana Ashram', aggregators: 'Curbside drop only; unfamiliar with parking diversions' }
+      { feature: 'Advance Payment', kalidass: '₹500 Advance (₹1,000 Tempo/Urbania)', aggregators: '100% upfront card/wallet prepayment with strict cancellation fees' },
+      { feature: 'Temple & Ashram Guidance', kalidass: 'Driver guides to parking, lockers & Ramana Ashram', aggregators: 'Curbside drop only; unfamiliar with parking diversions' },
     ],
-    ctaHeading: 'Ready to Book Your Chennai to Thiruvannamalai Cab (1 Day or Pournami Package)?'
+    ctaHeading: 'Ready to Book Your Chennai to Thiruvannamalai Cab (1 Day or Pournami Package)?',
   },
   'kanchipuram-temple-trip': {
     summaryTitle: 'Chennai to Kanchipuram Cab: Key Trip Facts & Fares',
-    summaryDesc: 'Planning your Kanchipuram temple darshan, Divya Desam tour, or authentic bridal silk saree shopping? Kalidass Travels provides dedicated doorstep round-trip cabs with verified chauffeurs, zero shopping waiting charges, zero driver commission traps, and 100% all-inclusive pricing.',
-    distance: '~75 km (~160 km RT)',
+    summaryDesc: 'Planning your Kanchipuram temple darshan, Divya Desam tour, or authentic bridal silk saree shopping? Kalidass Travels provides dedicated doorstep round-trip cabs with verified chauffeurs, zero shopping waiting charges, and zero driver commission traps.',
+    distance: `~75 km (${eKan.billedKm} km Slab)`,
     distanceSub: 'Via Bangalore Highway NH 48',
     travelTime: '1.5 – 2 Hours',
     travelTimeSub: 'Via Sriperumbudur',
-    startingFare: '₹3,500 Flat',
-    startingFareSub: 'AC Sedan Round-Trip',
+    startingFare: `${fmtRs(eKan.totalFare)} Flat`,
+    startingFareSub: 'AC Sedan 1-Day Round-Trip',
     tollsLabel: 'Highway Tolls & Bata',
-    tollsValue: '100% Included',
+    tollsValue: `${fmtRs(eKan.includedToll)} Included`,
     tollsSub: 'Zero Shopping Waiting Fees',
     calloutTitle: 'Zero Driver Commission • Direct Drop at Certified Weaver Societies • ₹500 Advance to Confirm Booking',
-    calloutDesc: 'Includes Kailasanathar, Ekambareswarar, Kamakshi Amman, Varadharaja Perumal, free waiting time at certified silk weaver societies, and all NH 48 tolls.',
+    calloutDesc: 'Includes Kailasanathar, Ekambareswarar, Kamakshi Amman, Varadharaja Perumal, free waiting time at silk weaver societies, and NH 48 tolls.',
     stayLabelSub: 'Tolls & Shopping Waiting Included',
     getDropdownOptions: (r) => [
-      { value: "1", price: `₹${r[1].toLocaleString('en-IN')}`, duration: "1 Day (Same Day Return)", inclusions: "Fuel, Highway Tolls, Weaver Waiting Time & Driver Bata Included", label: "1 Day (Same Day Return • 06:30 AM to 08:30 PM)", selected: true },
-      { value: "2", price: `₹${r[2].toLocaleString('en-IN')}`, duration: "2 Days / 1 Night Stay", inclusions: "Fuel, 2 Days Sightseeing & Driver Night Bata Included • Tolls at Actuals", label: "2 Days / 1 Night (Driver Night Bata Included)" },
-      { value: "3", price: `₹${r[3].toLocaleString('en-IN')}`, duration: "3 Days / 2 Nights Extended Stay", inclusions: "Fuel, Divya Desam Tour & 2 Nights Driver Bata Included • Tolls at Actuals", label: "3 Days / 2 Nights Extended (Weddings & Multi-Day Tour)" }
+      { value: "1", price: fmtRs(r[1] || eKan.totalFare), duration: "1 Day (Same Day Return)", inclusions: "Fuel, Verified NH 48 Tolls, Weaver Waiting & Driver Bata Included", label: `1 Day (Same Day Return • ${eKan.billedKm} km)`, selected: true },
+      { value: "2", price: fmtRs(r[2] || eKan.totalFare), duration: "2 Days / 1 Night Stay", inclusions: "Fuel, 2 Days Sightseeing, Driver Bata & Approx. Tolls Included", label: "2 Days / 1 Night (500 km • Driver Night Bata Included)" },
+      { value: "3", price: fmtRs(r[3] || eKan.totalFare), duration: "3 Days / 2 Nights Extended Stay", inclusions: "Fuel, Divya Desam Tour, 3 Days Bata & Approx. Tolls Included", label: "3 Days / 2 Nights Extended (Weddings & Multi-Day Tour)" },
     ],
-    baseInclusionsText: 'Fuel, Highway Tolls, Weaver Waiting Time & Driver Bata Included',
+    baseInclusionsText: 'Fuel, Verified NH 48 Tolls, Weaver Waiting Time & Driver Bata Included',
     comparisonTitle: 'Why Travelers Choose Kalidass Travels for Kanchipuram',
     comparisonDesc: 'Online cab aggregators often trap passengers with hourly waiting penalties during afternoon temple closures, and local drivers push private commission shops. Here is how Kalidass Travels compares:',
     comparisonRows: [
-      { feature: 'Round-Trip Pricing', kalidass: '₹3,500 Flat All-Inclusive (Sedan)', aggregators: 'Base fare only; return tolls & return driver charges billed extra' },
+      { feature: 'Round-Trip Pricing', kalidass: `${fmtRs(eKan.totalFare)} Flat 1-Day All-Inclusive (Sedan)`, aggregators: 'Base fare only; return tolls & waiting billed extra' },
       { feature: 'Afternoon & Shopping Waiting Fees', kalidass: '100% Free Waiting (Temples & Weavers)', aggregators: '₹150 – ₹200/hr waiting fee during 12:30–4 PM temple closure' },
-      { feature: 'NH Highway Tolls', kalidass: 'All FASTag Tolls Paid by Us', aggregators: 'Passenger pays ₹180+ out of pocket at Nemili/Sriperumbudur tolls' },
-      { feature: 'Silk Saree Shopping Integrity', kalidass: 'Direct drop at certified weavers (Co-optex / Weavers Society) • Zero commission', aggregators: 'Drivers redirect tourists to private commission shops charging 30-40% markups' },
-      { feature: 'Advance Payment', kalidass: '₹500 Advance (Balance after trip completion)', aggregators: '100% upfront card/wallet prepayment with strict cancellation fees' },
-      { feature: 'Temple Route & Parking Guidance', kalidass: 'Chauffeur navigates narrow streets near Kamakshi Amman & Varadharaja', aggregators: 'Curbside highway drop; avoids narrow temple streets' }
+      { feature: 'NH Highway Tolls', kalidass: `Verified FASTag Tolls (${fmtRs(eKan.includedToll)}) Included`, aggregators: 'Passenger pays out of pocket at Sriperumbudur/Nemili plazas' },
+      { feature: 'Silk Saree Shopping Integrity', kalidass: 'Direct drop at certified weavers (Co-optex / Weavers Society) • Zero commission', aggregators: 'Drivers redirect tourists to private commission shops' },
+      { feature: 'Advance Payment', kalidass: '₹500 Advance (₹1,000 Tempo/Urbania)', aggregators: '100% upfront card/wallet prepayment with strict cancellation fees' },
+      { feature: 'Temple Route & Parking Guidance', kalidass: 'Chauffeur navigates narrow streets near Kamakshi Amman & Varadharaja', aggregators: 'Curbside highway drop; avoids narrow temple streets' },
     ],
-    ctaHeading: 'Ready to Book Your Chennai to Kanchipuram Cab (1, 2 or 3 Days)?'
+    ctaHeading: 'Ready to Book Your Chennai to Kanchipuram Cab (1, 2 or 3 Days)?',
   },
   'navagraha-tour': {
     summaryTitle: 'Chennai to Kumbakonam 9 Navagraha Cab: Key Trip Facts & Fares',
-    summaryDesc: 'Planning your sacred 9 Navagraha temples parikrama around Kumbakonam? Kalidass Travels provides dedicated doorstep round-trip cabs with verified chauffeurs, optimized circuit routing without backtracking, zero waiting penalties during temple closures, and 100% all-inclusive pricing.',
-    distance: '~300 km (~750 km RT)',
+    summaryDesc: `Planning your sacred 9 Navagraha temples parikrama around Kumbakonam? Kalidass Travels provides dedicated doorstep round-trip cabs covering ${eNav.billedKm} km with verified chauffeurs, 2-day driver bata, and approx. FASTag tolls (~${fmtRs(eNav.includedToll)}) included in estimate.`,
+    distance: `~300 km (${eNav.billedKm} km RT)`,
     distanceSub: 'Via Vikravandi NH 36',
     travelTime: '6 – 7 Hours',
     travelTimeSub: 'To Kumbakonam Circuit',
-    startingFare: '₹12,000 Flat',
-    startingFareSub: 'AC Sedan 2-Day Round-Trip',
-    tollsLabel: 'FASTag Tolls & Parking',
-    tollsValue: 'Payable at Actuals',
-    tollsSub: 'All 9 Temples & 750 KM Covered',
-    calloutTitle: 'Optimized Circuit Sequencing (Zero Backtracking) • Experienced Navagraha Chauffeur • ₹500 Advance to Confirm Booking',
-    calloutDesc: 'Includes all 9 Navagraha shrines (Suryanar to Thirunallar), Thanjavur / Kumbakonam hotel coordination, and expert routing.',
-    stayLabelSub: '750 KM & Driver Bata Included',
+    startingFare: `${fmtRs(eNav.totalFare)} Est.`,
+    startingFareSub: `AC Sedan 2-Day (${eNav.billedKm} km)`,
+    tollsLabel: 'FASTag Tolls (Est.)',
+    tollsValue: `~${fmtRs(eNav.includedToll)} (Approx)`,
+    tollsSub: 'Inc. in est. • Parking extra',
+    calloutTitle: 'Optimized Circuit Sequencing (Zero Backtracking) • Experienced Navagraha Chauffeur • ₹500 Advance to Confirm',
+    calloutDesc: 'Includes all 9 Navagraha shrines (Suryanar to Thirunallar), Kumbakonam coordination, driver bata, and approx. FASTag tolls.',
+    stayLabelSub: `${eNav.billedKm} KM, Est. Tolls & Bata Included`,
     getDropdownOptions: (r) => [
-      { value: "1", price: `₹${r[1].toLocaleString('en-IN')}`, duration: "2 Days / 1 Night (Standard 9 Temples Circuit)", inclusions: "Cab Hire, Fuel, 9 Temples Coverage & 2 Days Driver Bata • Tolls at Actuals", label: "2 Days / 1 Night (Standard 9 Temples • 750 km Circuit)", selected: true },
-      { value: "2", price: `₹${r[2].toLocaleString('en-IN')}`, duration: "3 Days / 2 Nights Stay", inclusions: "Cab Hire, Fuel, 9 Temples + Thanjavur & 2 Nights Driver Bata • Tolls at Actuals", label: "3 Days / 2 Nights (Relaxed Senior Citizen Darshan + Thanjavur)" },
-      { value: "3", price: `₹${r[3].toLocaleString('en-IN')}`, duration: "4 Days / 3 Nights Extended Stay", inclusions: "Cab Hire, Fuel, Complete Chola Circuit & 3 Nights Driver Bata • Tolls at Actuals", label: "4 Days / 3 Nights (Complete Chola Circuit & Trichy Rockfort)" }
+      { value: "1", price: fmtRs(r[1] || eNav.totalFare), duration: "2 Days / 1 Night (Standard 9 Temples Circuit)", inclusions: `Fuel, ${eNav.billedKm} km Circuit, 2 Days Bata & Approx. Tolls (~${fmtRs(eNav.includedToll)}) Included • Parking extra`, label: `2 Days / 1 Night (9 Temples • ${eNav.billedKm} km)`, selected: true },
+      { value: "2", price: fmtRs(r[2] || eNav3.totalFare), duration: "3 Days / 2 Nights Stay", inclusions: "Fuel, 9 Temples + Thanjavur, 3 Days Bata & Approx. Tolls Included • Parking extra", label: `3 Days / 2 Nights (Relaxed Senior Citizen Darshan • ${eNav3.billedKm} km)` },
+      { value: "3", price: fmtRs(r[3] || eNav3.totalFare), duration: "4 Days / 3 Nights Extended Stay", inclusions: "Fuel, Complete Chola Circuit, 4 Days Bata & Approx. Tolls Included • Parking extra", label: "4 Days / 3 Nights (Complete Chola Circuit & Trichy)" },
     ],
-    baseInclusionsText: 'Fuel, 9 Temples Coverage & 2 Days Driver Bata Included (Tolls at Actuals)',
+    baseInclusionsText: `Fuel, ${eNav.billedKm} km Circuit, 2 Days Driver Bata & Approx. Tolls Included • Parking extra`,
     comparisonTitle: 'Why Pilgrims Choose Kalidass Travels for Kumbakonam Navagraha',
-    comparisonDesc: 'App aggregators bill per-km with inadequate 250 km/day allowances and drivers who do not know temple closure hours. Here is how Kalidass Travels compares:',
+    comparisonDesc: 'App aggregators bill per-km with inadequate allowances and drivers who do not know temple closure hours. Here is how Kalidass Travels compares:',
     comparisonRows: [
-      { feature: 'Round-Trip Pricing', kalidass: '₹12,000 Flat 2-Day All-Inclusive (Sedan)', aggregators: 'Base fare only; 750 km circuit triggers ₹3,000+ extra km penalties' },
-      { feature: 'KM Coverage & Circuit', kalidass: '750 km Full Navagraha Circuit 100% Included', aggregators: 'Strict 500 km cap (250 km/day); ₹14–₹18 per extra km added' },
-      { feature: 'Afternoon Temple Closures', kalidass: 'Zero Waiting Charges (Plan syncs with 12:30–4 PM closures)', aggregators: '₹150–₹200/hr waiting fee while temples are closed' },
+      { feature: 'Round-Trip Pricing', kalidass: `${fmtRs(eNav.totalFare)} Est. 2-Day Sedan (incl. approx. tolls)`, aggregators: 'Base fare only; extra km & toll markups added later' },
+      { feature: 'KM Coverage & Circuit', kalidass: `${eNav.billedKm} km Full Navagraha Circuit Included`, aggregators: 'Strict 500 km cap; ₹14–₹18 per extra km added' },
+      { feature: 'Afternoon Temple Closures', kalidass: 'Zero Waiting Charges (Syncs with 12:30–4 PM closures)', aggregators: '₹150–₹200/hr waiting fee while temples are closed' },
       { feature: 'Navagraha Route Knowledge', kalidass: 'Optimized parikrama sequence without backtracking', aggregators: 'City drivers get lost between rural temple villages' },
-      { feature: 'Advance Payment', kalidass: '₹500 Advance (Balance after trip completion)', aggregators: '100% upfront card/wallet prepayment with cancellation fees' },
-      { feature: 'NH Highway Tolls', kalidass: 'Billed Transparently at Actual FASTag Receipts', aggregators: 'Arbitrary passenger cash demands by drivers' }
+      { feature: 'Advance Payment', kalidass: '₹500 Advance (₹1,000 Tempo/Urbania)', aggregators: '100% upfront card/wallet prepayment with cancellation fees' },
+      { feature: 'NH Highway Tolls', kalidass: `Approx. FASTag Tolls (~${fmtRs(eNav.includedToll)}) Included in Estimate`, aggregators: 'Arbitrary passenger cash demands by drivers' },
     ],
-    ctaHeading: 'Ready to Book Your Chennai to Kumbakonam 9 Navagraha Cab (2, 3 or 4 Days)?'
+    ctaHeading: 'Ready to Book Your Chennai to Kumbakonam 9 Navagraha Cab (2, 3 or 4 Days)?',
   },
   'sabarimala-trip': {
     summaryTitle: 'Chennai to Sabarimala Pilgrim Cab: Key Trip Facts & Fares',
-    summaryDesc: 'Embarking on the sacred Lord Ayyappa Swami Mandala or Makaravilakku yatra? Kalidass Travels provides dedicated doorstep round-trip cabs, Innova Crystas, and Tempo Travellers with satvik teetotaler chauffeurs, pre-cleared Kerala interstate permits, and 100% all-inclusive pricing.',
-    distance: '~650 km (~1,350 km RT)',
+    summaryDesc: `Embarking on the sacred Lord Ayyappa Swami yatra? Kalidass Travels provides dedicated doorstep round-trip cabs (${eSabSed.billedKm.toLocaleString('en-IN')} km) with satvik teetotaler chauffeurs, pre-cleared Kerala interstate permits, 3-day bata & approx. tolls (~${fmtRs(eSabSed.includedToll)}) included in estimate.`,
+    distance: `~672 km (${eSabSed.billedKm.toLocaleString('en-IN')} km RT)`,
     distanceSub: 'Via Theni & Kumily Ghats',
     travelTime: '12 – 14 Hours',
     travelTimeSub: 'To Nilakkal Base Camp',
-    startingFare: '₹26,500 Flat',
-    startingFareSub: 'AC Ertiga SUV 3-Day Yatra',
-    tollsLabel: 'Kerala Permit & Bata',
-    tollsValue: 'Permit Pre-Paid',
-    tollsSub: 'Commercial Permit Handled',
+    startingFare: `${fmtRs(eSabSed.totalFare)} Est.`,
+    startingFareSub: `Sedan (${fmtRs(eSabErt.totalFare)} Ertiga) 3-Day`,
+    tollsLabel: 'KL Permit & FASTag Tolls',
+    tollsValue: `~${fmtRs(eSabSed.includedToll)} + KL Permit`,
+    tollsSub: 'Inc. in est. • Parking extra',
     calloutTitle: 'Satvik Teetotaler Chauffeurs • Irumudi Safe Storage • Nilakkal Parking Guidance • ₹500 Advance to Confirm',
-    calloutDesc: 'Includes pre-arranged Kerala Interstate Commercial Permit, pure vegetarian dining stops, and experienced Western Ghats driving.',
-    stayLabelSub: 'Kerala Permit & Driver Bata Included',
+    calloutDesc: 'Includes Kerala Interstate Commercial Permit, pure vegetarian dining stops, approx. FASTag tolls, and experienced Western Ghats driving.',
+    stayLabelSub: 'KL Permit, Est. Tolls & 3D Bata Included',
     getDropdownOptions: (r) => [
-      { value: "1", price: `₹${r[1].toLocaleString('en-IN')}`, duration: "3 Days / 2 Nights (Direct Nilakkal Return)", inclusions: "Fuel, Kerala Permit & 3 Days Driver Bata Included • Tolls at Actuals", label: "3 Days / 2 Nights (Direct Nilakkal Base Camp Return • 1,350 km)", selected: true },
-      { value: "2", price: `₹${r[2].toLocaleString('en-IN')}`, duration: "4 Days / 3 Nights Stay", inclusions: "Fuel, Kerala Permit, Extended Kerala Temple Sightseeing & 4 Days Bata Included • Tolls at Actuals", label: "4 Days / 3 Nights (Darshan + Erumely & Chottanikkara / Guruvayur)" },
-      { value: "3", price: `₹${r[3].toLocaleString('en-IN')}`, duration: "5 Days / 4 Nights Extended Stay", inclusions: "Fuel, Kerala Permit, Complete Kerala Yatra & 4 Nights Driver Bata Included • Tolls at Actuals", label: "5 Days / 4 Nights (Complete Kerala Pilgrim Circuit)" }
+      { value: "1", price: fmtRs(r[1] || eSabErt.totalFare), duration: "3 Days / 2 Nights (Direct Nilakkal Return)", inclusions: `Fuel, ${eSabErt.billedKm.toLocaleString('en-IN')} km, Kerala Permit, 3 Days Bata & Approx. Tolls Included • Parking extra`, label: `3 Days / 2 Nights (Direct Nilakkal Return • ${eSabErt.billedKm.toLocaleString('en-IN')} km)`, selected: true },
+      { value: "2", price: fmtRs(r[2] || eSabErt.totalFare), duration: "4 Days / 3 Nights Stay", inclusions: "Fuel, Kerala Permit, Erumely & 4 Days Bata & Approx. Tolls Included • Parking extra", label: "4 Days / 3 Nights (Darshan + Erumely / Chottanikkara)" },
+      { value: "3", price: fmtRs(r[3] || eSabErt.totalFare), duration: "5 Days / 4 Nights Extended Stay", inclusions: "Fuel, Kerala Permit, Complete Kerala Yatra & 5 Days Bata & Approx. Tolls Included", label: "5 Days / 4 Nights (Complete Kerala Pilgrim Circuit)" },
     ],
-    baseInclusionsText: 'Fuel, Kerala Interstate Permit & 3 Days Driver Bata Included (Tolls at Actuals)',
+    baseInclusionsText: 'Fuel, Kerala Interstate Permit, 3 Days Bata & Approx. Tolls Included • Nilakkal Parking Extra',
     comparisonTitle: 'Why Ayyappa Devotees Choose Kalidass Travels for Sabarimala',
     comparisonDesc: 'Aggregators do not arrange Kerala permits and city drivers refuse long night ghat journeys to Nilakkal. Here is how Kalidass Travels compares:',
     comparisonRows: [
-      { feature: 'Round-Trip Pricing', kalidass: '₹26,500 Flat All-Inclusive 3-Day (Ertiga SUV)', aggregators: 'Base rate only; return permit & driver night charges billed extra' },
-      { feature: 'Kerala Interstate Permit', kalidass: '100% Arranged & Paid by Us (Zero Checkpost Delay)', aggregators: 'Passenger must pay ₹1,500+ cash and wait in checkpost queues' },
+      { feature: 'Round-Trip Pricing', kalidass: `${fmtRs(eSabSed.totalFare)} Sedan / ${fmtRs(eSabErt.totalFare)} Ertiga Est. 3-Day`, aggregators: 'Base rate only; return permit & driver night charges billed extra' },
+      { feature: 'Kerala Interstate Permit', kalidass: `Included in estimate (₹${eSabSed.statePermit} Sedan / ₹${eSabErt.statePermit} Ertiga)`, aggregators: 'Passenger must pay ₹1,500+ cash at checkpost queues' },
       { feature: 'Chauffeur Discipline', kalidass: 'Satvik, non-smoking, teetotaler pilgrimage chauffeurs', aggregators: 'Random aggregator drivers with no observance of Vratham' },
       { feature: 'Western Ghats Experience', kalidass: 'Specialist drivers for Kumily-Nilakkal hairpin curves', aggregators: 'High cancellation rate; city drivers refuse midnight ghat roads' },
-      { feature: 'Advance Payment', kalidass: '₹500 Advance (Balance after trip completion)', aggregators: '100% upfront card/wallet prepayment with strict cancellation fees' },
-      { feature: 'Irumudi & Luggage Space', kalidass: 'Clean, dedicated trunk storage for Irumudi Kettu', aggregators: 'Cramped boot space with dirty CNG cylinder encroachment' }
+      { feature: 'Advance Payment', kalidass: '₹500 Advance (₹1,000 Tempo/Urbania)', aggregators: '100% upfront card/wallet prepayment with strict cancellation fees' },
+      { feature: 'Irumudi & Luggage Space', kalidass: 'Clean, dedicated trunk storage for Irumudi Kettu', aggregators: 'Cramped boot space with CNG cylinder encroachment' },
     ],
-    ctaHeading: 'Ready to Book Your Chennai to Sabarimala Yatra Cab (3, 4 or 5 Days)?'
+    ctaHeading: 'Ready to Book Your Chennai to Sabarimala Yatra Cab (3, 4 or 5 Days)?',
   },
   'rameswaram-2-days': {
     summaryTitle: 'Chennai to Rameswaram & Dhanushkodi Cab: Key Trip Facts & Fares',
-    summaryDesc: 'Planning your sacred Char Dham pilgrimage to Ramanathaswamy Temple and Dhanushkodi? Kalidass Travels provides dedicated doorstep round-trip cabs with verified chauffeurs, assistance for 22 holy theertham baths, scenic Pamban sea bridge transit, and 100% all-inclusive pricing.',
-    distance: '~560 km (~1,200 km RT)',
+    summaryDesc: `Planning your sacred pilgrimage to Ramanathaswamy Temple and Dhanushkodi? Kalidass Travels provides dedicated doorstep round-trip cabs (${eRam.billedKm.toLocaleString('en-IN')} km) covering 22 holy theertham guidance, Pamban bridge transit, driver bata, and approx. NH tolls (~${fmtRs(eRam.includedToll)}) included.`,
+    distance: `~559 km (${eRam.billedKm.toLocaleString('en-IN')} km RT)`,
     distanceSub: 'Via Madurai & Pamban NH 87',
     travelTime: '9.5 – 10.5 Hours',
     travelTimeSub: 'Via NH 38 & NH 87',
-    startingFare: '₹18,500 Flat',
-    startingFareSub: 'AC Sedan 2-Day Round-Trip',
-    tollsLabel: 'FASTag Tolls & Parking',
-    tollsValue: 'Payable at Actuals',
-    tollsSub: '1,200 KM Run Covered',
+    startingFare: `${fmtRs(eRam.totalFare)} Est.`,
+    startingFareSub: `AC Sedan 2-Day (${eRam.billedKm.toLocaleString('en-IN')} km)`,
+    tollsLabel: 'FASTag Tolls (Est.)',
+    tollsValue: `~${fmtRs(eRam.includedToll)} (Approx)`,
+    tollsSub: 'Inc. in est. • Parking extra',
     calloutTitle: '22 Theertham snanam guidance • Dhanushkodi beach drop • Kalam Memorial • ₹500 Advance to Confirm',
-    calloutDesc: 'Covers Ramanathaswamy Temple, Agni Theertham, 22 sacred wells, Arichal Munai (Land\'s End), and Pamban Bridge view.',
-    stayLabelSub: '1,200 KM & Driver Bata Included',
+    calloutDesc: 'Covers Ramanathaswamy Temple, Agni Theertham, 22 sacred wells, Arichal Munai, Pamban Bridge & approx. FASTag tolls.',
+    stayLabelSub: `${eRam.billedKm.toLocaleString('en-IN')} KM, Est. Tolls & Bata Included`,
     getDropdownOptions: (r) => [
-      { value: "1", price: `₹${r[1].toLocaleString('en-IN')}`, duration: "2 Days / 1 Night (Rameswaram & Dhanushkodi Return)", inclusions: "Fuel, 22 Theerthams, Dhanushkodi & 2 Days Driver Bata Included • Tolls at Actuals", label: "2 Days / 1 Night (Rameswaram & Dhanushkodi Return • 1,200 km)", selected: true },
-      { value: "2", price: `₹${r[2].toLocaleString('en-IN')}`, duration: "3 Days / 2 Nights Stay", inclusions: "Fuel, Rameswaram + Madurai Darshan & 2 Nights Driver Bata Included • Tolls at Actuals", label: "3 Days / 2 Nights (Rameswaram + Madurai Meenakshi Amman)" },
-      { value: "3", price: `₹${r[3].toLocaleString('en-IN')}`, duration: "4 Days / 3 Nights Extended Stay", inclusions: "Fuel, Complete Southern Pilgrimage Circuit & 3 Nights Driver Bata Included • Tolls at Actuals", label: "4 Days / 3 Nights (Southern Pilgrimage: Rameswaram + Madurai + Kanyakumari)" }
+      { value: "1", price: fmtRs(r[1] || eRam.totalFare), duration: "2 Days / 1 Night (Rameswaram & Dhanushkodi Return)", inclusions: `Fuel, ${eRam.billedKm.toLocaleString('en-IN')} km, 2 Days Bata & Approx. Tolls (~${fmtRs(eRam.includedToll)}) Included • Parking extra`, label: `2 Days / 1 Night (Rameswaram & Dhanushkodi • ${eRam.billedKm.toLocaleString('en-IN')} km)`, selected: true },
+      { value: "2", price: fmtRs(r[2] || eRam3.totalFare), duration: "3 Days / 2 Nights Stay", inclusions: "Fuel, Rameswaram + Madurai Darshan, 3 Days Bata & Approx. Tolls Included", label: `3 Days / 2 Nights (Rameswaram + Madurai • ${eRam3.billedKm.toLocaleString('en-IN')} km)` },
+      { value: "3", price: fmtRs(r[3] || eRam3.totalFare), duration: "4 Days / 3 Nights Extended Stay", inclusions: "Fuel, Southern Pilgrimage Circuit, 4 Days Bata & Approx. Tolls Included", label: "4 Days / 3 Nights (Rameswaram + Madurai + Kanyakumari)" },
     ],
-    baseInclusionsText: 'Fuel, Dhanushkodi Drop & 2 Days Driver Bata Included (Tolls at Actuals)',
+    baseInclusionsText: `Fuel, Dhanushkodi Drop, 2 Days Driver Bata & Approx. Tolls (~${fmtRs(eRam.includedToll)}) Included`,
     comparisonTitle: 'Why Pilgrims Choose Kalidass Travels for Rameswaram & Dhanushkodi',
     comparisonDesc: 'Aggregators advertise misleading low base rates but bill return tolls and driver charges extra. Here is how Kalidass Travels compares:',
     comparisonRows: [
-      { feature: 'Round-Trip Pricing', kalidass: '₹18,500 Flat 2-Day Package (Sedan)', aggregators: 'Base fare only; return tolls & driver night charges billed extra' },
-      { feature: '1,200 KM Highway Tolls', kalidass: 'Billed Transparently at Actual FASTag Receipts', aggregators: 'Arbitrary cash demands at toll plazas' },
+      { feature: 'Round-Trip Pricing', kalidass: `${fmtRs(eRam.totalFare)} Est. 2-Day Sedan (3D from ${fmtRs(eRam3.totalFare)})`, aggregators: 'Base fare only; return tolls & driver night charges billed extra' },
+      { feature: 'Highway FASTag Tolls', kalidass: `Approx. Tolls (~${fmtRs(eRam.includedToll)}) Pre-Calculated in Estimate`, aggregators: 'Arbitrary cash demands at toll plazas' },
       { feature: 'Dhanushkodi Land\'s End', kalidass: 'Direct drive up to Arichal Munai beach endpoint', aggregators: 'Drivers stop at town outskirts or demand ₹800+ extra cash' },
       { feature: '22 Theerthams Coordination', kalidass: 'Chauffeur coordinates dress changing rooms & guides to wells', aggregators: 'Curbside highway drop; zero knowledge of temple rituals' },
-      { feature: 'Early Morning Darshan', kalidass: '4:30 AM pickup for Spatika Linga Puja without surcharge', aggregators: 'High night cancellation rates; drivers refuse 4 AM pickups' },
-      { feature: 'Advance Payment', kalidass: '₹500 Advance (Balance after trip completion)', aggregators: '100% upfront card/wallet prepayment with cancellation penalties' }
+      { feature: 'Early Morning Darshan', kalidass: '4:30 AM pickup for Spatika Linga Puja', aggregators: 'High night cancellation rates; drivers refuse 4 AM pickups' },
+      { feature: 'Advance Payment', kalidass: '₹500 Advance (₹1,000 Tempo/Urbania)', aggregators: '100% upfront card/wallet prepayment with cancellation penalties' },
     ],
-    ctaHeading: 'Ready to Book Your Chennai to Rameswaram Cab (2, 3 or 4 Days)?'
+    ctaHeading: 'Ready to Book Your Chennai to Rameswaram Cab (2, 3 or 4 Days)?',
   },
   'tiruchendur-temple-tour': {
     summaryTitle: 'Chennai to Tiruchendur Murugan Cab: Senior-Friendly Trip Facts & Fares',
-    summaryDesc: 'Planning a sacred family or senior citizen pilgrimage to Arulmigu Subramania Swamy Temple (2nd Arupadai Veedu & Guru Sthalam)? Kalidass Travels provides doorstep round-trip AC cabs with Satvik chauffeurs, 60+ Senior Citizen gate drop, Nazhikinaru & Valli Cave guidance, and Kulasekarapattinam & Nava Tirupathi coverage.',
-    distance: '~640 km (~1,280 km RT)',
+    summaryDesc: `Planning a sacred family or senior citizen pilgrimage to Arulmigu Subramania Swamy Temple? Kalidass Travels provides doorstep round-trip AC cabs (${eTch.billedKm.toLocaleString('en-IN')} km) with Satvik chauffeurs, 60+ Senior Citizen gate drop, 2-day bata & approx. NH 38 tolls (~${fmtRs(eTch.includedToll)}) included.`,
+    distance: `~633 km (${eTch.billedKm.toLocaleString('en-IN')} km RT)`,
     distanceSub: 'Via Trichy & Madurai NH 38',
     travelTime: '10 – 11 Hours',
     travelTimeSub: 'With 2.5-Hr Senior Bio-Breaks',
-    startingFare: '₹19,500 Flat',
-    startingFareSub: 'AC Sedan 2-Day Round-Trip',
-    tollsLabel: 'FASTag Tolls & Parking',
-    tollsValue: 'Payable at Actuals',
-    tollsSub: '1,280 KM Run Covered',
+    startingFare: `${fmtRs(eTch.totalFare)} Est.`,
+    startingFareSub: `AC Sedan 2-Day (3D: ${fmtRs(eTch3.totalFare)})`,
+    tollsLabel: 'NH 38 Tolls (Est.)',
+    tollsValue: `~${fmtRs(eTch.includedToll)} (Approx)`,
+    tollsSub: 'Inc. in est. • Parking extra',
     calloutTitle: 'Zero-climb seashore temple • 60+ Senior Aadhaar queue drop • Nazhikinaru & Kulasekarapattinam • ₹500 Advance',
-    calloutDesc: 'Covers Subramania Swamy Temple, Panchalinga, Valli Cave, Nazhikinaru sacred well, Kulasekarapattinam Mutharamman (14 km), and Vanathirupathi.',
-    stayLabelSub: '1,280 KM & Driver Bata Included',
+    calloutDesc: 'Covers Subramania Swamy Temple, Valli Cave, Nazhikinaru well, Kulasekarapattinam Mutharamman (14 km), Vanathirupathi & approx. tolls.',
+    stayLabelSub: `${eTch.billedKm.toLocaleString('en-IN')} KM, Est. Tolls & Bata Included`,
     getDropdownOptions: (r) => [
-      { value: "1", price: `₹${r[1].toLocaleString('en-IN')}`, duration: "2 Days / 1 Night (Express Tiruchendur & Kulasekarapattinam)", inclusions: "Fuel, Tiruchendur, Kulasekarapattinam, Vanathirupathi & 2 Days Driver Bata Included • Tolls at Actuals", label: "2 Days / 1 Night (Express Tiruchendur & Kulasekarapattinam • 1,280 km)", selected: true },
-      { value: "2", price: `₹${r[2].toLocaleString('en-IN')}`, duration: "3 Days / 2 Nights (Senior-Friendly Pace + Nava Tirupathi / Madurai)", inclusions: "Fuel, Tiruchendur + 9 Nava Tirupathi Divya Desams & 3 Days Driver Bata Included • Tolls at Actuals", label: "3 Days / 2 Nights (Senior Recommended: Tiruchendur + 9 Nava Tirupathi)" },
-      { value: "3", price: `₹${r[3].toLocaleString('en-IN')}`, duration: "4 Days / 3 Nights (Complete Southern Circuit: Madurai + Nava Tirupathi + Tiruchendur)", inclusions: "Fuel, Madurai Meenakshi + Nava Tirupathi + Tiruchendur & 4 Days Driver Bata Included • Tolls at Actuals", label: "4 Days / 3 Nights (Southern Circuit: Madurai + Nava Tirupathi + Tiruchendur)" }
+      { value: "1", price: fmtRs(r[1] || eTch.totalFare), duration: "2 Days / 1 Night (Express Tiruchendur & Kulasekarapattinam)", inclusions: `Fuel, ${eTch.billedKm.toLocaleString('en-IN')} km, 2 Days Bata & Approx. Tolls (~${fmtRs(eTch.includedToll)}) Included • Parking extra`, label: `2 Days / 1 Night (${eTch.billedKm.toLocaleString('en-IN')} km • Express)`, selected: true },
+      { value: "2", price: fmtRs(r[2] || eTch3.totalFare), duration: "3 Days / 2 Nights (Senior-Friendly Pace + Nava Tirupathi / Madurai)", inclusions: "Fuel, 9 Nava Tirupathi Divya Desams, 3 Days Bata & Approx. Tolls Included", label: "3 Days / 2 Nights (Senior Recommended: Tiruchendur + Nava Tirupathi)" },
+      { value: "3", price: fmtRs(r[3] || eTch3.totalFare), duration: "4 Days / 3 Nights (Complete Southern Circuit)", inclusions: "Fuel, Madurai Meenakshi + Nava Tirupathi + Tiruchendur & 4 Days Bata Included", label: "4 Days / 3 Nights (Southern Circuit: Madurai + Nava Tirupathi + Tiruchendur)" },
     ],
-    baseInclusionsText: 'Fuel, Kulasekarapattinam, Vanathirupathi & 2 Days Driver Bata Included (Tolls at Actuals)',
+    baseInclusionsText: `Fuel, Kulasekarapattinam, 2 Days Bata & Approx. NH 38 Tolls (~${fmtRs(eTch.includedToll)}) Included`,
     comparisonTitle: 'Why Senior Pilgrims & Families Choose Kalidass Travels for Tiruchendur',
-    comparisonDesc: 'A 1,280 km pilgrimage requires a patient chauffeur and transparent multi-day pricing. Here is how Kalidass Travels compares to online app aggregators:',
+    comparisonDesc: `A ${eTch.billedKm.toLocaleString('en-IN')} km pilgrimage requires a patient chauffeur and transparent multi-day pricing. Here is how Kalidass Travels compares:`,
     comparisonRows: [
-      { feature: 'Multi-Day Package Pricing', kalidass: '₹19,500 Flat 2D / ₹23,000 3D Senior Pace (Sedan)', aggregators: 'Per-km surprises; extra charges for Kulasekarapattinam & Nava Tirupathi detours' },
+      { feature: 'Multi-Day Package Pricing', kalidass: `${fmtRs(eTch.totalFare)} Est. 2D / ${fmtRs(eTch3.totalFare)} 3D Senior Pace (Sedan)`, aggregators: 'Per-km surprises; extra charges for Kulasekarapattinam & detours' },
       { feature: 'Senior Citizen Temple Drop', kalidass: 'Direct drop at Shanmuga Vilasa Mandapam & 60+ Aadhaar queue desk', aggregators: 'Dropped at distant municipal outer bus stand parking (1 km walk)' },
-      { feature: 'Nazhikinaru & Sea Bath Help', kalidass: 'Chauffeur coordinates dress-changing rooms & helps elders with Prokshanam water', aggregators: 'Drivers refuse to wait near beach road or guide families' },
-      { feature: 'NH 38 Highway Bio-Breaks', kalidass: 'Planned 2.5-hr stops at verified vegetarian plazas with clean Western toilets', aggregators: 'Rushed highway driving; unhygienic roadside tea-stall halts' },
-      { feature: 'Nearby Shrines Coverage', kalidass: 'Kulasekarapattinam (14 km) & Vanathirupathi included; Nava Tirupathi in 3D/4D', aggregators: 'Each local temple visit billed as an expensive extra-km add-on' },
-      { feature: 'Advance & Cancellation', kalidass: '₹500 Advance (Balance after trip; free reschedule for senior health)', aggregators: 'High upfront prepayment with strict non-refundable cancellation penalties' }
+      { feature: 'Nazhikinaru & Sea Bath Help', kalidass: 'Chauffeur coordinates dress-changing rooms & guides elders', aggregators: 'Drivers refuse to wait near beach road or guide families' },
+      { feature: 'NH 38 Highway Bio-Breaks', kalidass: 'Planned 2.5-hr stops at verified vegetarian plazas', aggregators: 'Rushed highway driving; unhygienic roadside tea-stall halts' },
+      { feature: 'Nearby Shrines Coverage', kalidass: 'Kulasekarapattinam (14 km) & Vanathirupathi included', aggregators: 'Each local temple visit billed as an expensive extra-km add-on' },
+      { feature: 'Advance & Cancellation', kalidass: '₹500 Advance (₹1,000 Tempo/Urbania)', aggregators: 'High upfront prepayment with strict cancellation penalties' },
     ],
-    ctaHeading: 'Ready to Book Your Chennai to Tiruchendur Murugan Cab (2, 3 or 4 Days)?'
+    ctaHeading: 'Ready to Book Your Chennai to Tiruchendur Murugan Cab (2, 3 or 4 Days)?',
   },
   'chidambaram-temple-trip': {
     summaryTitle: 'Chennai to Chidambaram Natarajar Cab: Key Trip Facts & Fares',
-    summaryDesc: 'Visiting the sacred Akasha Lingam at Thillai Natarajar Temple and the world-famous Pichavaram Mangrove Wetlands? Kalidass Travels provides dedicated doorstep round-trip cabs with verified chauffeurs, free waiting during boat rides, and 100% all-inclusive pricing.',
-    distance: '~225 km (~450 km RT)',
+    summaryDesc: 'Visiting the sacred Akasha Lingam at Thillai Natarajar Temple and Pichavaram Mangrove Wetlands? Kalidass Travels provides dedicated doorstep round-trip cabs with free boating wait time and verified ECR toll coverage.',
+    distance: `~229 km (${eChi.billedKm} km RT)`,
     distanceSub: 'Via ECR & NH 32',
     travelTime: '4.5 – 5 Hours',
     travelTimeSub: 'Via East Coast Road',
-    startingFare: '₹7,400 Flat',
-    startingFareSub: 'AC Sedan Round-Trip',
+    startingFare: `${fmtRs(eChi.totalFare)} Est.`,
+    startingFareSub: 'AC Sedan 1-Day Round-Trip',
     tollsLabel: 'ECR Tolls & Bata',
-    tollsValue: '100% Included',
+    tollsValue: `${fmtRs(eChi.includedToll)} Included`,
     tollsSub: 'Zero Boating Waiting Fees',
     calloutTitle: 'Akasha Lingam Spatika Puja coordination • Free Pichavaram mangrove waiting • ₹500 Advance to Confirm',
-    calloutDesc: 'Includes morning Natarajar temple darshan, scenic ECR transit, and dedicated waiting during the 2-hour Pichavaram boat ride.',
+    calloutDesc: 'Includes morning Natarajar temple darshan, scenic ECR transit, verified highway tolls, and waiting during the Pichavaram boat ride.',
     stayLabelSub: 'ECR Tolls & Free Boating Waiting Included',
     getDropdownOptions: (r) => [
-      { value: "1", price: `₹${r[1].toLocaleString('en-IN')}`, duration: "1 Day (Same Day Return)", inclusions: "Fuel, ECR Highway Tolls, Pichavaram Boating Waiting & Driver Bata Included", label: "1 Day (Same Day Return • 05:30 AM to 10:30 PM)", selected: true },
-      { value: "2", price: `₹${r[2].toLocaleString('en-IN')}`, duration: "2 Days / 1 Night Stay", inclusions: "Fuel, Vaitheeswaran Kovil & Driver Night Bata Included • Tolls at Actuals", label: "2 Days / 1 Night Stay (Chidambaram + Vaitheeswaran Kovil + Pichavaram)" },
-      { value: "3", price: `₹${r[3].toLocaleString('en-IN')}`, duration: "3 Days / 2 Nights Extended Stay", inclusions: "Fuel, Chidambaram + Kumbakonam Circuit & 2 Nights Driver Bata Included • Tolls at Actuals", label: "3 Days / 2 Nights Extended (Chidambaram + Kumbakonam Temples Circuit)" }
+      { value: "1", price: fmtRs(r[1] || eChi.totalFare), duration: "1 Day (Same Day Return)", inclusions: `Fuel, Verified Tolls (${fmtRs(eChi.includedToll)}), Pichavaram Waiting & Bata Included`, label: `1 Day (Same Day Return • ${eChi.billedKm} km)`, selected: true },
+      { value: "2", price: fmtRs(r[2] || eChi.totalFare), duration: "2 Days / 1 Night Stay", inclusions: "Fuel, Vaitheeswaran Kovil, 2 Days Bata & Approx. Tolls Included", label: "2 Days / 1 Night Stay (Chidambaram + Vaitheeswaran Kovil + Pichavaram)" },
+      { value: "3", price: fmtRs(r[3] || eChi.totalFare), duration: "3 Days / 2 Nights Extended Stay", inclusions: "Fuel, Kumbakonam Circuit, 3 Days Bata & Approx. Tolls Included", label: "3 Days / 2 Nights Extended (Chidambaram + Kumbakonam Circuit)" },
     ],
-    baseInclusionsText: 'Fuel, ECR Highway Tolls, Pichavaram Waiting & Driver Bata Included',
+    baseInclusionsText: `Fuel, Verified Tolls (${fmtRs(eChi.includedToll)}), Pichavaram Waiting & Driver Bata Included`,
     comparisonTitle: 'Why Travelers Choose Kalidass Travels for Chidambaram & Pichavaram',
     comparisonDesc: 'App aggregators penalize passengers with hourly waiting fees while you enjoy the Pichavaram boat ride. Here is how Kalidass Travels compares:',
     comparisonRows: [
-      { feature: 'Round-Trip Pricing', kalidass: '₹7,400 Flat All-Inclusive (Sedan)', aggregators: 'Base fare only; ECR tolls & return charges billed extra' },
+      { feature: 'Round-Trip Pricing', kalidass: `${fmtRs(eChi.totalFare)} Est. 1-Day Package (Sedan)`, aggregators: 'Base fare only; ECR tolls & return charges billed extra' },
       { feature: 'Pichavaram Boating Waiting', kalidass: '100% Free Waiting during 2-hour mangrove rowboat ride', aggregators: '₹150–₹200/hr waiting charges while boating' },
-      { feature: 'ECR Highway Tolls', kalidass: 'All FASTag Tolls Paid by Us', aggregators: 'Passenger pays ₹280+ out of pocket at ECR plazas' },
+      { feature: 'ECR Highway Tolls', kalidass: `Verified FASTag Tolls (${fmtRs(eChi.includedToll)}) Included`, aggregators: 'Passenger pays out of pocket at ECR plazas' },
       { feature: 'Spatika Linga Puja Timing', kalidass: 'Chauffeur times arrival for 10 AM Spatika Linga Abhishekam', aggregators: 'Drivers unfamiliar with darshan hours; miss sanctum rituals' },
-      { feature: 'Advance Payment', kalidass: '₹500 Advance (Balance after trip completion)', aggregators: '100% upfront card/wallet prepayment with cancellation fees' },
-      { feature: 'Route Guidance', kalidass: 'Chauffeur coordinates parking near Natarajar East Gate', aggregators: 'Curbside drop only; leaves passengers to find parking' }
+      { feature: 'Advance Payment', kalidass: '₹500 Advance (₹1,000 Tempo/Urbania)', aggregators: '100% upfront card/wallet prepayment with cancellation fees' },
+      { feature: 'Route Guidance', kalidass: 'Chauffeur coordinates drop near Natarajar East Gate', aggregators: 'Curbside drop only; leaves passengers to find entrance' },
     ],
-    ctaHeading: 'Ready to Book Your Chennai to Chidambaram Cab (1, 2 or 3 Days)?'
+    ctaHeading: 'Ready to Book Your Chennai to Chidambaram Cab (1, 2 or 3 Days)?',
   },
   'vellore-golden-temple': {
     summaryTitle: 'Chennai to Vellore Golden Temple Cab: Key Trip Facts & Fares',
-    summaryDesc: 'Planning your visit to the sacred Sripuram Sri Lakshmi Narayani Golden Temple and historic Vellore Fort? Kalidass Travels provides dedicated doorstep round-trip cabs with verified chauffeurs, zero waiting charges during the 1.8 km Star Path walk, and 100% all-inclusive pricing.',
-    distance: '~140 km (~300 km RT)',
+    summaryDesc: 'Planning your visit to Sripuram Sri Lakshmi Narayani Golden Temple and Vellore Fort? Kalidass Travels provides dedicated doorstep round-trip cabs with verified NH 48 tolls and zero waiting charges during the Star Path walk.',
+    distance: `~140 km (${eVel.billedKm} km RT)`,
     distanceSub: 'Via Bengaluru Highway NH 48',
     travelTime: '2.5 – 3 Hours',
     travelTimeSub: 'Via Sriperumbudur',
-    startingFare: '₹4,800 Flat',
-    startingFareSub: 'AC Sedan Round-Trip',
-    tollsLabel: 'Highway Tolls & Bata',
-    tollsValue: '100% Included',
+    startingFare: `${fmtRs(eVel.totalFare)} Est.`,
+    startingFareSub: 'AC Sedan 1-Day Round-Trip',
+    tollsLabel: 'NH 48 Tolls & Bata',
+    tollsValue: `${fmtRs(eVel.includedToll)} Included`,
     tollsSub: 'Zero Star Path Waiting Fees',
     calloutTitle: 'Free Star Path waiting • Jalakandeswarar Fort Temple included • ₹500 Advance to Confirm Booking',
-    calloutDesc: 'Includes Sripuram Golden Temple, Vellore Fort, Jalakandeswarar Temple, and all Chennai-Bangalore expressway tolls.',
+    calloutDesc: 'Includes Sripuram Golden Temple, Vellore Fort, Jalakandeswarar Temple, and verified Chennai–Bangalore expressway tolls.',
     stayLabelSub: 'NH Tolls & Star Path Waiting Included',
     getDropdownOptions: (r) => [
-      { value: "1", price: `₹${r[1].toLocaleString('en-IN')}`, duration: "1 Day (Same Day Return)", inclusions: "Fuel, Bangalore Highway Tolls, Star Path Waiting & Driver Bata Included", label: "1 Day (Same Day Return • 06:00 AM to 08:30 PM)", selected: true },
-      { value: "2", price: `₹${r[2].toLocaleString('en-IN')}`, duration: "2 Days / 1 Night Stay", inclusions: "Fuel, Yelagiri Hills Sightseeing & Driver Night Bata Included • Tolls at Actuals", label: "2 Days / 1 Night Stay (Golden Temple + Jalakandeswarar Fort + Yelagiri Hills)" },
-      { value: "3", price: `₹${r[3].toLocaleString('en-IN')}`, duration: "3 Days / 2 Nights Extended Stay", inclusions: "Fuel, Multi-Day Pilgrim Circuit & 2 Nights Driver Bata Included • Tolls at Actuals", label: "3 Days / 2 Nights Extended (Vellore + Tirupati or Kanchipuram Circuit)" }
+      { value: "1", price: fmtRs(r[1] || eVel.totalFare), duration: "1 Day (Same Day Return)", inclusions: `Fuel, Verified NH 48 Tolls (${fmtRs(eVel.includedToll)}), Waiting & Driver Bata Included`, label: `1 Day (Same Day Return • ${eVel.billedKm} km)`, selected: true },
+      { value: "2", price: fmtRs(r[2] || eVel.totalFare), duration: "2 Days / 1 Night Stay", inclusions: "Fuel, Yelagiri Sightseeing, 2 Days Bata & Approx. Tolls Included", label: "2 Days / 1 Night Stay (Golden Temple + Fort + Yelagiri Hills)" },
+      { value: "3", price: fmtRs(r[3] || eVel.totalFare), duration: "3 Days / 2 Nights Extended Stay", inclusions: "Fuel, Multi-Day Circuit, 3 Days Bata & Approx. Tolls Included", label: "3 Days / 2 Nights Extended (Vellore + Tirupati / Kanchipuram)" },
     ],
-    baseInclusionsText: 'Fuel, Bangalore Highway Tolls, Star Path Waiting & Driver Bata Included',
+    baseInclusionsText: `Fuel, Verified NH 48 Tolls (${fmtRs(eVel.includedToll)}), Star Path Waiting & Driver Bata Included`,
     comparisonTitle: 'Why Devotees Choose Kalidass Travels for Vellore Golden Temple',
     comparisonDesc: 'The Sripuram Star Path queue takes 2 to 3 hours; app aggregators charge heavy waiting fees or cancel. Here is how Kalidass Travels compares:',
     comparisonRows: [
-      { feature: 'Round-Trip Pricing', kalidass: '₹4,800 Flat All-Inclusive (Sedan)', aggregators: 'Base fare only; return expressway tolls billed extra' },
+      { feature: 'Round-Trip Pricing', kalidass: `${fmtRs(eVel.totalFare)} Est. 1-Day Package (Sedan)`, aggregators: 'Base fare only; return expressway tolls billed extra' },
       { feature: 'Star Path Waiting Time', kalidass: '100% Free Waiting during 2–3 hour Star Path parikrama', aggregators: '₹150–₹200/hr waiting fee while walking Star Path' },
-      { feature: 'Bengaluru Highway Tolls', kalidass: 'All FASTag Tolls Paid by Us', aggregators: 'Passenger pays ₹220+ out of pocket at Sriperumbudur/Chennasamudram' },
+      { feature: 'Bengaluru Highway Tolls', kalidass: `Verified NH 48 Tolls (${fmtRs(eVel.includedToll)}) Included`, aggregators: 'Passenger pays out of pocket at Sriperumbudur/Chennasamudram' },
       { feature: 'Vellore Fort Jalakandeswarar', kalidass: 'Dedicated stop at 16th-century Vellore Fort included', aggregators: 'Curbside drop at Golden Temple only; fort visit refused' },
-      { feature: 'Advance Payment', kalidass: '₹500 Advance (Balance after trip completion)', aggregators: '100% upfront card/wallet prepayment with cancellation penalties' },
-      { feature: 'Elder Assistance', kalidass: 'Driver assists with wheelchair/electric cart counter at entrance', aggregators: 'Highway drop; leaves elderly pilgrims to navigate alone' }
+      { feature: 'Advance Payment', kalidass: '₹500 Advance (₹1,000 Tempo/Urbania)', aggregators: '100% upfront card/wallet prepayment with cancellation penalties' },
+      { feature: 'Elder Assistance', kalidass: 'Driver assists with wheelchair/electric cart counter at entrance', aggregators: 'Highway drop; leaves elderly pilgrims to navigate alone' },
     ],
-    ctaHeading: 'Ready to Book Your Chennai to Vellore Golden Temple Cab (1, 2 or 3 Days)?'
+    ctaHeading: 'Ready to Book Your Chennai to Vellore Golden Temple Cab (1, 2 or 3 Days)?',
   },
   'pondicherry-one-day-trip': {
     summaryTitle: 'Chennai to Pondicherry Cab: Key Trip Facts & Fares',
-    summaryDesc: 'Planning a trip to Pondicherry via the scenic East Coast Road (ECR)? Kalidass Travels provides dedicated round-trip cabs with experienced highway chauffeurs, zero per-minute waiting fees at Promenade Beach or Auroville, and 100% all-inclusive pricing.',
-    distance: '~160 km (~320 km RT)',
+    summaryDesc: 'Planning a trip to Pondicherry via the scenic East Coast Road (ECR)? Kalidass Travels provides dedicated round-trip cabs with verified ECR tolls, Pondicherry interstate permit, zero sightseeing waiting fees, and driver bata included.',
+    distance: `~160 km (${ePon.billedKm} km RT)`,
     distanceSub: 'Via Scenic ECR Highway',
     travelTime: '3.5 – 4 Hours',
     travelTimeSub: 'Via ECR / Mahabalipuram',
-    startingFare: '₹4,500 Flat',
+    startingFare: `${fmtRs(ePon.totalFare)} Flat`,
     startingFareSub: 'AC Sedan Same Day Return',
-    tollsLabel: 'ECR Tolls & Bata',
-    tollsValue: '100% Included',
-    tollsSub: 'Zero Road Surcharges',
+    tollsLabel: 'ECR Tolls & PY Permit',
+    tollsValue: `${fmtRs(ePon.includedToll)} + ₹${ePon.statePermit} Permit`,
+    tollsSub: 'Included • Parking extra',
     calloutTitle: 'Doorstep Pickup Anywhere in Chennai • ₹500 Advance to Confirm Booking',
-    calloutDesc: 'Includes Promenade Beach, French Quarter, Sri Aurobindo Ashram, and Auroville Matrimandir sightseeing halts.',
-    stayLabelSub: 'ECR Tolls & Sightseeing Included',
+    calloutDesc: 'Includes Promenade Beach, French Quarter, Sri Aurobindo Ashram, Auroville sightseeing halts, ECR tolls & PY permit.',
+    stayLabelSub: 'ECR Tolls, PY Permit & Sightseeing Included',
     getDropdownOptions: (r) => [
-      { value: "1", price: `₹${r[1].toLocaleString('en-IN')}`, duration: "1 Day (Same Day Return)", inclusions: "Fuel, ECR FASTag Tolls & Driver Bata Included", label: "1 Day (Same Day Return • Up to 320 km)", selected: true },
-      { value: "2", price: `₹${r[2].toLocaleString('en-IN')}`, duration: "2 Days / 1 Night Stay", inclusions: "Fuel, 2 Days Sightseeing & Driver Night Bata Included • Tolls at Actuals", label: "2 Days / 1 Night (Driver Night Bata Included)" },
-      { value: "3", price: `₹${r[3].toLocaleString('en-IN')}`, duration: "3 Days / 2 Nights Stay", inclusions: "Fuel, 3 Days Sightseeing & 2 Nights Driver Bata Included • Tolls at Actuals", label: "3 Days / 2 Nights (2 Nights Driver Bata Included)" }
+      { value: "1", price: fmtRs(r[1] || ePon.totalFare), duration: "1 Day (Same Day Return)", inclusions: `Fuel, Verified ECR Tolls (${fmtRs(ePon.includedToll)}), PY Permit (${fmtRs(ePon.statePermit)}) & Driver Bata Included`, label: `1 Day (Same Day Return • Up to ${ePon.billedKm} km)`, selected: true },
+      { value: "2", price: fmtRs(r[2] || ePon.totalFare), duration: "2 Days / 1 Night Stay", inclusions: "Fuel, 2 Days Bata, PY Permit & Approx. Tolls Included • Parking extra", label: "2 Days / 1 Night (500 km • Driver Night Bata Included)" },
+      { value: "3", price: fmtRs(r[3] || ePon.totalFare), duration: "3 Days / 2 Nights Stay", inclusions: "Fuel, 3 Days Bata, PY Permit & Approx. Tolls Included • Parking extra", label: "3 Days / 2 Nights (750 km • 2 Nights Driver Bata Included)" },
     ],
-    baseInclusionsText: 'Fuel, ECR FASTag Tolls & Driver Bata Included',
+    baseInclusionsText: `Fuel, Verified ECR Tolls (${fmtRs(ePon.includedToll)}), PY Permit (${fmtRs(ePon.statePermit)}) & Driver Bata Included`,
     comparisonTitle: 'Why Travelers Choose Kalidass Travels for Pondicherry vs App Cabs',
     comparisonDesc: 'App cabs charge steep waiting charges while you stroll through White Town or relax on the beach. Here is how Kalidass Travels compares:',
     comparisonRows: [
-      { feature: 'Round-Trip Pricing', kalidass: '₹4,500 Flat All-Inclusive (Sedan)', aggregators: 'Base fare only; return tolls & waiting meters billed extra' },
+      { feature: 'Round-Trip Pricing', kalidass: `${fmtRs(ePon.totalFare)} Flat All-Inclusive (Sedan)`, aggregators: 'Base fare only; return tolls & waiting meters billed extra' },
+      { feature: 'Pondicherry Border Permit', kalidass: `₹${ePon.statePermit} PY Permit Pre-Included`, aggregators: 'Passenger pays cash border permit separately at entry' },
       { feature: 'Sightseeing Waiting Time', kalidass: '100% Free Waiting at Promenade & French Quarter', aggregators: '₹150–₹200/hr waiting fee runs continuously' },
-      { feature: 'ECR Highway Tolls', kalidass: 'All FASTag Tolls Paid by Us', aggregators: 'Passenger pays out of pocket at Akkarai & toll plazas' },
-      { feature: 'Auroville & Paradise Beach', kalidass: 'Direct drops at Auroville & Chunnambar boat house', aggregators: 'Frequent refusal to drive beyond Pondicherry bus stand' },
-      { feature: 'Advance Payment', kalidass: '₹500 Advance (Balance after trip completion)', aggregators: '100% upfront card/wallet prepayment with strict cancellation fees' },
-      { feature: 'Luggage & Comfort', kalidass: 'Dedicated private boot space with sanitized AC cabin', aggregators: 'CNG cylinder often fills trunk; cramped seating' }
+      { feature: 'ECR Highway Tolls', kalidass: `Verified FASTag Tolls (${fmtRs(ePon.includedToll)}) Included`, aggregators: 'Passenger pays out of pocket at Akkarai & toll plazas' },
+      { feature: 'Advance Payment', kalidass: '₹500 Advance (₹1,000 Tempo/Urbania)', aggregators: '100% upfront card/wallet prepayment with strict cancellation fees' },
+      { feature: 'Luggage & Comfort', kalidass: 'Dedicated private boot space with sanitized AC cabin', aggregators: 'CNG cylinder often fills trunk; cramped seating' },
     ],
-    ctaHeading: 'Ready to Book Your Chennai to Pondicherry Cab (1, 2 or 3 Days)?'
+    ctaHeading: 'Ready to Book Your Chennai to Pondicherry Cab (1, 2 or 3 Days)?',
   },
   'mahabalipuram-ecr-temple-route': {
     summaryTitle: 'Chennai to Mahabalipuram Cab: Key Trip Facts & Fares',
-    summaryDesc: 'Visiting UNESCO World Heritage monuments in Mahabalipuram? Kalidass Travels offers private day tours covering Shore Temple, Pancha Rathas, Butter Ball, and Kovalam beaches with transparent flat rates and ₹500 advance to confirm.',
-    distance: '~60 km (~120 km RT)',
+    summaryDesc: 'Visiting UNESCO World Heritage monuments in Mahabalipuram? Kalidass Travels offers private 1-day tours (250 km cars / 300 km Tempo) covering Shore Temple, Pancha Rathas, Butter Ball, and Kovalam Beach with verified ECR tolls & driver bata included.',
+    distance: `~60 km (${eMah.billedKm} km Slab)`,
     distanceSub: 'Via Scenic ECR Coast',
     travelTime: '1.5 – 2 Hours',
     travelTimeSub: 'Smooth Coastal Drive',
-    startingFare: '₹3,500 Flat',
-    startingFareSub: 'AC Sedan Day Tour (8h / 120km)',
-    tollsLabel: 'Fuel & Driver Bata',
-    tollsValue: '100% Included',
-    tollsSub: 'Tolls & Parking at Actuals',
+    startingFare: `${fmtRs(eMah.totalFare)} Flat`,
+    startingFareSub: `AC Sedan Day Tour (8h / ${eMah.billedKm} km)`,
+    tollsLabel: 'ECR Tolls & Bata',
+    tollsValue: `${fmtRs(eMah.includedToll)} Included`,
+    tollsSub: 'Parking at Actuals',
     calloutTitle: 'Doorstep Pickup Anywhere in Chennai • ₹500 Advance to Confirm Booking',
     calloutDesc: 'Includes Shore Temple, Pancha Rathas, Arjuna\'s Penance, Krishna\'s Butter Ball, and beachside café halts.',
-    stayLabelSub: '8h / 120km Day Tour • Tolls at Actuals',
+    stayLabelSub: `8h / ${eMah.billedKm}km Day Tour • Tolls & Bata Included`,
     getDropdownOptions: (r) => [
-      { value: "1", price: `₹${r[1].toLocaleString('en-IN')}`, duration: "8 Hours / 120 km (Standard Day Tour)", inclusions: "Fuel, Sightseeing & Driver Bata Included (Tolls/Parking at actuals)", label: "8 Hours / 120 km (Standard Day Tour)", selected: true },
-      { value: "2", price: `₹${r[2].toLocaleString('en-IN')}`, duration: "12 Hours / 160 km (Extended Sunset Tour)", inclusions: "Fuel, Sunset Beach Sightseeing & Driver Bata Included (Tolls/Parking at actuals)", label: "12 Hours / 160 km (Extended Sunset Tour)" }
+      { value: "1", price: fmtRs(r[1] || eMah.totalFare), duration: `8 Hours / ${eMah.billedKm} km (Standard Day Tour)`, inclusions: `Fuel, Verified 1-Day ECR Tolls (${fmtRs(eMah.includedToll)}), Sightseeing & Bata Included • Parking extra`, label: `8 Hours / ${eMah.billedKm} km (Standard Day Tour)`, selected: true },
+      { value: "2", price: fmtRs(r[2] || eMah.totalFare), duration: "2 Days / 1 Night (500 km ECR Coastal Retreat)", inclusions: "Fuel, 500 km Coastal Sightseeing, 2-Day Bata & Approx. Tolls Included • Parking extra", label: "2 Days / 1 Night (500 km ECR Coastal Retreat)" },
     ],
-    baseInclusionsText: 'Fuel, Sightseeing & Driver Bata Included (Tolls & Parking at actuals)',
+    baseInclusionsText: `Fuel, 1-Day ECR Tolls (${fmtRs(eMah.includedToll)}), Sightseeing & Driver Bata Included • Parking extra`,
     comparisonTitle: 'Why Visitors Choose Kalidass Travels for Mahabalipuram Day Tours',
     comparisonDesc: 'Exploring Mahabalipuram takes 4 to 6 hours; app aggregators penalize you with waiting meters. Here is how Kalidass Travels compares:',
     comparisonRows: [
-      { feature: 'Day Tour Pricing', kalidass: '₹3,500 Flat (8 Hrs / 120 km)', aggregators: 'Base fare only; waiting meter ticks ₹2–₹3/min at monuments' },
+      { feature: 'Day Tour Pricing', kalidass: `${fmtRs(eMah.totalFare)} Flat (8 Hrs / ${eMah.billedKm} km)`, aggregators: 'Base fare only; waiting meter ticks ₹2–₹3/min at monuments' },
       { feature: 'Monument Waiting Time', kalidass: '100% Free Waiting while you tour Shore Temple & Rathas', aggregators: 'Drivers pressure passengers to rush or cancel return trip' },
-      { feature: 'ECR Highway Tolls', kalidass: 'Transparent FASTag Receipts (Paid at actuals)', aggregators: 'Arbitrary cash demands at toll plazas' },
+      { feature: 'ECR Highway Tolls', kalidass: `Verified 1-Day Tolls (${fmtRs(eMah.includedToll)}) Included`, aggregators: 'Arbitrary cash demands at toll plazas' },
       { feature: 'Flexible Sightseeing Route', kalidass: 'Custom stops at Crocodile Bank, Kovalam & DakshinaChitra', aggregators: 'Strict point-to-point drop; deviation charges apply' },
-      { feature: 'Advance Payment', kalidass: '₹500 Advance (Balance after trip completion)', aggregators: '100% upfront card/wallet prepayment with cancellation fees' },
-      { feature: 'Chauffeur Guidance', kalidass: 'Driver knows authorized parking lots nearest to entry gates', aggregators: 'Curbside drop on highway; long walk to monuments' }
+      { feature: 'Advance Payment', kalidass: '₹500 Advance (₹1,000 Tempo/Urbania)', aggregators: '100% upfront card/wallet prepayment with cancellation fees' },
+      { feature: 'Chauffeur Guidance', kalidass: 'Driver knows authorized parking lots nearest to entry gates', aggregators: 'Curbside drop on highway; long walk to monuments' },
     ],
-    ctaHeading: 'Ready to Book Your Chennai to Mahabalipuram Day Tour Cab?'
+    ctaHeading: 'Ready to Book Your Chennai to Mahabalipuram Day Tour Cab?',
   },
   'one-day-chennai-city-tour': {
     summaryTitle: 'One Day Chennai City Sightseeing Cab: Key Facts & Fares',
-    summaryDesc: 'Experience the heritage, temples, and coastal charm of Chennai in total comfort. Kalidass Travels provides private full-day chauffeur-driven cars with ₹500 advance to confirm and verified local drivers.',
+    summaryDesc: 'Experience the heritage, temples, and coastal charm of Chennai in total comfort. Kalidass Travels provides private full-day chauffeur-driven cars (12 Hrs / 120 Km) with ₹500 advance to confirm and verified local drivers.',
     distance: '80 – 120 km',
     distanceSub: 'Citywide Heritage Circuit',
     travelTime: '8 to 12 Hours',
     travelTimeSub: 'Full Day Sightseeing',
-    startingFare: '₹3,000 Flat',
-    startingFareSub: 'AC Sedan 8 Hrs / 80 Km',
+    startingFare: `${fmtRs(eChnCity12)} Flat`,
+    startingFareSub: 'AC Sedan 12 Hrs / 120 Km',
     tollsLabel: 'Fuel & Driver Bata',
     tollsValue: '100% Included',
     tollsSub: 'Zero Waiting Surcharges',
@@ -1224,154 +1118,260 @@ const PILGRIM_ROUTES: Record<string, {
     calloutDesc: 'Covers Kapaleeshwarar Temple, San Thome Basilica, Marina Beach, Fort St. George, and shopping districts.',
     stayLabelSub: 'Fuel, City Transit & Driver Bata Included',
     getDropdownOptions: (r) => [
-      { value: "1", price: `₹${r[1].toLocaleString('en-IN')}`, duration: "8 Hours / 80 km (Standard Tour)", inclusions: "Fuel, City Transit & Driver Bata Included", label: "8 Hours / 80 km (Standard City Tour)", selected: true },
-      { value: "2", price: `₹${r[2].toLocaleString('en-IN')}`, duration: "10 Hours / 100 km (Extended Heritage)", inclusions: "Fuel, City Transit & Driver Bata Included", label: "10 Hours / 100 km (Extended Heritage & Shopping)" },
-      { value: "3", price: `₹${r[3].toLocaleString('en-IN')}`, duration: "12 Hours / 120 km (Full Day Sightseeing)", inclusions: "Fuel, City Transit & Driver Bata Included", label: "12 Hours / 120 km (Full Day & Marina Sunset)" }
+      { value: "1", price: fmtRs(r[1] || eChnCity8), duration: "8 Hours / 80 km (Standard Tour)", inclusions: "Fuel, City Transit & Driver Bata Included", label: "8 Hours / 80 km (Standard City Tour)" },
+      { value: "2", price: fmtRs(r[2] || eChnCity8), duration: "10 Hours / 100 km (Extended Heritage)", inclusions: "Fuel, City Transit & Driver Bata Included", label: "10 Hours / 100 km (Extended Heritage & Shopping)" },
+      { value: "3", price: fmtRs(r[3] || eChnCity12), duration: "12 Hours / 120 km (Full Day Sightseeing)", inclusions: "Fuel, City Transit & Driver Bata Included", label: "12 Hours / 120 km (Full Day & Marina Sunset)", selected: true },
     ],
-    baseInclusionsText: 'Fuel, City Transit & Driver Bata Included',
+    baseInclusionsText: 'Fuel, City Transit & Driver Bata Included • Temple/Beach Parking at Actuals',
     comparisonTitle: 'Why Families Choose Kalidass Travels for Chennai Sightseeing',
-    comparisonDesc: 'Booking multiple app cabs across temples and crowded markets leads to surge pricing and frustration. Here is how we compare:',
+    comparisonDesc: 'Booking multiple app cabs across temples and crowded markets leads to surge pricing and waiting delays. Here is how we compare:',
     comparisonRows: [
       { feature: 'Vehicle Availability', kalidass: 'Dedicated car & chauffeur with you throughout the day', aggregators: 'Must re-book new cab at every tourist spot; 15-30 min wait' },
       { feature: 'Luggage & Belongings', kalidass: 'Keep shopping bags and luggage safely locked in the car', aggregators: 'Must carry all bags with you into temples and markets' },
-      { feature: 'Transparent Billing', kalidass: 'Flat package rates with zero surge pricing', aggregators: 'Surge multiplier (1.5x–2.0x) during peak traffic hours' },
-      { feature: 'Advance Payment', kalidass: '₹500 Advance (Balance after trip completion)', aggregators: 'Prepayment or automated wallet deductions with penalty' },
+      { feature: 'Transparent Billing', kalidass: `Flat 12h/120km rate (${fmtRs(eChnCity12)} Sedan) with zero surge`, aggregators: 'Surge multiplier (1.5x–2.0x) during peak traffic hours' },
+      { feature: 'Advance Payment', kalidass: '₹500 Advance (₹1,000 Tempo/Urbania)', aggregators: 'Prepayment or automated wallet deductions with penalty' },
       { feature: 'Local Temple Etiquette', kalidass: 'Driver guides you on temple timings and shoe stands', aggregators: 'Random city drivers unfamiliar with darshan queues' },
-      { feature: 'AC Comfort in Traffic', kalidass: 'Continuous chilled dual AC in high-traffic corridors', aggregators: 'Drivers frequently turn off AC in slow-moving traffic' }
+      { feature: 'AC Comfort in Traffic', kalidass: 'Continuous chilled dual AC in high-traffic corridors', aggregators: 'Drivers frequently turn off AC in slow-moving traffic' },
     ],
-    ctaHeading: 'Ready to Book Your Chennai City Sightseeing Cab (8, 10 or 12 Hours)?'
+    ctaHeading: 'Ready to Book Your Chennai City Sightseeing Cab (8, 10 or 12 Hours)?',
   },
   'yercaud-hills-weekend': {
     summaryTitle: 'Chennai to Yercaud Weekend Cab: Key Trip Facts & Fares',
-    summaryDesc: 'Escape to the "Jewel of the South" atop the Shevaroy Hills. Kalidass Travels offers private round-trip cabs from Chennai to Yercaud with verified mountain chauffeurs, Salem ghat road expertise, and transparent flat fares.',
-    distance: '~365 km (~750 km RT)',
+    summaryDesc: `Escape to the Servarayan Hills with verified mountain chauffeurs. Booking Engine 2-day estimate (${eYer.billedKm} km) starts at ${fmtRs(eYer.totalFare)} for AC Sedan including fuel, 2-day bata, hill fee (${fmtRs(eYer.hillCharge)}), and approx. FASTag tolls (~${fmtRs(eYer.includedToll)}).`,
+    distance: `~342 km (${eYer.billedKm} km RT)`,
     distanceSub: 'Via NH 44 (Salem Highway)',
     travelTime: '6.5 – 7 Hours',
     travelTimeSub: 'Expressway & 20 Hairpin Bends',
-    startingFare: '₹10,500 Flat',
-    startingFareSub: 'AC Sedan 2 Days / 1 Night',
-    tollsLabel: 'FASTag Tolls & Parking',
-    tollsValue: 'Payable at Actuals',
-    tollsSub: 'Driver Night Bata Included',
+    startingFare: `${fmtRs(eYer.totalFare)} Est.`,
+    startingFareSub: `AC Sedan 2 Days / 1 Night (${eYer.billedKm} km)`,
+    tollsLabel: 'FASTag Tolls (Est.)',
+    tollsValue: `~${fmtRs(eYer.includedToll)} (Approx)`,
+    tollsSub: 'Inc. in est. • Parking extra',
     calloutTitle: 'Doorstep Pickup Anywhere in Chennai • ₹500 Advance to Confirm Booking',
-    calloutDesc: 'Includes Yercaud Lake, Pagoda Point, Shevaroy Temple, Lady\'s Seat, and Salem ghat ascent.',
-    stayLabelSub: 'Driver Night Bata Included',
+    calloutDesc: 'Includes Yercaud Lake, Pagoda Point, Shevaroy Temple, Lady\'s Seat, 20-hairpin ascent, and approx. FASTag tolls.',
+    stayLabelSub: `${eYer.billedKm} km, Est. Tolls & Bata Included`,
     getDropdownOptions: (r) => [
-      { value: "1", price: `₹${r[1].toLocaleString('en-IN')}`, duration: "2 Days / 1 Night Stay", inclusions: "Fuel, Ghat Road Clearance & Driver Night Bata Included • Tolls at Actuals", label: "2 Days / 1 Night (Driver Night Bata Included)", selected: true },
-      { value: "2", price: `₹${r[2].toLocaleString('en-IN')}`, duration: "3 Days / 2 Nights Stay", inclusions: "Fuel, Sightseeing & 2 Nights Driver Bata Included • Tolls at Actuals", label: "3 Days / 2 Nights (2 Nights Driver Bata Included)" },
-      { value: "3", price: `₹${r[3].toLocaleString('en-IN')}`, duration: "4 Days / 3 Nights Stay", inclusions: "Fuel, Sightseeing & 3 Nights Driver Bata Included • Tolls at Actuals", label: "4 Days / 3 Nights (3 Nights Driver Bata Included)" }
+      { value: "1", price: fmtRs(r[1] || eYer.totalFare), duration: "2 Days / 1 Night Stay", inclusions: `Fuel, ${eYer.billedKm} km, Ghat Fee (${fmtRs(eYer.hillCharge)}), 2 Days Bata & Approx. Tolls (~${fmtRs(eYer.includedToll)}) Included • Parking extra`, label: `2 Days / 1 Night (${eYer.billedKm} km • Recommended)`, selected: true },
+      { value: "2", price: fmtRs(r[2] || eYer.totalFare), duration: "3 Days / 2 Nights Stay", inclusions: "Fuel, 750 km, Ghat Fee, 3 Days Bata & Approx. Tolls Included • Parking extra", label: "3 Days / 2 Nights (Relaxed Hill Stay)" },
+      { value: "3", price: fmtRs(r[3] || eYer.totalFare), duration: "4 Days / 3 Nights Stay", inclusions: "Fuel, 1,000 km, Ghat Fee, 4 Days Bata & Approx. Tolls Included • Parking extra", label: "4 Days / 3 Nights (Extended Hill Retreat)" },
     ],
-    baseInclusionsText: 'Fuel, Ghat Road Clearance & Driver Night Bata Included (Tolls at Actuals)',
+    baseInclusionsText: `Fuel, ${eYer.billedKm} km, Ghat Fee, 2 Days Bata & Approx. Tolls (~${fmtRs(eYer.includedToll)}) Included • Parking extra`,
     comparisonTitle: 'Why Travelers Choose Kalidass Travels for Yercaud Weekend Cabs',
     comparisonDesc: 'Navigating 20 hairpin bends from Salem to Yercaud requires skilled drivers. Here is how Kalidass Travels compares to online aggregators:',
     comparisonRows: [
-      { feature: 'Round-Trip Pricing', kalidass: '₹10,500 Flat 2-Day Package (Sedan)', aggregators: 'Base fare only; return expressway tolls billed extra' },
+      { feature: 'Round-Trip Pricing', kalidass: `${fmtRs(eYer.totalFare)} Est. 2-Day Sedan (incl. approx. tolls & hill fee)`, aggregators: 'Base fare only; return tolls & ghat charges added later' },
       { feature: '20 Hairpin Bend Ascent', kalidass: 'Guaranteed hill ascent with certified mountain drivers', aggregators: 'Frequent refusal by plains drivers to climb Salem ghats' },
-      { feature: 'Highway FASTag Tolls', kalidass: 'Billed Transparently at Actual FASTag Receipts', aggregators: 'Arbitrary passenger cash demands at multiple toll plazas' },
-      { feature: 'Driver Night Bata / Allowance', kalidass: '100% Included in the flat package rate (Driver expenses)', aggregators: 'Devotee/tourist forced to pay ₹600–₹800/night out of pocket' },
-      { feature: 'Advance Payment', kalidass: '₹500 Advance (Balance after trip completion)', aggregators: '100% upfront card/wallet prepayment with cancellation penalties' },
-      { feature: 'Sightseeing Standby', kalidass: 'Free car standby for Emerald Lake, Pagoda Point & viewpoints', aggregators: 'Curbside resort drop only; refuses local viewpoint runs' }
+      { feature: 'Highway FASTag Tolls', kalidass: `Approx. Tolls (~${fmtRs(eYer.includedToll)}) Included in Estimate`, aggregators: 'Arbitrary passenger cash demands at multiple toll plazas' },
+      { feature: 'Driver Night Bata', kalidass: '100% included in package estimate', aggregators: '₹600–₹800/night demanded in cash' },
+      { feature: 'Advance Payment', kalidass: '₹500 Advance (₹1,000 Tempo/Urbania)', aggregators: '100% upfront card/wallet prepayment with cancellation penalties' },
+      { feature: 'Sightseeing Standby', kalidass: 'Free car standby for Emerald Lake, Pagoda Point & viewpoints', aggregators: 'Curbside resort drop only; refuses local viewpoint runs' },
     ],
-    ctaHeading: 'Ready to Book Your Chennai to Yercaud Weekend Cab (2, 3 or 4 Days)?'
+    ctaHeading: 'Ready to Book Your Chennai to Yercaud Weekend Cab (2, 3 or 4 Days)?',
   },
   'chennai-to-velankanni': {
     summaryTitle: 'Chennai to Velankanni Basilica Cab: Key Trip Facts & Fares',
-    summaryDesc: 'Plan a peaceful family pilgrimage to the Basilica of Our Lady of Good Health in Velankanni. Kalidass Travels offers dedicated AC cabs and group Tempo Travellers from Chennai with 680 km round-trip outstation pricing.',
-    distance: '~340 km (~680 km RT)',
+    summaryDesc: `Plan a peaceful family pilgrimage to the Basilica of Our Lady of Good Health in Velankanni. Kalidass Travels offers dedicated AC cabs (${eVlk.billedKm} km) with 2-day driver bata and approx. FASTag tolls (~${fmtRs(eVlk.includedToll)}) included in estimate.`,
+    distance: `~326 km (${eVlk.billedKm} km RT)`,
     distanceSub: 'Via ECR / Pondicherry–Karaikal',
     travelTime: '6.5 – 7.5 Hours',
     travelTimeSub: 'Each Way Coastal Highway',
-    startingFare: '₹10,020 Flat',
-    startingFareSub: 'AC Sedan 1-Day (2-Day: ₹10,520)',
-    tollsLabel: 'FASTag Tolls & Parking',
-    tollsValue: 'Payable at Actuals',
-    tollsSub: 'Driver Bata Included',
+    startingFare: `${fmtRs(eVlk.totalFare)} Est.`,
+    startingFareSub: `AC Sedan 2-Day (1D: ${fmtRs(eVlk1.totalFare)})`,
+    tollsLabel: 'FASTag Tolls (Est.)',
+    tollsValue: `~${fmtRs(eVlk.includedToll)} (Approx)`,
+    tollsSub: 'Inc. in est. • Parking extra',
     calloutTitle: 'Doorstep Pickup Anywhere in Chennai • ₹500 Advance to Confirm Booking',
-    calloutDesc: 'Includes Basilica of Our Lady of Good Health, Morning Star Church, and local Velankanni shrine transfers.',
-    stayLabelSub: 'Driver Bata Included',
+    calloutDesc: 'Includes Basilica of Our Lady of Good Health, Morning Star Church, approx. FASTag tolls, and church transfers.',
+    stayLabelSub: `${eVlk.billedKm} km, Est. Tolls & Bata Included`,
     getDropdownOptions: (r) => [
-      { value: "1", price: `₹${r[1].toLocaleString('en-IN')}`, duration: "1-Day Express (680 km)", inclusions: "680 km Round Trip & Driver Bata Included • Tolls & Parking Extra", label: "1 Day Express (680 km + Driver Bata)" },
-      { value: "2", price: `₹${r[2].toLocaleString('en-IN')}`, duration: "2 Days / 1 Night Stay", inclusions: "680 km Round Trip & 2-Day Driver Bata Included • Tolls & Parking Extra", label: "2 Days / 1 Night (Recommended for Mass)", selected: true },
-      { value: "3", price: `₹${r[3].toLocaleString('en-IN')}`, duration: "3 Days / 2 Nights Stay", inclusions: "750 km Allowance & 3-Day Driver Bata Included • Tolls & Parking Extra", label: "3 Days / 2 Nights (Velankanni + Nagore/Karaikal)" }
+      { value: "1", price: fmtRs(r[1] || eVlk1.totalFare), duration: `1-Day Express (${eVlk1.billedKm} km)`, inclusions: `Fuel, ${eVlk1.billedKm} km, Driver Bata & Verified Tolls Included • Parking extra`, label: `1 Day Express (${eVlk1.billedKm} km + Tolls & Bata)` },
+      { value: "2", price: fmtRs(r[2] || eVlk.totalFare), duration: "2 Days / 1 Night Stay", inclusions: `Fuel, ${eVlk.billedKm} km, 2-Day Bata & Approx. Tolls (~${fmtRs(eVlk.includedToll)}) Included • Parking extra`, label: `2 Days / 1 Night (Recommended for Mass • ${eVlk.billedKm} km)`, selected: true },
+      { value: "3", price: fmtRs(r[3] || eVlk.totalFare), duration: "3 Days / 2 Nights Stay", inclusions: "Fuel, 750 km Allowance, 3-Day Bata & Approx. Tolls Included • Parking extra", label: "3 Days / 2 Nights (Velankanni + Nagore / Karaikal)" },
     ],
-    baseInclusionsText: '680 km Round Trip & Driver Bata Included (Tolls & Parking Extra)',
+    baseInclusionsText: `Fuel, ${eVlk.billedKm} km, 2-Day Driver Bata & Approx. Tolls (~${fmtRs(eVlk.includedToll)}) Included • Parking extra`,
     comparisonTitle: 'Why Pilgrims Choose Kalidass Travels for Chennai to Velankanni Cabs',
-    comparisonDesc: 'A 680 km coastal pilgrimage requires reliable vehicles and patient chauffeurs. Here is how Kalidass Travels compares to online aggregators:',
+    comparisonDesc: `A ${eVlk.billedKm} km coastal pilgrimage requires reliable vehicles and patient chauffeurs. Here is how Kalidass Travels compares to online aggregators:`,
     comparisonRows: [
-      { feature: 'Round-Trip Pricing', kalidass: '₹10,020 (1-Day) / ₹10,520 (2-Day) Sedan', aggregators: 'Dynamic surge pricing during First Fridays & Feast season' },
+      { feature: 'Round-Trip Pricing', kalidass: `${fmtRs(eVlk.totalFare)} Est. 2-Day / ${fmtRs(eVlk1.totalFare)} 1-Day Sedan`, aggregators: 'Dynamic surge pricing during First Fridays & Feast season' },
       { feature: 'Shrine & Mass Standby', kalidass: 'Patient standby for Evening Rosary & Morning Mass', aggregators: 'Extra waiting charges or trip cancellation after drop' },
-      { feature: 'Highway FASTag Tolls', kalidass: 'Billed Transparently at Actual FASTag Receipts', aggregators: 'Arbitrary round-trip toll estimates added upfront' },
-      { feature: 'Driver Allowance (Bata)', kalidass: '100% Included in package estimate', aggregators: 'Separate driver food/night charges demanded mid-trip' },
-      { feature: 'Advance Payment', kalidass: '₹500 Advance (Balance after trip completion)', aggregators: 'Heavy upfront wallet lock-in with strict cancellation fees' },
-      { feature: 'Group Fleet Options', kalidass: 'Full fleet from 4-Seater Sedan to 26-Seater Mini Bus', aggregators: 'Limited to hatchbacks/sedans; no parish group coaches' }
+      { feature: 'Highway FASTag Tolls', kalidass: `Approx. Tolls (~${fmtRs(eVlk.includedToll)}) Included in Estimate`, aggregators: 'Arbitrary cash demands by drivers' },
+      { feature: 'Driver Allowance (Bata)', kalidass: '100% included in package estimate', aggregators: 'Separate driver food/night charges demanded mid-trip' },
+      { feature: 'Advance Payment', kalidass: '₹500 Advance (₹1,000 Tempo/Urbania)', aggregators: 'Heavy upfront wallet lock-in with strict cancellation fees' },
+      { feature: 'Group Fleet Options', kalidass: 'Full fleet from 4-Seater Sedan to 26-Seater Mini Bus', aggregators: 'Limited to hatchbacks/sedans; no parish coaches' },
     ],
-    ctaHeading: 'Ready to Book Your Chennai to Velankanni Basilica Cab (1 or 2 Days)?'
+    ctaHeading: 'Ready to Book Your Chennai to Velankanni Basilica Cab (1, 2 or 3 Days)?',
   },
   'chennai-to-munnar': {
     summaryTitle: 'Chennai to Munnar Weekend Cab: Key Trip Facts & Fares',
-    summaryDesc: 'Unwind amidst Kerala’s misty tea plantations at 1,600 m. Kalidass Travels provides dedicated Chennai to Munnar round-trip cabs with Bodimettu Ghat-experienced drivers and transparent 3-day outstation fares.',
-    distance: '~590 km (~1,180 km RT)',
+    summaryDesc: `Unwind amidst Kerala’s misty tea plantations at 1,600 m. Kalidass Travels provides dedicated Chennai to Munnar round-trip cabs (${eMun.billedKm.toLocaleString('en-IN')} km) covering Bodimettu Ghat drivers, Kerala permit (${fmtRs(eMun.statePermit)}), hill fee (${fmtRs(eMun.hillCharge)}), 3-day bata & approx. tolls (~${fmtRs(eMun.includedToll)}).`,
+    distance: `~584 km (${eMun.billedKm.toLocaleString('en-IN')} km RT)`,
     distanceSub: 'Via Trichy–Theni–Bodimettu Ghat',
     travelTime: '11 – 12 Hours',
     travelTimeSub: 'Each Way Highway + Ghat',
-    startingFare: '₹18,020 Flat',
-    startingFareSub: 'AC Sedan 3 Days / 2 Nights',
-    tollsLabel: 'KL Permit & FASTag Tolls',
-    tollsValue: 'Payable at Actuals',
-    tollsSub: '3-Day Driver Bata Included',
+    startingFare: `${fmtRs(eMun.totalFare)} Est.`,
+    startingFareSub: `AC Sedan 3 Days (${eMun.billedKm.toLocaleString('en-IN')} km)`,
+    tollsLabel: 'KL Permit & Tolls (Est.)',
+    tollsValue: `~${fmtRs(eMun.includedToll)} + KL Permit`,
+    tollsSub: 'Inc. in est. • Parking extra',
     calloutTitle: 'Doorstep Pickup Anywhere in Chennai • ₹500 Advance to Confirm Booking',
-    calloutDesc: 'Covers Eravikulam, Mattupetty Dam, Top Station, Tea Museum & Bodimettu Ghat ascent.',
-    stayLabelSub: '3-Day Driver Bata Included',
+    calloutDesc: 'Covers Eravikulam, Mattupetty Dam, Top Station, Tea Museum, Kerala border permit, and approx. FASTag tolls.',
+    stayLabelSub: `${eMun.billedKm.toLocaleString('en-IN')} km, KL Permit, Tolls & Bata Inc.`,
     getDropdownOptions: (r) => [
-      { value: "2", price: `₹${r[2].toLocaleString('en-IN')}`, duration: "2 Days / 1 Night (Express)", inclusions: "1,180 km Round Trip & 2-Day Bata Included • KL Permit & Tolls Extra", label: "2 Days / 1 Night (Express)" },
-      { value: "3", price: `₹${r[3].toLocaleString('en-IN')}`, duration: "3 Days / 2 Nights Stay", inclusions: "1,180 km Round Trip & 3-Day Bata Included • KL Permit & Tolls Extra", label: "3 Days / 2 Nights (Recommended Weekend)", selected: true },
-      { value: "4", price: `₹${r[4].toLocaleString('en-IN')}`, duration: "4 Days / 3 Nights Stay", inclusions: "1,180 km Round Trip & 4-Day Bata Included • KL Permit & Tolls Extra", label: "4 Days / 3 Nights (Munnar + Thekkady/Marayoor)" }
+      { value: "2", price: fmtRs(r[2] || eMun.totalFare), duration: "2 Days / 1 Night (Express)", inclusions: `Fuel, ${eMun.billedKm.toLocaleString('en-IN')} km, KL Permit, Hill Fee & Approx. Tolls Included • Parking extra`, label: "2 Days / 1 Night (Express)" },
+      { value: "3", price: fmtRs(r[3] || eMun.totalFare), duration: "3 Days / 2 Nights Stay", inclusions: `Fuel, ${eMun.billedKm.toLocaleString('en-IN')} km, 3-Day Bata, KL Permit, Hill Fee & Approx. Tolls (~${fmtRs(eMun.includedToll)}) Included • Parking extra`, label: `3 Days / 2 Nights (Recommended • ${eMun.billedKm.toLocaleString('en-IN')} km)`, selected: true },
+      { value: "4", price: fmtRs(r[4] || eMun.totalFare), duration: "4 Days / 3 Nights Stay", inclusions: "Fuel, 1,200+ km, 4-Day Bata, KL Permit, Hill Fee & Approx. Tolls Included • Parking extra", label: "4 Days / 3 Nights (Munnar + Thekkady/Marayoor)" },
     ],
-    baseInclusionsText: '1,180 km Round Trip & 3-Day Driver Bata Included (KL Permit & Tolls Extra)',
+    baseInclusionsText: `${eMun.billedKm.toLocaleString('en-IN')} km Round Trip, 3-Day Bata, KL Permit, Hill Fee & Approx. Tolls Included`,
     comparisonTitle: 'Why Travelers Choose Kalidass Travels for Chennai to Munnar Cabs',
     comparisonDesc: 'Climbing Bodimettu Ghat and navigating Munnar’s steep tea-estate roads demands hill-trained chauffeurs. Here is how we compare:',
     comparisonRows: [
-      { feature: 'Transparent 3-Day Package', kalidass: '₹18,020 Sedan (1,180 km + 3-Day Bata)', aggregators: 'Low base quote; steep hidden hill-driving & night surcharges' },
+      { feature: 'Transparent 3-Day Package', kalidass: `${fmtRs(eMun.totalFare)} Est. Sedan (incl. KL permit, tolls & bata)`, aggregators: 'Low base quote; steep hidden hill-driving & permit surcharges' },
       { feature: 'Bodimettu Ghat Expertise', kalidass: 'Verified mountain chauffeurs familiar with NH 85 & mist driving', aggregators: 'Unfamiliar city drivers hesitant on steep Kerala ghats' },
-      { feature: 'Kerala State Permit', kalidass: 'Official checkpost receipt billed transparently at actuals', aggregators: 'Inflated flat interstate permit markups' },
+      { feature: 'Kerala State Permit', kalidass: `₹${eMun.statePermit} KL Permit Pre-Included (Sedan)`, aggregators: 'Inflated flat interstate permit markups at checkpost' },
       { feature: 'Local Sightseeing Standby', kalidass: 'Full standby for Mattupetty, Top Station & Eravikulam', aggregators: 'Drops at hotel only; extra local package demanded' },
-      { feature: 'Advance Payment', kalidass: '₹500 Advance (Balance after trip completion)', aggregators: '100% upfront prepayment before departure' }
+      { feature: 'Advance Payment', kalidass: '₹500 Advance (₹1,000 Tempo/Urbania)', aggregators: '100% upfront prepayment before departure' },
     ],
-    ctaHeading: 'Ready to Book Your Chennai to Munnar 3-Day Weekend Cab?'
+    ctaHeading: 'Ready to Book Your Chennai to Munnar 3-Day Weekend Cab?',
   },
   'chennai-to-coorg': {
     summaryTitle: 'Chennai to Coorg (Madikeri) Cab: Key Trip Facts & Fares',
-    summaryDesc: 'Explore Kodagu’s misty coffee estates, Abbey Falls, and Raja’s Seat. Kalidass Travels offers private Chennai to Coorg round-trip cabs via the Bengaluru–Mysore Expressway with transparent 3-day outstation fares.',
-    distance: '~590 km (~1,180 km RT)',
+    summaryDesc: `Explore Kodagu’s misty coffee estates, Abbey Falls, and Raja’s Seat. Kalidass Travels offers private Chennai to Coorg round-trip cabs (${eCrg.billedKm.toLocaleString('en-IN')} km) covering Karnataka permit (${fmtRs(eCrg.statePermit)}), hill fee (${fmtRs(eCrg.hillCharge)}), 3-day bata & approx. tolls (~${fmtRs(eCrg.includedToll)}).`,
+    distance: `~583 km (${eCrg.billedKm.toLocaleString('en-IN')} km RT)`,
     distanceSub: 'Via Bengaluru–Mysore–Kushalnagar',
     travelTime: '10 – 11 Hours',
     travelTimeSub: 'Each Way Expressway + Hills',
-    startingFare: '₹18,020 Flat',
-    startingFareSub: 'AC Sedan 3 Days / 2 Nights',
-    tollsLabel: 'KA Permit & FASTag Tolls',
-    tollsValue: 'Payable at Actuals',
-    tollsSub: '3-Day Driver Bata Included',
+    startingFare: `${fmtRs(eCrg.totalFare)} Est.`,
+    startingFareSub: `AC Sedan 3 Days (${eCrg.billedKm.toLocaleString('en-IN')} km)`,
+    tollsLabel: 'KA Permit & Tolls (Est.)',
+    tollsValue: `~${fmtRs(eCrg.includedToll)} + KA Permit`,
+    tollsSub: 'Inc. in est. • Parking extra',
     calloutTitle: 'Doorstep Pickup Anywhere in Chennai • ₹500 Advance to Confirm Booking',
-    calloutDesc: 'Covers Kushalnagar Golden Temple, Abbey Falls, Dubare, Raja’s Seat & Madikeri sightseeing.',
-    stayLabelSub: '3-Day Driver Bata Included',
+    calloutDesc: 'Covers Kushalnagar Golden Temple, Abbey Falls, Dubare, Raja’s Seat, Karnataka permit & approx. FASTag tolls.',
+    stayLabelSub: `${eCrg.billedKm.toLocaleString('en-IN')} km, KA Permit, Tolls & Bata Inc.`,
     getDropdownOptions: (r) => [
-      { value: "2", price: `₹${r[2].toLocaleString('en-IN')}`, duration: "2 Days / 1 Night (Express)", inclusions: "1,180 km Round Trip & 2-Day Bata Included • KA Permit & Tolls Extra", label: "2 Days / 1 Night (Express)" },
-      { value: "3", price: `₹${r[3].toLocaleString('en-IN')}`, duration: "3 Days / 2 Nights Stay", inclusions: "1,180 km Round Trip & 3-Day Bata Included • KA Permit & Tolls Extra", label: "3 Days / 2 Nights (Recommended Weekend)", selected: true },
-      { value: "4", price: `₹${r[4].toLocaleString('en-IN')}`, duration: "4 Days / 3 Nights Stay", inclusions: "1,180 km Round Trip & 4-Day Bata Included • KA Permit & Tolls Extra", label: "4 Days / 3 Nights (Coorg + Mysore Palace)" }
+      { value: "2", price: fmtRs(r[2] || eCrg.totalFare), duration: "2 Days / 1 Night (Express)", inclusions: `Fuel, ${eCrg.billedKm.toLocaleString('en-IN')} km, KA Permit, Hill Fee & Approx. Tolls Included • Parking extra`, label: "2 Days / 1 Night (Express)" },
+      { value: "3", price: fmtRs(r[3] || eCrg.totalFare), duration: "3 Days / 2 Nights Stay", inclusions: `Fuel, ${eCrg.billedKm.toLocaleString('en-IN')} km, 3-Day Bata, KA Permit, Hill Fee & Approx. Tolls (~${fmtRs(eCrg.includedToll)}) Included • Parking extra`, label: `3 Days / 2 Nights (Recommended • ${eCrg.billedKm.toLocaleString('en-IN')} km)`, selected: true },
+      { value: "4", price: fmtRs(r[4] || eCrg.totalFare), duration: "4 Days / 3 Nights Stay", inclusions: "Fuel, 1,200+ km, 4-Day Bata, KA Permit, Hill Fee & Approx. Tolls Included • Parking extra", label: "4 Days / 3 Nights (Coorg + Mysore Palace)" },
     ],
-    baseInclusionsText: '1,180 km Round Trip & 3-Day Driver Bata Included (KA Permit & Tolls Extra)',
+    baseInclusionsText: `${eCrg.billedKm.toLocaleString('en-IN')} km Round Trip, 3-Day Bata, KA Permit, Hill Fee & Approx. Tolls Included`,
     comparisonTitle: 'Why Travelers Choose Kalidass Travels for Chennai to Coorg Cabs',
-    comparisonDesc: 'A 1,180 km interstate trip across Tamil Nadu and Karnataka needs comfortable seating and clear billing. Here is how we compare:',
+    comparisonDesc: `A ${eCrg.billedKm.toLocaleString('en-IN')} km interstate trip across Tamil Nadu and Karnataka needs comfortable seating and clear billing. Here is how we compare:`,
     comparisonRows: [
-      { feature: 'Transparent 3-Day Package', kalidass: '₹18,020 Sedan (1,180 km + 3-Day Bata)', aggregators: 'Dynamic weekend surge + unbundled driver night fees' },
-      { feature: 'Karnataka Permit & Tolls', kalidass: 'Billed at actual KA checkpost & FASTag receipts', aggregators: 'Inflated flat interstate border surcharges' },
+      { feature: 'Transparent 3-Day Package', kalidass: `${fmtRs(eCrg.totalFare)} Est. Sedan (incl. KA permit, tolls & bata)`, aggregators: 'Dynamic weekend surge + unbundled driver night fees' },
+      { feature: 'Karnataka Permit & Tolls', kalidass: `₹${eCrg.statePermit} KA Permit & ~${fmtRs(eCrg.includedToll)} Approx. Tolls Included`, aggregators: 'Inflated flat interstate border surcharges' },
       { feature: 'En-Route Stops Included', kalidass: 'Seamless halt at Kushalnagar Golden Temple', aggregators: 'Extra detour fees for en-route sightseeing' },
       { feature: 'Estate & Viewpoint Standby', kalidass: 'Full standby for Abbey Falls, Dubare & Raja’s Seat', aggregators: 'Resort drop-only; refuses local Kodagu estate roads' },
-      { feature: 'Advance Payment', kalidass: '₹500 Advance (Balance after trip completion)', aggregators: 'Full prepayment required upfront' }
+      { feature: 'Advance Payment', kalidass: '₹500 Advance (₹1,000 Tempo/Urbania)', aggregators: 'Full prepayment required upfront' },
     ],
-    ctaHeading: 'Ready to Book Your Chennai to Coorg (Madikeri) 3-Day Weekend Cab?'
-  }
+    ctaHeading: 'Ready to Book Your Chennai to Coorg (Madikeri) 3-Day Weekend Cab?',
+  },
+  'chennai-to-yelagiri-hills': {
+    summaryTitle: 'Chennai to Yelagiri Hills Cab: Key Trip Facts & Fares',
+    summaryDesc: `Book a private Chennai to Yelagiri Hills AC cab for a relaxing 2-day weekend hill escape via NH 48. Covers 14 hairpin bends ascent, Punganoor Lake boating, Swamimalai Hill & Jalagamparai Waterfalls. 2-Day AC Sedan estimate is ${fmtRs(eYel.totalFare)} (${eYel.billedKm} km, ${fmtRs(eYel.driverBata)} driver bata, ₹${eYel.hillCharge} hill fee & approx. ₹${eYel.includedToll} NH 48 FASTag tolls; parking extra as per actual).`,
+    distance: `~230 km (${eYel.billedKm} km RT)`,
+    distanceSub: 'Via NH 48 (Vellore – Vaniyambadi)',
+    travelTime: '4.5 – 5 Hours',
+    travelTimeSub: 'Expressway + 14 Hairpin Bends',
+    startingFare: `${fmtRs(eYel.totalFare)} Est.`,
+    startingFareSub: `AC Sedan 2 Days / 1 Night (${eYel.billedKm} km)`,
+    tollsLabel: 'FASTag Tolls (Est.)',
+    tollsValue: `~${fmtRs(eYel.includedToll)} (Approx)`,
+    tollsSub: 'Inc. in est. • Parking extra',
+    calloutTitle: '14 Hairpin Bends Certified Drivers • Doorstep Chennai Pickup • ₹500 Advance to Confirm',
+    calloutDesc: 'Includes Punganoor Lake, Yelagiri Nature Park, Swamimalai Peak, Nilavoor Lake, and Jalagamparai Waterfalls.',
+    stayLabelSub: `${eYel.billedKm} km, Est. Tolls & Bata Included`,
+    getDropdownOptions: (r) => [
+      { value: "2", price: fmtRs(r[2] || eYel.totalFare), duration: "2 Days / 1 Night Stay", inclusions: `${eYel.billedKm} km Round Trip, 2-Day Driver Bata, Hill Fee & Approx. FASTag Tolls Included • Parking extra`, label: `2 Days / 1 Night (Recommended Weekend • ${eYel.billedKm} km)`, selected: true },
+      { value: "3", price: fmtRs(r[3] || eYel.totalFare), duration: "3 Days / 2 Nights Stay", inclusions: "750 km Round Trip, 3-Day Driver Bata, Hill Fee & Approx. FASTag Tolls Included • Parking extra", label: "3 Days / 2 Nights (Relaxed Stay • 750 km)" },
+      { value: "4", price: fmtRs(r[4] || eYel.totalFare), duration: "4 Days / 3 Nights Stay", inclusions: "1,000 km Round Trip, 4-Day Driver Bata, Hill Fee & Approx. FASTag Tolls Included • Parking extra", label: "4 Days / 3 Nights (Extended Hill Retreat • 1,000 km)" },
+    ],
+    baseInclusionsText: `${eYel.billedKm} km Round Trip, 2-Day Driver Bata, Hill Fee & Approx. FASTag Tolls Included`,
+    comparisonTitle: 'Why Travelers Book Kalidass Travels for Yelagiri vs. App Cabs',
+    comparisonDesc: 'Climbing Yelagiri\'s 14 hairpin bends requires experienced hill drivers. City app drivers frequently cancel at Vaniyambadi base or demand extra cash for mountain climbs.',
+    comparisonRows: [
+      { feature: 'Round-Trip Package Clarity', kalidass: `${fmtRs(eYel.totalFare)} Est. 2-Day Package (Sedan, ${eYel.billedKm} km + est. tolls)`, aggregators: 'Base fare only; return empty-km & night charges added later' },
+      { feature: '14 Hairpin Bend Ascent', kalidass: 'Guaranteed climb with hill-certified chauffeurs', aggregators: 'Frequent last-minute driver refusals at Vaniyambadi base' },
+      { feature: 'Driver Night Bata', kalidass: '100% included in your package estimate', aggregators: '₹500–₹800/night demanded in cash by driver' },
+      { feature: 'Local Sightseeing Standby', kalidass: 'Full standby for Punganoor Lake, Falls & Resorts', aggregators: 'Point-to-point drop only; extra charges for local viewpoints' },
+      { feature: 'Advance & Payment', kalidass: '₹500 Advance (₹1,000 Tempo/Urbania) • Balance post-trip', aggregators: '100% upfront wallet lock with steep cancellation penalties' },
+    ],
+    ctaHeading: 'Ready to Book Your Chennai to Yelagiri Hills Weekend Cab (2, 3 or 4 Days)?',
+  },
 };
+
+// Dynamic builder for the remaining 30 dedicated-engine outstation & temple routes
+const EXTRA_DEDICATED_META: Record<string, { label: string; route: string; time: string; spots: string }> = {
+  'madurai-meenakshi-temple-tour': { label: 'Madurai Meenakshi Temple', route: 'Via Trichy NH 38', time: '7.5 – 8.5 Hours', spots: 'Meenakshi Amman, Thiruparankundram, Alagar Kovil & Pazhamudircholai' },
+  'chennai-to-thirukadaiyur': { label: 'Thirukadaiyur Temple', route: 'Via ECR / Tindivanam', time: '5 – 5.5 Hours', spots: 'Abirami Amman & Amirthakadeswarar Temple (Sashtiapthapoorthi standby)' },
+  'chennai-to-srikalahasti': { label: 'Srikalahasti Temple', route: 'Via Tada / NH 16', time: '2.5 – 3 Hours', spots: 'Srikalahastheeswara Vayu Lingam & Rahu–Ketu Sarpa Dosha Pooja' },
+  'chennai-to-kanipakam': { label: 'Kanipakam Vinayaka Temple', route: 'Via Chittoor Hwy', time: '3 – 3.5 Hours', spots: 'Swayambhu Varasiddhi Vinayaka Swamy Temple & Ardha Mandapam' },
+  'chennai-to-palani': { label: 'Palani Murugan Temple', route: 'Via Trichy & Dindigul', time: '8 – 8.5 Hours', spots: 'Dhandayuthapani Swamy Hill Temple, Thiru Avinankudi & Idumban Hill' },
+  'chennai-to-bangalore-taxi': { label: 'Bangalore', route: 'Via NH 48 (Vellore–Hosur)', time: '6 – 6.5 Hours', spots: 'Doorstep city, Whitefield, Electronic City & Airport transfers' },
+  'chennai-to-madurai-taxi': { label: 'Madurai', route: 'Via Villupuram & Trichy NH 38', time: '7.5 – 8.5 Hours', spots: 'Meenakshi Temple, Thirumalai Nayakkar Palace & city drops' },
+  'chennai-to-ooty-taxi': { label: 'Ooty & Coonoor', route: 'Via Salem & Mettupalayam Ghat', time: '9 – 10 Hours', spots: 'Botanical Garden, Ooty Lake, Doddabetta Peak & Sims Park' },
+  'chennai-to-kodaikanal-taxi': { label: 'Kodaikanal Hills', route: 'Via Trichy & Batlagundu Ghat', time: '8.5 – 9.5 Hours', spots: 'Kodai Lake, Coaker\'s Walk, Pillar Rocks & Bryant Park' },
+  'chennai-to-mysore-taxi': { label: 'Mysore Palace', route: 'Via Bengaluru–Mysore Expressway', time: '8 – 9 Hours', spots: 'Mysore Palace, Chamundi Hills, Brindavan Gardens & Srirangapatna' },
+  'chennai-to-trichy-taxi': { label: 'Trichy Srirangam', route: 'Via Villupuram NH 38', time: '5.5 – 6 Hours', spots: 'Srirangam Ranganathaswamy, Rockfort & Samayapuram Mariamman' },
+  'chennai-to-hogenakkal': { label: 'Hogenakkal Falls', route: 'Via Krishnagiri & Dharmapuri', time: '5.5 – 6.5 Hours', spots: 'Coracle boating points, Crocodile Park & Cauvery falls viewpoints' },
+  'chennai-to-kolli-hills': { label: 'Kolli Hills (70 Bends)', route: 'Via Ulundurpet & Namakkal', time: '6.5 – 7.5 Hours', spots: 'Agaya Gangai Falls, Arapaleeswarar Temple & Seekuparai Viewpoint' },
+  'chennai-to-valparai': { label: 'Valparai (40 Bends)', route: 'Via Salem, Pollachi & Aliyar', time: '9.5 – 10.5 Hours', spots: 'Aliyar Dam, Loam\'s Viewpoint, Nallamudi Poonjolai & tea estates' },
+  'chennai-to-pollachi': { label: 'Pollachi & Topslip', route: 'Via Salem & Avinashi', time: '8.5 – 9.5 Hours', spots: 'Topslip Tiger Reserve, Valparai foothill & Masaniamman Temple' },
+  'chennai-to-courtallam': { label: 'Courtallam Waterfalls', route: 'Via Trichy, Madurai & Tenkasi', time: '9.5 – 10.5 Hours', spots: 'Main Falls, Five Falls, Old Courtallam & Kasiviswanathar Temple' },
+  'chennai-to-wayanad': { label: 'Wayanad Hills', route: 'Via Hosur, Mysore & Gundlupet', time: '10.5 – 11.5 Hours', spots: 'Edakkal Caves, Banasura Sagar Dam, Pookode Lake & Chembra' },
+  'chennai-to-thekkady': { label: 'Thekkady Periyar', route: 'Via Trichy, Dindigul & Kumily', time: '9.5 – 10.5 Hours', spots: 'Periyar Tiger Reserve boating, Spice Gardens & Elephant Junction' },
+  'chennai-to-alleppey': { label: 'Alleppey Backwaters', route: 'Via Salem, Coimbatore & Thrissur', time: '11.5 – 12.5 Hours', spots: 'Alleppey houseboat jetty, Marari Beach & Ambalapuzha Temple' },
+  'chennai-to-kanyakumari': { label: 'Kanyakumari', route: 'Via Madurai & Tirunelveli NH 44', time: '10.5 – 11.5 Hours', spots: 'Vivekananda Rock Ferry, Triveni Sangam, Thiruvalluvar Statue & Suchindram' },
+  'chennai-to-thanjavur': { label: 'Thanjavur Big Temple', route: 'Via Vikravandi & Kumbakonam', time: '5.5 – 6.5 Hours', spots: 'Brihadeeswarar Big Temple, Royal Palace & Saraswathi Mahal Library' },
+  'chennai-to-karaikudi': { label: 'Karaikudi Chettinad', route: 'Via Trichy & Pudukkottai', time: '6.5 – 7 Hours', spots: 'Chettinad heritage mansions, Athangudi tile makers & Pillayarpatti' },
+  'chennai-to-coimbatore': { label: 'Coimbatore & Isha', route: 'Via Salem & Avinashi NH 544', time: '8 – 9 Hours', spots: 'Isha Adiyogi, Marudhamalai Murugan Temple & Perur Pateeswarar' },
+  'chennai-to-salem': { label: 'Salem', route: 'Via Ulundurpet NH 79', time: '5.5 – 6 Hours', spots: '1008 Shiva Temple, Mettur Dam & Yercaud foothill transfers' },
+  'chennai-to-erode': { label: 'Erode', route: 'Via Salem & Bhavani NH 544', time: '6.5 – 7 Hours', spots: 'Bhavani Sangameshwarar, Kodiveri Dam & Chennimalai Murugan' },
+  'chennai-to-tirunelveli': { label: 'Tirunelveli', route: 'Via Trichy & Madurai NH 38', time: '9.5 – 10 Hours', spots: 'Nellaiappar Temple, Papanasam Dam & Manimuthar Falls' },
+  'chennai-to-kochi': { label: 'Kochi (Ernakulam)', route: 'Via Salem, Palakkad & Thrissur', time: '11 – 12 Hours', spots: 'Fort Kochi, Marine Drive, Cherai Beach & Ernakulam city transfers' },
+  'chennai-to-vijayawada': { label: 'Vijayawada', route: 'Via Nellore & Ongole NH 16', time: '7 – 8 Hours', spots: 'Kanaka Durga Temple, Prakasam Barrage & Undavalli Caves' },
+  'chennai-to-hyderabad': { label: 'Hyderabad', route: 'Via Nellore, Addanki & Narketpally', time: '10 – 11 Hours', spots: 'Charminar, Ramoji Film City, HITEC City & Secunderabad' },
+  'chennai-to-nellore': { label: 'Nellore', route: 'Via Tada & Naidupeta NH 16', time: '3 – 3.5 Hours', spots: 'Ranganayaka Swamy Temple, Sriharikota road & Penchalakona' },
+};
+
+for (const [slug, meta] of Object.entries(EXTRA_DEDICATED_META)) {
+  const e = engineEst(slug.replace(/-/g, ' '), 'sedan') || engineEst(meta.label, 'sedan');
+  if (!e) continue;
+  const isOneDay = e.days === 1;
+  const oneWayKm = Math.round(e.billedKm / 2);
+  const permitPart = e.isInterstate ? `${e.stateCode} permit (${fmtRs(e.statePermit)}), ` : '';
+  const hillPart = e.hillCharge ? `hill fee (${fmtRs(e.hillCharge)}), ` : '';
+  const tollLabel = isOneDay
+    ? `Verified Tolls (${fmtRs(e.includedToll)})`
+    : `Approx. Tolls (~${fmtRs(e.includedToll)})`;
+  PILGRIM_ROUTES[slug] = {
+    summaryTitle: `Chennai to ${meta.label} Cab: Key Trip Facts & Fares`,
+    summaryDesc: `Book a private Chennai to ${meta.label} AC cab (${e.days}-Day ${e.billedKm.toLocaleString('en-IN')} km round trip). AC Sedan estimate is ${fmtRs(e.totalFare)}, including fuel, ${fmtRs(e.driverBata)} driver bata, ${permitPart}${hillPart}and ${isOneDay ? 'verified' : 'approx.'} FASTag tolls (~${fmtRs(e.includedToll)}; parking extra as per actual).`,
+    distance: `~${oneWayKm} km (${e.billedKm.toLocaleString('en-IN')} km RT)`,
+    distanceSub: meta.route,
+    travelTime: meta.time,
+    travelTimeSub: isOneDay ? 'Same-Day Express Transit' : 'Per-Way Highway Transit',
+    startingFare: `${fmtRs(e.totalFare)} Est.`,
+    startingFareSub: `AC Sedan ${e.days}-Day (${e.billedKm.toLocaleString('en-IN')} km)`,
+    tollsLabel: e.isInterstate ? `${e.stateCode} Permit & Tolls` : 'FASTag Tolls & Parking',
+    tollsValue: e.isInterstate ? `${tollLabel} + Permit` : tollLabel,
+    tollsSub: 'Inc. in est. • Parking extra',
+    calloutTitle: `Doorstep Chennai Pickup • Verified Highway Chauffeurs • ₹500 Advance to Confirm`,
+    calloutDesc: `Covers ${meta.spots} — zero surge pricing and transparent post-trip settlement.`,
+    stayLabelSub: `${e.billedKm.toLocaleString('en-IN')} km, ${isOneDay ? 'Tolls' : 'Est. Tolls'} & Bata Included`,
+    getDropdownOptions: (r) => getFallbackStayOptions(r, 'sedan'),
+    baseInclusionsText: `${e.billedKm.toLocaleString('en-IN')} km Round Trip, ${permitPart}${hillPart}${fmtRs(e.driverBata)} Driver Bata & ${isOneDay ? 'Verified' : 'Approx.'} FASTag Tolls Included`,
+    comparisonTitle: `Why Travelers Book Kalidass Travels for Chennai to ${meta.label}`,
+    comparisonDesc: 'Outstation trips require upfront clarity on tolls, state permits, and driver bata. Here is how Kalidass Travels compares to app aggregators:',
+    comparisonRows: [
+      { feature: 'Round-Trip Package Clarity', kalidass: `${fmtRs(e.totalFare)} Est. ${e.days}-Day Sedan (${e.billedKm.toLocaleString('en-IN')} km + est. tolls)`, aggregators: 'Base fare only; return empty-km & night fees added later' },
+      ...(e.isInterstate ? [{ feature: `${e.stateCode} Interstate Border Permit`, kalidass: `₹${e.statePermit} Permit Pre-Included (Sedan)`, aggregators: 'Passenger pays cash permit + waiting fees at RTO border checkpost' }] : []),
+      { feature: 'NH Highway FASTag Tolls', kalidass: `${tollLabel} Pre-Calculated in Estimate`, aggregators: 'Unestimated toll add-ons billed separately at plazas' },
+      { feature: 'Driver Allowance (Bata)', kalidass: `${fmtRs(e.driverBata)} (${e.days}-Day) 100% included`, aggregators: 'Separate driver food/lodging cash demanded mid-trip' },
+      { feature: 'Advance & Payment', kalidass: '₹500 Advance (₹1,000 Tempo/Urbania) • Balance post-trip', aggregators: '100% upfront wallet lock with strict cancellation penalties' },
+    ],
+    ctaHeading: `Ready to Book Your Chennai to ${meta.label} Cab?`,
+  };
+}
 
 const pilgrimConfig = PILGRIM_ROUTES[service.slug];
 
@@ -1476,6 +1476,13 @@ if (service.slug === 'tirupati-package') {
     { "@type": "City", "name": "Chennai" },
     { "@type": "City", "name": "Yercaud" },
     { "@type": "City", "name": "Salem" },
+    { "@type": "AdministrativeArea", "name": "Tamil Nadu" }
+  );
+} else if (isYelagiri) {
+  areas.push(
+    { "@type": "City", "name": "Chennai" },
+    { "@type": "City", "name": "Yelagiri Hills" },
+    { "@type": "City", "name": "Tirupattur" },
     { "@type": "AdministrativeArea", "name": "Tamil Nadu" }
   );
 } else if (isVelankanni) {
@@ -1687,7 +1694,7 @@ if (!offersData && startingPrice) {
 
 const dynamicPriceRange = offersData
   ? `₹${Number(offersData.lowPrice || startingPrice || 3500).toLocaleString('en-IN')} - ₹${Number(offersData.highPrice || startingPrice || 40000).toLocaleString('en-IN')}`
-  : (isTirupati ? "₹6,000 - ₹27,000" : (isThiruvannamalai ? "₹6,500 - ₹18,500" : (isKanchipuram ? "₹3,500 - ₹18,000" : (isNavagraha ? "₹12,000 - ₹36,000" : (isRameswaram ? "₹18,500 - ₹48,000" : (isTiruchendur ? "₹19,500 - ₹49,000" : (isSabarimala ? "₹26,500 - ₹62,000" : (isChidambaram ? "₹7,400 - ₹26,500" : (isVellore ? "₹4,800 - ₹22,500" : (isThirukadaiyur ? "₹8,200 - ₹27,200" : (isVelankanni ? "₹10,020 - ₹40,800" : ((isMunnar || isCoorg) ? "₹18,020 - ₹54,400" : (isPondicherry ? "₹4,500 - ₹19,000" : "₹₹")))))))))))));
+  : (startingPrice ? `Starts ₹${Number(startingPrice).toLocaleString('en-IN')}` : '₹₹');
 
 // Construct Schema.org structured data
 const pageSchemas: any[] = [];
@@ -2235,33 +2242,7 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
 
               {/* Crisp, Direct Overview */}
               <p data-speakable="true" class="text-sm text-m3-on-surface-variant leading-relaxed font-normal max-w-xl">
-                {isTirupati
-                  ? "Doorstep Chennai to Tirupati round-trip private cab rental with driver. Flat rates from ₹6,000 (Sedan), ₹7,500 (Ertiga), ₹8,500 (Innova) covering 300 km, highway tolls, AP entry permit & driver bata."
-                  : isThiruvannamalai
-                  ? "Doorstep Chennai to Thiruvannamalai round-trip private cab rental with verified chauffeur. Flat rates from ₹6,500 (Sedan), 14 km Pournami Girivalam car standby, NH tolls & driver bata included."
-                  : isKanchipuram
-                  ? "Doorstep Chennai to Kanchipuram round-trip private cab rental with verified chauffeur. Flat rates from ₹4,155 (Sedan) covering 250 km, Kamakshi Amman darshan, silk weaver shopping wait & NH 48 tolls."
-                  : isNavagraha
-                  ? "Doorstep Chennai to Kumbakonam 9 Navagraha temples round-trip cab rental with verified chauffeur. Flat rates from ₹12,000 (Sedan) covering ~750 km 2-day parikrama route with zero surge pricing."
-                  : isRameswaram
-                  ? "Doorstep Chennai to Rameswaram & Dhanushkodi round-trip cab rental with verified chauffeur. Flat rates from ₹18,500 (Sedan) covering ~1,200 km, 22 holy theertham baths & Pamban bridge transit."
-                  : isTiruchendur
-                  ? "Senior-friendly doorstep Chennai to Tiruchendur Murugan Temple round-trip AC cab with Satvik chauffeur. Flat seashore temple (zero hill climbing) • 2-Day Express from ₹19,500, 3-Day Senior Pace + Nava Tirupathi from ₹23,000. Includes Kulasekarapattinam & Vanathirupathi."
-                  : isSabarimala
-                  ? "Doorstep Chennai to Sabarimala round-trip cab rental with satvik teetotaler chauffeur. Flat rates from ₹26,500 (Ertiga SUV) covering ~1,350 km, Nilakkal parking guidance & transparent billing."
-                  : isChidambaram
-                  ? "Doorstep Chennai to Chidambaram Natarajar Temple & Pichavaram round-trip cab rental with verified chauffeur. Flat rates from ₹7,400 (Sedan) covering ~450 km via ECR & mangrove boating stop."
-                  : isVellore
-                  ? "Doorstep Chennai to Vellore Sripuram Golden Temple round-trip cab rental with verified chauffeur. Flat rates from ₹4,800 (Sedan) covering ~300 km, NH 48 tolls, Fort & Jalakandeswarar stop."
-                  : isPondicherry
-                  ? "Doorstep Chennai to Pondicherry round-trip private cab rental via scenic ECR. Flat rates from ₹4,500 (Sedan) covering 320 km, Auroville, French White Town, Promenade Beach & ECR tolls."
-                  : isYercaud
-                  ? "Doorstep Chennai to Yercaud Hill Station round-trip weekend getaway with ghat-road chauffeur. Flat rates from ₹11,500 (Sedan) covering 720 km, Emerald Lake & coffee plantation viewpoints."
-                  : isMahabalipuram
-                  ? "Doorstep Chennai to Mahabalipuram round-trip coastal ECR day tour with private chauffeur. Flat rates from ₹2,200 (Sedan) covering Shore Temple, Pancha Rathas & Butter Ball."
-                  : isChennaiCity
-                  ? "Doorstep full-day Chennai city sightseeing tour with private AC cab. Flat 12-Hr / 120 Km rates from ₹3,700 (Sedan) covering Marina Beach, San Thome Basilica, Kapaleeshwarar Temple & museum."
-                  : service.overview}
+                {service.overview}
               </p>
               </div>
 
@@ -2473,6 +2454,15 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
               <Sparkles className="w-3.5 h-3.5" />
               <span>Fares &amp; Book</span>
             </a>
+            {pilgrimConfig && (
+              <a
+                href="#facts"
+                class="px-3 py-1.5 rounded-m3-full bg-m3-surface text-m3-on-surface-variant hover:bg-m3-surface-container-high hover:text-m3-on-surface border border-m3-outline-variant transition-colors shrink-0 font-medium flex items-center gap-1.5"
+              >
+                <Info className="w-3.5 h-3.5" />
+                <span>Trip Facts</span>
+              </a>
+            )}
             {isTiruchendur && (
               <a
                 href="#senior-comfort"
@@ -2548,6 +2538,47 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
 
     <!-- 2. MAIN CONTENT BODY CONTAINER -->
     <div class="max-w-4xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-8 space-y-4 sm:space-y-8">
+
+      {/* CALIBRATED #FACTS DIRECT ANSWER BLOCK (Google AI / Rich Snippet / GEO) */}
+      {hasDedicatedEngine && pilgrimConfig && (
+        <section
+          id="facts"
+          aria-labelledby="facts-heading"
+          class="bg-m3-surface rounded-m3-2xl border border-m3-outline-variant shadow-m3-1 p-4 sm:p-6 space-y-4 scroll-mt-40"
+        >
+          <div class="space-y-1.5">
+            <h2 id="facts-heading" class="text-base sm:text-xl font-extrabold text-m3-on-surface font-heading tracking-tight">
+              {pilgrimConfig.summaryTitle}
+            </h2>
+            <p data-speakable="true" class="text-xs sm:text-sm text-m3-on-surface-variant leading-relaxed">
+              {pilgrimConfig.summaryDesc}
+            </p>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+            <div class="bg-m3-surface-container-low rounded-m3-xl p-3 border border-m3-outline-variant/80">
+              <span class="block text-[11px] font-bold uppercase tracking-wider text-m3-primary">Distance</span>
+              <p class="text-sm sm:text-base font-extrabold text-m3-on-surface font-heading mt-0.5">{pilgrimConfig.distance}</p>
+              <span class="block text-[11px] text-m3-on-surface-variant mt-0.5">{pilgrimConfig.distanceSub}</span>
+            </div>
+            <div class="bg-m3-surface-container-low rounded-m3-xl p-3 border border-m3-outline-variant/80">
+              <span class="block text-[11px] font-bold uppercase tracking-wider text-m3-primary">Travel Time</span>
+              <p class="text-sm sm:text-base font-extrabold text-m3-on-surface font-heading mt-0.5">{pilgrimConfig.travelTime}</p>
+              <span class="block text-[11px] text-m3-on-surface-variant mt-0.5">{pilgrimConfig.travelTimeSub}</span>
+            </div>
+            <div class="bg-m3-surface-container-low rounded-m3-xl p-3 border border-m3-outline-variant/80">
+              <span class="block text-[11px] font-bold uppercase tracking-wider text-m3-primary">Starting Fare</span>
+              <p class="text-sm sm:text-base font-extrabold text-m3-on-surface font-heading mt-0.5">{pilgrimConfig.startingFare}</p>
+              <span class="block text-[11px] text-m3-on-surface-variant mt-0.5">{pilgrimConfig.startingFareSub}</span>
+            </div>
+            <div class="bg-m3-surface-container-low rounded-m3-xl p-3 border border-m3-outline-variant/80">
+              <span class="block text-[11px] font-bold uppercase tracking-wider text-m3-primary">{pilgrimConfig.tollsLabel}</span>
+              <p class="text-sm sm:text-base font-extrabold text-m3-on-surface font-heading mt-0.5">{pilgrimConfig.tollsValue}</p>
+              <span class="block text-[11px] text-m3-on-surface-variant mt-0.5">{pilgrimConfig.tollsSub}</span>
+            </div>
+          </div>
+        </section>
+      )}
       
       {/* DEDICATED SENIOR CITIZEN COMFORT & ACCESSIBILITY BANNER + NH 38 BIO-BREAK SCHEDULE (Tiruchendur Specific) */}
       {isTiruchendur && (
@@ -2700,7 +2731,9 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
                 {hasDedicatedEngine
                   ? (isChennaiCity
                       ? "Swipe through our verified fleet below. Local Chennai city sightseeing packages include fuel & driver allowance; parking extra at actuals."
-                      : "Swipe through our verified fleet below. All-inclusive estimates match the booking calculator above (base fare, driver bata, verified FASTag tolls & applicable state permits).")
+                      : isOneDayTollIncluded
+                      ? "Swipe through our verified fleet below. All-inclusive 1-day estimates match the booking calculator above (base fare, driver bata, verified FASTag tolls & applicable state permits)."
+                      : "Swipe through our verified fleet below. Multi-day estimates match the booking calculator above (base fare, driver bata, hill/permit fees & approx. FASTag tolls; parking extra at actuals).")
                   : "Fixed round-trip rates with doorstep pickup, sanitized dual AC cars, FASTag tolls, and driver allowance."}
               </p>
             </div>
@@ -2783,7 +2816,7 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
                   const cardPriceSubtext = isChennaiCity
                     ? "12 Hrs / 120 Km (Fuel & Bata Inc.)"
                     : engineEstimate
-                    ? `${engineEstimate.days}-Day (${engineEstimate.billedKm.toLocaleString('en-IN')} km • ${engineEstimate.isInterstate ? 'Tolls, Bata & Permit Inc.' : 'Tolls & Bata Inc.'}${engineEstimate.hillCharge > 0 ? ' • Hill Fee Inc.' : ''})`
+                    ? `${engineEstimate.days}-Day (${engineEstimate.billedKm.toLocaleString('en-IN')} km • ${engineEstimate.days === 1 ? (engineEstimate.isInterstate ? 'Tolls, Bata & Permit Inc.' : 'Tolls & Bata Inc.') : 'Est. Tolls & Bata Inc.'}${engineEstimate.hillCharge > 0 ? ' • Hill Fee Inc.' : ''})`
                     : "1-Day (Tolls & Bata Inc.)";
 
                   return (
@@ -3135,15 +3168,15 @@ Please share availability and confirmed quote.`;
             })();
           </script>
 
-          {/* Integrated Inclusions & Exclusions Drawer (Consolidated for zero scroll friction; omitted for dedicated engine packages where Hero Engine & Facts cover all inclusions) */}
-          {!hasDedicatedEngine && (service.includes || service.excludes) && (
+          {/* Integrated Inclusions & Exclusions Drawer */}
+          {(service.includes || service.excludes) && (
             <div class="border-t border-m3-outline-variant bg-m3-surface-container-lowest p-5 sm:p-6">
               <div class="grid md:grid-cols-2 gap-5 sm:gap-6">
                 {service.includes && (
                   <div class="space-y-2.5">
                     <h3 class="text-xs sm:text-sm font-bold text-m3-on-surface flex items-center gap-2 font-heading uppercase tracking-wide">
                       <CheckCircle2 className="w-4 h-4 text-m3-secondary shrink-0" />
-                      <span>100% Included In Total Fare</span>
+                      <span>Included In Estimated Total</span>
                     </h3>
                     <ul class="space-y-2">
                       {service.includes.map((item: string) => (
@@ -3858,7 +3891,7 @@ Please share availability and confirmed quote.`;
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 shrink-0"></span> Doorstep Chennai Pickup
             </span>
             <span class="flex items-center gap-1.5">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 shrink-0"></span> {isOneDayTollIncluded ? "Tolls Covered on 1-Day Tours" : "Tolls & Parking at Actuals"}
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 shrink-0"></span> {isOneDayTollIncluded ? "Tolls Covered on 1-Day Tours" : (hasDedicatedEngine && !isChennaiCity && !isAirportCorridor && !isActingDriver && !isCorporateOrGeneral) ? "Est. Tolls Included • Parking as per actual" : "Tolls & Parking at Actuals"}
             </span>
             <span class="flex items-center gap-1.5">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 shrink-0"></span> Police-Verified Chauffeurs

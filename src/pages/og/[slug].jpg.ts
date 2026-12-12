@@ -216,20 +216,6 @@ const categoryHubs: Record<string, {
       "24/7 Breakdown Backup & Doorstep Dispatch"
     ],
     heroImage: "/images/services/corporate.webp"
-  },
-  "chennai-to-yelagiri-hills": {
-    slug: "chennai-to-yelagiri-hills",
-    title: "Chennai to Yelagiri Hills Cab & Weekend Package",
-    category: "Popular Destinations",
-    route: "Chennai → Yelagiri Hills",
-    startingPrice: "₹7,500",
-    priceSub: "2-Day Package",
-    includes: [
-      "14 Hairpin Bends Certified Hill Chauffeurs",
-      "Punganoor Lake, Swamimalai & Jalagamparai Falls",
-      "AC Sedan, Ertiga, Innova Crysta & Tempo Traveller"
-    ],
-    heroImage: locationImages.bySlug["chennai-to-yelagiri-hills"]
   }
 };
 

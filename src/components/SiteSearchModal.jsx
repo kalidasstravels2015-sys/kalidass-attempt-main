@@ -19,23 +19,23 @@ const TYPE_TABS = [
 ];
 
 const FEATURED_WEEKEND = [
-  { name: 'Kodaikanal', meta: '3 Days • From ₹16,284', url: '/services/chennai-to-kodaikanal-taxi/' },
-  { name: 'Ooty', meta: '3 Days • From ₹17,040', url: '/services/chennai-to-ooty-taxi/' },
-  { name: 'Pondicherry', meta: '1–2 Days • From ₹4,500', url: '/services/pondicherry-one-day-trip/' },
-  { name: 'Yelagiri Hills', meta: '2 Days • From ₹7,500', url: '/services/chennai-to-yelagiri-hills/' },
-  { name: 'Munnar', meta: '3 Days • From ₹18,020', url: '/services/chennai-to-munnar/' },
-  { name: 'Coorg', meta: '3 Days • From ₹18,020', url: '/services/chennai-to-coorg/' },
-  { name: 'Yercaud', meta: '2–3 Days • From ₹11,500', url: '/services/yercaud-hills-weekend/' },
-  { name: 'Mahabalipuram', meta: '1 Day • From ₹2,200', url: '/services/mahabalipuram-ecr-temple-route/' },
+  { name: 'Kodaikanal', meta: '3 Days • From ₹17,620', url: '/services/chennai-to-kodaikanal-taxi/' },
+  { name: 'Ooty', meta: '3 Days • From ₹18,614', url: '/services/chennai-to-ooty-taxi/' },
+  { name: 'Pondicherry', meta: '1–2 Days • From ₹5,685', url: '/services/pondicherry-one-day-trip/' },
+  { name: 'Yelagiri Hills', meta: '2 Days • From ₹8,830', url: '/services/chennai-to-yelagiri-hills/' },
+  { name: 'Munnar', meta: '3 Days • From ₹20,007', url: '/services/chennai-to-munnar/' },
+  { name: 'Coorg', meta: '3 Days • From ₹19,831', url: '/services/chennai-to-coorg/' },
+  { name: 'Yercaud', meta: '2–3 Days • From ₹11,406', url: '/services/yercaud-hills-weekend/' },
+  { name: 'Mahabalipuram', meta: '1 Day • From ₹4,075', url: '/services/mahabalipuram-ecr-temple-route/' },
 ];
 
 const FEATURED_TEMPLES = [
-  { name: 'Tirupati Balaji', meta: '1 Day • From ₹6,000', url: '/services/tirupati-package/' },
-  { name: 'Kanchipuram', meta: '1 Day • From ₹3,500', url: '/services/kanchipuram-temple-trip/' },
-  { name: 'Thiruvannamalai', meta: '1 Day • From ₹6,500', url: '/services/thiruvannamalai-girivalam-trip/' },
-  { name: '9 Navagraha', meta: '2 Days • From ₹12,000', url: '/services/navagraha-tour/' },
-  { name: 'Rameswaram', meta: '2 Days • From ₹18,500', url: '/services/rameswaram-2-days/' },
-  { name: 'Sabarimala', meta: '3 Days • Pilgrimage', url: '/services/sabarimala-trip/' },
+  { name: 'Tirupati Balaji', meta: '1 Day • From ₹4,835', url: '/services/tirupati-package/' },
+  { name: 'Kanchipuram', meta: '1 Day • From ₹4,075', url: '/services/kanchipuram-temple-trip/' },
+  { name: 'Thiruvannamalai', meta: '1 Day • From ₹6,185', url: '/services/thiruvannamalai-girivalam-trip/' },
+  { name: '9 Navagraha', meta: '2 Days • From ₹10,200', url: '/services/navagraha-tour/' },
+  { name: 'Rameswaram', meta: '2 Days • From ₹18,102', url: '/services/rameswaram-2-days/' },
+  { name: 'Sabarimala', meta: '3 Days • From ₹22,071', url: '/services/sabarimala-trip/' },
 ];
 
 const FEATURED_OUTSTATION = [

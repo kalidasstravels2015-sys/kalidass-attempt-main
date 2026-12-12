@@ -35,6 +35,7 @@ Whenever any destination's `minDailyKm`, `plazaIds`, or vehicle tariff changes, 
 4. **ChatGPT Catalog:** `chatgpt-product-catalog.csv` — verify **both** the trailing `INR` price column **and** the description `Package Fare:` / `km` text match.
 5. **AI Chat & LLM/GEO Files:** `functions/api/ai-chat.js`, `src/pages/api/ai-chat.ts`, `public/llms.txt`, `public/.well-known/llms.txt`, and `public/llms-full.txt`.
 6. **Sync & Build Gate:** Always run `npm run sync:pricing`, `npm run verify:pricing`, and `npm run build`.
+7. **Live Page Cross-Check Gate:** After building, verify the rendered page (Hero subtitle & 3 points, `BookingEngine` math & `+ Parking as per actual`, `#facts`, Fleet Card prices/baggage, `Includes`/`Excludes`, and JSON-LD `AggregateOffer`) to confirm zero price drift and zero contradictory claims across sections.
 
 ## 7. Physics-First Hill & Ghat Detection (Never Name-Only)
 - Never rely solely on destination name/keyword matching for hill station or ghat charges. Google Places frequently returns Plus Codes (e.g., `JJ4H+663`), resorts, or sub-villages without the main hill name.

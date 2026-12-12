@@ -1,6 +1,7 @@
 // Master Tour Booking Configurations for Kalidass Travels Tour Engines
 // Strictly adheres to Motor Vehicles Rules, Consumer Protection Act, and .agents/rules/booking-engine-specifications.md
 import tariffConfig from './tariff_config.json' with { type: 'json' };
+import { computeOutstationRoundTripEstimate, resolveEngineVehicleKey } from '../utils/outstationFareHelper.js';
 
 export const TOUR_CONFIGS = {
   'tirupati-package': {
@@ -9209,5 +9210,38 @@ for (const slug of templeGroupSlugs) {
     { id: 'tempo20', name: '20-Seater Grand Tempo', shortName: '20S Tempo', capacity: 20, luggage: '15 Bags', tag: 'Large Group', ...s20, extraHourRate: 500 },
     { id: 'minibus26', name: '26-Seater Mini Bus', shortName: '26S Mini Bus', capacity: 26, luggage: '20 Bags', tag: 'Full Family Bus', ...s26, extraHourRate: 600 }
   );
+}
+
+// Option A Canonical Sync: align every route in TOUR_CONFIGS to computeOutstationRoundTripEstimate()
+for (const [slug, tourData] of Object.entries(TOUR_CONFIGS)) {
+  const destHint = slug.replace(/-/g, ' ');
+  const sedDefault = computeOutstationRoundTripEstimate({ destinationText: destHint, vehicleKey: 'sedan', tariffConfig });
+  if (!sedDefault) continue;
+
+  if (tourData.destination && sedDefault.billedKm) {
+    tourData.destination.roundTripKm = sedDefault.billedKm;
+  }
+
+  const permitTxt = sedDefault.isInterstate ? ` + ${sedDefault.stateCode} State Permit` : '';
+  const hillTxt = sedDefault.hillCharge ? ' + Hill Fee' : '';
+  if (tourData.inclusions) {
+    tourData.inclusions.standard = `Covers ${sedDefault.days === 1 ? 'Verified FASTag Tolls' : 'Approx. FASTag Tolls'}${permitTxt}${hillTxt} + Driver Bata • Parking at Actuals`;
+    tourData.inclusions.multiDay = `Covers Cab, Driver Bata${permitTxt}${hillTxt} & Approx. FASTag Tolls • Parking at Actuals`;
+  }
+
+  if (Array.isArray(tourData.vehicles)) {
+    for (const veh of tourData.vehicles) {
+      const vKey = resolveEngineVehicleKey(veh.name || veh.id);
+      if (!veh.rates) continue;
+      for (const dStr of Object.keys(veh.rates)) {
+        const dNum = Number(dStr) || sedDefault.days;
+        const est = computeOutstationRoundTripEstimate({ destinationText: destHint, vehicleKey: vKey, days: dNum, tariffConfig });
+        if (!est) continue;
+        veh.rates[dNum] = est.totalFare;
+        if (veh.driverBata) veh.driverBata[dNum] = est.driverBata;
+        if (veh.vehicleHire) veh.vehicleHire[dNum] = est.totalFare - est.driverBata;
+      }
+    }
+  }
 }
 

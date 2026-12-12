@@ -4,6 +4,9 @@ import Breadcrumbs from "../components/SEO/Breadcrumbs.astro";
 import serviceDetails from "../data/serviceDetails.json";
 import siteContent from "../data/siteContent.json";
 import { getAllDrivers } from "../data/driversData";
+import { getAllTollCorridors } from "../lib/tollCorridors.js";
+
+const tollCorridors = getAllTollCorridors();
 
 const breadcrumbItems = [
   { name: "Home", item: "/" },
@@ -36,6 +39,20 @@ const corePortals = [
     desc: "Interactive fare estimation tool for outstation round-trips, one-way drops, local car rentals, and acting driver duties.",
     tag: "Interactive Tool",
     badge: "Instant Estimate"
+  },
+  {
+    title: "NHAI FASTag Toll & State Permit Finder",
+    url: "/toll-and-permit/",
+    desc: "Check live NHAI plaza-by-plaza FASTag tolls (Car, Tempo 12S, Bus) and Parivahan interstate permits between any start and end points.",
+    tag: "Toll & Permit Tool",
+    badge: "Live NHAI Data"
+  },
+  {
+    title: "Interstate Permit Charges Guide (AP, PY, KA, KL, TS)",
+    url: "/state-permit-charges-from-chennai/",
+    desc: "Official Parivahan CheckPost state border entry permit fee schedule for Pondicherry, Andhra Pradesh, Karnataka, Kerala, and Telangana.",
+    tag: "Permit Guide",
+    badge: "Parivahan Rates"
   },
   {
     title: "Vehicle Fleet Catalog",
@@ -121,9 +138,9 @@ const coreHubs = [
   {
     title: "Chennai to Yelagiri Hills Cab & Tour Package",
     url: "/services/chennai-to-yelagiri-hills/",
-    desc: "Dedicated 2-day Chennai to Yelagiri Hills cab package from ₹7,500 with 14 hairpin-bend certified chauffeurs, Punganoor Lake & Jalagamparai Falls.",
+    desc: "Dedicated 2-day Chennai to Yelagiri Hills cab package from ₹8,830 (est. tolls & bata inc.) with 14 hairpin-bend certified chauffeurs, Punganoor Lake & Jalagamparai Falls.",
     tag: "Hill Getaway",
-    badge: "From ₹7,500"
+    badge: "From ₹8,830"
   },
   {
     title: "Acting Drivers in Chennai",
@@ -229,6 +246,12 @@ const machineEndpoints = [
     badge: "REST JSON API"
   },
   {
+    title: "Tolls & State Permits API (api/tolls.json)",
+    url: "/api/tolls.json",
+    desc: "Machine-readable JSON dataset covering 56 NHAI highway toll corridors (Car, Tempo 12S, Bus) and South India Parivahan border permit rates.",
+    badge: "REST JSON API"
+  },
+  {
     title: "OpenAPI 3.1 Specification (openapi.json)",
     url: "/openapi.json",
     desc: "OpenAPI 3.1 machine specification allowing AI assistants and GPT plugins to discover callable travel booking actions.",
@@ -255,7 +278,7 @@ const sitemapDirectorySchema = {
   "@id": `${canonicalURL}#directory`,
   "name": "Kalidass Travels Complete Directory & Sitemap",
   "description": "Index of all web pages, outstation routes, airport transfer hubs, temple pilgrimages, vehicle fleets, verified chauffeurs, and machine-readable AI resources.",
-  "numberOfItems": corePortals.length + coreHubs.length + serviceDetails.length + driversList.length + machineEndpoints.length,
+  "numberOfItems": corePortals.length + coreHubs.length + serviceDetails.length + driversList.length + tollCorridors.length + machineEndpoints.length,
   "itemListElement": [
     ...corePortals.map((p, idx) => ({
       "@type": "ListItem",
@@ -286,6 +309,12 @@ const sitemapDirectorySchema = {
       "position": corePortals.length + coreHubs.length + serviceDetails.length + driversList.length + idx + 1,
       "name": m.title,
       "item": `https://kalidasstravels.in${m.url}`
+    })),
+    ...tollCorridors.map((c, idx) => ({
+      "@type": "ListItem",
+      "position": corePortals.length + coreHubs.length + serviceDetails.length + driversList.length + machineEndpoints.length + idx + 1,
+      "name": `${c.title} NHAI FASTag Toll Charges`,
+      "item": `https://kalidasstravels.in${c.url}`
     }))
   ]
 };
@@ -573,6 +602,35 @@ const sitemapDirectorySchema = {
                 <span>★</span>
                 <span>{driver.rating}</span>
               </div>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <!-- Section 7B: NHAI Toll & State Permit Corridors -->
+      <section id="toll-corridors" class="scroll-mt-24">
+        <div class="flex items-center justify-between gap-3 mb-6">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-m3-primary text-white flex items-center justify-center font-bold text-lg">7B</div>
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-m3-on-surface">NHAI FASTag Toll &amp; Interstate Permit Corridors ({tollCorridors.length})</h2>
+              <p class="text-xs sm:text-sm text-m3-on-surface-variant">Plaza-by-plaza toll charges for Car, Tempo Traveller 12S, and Mini Bus plus interstate CheckPost permits.</p>
+            </div>
+          </div>
+          <a href="/toll-and-permit/" class="text-xs font-bold text-m3-primary hover:underline shrink-0">Live Toll Finder ↗</a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+          {tollCorridors.map((c) => (
+            <a
+              href={c.url}
+              class="group block p-3.5 bg-m3-surface-container-lowest border border-m3-outline-variant hover:border-m3-primary rounded-xl shadow-xs transition-all"
+            >
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-[11px] font-semibold text-m3-on-surface-variant">{c.distanceKm} km &bull; {c.plazaCount} plazas</span>
+                <span class="text-[11px] font-bold text-m3-primary">₹{c.carOneWay}</span>
+              </div>
+              <h3 class="text-xs font-bold text-m3-on-surface group-hover:text-m3-primary">{c.title} Toll</h3>
             </a>
           ))}
         </div>

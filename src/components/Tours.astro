@@ -163,9 +163,9 @@ const templePackageMeta: Record<string, TourMeta> = {
     highlights: [
       "Thillai Natarajar Temple Spatika Lingam puja",
       "Pichavaram Mangrove forest motorboat ride visit",
-      "All ECR Highway Tolls, Parking & Bata included"
+      "All ECR Highway Tolls & Bata included"
     ],
-    inclusionPill: "ECR Tolls, Parking & Driver Bata Included",
+    inclusionPill: "ECR Tolls & Driver Bata Included",
     whatsappMsg: "Hi Kalidass Travels, I want to book the Chidambaram & Pichavaram Tour."
   },
   "sabarimala-trip": {
@@ -209,7 +209,7 @@ const templePackageMeta: Record<string, TourMeta> = {
           cleanTitle: tour.title,
           badge: "Temple Tour",
           durationLabel: tour.duration || "1 Day",
-          startingPrice: "₹6,000",
+          startingPrice: tourPrice("tirupati"),
           carType: "Sedan",
           highlights: [tour.overview?.slice(0, 80) + "..."],
           inclusionPill: "1-Day Package: Tolls & Bata Included",

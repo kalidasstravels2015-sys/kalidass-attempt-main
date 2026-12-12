@@ -23,8 +23,6 @@ import {
   ArrowDown,
   ExternalLink,
   Sparkles,
-  LocateFixed,
-  Loader2,
   X
 } from 'lucide-react';
 import WhatsAppIcon from './react/WhatsAppIcon.jsx';
@@ -33,7 +31,7 @@ import { buildWhatsAppUrl, WHATSAPP_CONFIG } from '../utils/whatsapp';
 import tariffConfig from '../data/tariff_config.json';
 import { peekNextQuotationId, getNextQuotationId, getFormattedDateCode, formatWhatsAppRefId } from '../utils/sequenceGenerator';
 import { loadGoogleMaps } from '../lib/googleMapsLoader';
-import { resolveCurrentLocation } from '../utils/currentLocationHelper';
+import LocationPicker from './LocationPicker';
 import { getFleetImageDimensions } from '../utils/vehicleMetadata';
 import { formatPickedPlaceName, formatRouteEndpoint } from '../utils/placeFormatter';
 import {
@@ -1041,26 +1039,26 @@ export default function BookingEngine({
   const returnInputRef = useRef(null);
   const vehicleScrollerRef = useRef(null);
   const [validationError, setValidationError] = useState('');
-  const [locatingField, setLocatingField] = useState(null);
+  const [mapPickerState, setMapPickerState] = useState({
+    open: false,
+    target: null,
+    initialAddress: '',
+  });
 
-  const handleUseCurrentLocation = useCallback(async (fieldKey, onResolved) => {
-    if (locatingField) return;
-    setLocatingField(fieldKey);
+  const openMapPicker = useCallback((target, initialAddress = '') => {
+    loadGoogleMaps().catch(() => {});
     setValidationError('');
     try {
       document.querySelectorAll('.pac-container').forEach((el) => {
         el.style.display = 'none';
       });
     } catch (_) {}
-    try {
-      const { address, coords } = await resolveCurrentLocation();
-      onResolved(address, coords);
-    } catch (err) {
-      setValidationError(err?.message || 'Unable to fetch current location. Please type your area.');
-    } finally {
-      setLocatingField(null);
-    }
-  }, [locatingField]);
+    setMapPickerState({
+      open: true,
+      target,
+      initialAddress: initialAddress || '',
+    });
+  }, []);
 
   const initAutocomplete = useCallback(() => {
     if (!window.google?.maps?.places?.Autocomplete) return;
@@ -1485,7 +1483,7 @@ export default function BookingEngine({
             {isExtraEstimate ? (
               <>
                 <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mr-1">(approx)</span>
-                <span>{displayTollAmt.toLocaleString('en-IN')}</span>
+                <span>₹{displayTollAmt.toLocaleString('en-IN')}</span>
               </>
             ) : (
               `₹${displayTollAmt.toLocaleString('en-IN')}`
@@ -2220,11 +2218,12 @@ export default function BookingEngine({
             returnRule: `${effectiveRoundDays}-Day Both-Way FASTag`,
           };
         }
-        // The 1-Day Toll Invariant & Multi-Day Strictly Extra Policy:
-        // 1-day verified outstation trips include NHAI tolls upfront; multi-day (>1 day) trips keep tolls & parking strictly extra at actuals.
+        // 1-day verified outstation trips lock NHAI tolls upfront; multi-day (>1 day) trips include the approximate
+        // verified FASTag toll in Estimated Total while still marking tolls as approx/actuals so the sum adds up clearly.
         const isMultiDayOutstation = effectiveRoundDays > 1;
         const tollIsExtraEstimate = isMultiDayOutstation || !tollResult.verified;
         const includedToll = !isMultiDayOutstation && tollResult.verified ? tollResult.exactToll : 0;
+        const estimatedTollIncluded = tollResult.verified ? tollResult.exactToll : 0;
 
         const vehicleCategory = vehicleMeta.category || 'sedan';
         let stateCode = 'TN';
@@ -2264,7 +2263,7 @@ export default function BookingEngine({
           effectiveRouteDistance
         );
         const hillCharge = hillInfo.hillCharge || 0;
-        const baseSubtotal = kmCost + totalBata + statePermit + includedToll + hillCharge;
+        const baseSubtotal = kmCost + totalBata + statePermit + estimatedTollIncluded + hillCharge;
         const taxableAmount = kmCost + totalBata + includedToll + hillCharge;
         const gstAmount = needGst ? Math.round(taxableAmount * 0.05) : 0;
         const totalFare = baseSubtotal + gstAmount;
@@ -2295,6 +2294,7 @@ export default function BookingEngine({
           billedKm,
           drivingTimeLabel: drivingTime?.label || null,
           drivingTimeMinutes: drivingTime?.minutes || null,
+          minDailyKm,
           minPackageKm,
           remainingKm,
           minPackageCost,
@@ -2404,7 +2404,7 @@ export default function BookingEngine({
           effectiveRouteDistance
         );
         const hillCharge = hillInfo.hillCharge || 0;
-        const baseSubtotal = kmCost + totalBata + statePermit + includedToll + hillCharge;
+        const baseSubtotal = kmCost + totalBata + statePermit + estimatedTollIncluded + hillCharge;
         const taxableAmount = kmCost + totalBata + includedToll + hillCharge;
         const gstAmount = needGst ? Math.round(taxableAmount * 0.05) : 0;
         const totalFare = baseSubtotal + gstAmount;
@@ -2428,6 +2428,7 @@ export default function BookingEngine({
           billedKm,
           drivingTimeLabel: drivingTime?.label || null,
           drivingTimeMinutes: drivingTime?.minutes || null,
+          minDailyKm,
           minPackageKm,
           remainingKm,
           minPackageCost,
@@ -2821,8 +2822,8 @@ Ref: ${cleanRef}`;
       const airportFareLines = isOutstationAirport
         ? [
             currentBreakdown.remainingKm > 0
-              ? `• ${Math.round(currentBreakdown.billedKm)} km × ₹${currentBreakdown.ratePerKm}/km = ₹${(currentBreakdown.kmCost ?? 0).toLocaleString('en-IN')}`
-              : `• Minimum ${Math.round(currentBreakdown.minPackageKm || currentBreakdown.billedKm)} km × ₹${currentBreakdown.ratePerKm}/km = ₹${(currentBreakdown.minPackageCost ?? currentBreakdown.kmCost ?? 0).toLocaleString('en-IN')}`,
+              ? `• Base Fare: ${Math.round(currentBreakdown.billedKm)} km × ₹${currentBreakdown.ratePerKm}/km = ₹${(currentBreakdown.kmCost ?? 0).toLocaleString('en-IN')}`
+              : `• Min Drop: ${Math.round(currentBreakdown.minPackageKm || currentBreakdown.billedKm)} km included\n• Base Fare: ${Math.round(currentBreakdown.minPackageKm || currentBreakdown.billedKm)} km × ₹${currentBreakdown.ratePerKm}/km = ₹${(currentBreakdown.minPackageCost ?? currentBreakdown.kmCost ?? 0).toLocaleString('en-IN')}`,
             ...(currentBreakdown.driverBata > 0 ? [`• Driver Bata (1 Day) = ₹${currentBreakdown.driverBata.toLocaleString('en-IN')}`] : []),
             ...(hasVerifiedToll ? [`• Tolls (${currentBreakdown.tollResult.plazaCount} Plazas) = ₹${currentBreakdown.includedToll.toLocaleString('en-IN')}`] : []),
             ...(currentBreakdown.isInterstate && currentBreakdown.statePermit > 0 ? [`• State Entry Permit (${currentBreakdown.stateCode}) = ₹${currentBreakdown.statePermit.toLocaleString('en-IN')}`] : []),
@@ -2886,17 +2887,29 @@ Ref: ${cleanRef}`;
     const tollUnit = currentBreakdown.tollResult?.isMultiStop ? 'Crossings' : 'Plazas';
     const tollBillingLine = tollVerified
       ? `\n• Tolls (${currentBreakdown.tollResult.plazaCount} ${tollUnit}): ₹${currentBreakdown.includedToll.toLocaleString('en-IN')}`
-      : '';
-    const extraLabel = tollVerified
+      : tollIsExtra
+        ? `\n• Est. FASTag Tolls (${currentBreakdown.tollResult.plazaCount} ${tollUnit} • Actuals): ~₹${currentBreakdown.tollResult.exactToll.toLocaleString('en-IN')}`
+        : '';
+    const extraLabel = (tollVerified || tollIsExtra)
       ? 'Parking'
       : 'Toll & Parking';
 
     const minPackageKm = currentBreakdown.minPackageKm || billedKm;
     const remainingKm = currentBreakdown.remainingKm || 0;
     const minPackageCost = currentBreakdown.minPackageCost ?? kmCost;
-    const baseFareLines = remainingKm > 0
-      ? `• ${Math.round(billedKm)} km × ₹${ratePerKm}/km = ₹${kmCost.toLocaleString('en-IN')}`
-      : `• Minimum ${Math.round(minPackageKm)} km × ₹${ratePerKm}/km = ₹${minPackageCost.toLocaleString('en-IN')}`;
+    const minDailyKm = currentBreakdown.minDailyKm || 250;
+    const roundDays = currentBreakdown.tripDays || outstationDays || 1;
+    const dailyRuleLabel = roundDays > 1
+      ? `${minDailyKm} km/day × ${roundDays} days`
+      : `${minDailyKm} km/day`;
+
+    const baseFareLines = isRound
+      ? (remainingKm > 0
+          ? `• ${dailyRuleLabel} = ${Math.round(minPackageKm)} km min (Est. trip: ${Math.round(billedKm)} km)\n• Base Fare: ${Math.round(billedKm)} km × ₹${ratePerKm}/km = ₹${kmCost.toLocaleString('en-IN')}`
+          : `• ${dailyRuleLabel} = ${Math.round(minPackageKm)} km included\n• Base Fare: ${Math.round(minPackageKm)} km × ₹${ratePerKm}/km = ₹${minPackageCost.toLocaleString('en-IN')}`)
+      : (remainingKm > 0
+          ? `• Base Fare: ${Math.round(billedKm)} km × ₹${ratePerKm}/km = ₹${kmCost.toLocaleString('en-IN')}`
+          : `• Min Drop: ${Math.round(minPackageKm)} km included\n• Base Fare: ${Math.round(minPackageKm)} km × ₹${ratePerKm}/km = ₹${minPackageCost.toLocaleString('en-IN')}`);
 
     return `Hi Kalidass Travels, please check cab availability:
 
@@ -2912,8 +2925,8 @@ ${baseFareLines}
 *Estimated Total: ${fareFormatted}*
 + ${extraLabel} as per actual${hillNote}
 
-*Over-limit (beyond ${billedKm} km):*
-• Extra Distance: ₹${currentBreakdown.extraKmRate || ratePerKm}/km
+If total usage exceeds ${Math.round(billedKm)} km:
+• Extra km: ₹${currentBreakdown.extraKmRate || ratePerKm}/km
 ${nightDrivingLine}
 
 • Advance: ${advanceAmount} (UPI: saravn.appu@okhdfcbank)
@@ -3221,7 +3234,6 @@ Ref: ${cleanRef}`;
                       : 'bg-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white font-medium'
                   }`}
                 >
-                  <Car className="w-3.5 h-3.5 shrink-0" />
                   <span>Outstation</span>
                 </button>
                 <button
@@ -3253,9 +3265,8 @@ Ref: ${cleanRef}`;
 
               {/* Pickup Location */}
               <div>
-                <label htmlFor="pickup-input" className="flex items-center gap-1.5 text-xs font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
-                  <MapPin className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Pickup Location</span>
+                <label htmlFor="pickup-input" className="block text-xs font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
+                  Pickup Location
                 </label>
                 <div className="relative flex items-center">
                   <input
@@ -3290,22 +3301,12 @@ Ref: ${cleanRef}`;
                     )}
                     <button
                       type="button"
-                      onClick={() =>
-                        handleUseCurrentLocation('pickup', (addr, coords) => {
-                          setOutstationPickup(addr);
-                          setOriginCoords(coords);
-                        })
-                      }
-                      disabled={Boolean(locatingField)}
-                      title="Use current location"
-                      aria-label="Use current location for pickup"
-                      className="w-8 h-8 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 active:scale-90 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-wait focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                      onClick={() => openMapPicker('pickup', outstationPickup)}
+                      title="Choose on map"
+                      aria-label="Choose pickup location on map"
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 active:scale-90 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                     >
-                      {locatingField === 'pickup' ? (
-                        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                      ) : (
-                        <LocateFixed className="w-4 h-4" aria-hidden="true" />
-                      )}
+                      <MapPin className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -3329,12 +3330,10 @@ Ref: ${cleanRef}`;
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-1">
                         <label htmlFor="drop-input" className="flex items-center gap-1.5 text-xs font-semibold text-m3-on-surface-variant dark:text-slate-300">
-                          {extraStops.length > 0 ? (
+                          {extraStops.length > 0 && (
                             <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-blue-600 text-white text-[10px] font-bold">
                               1
                             </span>
-                          ) : (
-                            <Navigation className="w-3.5 h-3.5 text-slate-500 rotate-45" />
                           )}
                           <span>{extraStops.length > 0 ? 'Stop 1 (First Destination)' : 'Destination'}</span>
                         </label>
@@ -3423,22 +3422,12 @@ Ref: ${cleanRef}`;
                           )}
                           <button
                             type="button"
-                            onClick={() =>
-                              handleUseCurrentLocation('drop', (addr, coords) => {
-                                setDestCoords(coords);
-                                handleDestinationSelect(addr);
-                              })
-                            }
-                            disabled={Boolean(locatingField)}
-                            title="Use current location"
-                            aria-label="Use current location for destination"
-                            className="w-8 h-8 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 active:scale-90 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-wait focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                            onClick={() => openMapPicker('drop', outstationDrop)}
+                            title="Choose on map"
+                            aria-label="Choose destination on map"
+                            className="w-8 h-8 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 active:scale-90 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                           >
-                            {locatingField === 'drop' ? (
-                              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                            ) : (
-                              <LocateFixed className="w-4 h-4" aria-hidden="true" />
-                            )}
+                            <MapPin className="w-4 h-4" aria-hidden="true" />
                           </button>
                         </div>
                       </div>
@@ -3549,23 +3538,12 @@ Ref: ${cleanRef}`;
                               )}
                               <button
                                 type="button"
-                                onClick={() =>
-                                  handleUseCurrentLocation(`stop-${stop.id}`, (addr, coords) => {
-                                    setExtraStops((prev) =>
-                                      prev.map((s) => (s.id === stop.id ? { ...s, text: addr, coords } : s))
-                                    );
-                                  })
-                                }
-                                disabled={Boolean(locatingField)}
-                                title="Use current location"
-                                aria-label={`Use current location for Stop ${stopNum}`}
-                                className="w-8 h-8 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 active:scale-90 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-wait focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                                onClick={() => openMapPicker({ type: 'stop', id: stop.id }, stop.text)}
+                                title="Choose on map"
+                                aria-label={`Choose Stop ${stopNum} on map`}
+                                className="w-8 h-8 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 active:scale-90 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                               >
-                                {locatingField === `stop-${stop.id}` ? (
-                                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                                ) : (
-                                  <LocateFixed className="w-4 h-4" aria-hidden="true" />
-                                )}
+                                <MapPin className="w-4 h-4" aria-hidden="true" />
                               </button>
                             </div>
                           </div>
@@ -3843,22 +3821,12 @@ Ref: ${cleanRef}`;
                     )}
                     <button
                       type="button"
-                      onClick={() =>
-                        handleUseCurrentLocation('local-pickup', (addr, coords) => {
-                          setOutstationPickup(addr);
-                          setOriginCoords(coords);
-                        })
-                      }
-                      disabled={Boolean(locatingField)}
-                      title="Use current location"
-                      aria-label="Use current location for pickup area"
-                      className="w-8 h-8 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 active:scale-90 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-wait focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                      onClick={() => openMapPicker('local-pickup', outstationPickup)}
+                      title="Choose on map"
+                      aria-label="Choose pickup area on map"
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 active:scale-90 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                     >
-                      {locatingField === 'local-pickup' ? (
-                        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                      ) : (
-                        <LocateFixed className="w-4 h-4" aria-hidden="true" />
-                      )}
+                      <MapPin className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -3925,9 +3893,8 @@ Ref: ${cleanRef}`;
 
               {/* Airport Destination */}
               <div>
-                <label htmlFor="airport-dest-input" className="flex items-center gap-1.5 text-xs font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
-                  <MapPin className="w-3.5 h-3.5 text-blue-600" />
-                  <span>To (Your Destination / Hotel / City)</span>
+                <label htmlFor="airport-dest-input" className="block text-xs font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
+                  To (Your Destination / Hotel / City)
                 </label>
                 <div className="relative flex items-center">
                   <input
@@ -3969,23 +3936,12 @@ Ref: ${cleanRef}`;
                     )}
                     <button
                       type="button"
-                      onClick={() =>
-                        handleUseCurrentLocation('airport-dest', (addr, coords) => {
-                          setAirportDropAddress(addr);
-                          setAirportCoords(coords);
-                          setResolvedAirportDistance({ resolved: false, oneWayKm: null, totalGarageLoopKm: null, plazas: [], verified: false, source: 'none' });
-                        })
-                      }
-                      disabled={Boolean(locatingField)}
-                      title="Use current location"
-                      aria-label="Use current location for airport destination"
-                      className="w-8 h-8 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 active:scale-90 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-wait focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                      onClick={() => openMapPicker('airport-dest', airportDropAddress)}
+                      title="Choose on map"
+                      aria-label="Choose airport destination on map"
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 active:scale-90 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                     >
-                      {locatingField === 'airport-dest' ? (
-                        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                      ) : (
-                        <LocateFixed className="w-4 h-4" aria-hidden="true" />
-                      )}
+                      <MapPin className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -4617,11 +4573,9 @@ Ref: ${cleanRef}`;
                         ₹{currentBreakdown.totalFare.toLocaleString('en-IN')}
                       </span>
                       <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-0.5 block">
-                        {currentBreakdown.tollIsExtraEstimate && currentBreakdown.tollResult?.exactToll > 0
-                          ? `+ Tolls (approx ${currentBreakdown.tollResult.exactToll.toLocaleString('en-IN')}) & Parking as per actual`
-                          : currentBreakdown.tollResult?.verified
-                            ? '+ Parking as per actual'
-                            : '+ Toll & Parking as per actual slip'}
+                        {currentBreakdown.tollResult?.verified
+                          ? '+ Parking as per actual'
+                          : '+ Toll & Parking as per actual slip'}
                       </span>
                     </div>
                   </div>
@@ -4733,6 +4687,20 @@ Ref: ${cleanRef}`;
                 >
                   {activeVehicleList.map((item) => {
                     const isSelected = selectedVehicleKey === item.key;
+                    const vConfig = tariffConfig.tempo_fleet?.[item.key] || tariffConfig.vehicles?.[item.key] || {};
+                    const isItemRound = activeTab === 'outstation' && (outstationTripType === 'round' || !isVehicleEligibleForOneWay(item.key, item));
+                    const itemMinDailyKm = getEffectiveOutstationMinDailyKm({
+                      destMinDailyKm: resolvedDestination?.minDailyKm,
+                      vehicleMinDailyKm: vConfig.min_km_per_day,
+                      vehicleCategory: item.category,
+                    });
+                    const itemMinDropKm = activeTab === 'airport'
+                      ? (currentBreakdown.minPackageKm || 0)
+                      : (vConfig.min_drop_km || (item.category === 'tempo' || item.category === 'coach' ? 250 : 130));
+                    const itemKmRuleLabel = isItemRound
+                      ? `Min ${itemMinDailyKm} km/day`
+                      : (itemMinDropKm > 0 ? `Min ${Math.round(itemMinDropKm)} km` : 'Highway Transfer');
+                    const itemBagsLabel = item.bags ? `${item.bags} Bags` : (item.seats >= 12 ? '10+ Bags' : '2 Bags');
                     return (
                       <button
                         key={item.key}
@@ -4762,10 +4730,10 @@ Ref: ${cleanRef}`;
                             {item.name}
                           </div>
                           <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap">
-                            {item.seats} Seats
+                            {item.seats} Seats • {itemBagsLabel}
                           </div>
                           <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap">
-                            {item.bags ? `${item.bags} Bags` : (item.seats >= 12 ? '10+ Bags' : '2 Bags')}
+                            {itemKmRuleLabel}
                           </div>
                         </div>
                         {isSelected && (
@@ -4792,8 +4760,8 @@ Ref: ${cleanRef}`;
                       <meta itemProp="unitCode" content="KMT" />
                       <span itemProp="name">
                         {currentBreakdown.remainingKm > 0
-                          ? `Cab Fare (${Math.round(currentBreakdown.billedKm)} km × ₹${currentBreakdown.ratePerKm || 14}/km)`
-                          : `Minimum Package (${Math.round(currentBreakdown.minPackageKm)} km × ₹${currentBreakdown.ratePerKm || 14}/km)`}
+                          ? `Base Fare (${Math.round(currentBreakdown.billedKm)} km × ₹${currentBreakdown.ratePerKm || 14}/km)`
+                          : `Base Fare (${Math.round(currentBreakdown.minPackageKm)} km × ₹${currentBreakdown.ratePerKm || 14}/km)`}
                       </span>
                       <span className="font-bold text-slate-900 dark:text-white">
                         ₹{(currentBreakdown.remainingKm > 0 ? currentBreakdown.kmCost : (currentBreakdown.minPackageCost ?? currentBreakdown.kmCost))?.toLocaleString('en-IN')}
@@ -4978,11 +4946,9 @@ Ref: ${cleanRef}`;
                         ₹{currentBreakdown.totalFare.toLocaleString('en-IN')}
                       </span>
                       <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-0.5 block">
-                        {currentBreakdown.tollIsExtraEstimate && currentBreakdown.tollResult?.exactToll > 0
-                          ? `+ Tolls (approx ${currentBreakdown.tollResult.exactToll.toLocaleString('en-IN')}) & Parking as per actual`
-                          : currentBreakdown.tollResult?.verified
-                            ? '+ Parking as per actual'
-                            : '+ Toll & Parking as per actual slip'}
+                        {currentBreakdown.tollResult?.verified
+                          ? '+ Parking as per actual'
+                          : '+ Toll & Parking as per actual slip'}
                       </span>
                     </div>
                   </div>
@@ -4992,7 +4958,7 @@ Ref: ${cleanRef}`;
               {/* STEP 3A: Standalone Over-limit Rates Card */}
               <div className="p-3 rounded-m3-lg bg-slate-50 dark:bg-m3-surface-container-low border border-m3-outline-variant/70 dark:border-m3-outline-variant/50 text-[11px] sm:text-xs space-y-1">
                 <div className="font-bold text-slate-800 dark:text-gray-200 uppercase tracking-wider text-[10px]">
-                  Over-limit Rates (Beyond {currentBreakdown.billedKm ? `${Math.round(currentBreakdown.billedKm)} km` : 'Package'})
+                  If total usage exceeds {currentBreakdown.billedKm ? `${Math.round(currentBreakdown.billedKm)} km` : 'package'}
                 </div>
                 <div className="space-y-0.5 text-slate-700 dark:text-gray-300">
                   <div itemProp="priceSpecification" itemScope itemType="https://schema.org/UnitPriceSpecification">
@@ -5000,7 +4966,7 @@ Ref: ${cleanRef}`;
                     <meta itemProp="priceCurrency" content="INR" />
                     <meta itemProp="price" content={String(currentBreakdown.extraKmRate || 14)} />
                     <meta itemProp="unitCode" content="KMT" />
-                    • Extra Distance: ₹{currentBreakdown.extraKmRate || 14} / km
+                    • Extra km: ₹{currentBreakdown.extraKmRate || 14}/km
                   </div>
                   <div itemProp="priceSpecification" itemScope itemType="https://schema.org/UnitPriceSpecification">
                     <meta itemProp="name" content="Over-limit Night Driving Rate" />
@@ -5038,6 +5004,42 @@ Ref: ${cleanRef}`;
         </div>
         );
       })()}
+
+      {mapPickerState.open && (
+        <LocationPicker
+          isOpen={mapPickerState.open}
+          onClose={() => setMapPickerState((prev) => ({ ...prev, open: false }))}
+          onConfirm={(pickedAddr, pickedCoords) => {
+            const clean = pickedAddr ? pickedAddr.trim() : '';
+            const target = mapPickerState.target;
+            if (clean) {
+              if (target === 'pickup' || target === 'local-pickup') {
+                hasUserModifiedFormRef.current = true;
+                setOutstationPickup(clean);
+                setOriginCoords(pickedCoords || null);
+                setValidationError('');
+              } else if (target === 'drop') {
+                setDestCoords(pickedCoords || null);
+                handleDestinationSelect(clean);
+              } else if (target && typeof target === 'object' && target.type === 'stop') {
+                hasUserModifiedFormRef.current = true;
+                setExtraStops((prev) =>
+                  prev.map((s) => (s.id === target.id ? { ...s, text: clean, coords: pickedCoords || null } : s))
+                );
+                setValidationError('');
+              } else if (target === 'airport-dest') {
+                setAirportDropAddress(clean);
+                setAirportCoords(pickedCoords || null);
+                setResolvedAirportDistance({ resolved: false, oneWayKm: null, totalGarageLoopKm: null, plazas: [], verified: false, source: 'none' });
+                setValidationError('');
+              }
+            }
+            setMapPickerState({ open: false, target: null, initialAddress: '' });
+          }}
+          type={mapPickerState.target === 'pickup' || mapPickerState.target === 'local-pickup' ? 'pickup' : 'drop'}
+          initialAddress={mapPickerState.initialAddress}
+        />
+      )}
     </div>
   );
 }

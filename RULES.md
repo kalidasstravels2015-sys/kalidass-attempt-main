@@ -57,8 +57,8 @@
 
 13. **The 1-Day Toll Invariant (Strict Commercial Standard):**
     - **1-Day Packages Only:** Highway FASTag tolls and statutory state entry permits are pre-included upfront for **1-Day fixed tour packages ONLY** (Tirupati, Thiruvannamalai, Kanchipuram, Pondicherry, Vellore, Chidambaram, Mahabalipuram).
-    - **Multi-Day & Outstation at Actuals:** For ALL multi-day packages (>1 Day, e.g. 2-Day, 3-Day, Kumbakonam Navagraha, Rameswaram, Sabarimala) and open per-km outstation rentals, highway tolls, parking fees, and state entry permits are strictly payable at actuals by the passenger as per official FASTag receipts.
-    - **Strict UI & SEO Rule:** Never display "All Tolls Included", "Tolls Included", or pre-paid toll promises on multi-day tour cards, stay duration dropdowns, FAQs, or SEO metadata. Service promise badge must read `"Tolls Covered on 1-Day Tours"`.
+    - **Multi-Day & Outstation Estimates:** On verified multi-day routes in `BookingEngine.jsx` and `outstationFareHelper.js`, display `Est. FASTag Tolls (N Plazas • Actuals): (approx) ₹X` and include that approximate toll in `Estimated Total` so the math adds up cleanly, paired with calm **`+ Parking as per actual`** underneath (never scary `"toll diff."` copy). Unverified open per-km / custom routes keep tolls & parking extra at actuals.
+    - **Strict UI & SEO Rule:** Never display `"All Tolls Included"` or `"100% Included In Total Fare"` on multi-day tour cards or exclusions; use `"Est. Tolls & Bata Inc."` / `"Included In Estimated Total"` and keep the service hub promise badge `"Tolls Covered on 1-Day Tours"`.
 
 14. **Commercial Policy Transparency & Zero Competitor Brand Leaks (Google Compliance Standard):**
     - **Advance Policy Uniformity:** Never state "Zero Advance to Book" if an advance deposit is required to lock a vehicle or chauffeur. All trust badges, cards, FAQs, and structured data schemas MUST accurately declare the tiered advance: `"₹500 Advance Locks Car (₹1,000 for Tempo/Urbania) • 100% Deducted from Final Bill • Fully Refundable up to 6h Prior"` (or `"₹1,000 Advance Locks Tempo"` on Tempo-specific pages).

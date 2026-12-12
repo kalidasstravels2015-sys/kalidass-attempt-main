@@ -272,6 +272,7 @@ export async function computeGoogleRoute({
     destination: destWp,
     travelMode: 'DRIVE',
     routingPreference: 'TRAFFIC_UNAWARE',
+    polylineQuality: 'HIGH_QUALITY',
     units: 'METRIC',
   };
   if (intermediates.length > 0) {
@@ -288,7 +289,22 @@ export async function computeGoogleRoute({
     const km = Math.max(1, Math.round(Number(leg?.distanceMeters || 0) / 1000));
     const durationMinutes = parseGoogleDurationMinutes(leg?.duration);
     const legCoords = decodeGooglePolyline(leg?.polyline?.encodedPolyline || '');
-    const legPlazas = legCoords.length >= 2 ? matchPlazasAlongRoute(legCoords) : [];
+    const rawLegPlazas = legCoords.length >= 2 ? matchPlazasAlongRoute(legCoords) : [];
+    const legPlazas = rawLegPlazas.map((plaza) => {
+      if (legCoords.length < 2 || !Number.isFinite(plaza.lat) || !Number.isFinite(plaza.lng)) return plaza;
+      let bestIdx = 0;
+      let bestDistSq = Infinity;
+      for (let k = 0; k < legCoords.length; k++) {
+        const [lng, lat] = legCoords[k];
+        const dSq = (lat - plaza.lat) ** 2 + (lng - plaza.lng) ** 2;
+        if (dSq < bestDistSq) {
+          bestDistSq = dSq;
+          bestIdx = k;
+        }
+      }
+      const legFraction = legCoords.length > 1 ? bestIdx / (legCoords.length - 1) : 0;
+      return { ...plaza, approxKmInLeg: Math.max(1, Math.round(km * legFraction)) };
+    });
     const legBorder = legCoords.length >= 2 ? detectRouteStateAndCheckpost(legCoords) : { crossesStates: [], entryCheckpost: null };
     const textStates = detectStatesFromText([fromPt.text, toPt.text]);
     const legStates = Array.from(new Set([...(legBorder.crossesStates || []), ...textStates]));

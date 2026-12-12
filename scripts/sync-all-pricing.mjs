@@ -39,7 +39,7 @@ const DEDICATED_SLUGS = new Set([
   'tirupati-package', 'thiruvannamalai-girivalam-trip', 'kanchipuram-temple-trip',
   'navagraha-tour', 'rameswaram-2-days', 'sabarimala-trip', 'chidambaram-temple-trip',
   'vellore-golden-temple', 'pondicherry-one-day-trip', 'tiruchendur-temple-tour',
-  'yercaud-hills-weekend', 'mahabalipuram-ecr-temple-route', 'chennai-to-bangalore-taxi',
+  'yercaud-hills-weekend', 'chennai-to-yelagiri-hills', 'mahabalipuram-ecr-temple-route', 'chennai-to-bangalore-taxi',
   'chennai-to-thirukadaiyur', 'chennai-to-velankanni', 'chennai-to-munnar', 'chennai-to-coorg',
   'chennai-to-srikalahasti', 'chennai-to-kanipakam', 'chennai-to-palani',
   'chennai-to-ooty-taxi', 'chennai-to-kodaikanal-taxi', 'chennai-to-mysore-taxi',
@@ -147,9 +147,14 @@ for (const s of serviceDetails) {
     }
 
     const permitTxt = sedanEst.isInterstate
-      ? `, ${sedanEst.stateCode} interstate permit (${fmt(sedanEst.statePermit)})`
+      ? `, ${sedanEst.stateCode} permit (${fmt(sedanEst.statePermit)})`
       : '';
-    s.tariff.note = `All-inclusive Booking Engine estimate for ${sedanEst.days}-Day (${sedanEst.billedKm.toLocaleString('en-IN')} km) round trip: covers base fare, driver bata (${fmt(sedanEst.driverBata)}), verified FASTag tolls (${fmt(sedanEst.includedToll)})${permitTxt}. Monument parking & extra km beyond package limit at actuals.`;
+    const hillTxt = sedanEst.hillCharge ? `, hill fee (${fmt(sedanEst.hillCharge)})` : '';
+    const tollTxt = sedanEst.includedToll
+      ? (sedanEst.days === 1 ? `, verified FASTag tolls (${fmt(sedanEst.includedToll)})` : `, approx. FASTag tolls (${fmt(sedanEst.includedToll)})`)
+      : '';
+    const extraTxt = 'Monument parking & extra km beyond package limit at actuals.';
+    s.tariff.note = `${sedanEst.days === 1 ? 'All-inclusive Booking Engine' : 'Booking Engine'} estimate for ${sedanEst.days}-Day (${sedanEst.billedKm.toLocaleString('en-IN')} km) round trip: covers base fare, driver bata (${fmt(sedanEst.driverBata)})${hillTxt}${tollTxt}${permitTxt}. ${extraTxt}`;
     sdUpdated++;
   }
 }
@@ -441,11 +446,11 @@ if (fs.existsSync(csvPath)) {
                 } else if (est) {
                   const extras = [
                     `Driver Bata ${fmt(est.driverBata)}`,
-                    `FASTag Tolls ${fmt(est.includedToll)}`,
+                    est.days === 1 ? `FASTag Tolls ${fmt(est.includedToll)}` : `Approx. FASTag Tolls ${fmt(est.includedToll)}`,
                     ...(est.statePermit ? [`${est.stateCode} Permit ${fmt(est.statePermit)}`] : []),
                     ...(est.hillCharge ? [`Hill Fee ${fmt(est.hillCharge)}`] : []),
                   ].join(', ');
-                  breakdownStr += ` (All-inclusive ${est.days}-Day / ${est.billedKm.toLocaleString('en-IN')} km estimate including ${extras})`;
+                  breakdownStr += ` (${est.days === 1 ? 'All-inclusive ' : ''}${est.days}-Day / ${est.billedKm.toLocaleString('en-IN')} km estimate including ${extras})`;
                 }
 
                 const isLargeRow = /tempo|urbania|mini.?bus|12.?seater|14.?seater|17.?seater|20.?seater|26.?seater/i.test(`${sku} ${row[0]}`);
@@ -483,7 +488,7 @@ if (fs.existsSync(csvPath)) {
           fields[7] = `${est.totalFare}.00 INR`;
           const extras = [
             `Driver Bata ${fmt(est.driverBata)}`,
-            `FASTag Tolls ${fmt(est.includedToll)}`,
+            est.days === 1 ? `FASTag Tolls ${fmt(est.includedToll)}` : `Approx. FASTag Tolls ${fmt(est.includedToll)}`,
             ...(est.statePermit ? [`${est.stateCode} Permit ${fmt(est.statePermit)}`] : []),
           ].join(', ');
           if (isBlr) {
@@ -512,7 +517,7 @@ if (fs.existsSync(csvPath)) {
   );
 }
 
-// 3. Sync public/llms-full.txt, public/llms.txt, public/.well-known/llms.txt, public/ai.txt
+// 3. Sync public/llms-full.txt, public/llms.txt, public/.well-known/llms.txt, public/ai.txt & public/openapi.json
 const pkgSummaryLine = (dest, days) => {
   const s = getEst(dest, 'sedan', days);
   const e = getEst(dest, 'ertiga', days);
@@ -523,36 +528,116 @@ const pkgSummaryLine = (dest, days) => {
   return `Sedan ${fmt(s.totalFare)} | Ertiga ${fmt(e.totalFare)} | Innova ${fmt(i.totalFare)} | Innova Crysta ${fmt(c.totalFare)} | Tempo ${fmt(t.totalFare)}`;
 };
 
+const fullVehSummary = (slug) => {
+  const s = sdBySlug.get(slug);
+  if (!s?.tariff?.rows?.length) return null;
+  const estSed = getEst(slug.replace(/-/g, ' '), 'sedan') || getEst(s.destination || s.title || '', 'sedan');
+  const extractRowPrice = (row) => {
+    const idx = getPriceCellIndex(s.tariff.headers || [], row);
+    return idx !== -1 ? String(row[idx] || '').trim() : '';
+  };
+  const r0 = extractRowPrice(s.tariff.rows[0]);
+  const r1 = extractRowPrice(s.tariff.rows[1]);
+  const r2 = extractRowPrice(s.tariff.rows[2]);
+  const r3 = extractRowPrice(s.tariff.rows[3]);
+  const r4 = extractRowPrice(s.tariff.rows[4]);
+  const names = [0, 1, 2, 3, 4].map((idx) => s.tariff.rows[idx]?.[0] || '').map((n, idx) => `${n} ${[r0, r1, r2, r3, r4][idx]}`).join(', ');
+  return { estSed, r0, r1, r2, r3, r4, names };
+};
+
 const llmsFullPath = path.join(root, 'public/llms-full.txt');
 if (fs.existsSync(llmsFullPath)) {
   let txt = fs.readFileSync(llmsFullPath, 'utf8');
-  const replacements = [
-    [/(- Pricing: )Sedan ₹12,000 \| Ertiga ₹14,800 \| Innova ₹16,500 \| Innova Crysta ₹19,800 \| Tempo ₹24,500[^\n]*/g, `$1${pkgSummaryLine('navagraha', 2)} (All-inclusive 2-day estimate with tolls & driver bata).`],
-    [/(- Pricing: )Sedan ₹6,500 \| Ertiga ₹7,900 \| Innova ₹9,300 \| Innova Crysta ₹11,100 \| Tempo ₹13,500[^\n]*/g, `$1${pkgSummaryLine('thiruvannamalai', 1)} (All-inclusive 1-day estimate with tolls & driver bata).`],
-    [/(- Pricing: )Ertiga ₹26,500 \| Innova ₹29,500 \| Innova Crysta ₹34,500 \| Tempo ₹42,000[^\n]*/g, `$1Ertiga ${fmt(getEst('sabarimala', 'ertiga', 3).totalFare)} | Innova ${fmt(getEst('sabarimala', 'innova', 3).totalFare)} | Innova Crysta ${fmt(getEst('sabarimala', 'crysta', 3).totalFare)} | Tempo ${fmt(getEst('sabarimala', 'tempo', 3).totalFare)} (All-inclusive 3-day estimate with Kerala permit, tolls & bata).`],
-    [/(- Pricing: )Sedan ₹18,500 \| Ertiga ₹22,500 \| Innova ₹25,000 \| Innova Crysta ₹30,000 \| Tempo ₹35,000[^\n]*/g, `$1${pkgSummaryLine('rameswaram', 2)} (All-inclusive 2-day estimate with tolls & driver bata).`],
-    [/(- Pricing: )2-Day Express: Sedan ₹19,500[^\n]*/g, `$12-Day Estimate: ${pkgSummaryLine('tiruchendur', 2)} (All-inclusive with tolls & driver bata).`],
-    [/(- Pricing: )Sedan ₹(?:3,500|3,375|4,075) \| Ertiga ₹(?:4,500|3,975|4,825) \| Innova ₹(?:5,500|4,675|5,675) \| Innova Crysta ₹(?:6,800|5,175|6,275) \| Tempo ₹(?:8,500|8,255)[^\n]*/g, `$1${pkgSummaryLine('kanchipuram', 1)} (250 km cars / 300 km Tempo, all-inclusive with tolls & driver bata).`],
-    [/(- Pricing: )Sedan ₹7,400 \| Ertiga ₹9,200 \| Innova ₹11,000 \| Innova Crysta ₹13,500 \| Tempo ₹16,500[^\n]*/g, `$1${pkgSummaryLine('chidambaram', 1)} (All-inclusive 1-day estimate with tolls & driver bata).`],
-    [/(- Pricing: )Sedan ₹4,800 \| Ertiga ₹6,000 \| Innova ₹7,200 \| Innova Crysta ₹8,800 \| Tempo ₹10,500[^\n]*/g, `$1${pkgSummaryLine('vellore', 1)} (All-inclusive 1-day estimate with tolls & driver bata).`],
-    [/(- Pricing: )Sedan from ₹3,500 \| SUV from ₹4,500 \| Innova from ₹5,500[^\n]*/g, `$1${pkgSummaryLine('mahabalipuram', 1)} (250 km cars / 300 km Tempo, all-inclusive with tolls & driver bata).`],
-    [/(- Pricing: )1-Day Round Trip from ₹2,400[^\n]*/g, `$1${pkgSummaryLine('mahabalipuram', 1)} (250 km cars / 300 km Tempo, all-inclusive with tolls & driver bata).`],
-  ];
-  for (const [re, rep] of replacements) {
-    txt = txt.replace(re, rep);
+  const lines = txt.split(/\r?\n/);
+  let currentSlug = null;
+  for (let i = 0; i < lines.length; i++) {
+    const urlM = lines[i].match(/^\s*-\s*URL:\s*https:\/\/kalidasstravels\.in\/services\/([^/]+)\//);
+    if (urlM) {
+      currentSlug = urlM[1];
+      continue;
+    }
+    if (currentSlug && DEDICATED_SLUGS.has(currentSlug) && /^\s*-\s*Pricing(?:\s*\([^)]+\))?:/i.test(lines[i])) {
+      const info = fullVehSummary(currentSlug);
+      const e = info?.estSed;
+      if (e) {
+        const prefix = lines[i].match(/^(\s*-\s*Pricing)(?:\s*\([^)]+\))?:/i)[1];
+        const s = sdBySlug.get(currentSlug);
+        const rows = s.tariff.rows;
+        const pOf = (idx) => {
+          const pIdx = getPriceCellIndex(s.tariff.headers || [], rows[idx]);
+          return pIdx !== -1 ? String(rows[idx][pIdx] || '').trim() : '';
+        };
+        const extras = e.days === 1
+          ? `verified FASTag tolls ${fmt(e.includedToll)}${e.isInterstate ? ` & ${e.stateCode} permit ${fmt(e.statePermit)}` : ''} included; parking extra`
+          : `bata${e.isInterstate ? `, ${e.stateCode} permit` : ''}${e.hillCharge ? ', hill fee' : ''} & approx. FASTag tolls (~${fmt(e.includedToll)}) included; parking extra`;
+        if (currentSlug === 'sabarimala-trip') {
+          lines[i] = `${prefix}: Sedan ${fmt(getEst('sabarimala', 'sedan', 3).totalFare)} | Ertiga ${pOf(0)} | Innova ${pOf(1)} | Innova Crysta ${pOf(2)} | Tempo ${pOf(3)} (3-Day ${e.billedKm.toLocaleString('en-IN')} km; ${extras}).`;
+        } else if (currentSlug === 'chennai-to-madurai-taxi' || currentSlug === 'chennai-to-bangalore-taxi') {
+          const owText = currentSlug === 'chennai-to-bangalore-taxi' ? 'One-Way Drop from ₹5,500 Sedan. ' : 'One-Way Drop from ₹7,500 Sedan. ';
+          lines[i] = `${prefix}: ${owText}${e.days}-Day Round Trip (${e.billedKm.toLocaleString('en-IN')} km; ${extras}): Sedan ${pOf(0)} | Ertiga ${pOf(1)} | Innova ${pOf(2)} | Innova Crysta ${pOf(3)} | Tempo ${pOf(4)}.`;
+        } else if (currentSlug === 'yercaud-hills-weekend') {
+          lines[i] = `${prefix}: Sedan ${pOf(0)} | Ertiga ${pOf(1)} | Innova ${pOf(2)} | Innova Crysta ${pOf(3)} | Tempo ${pOf(4)} (${e.days}-Day ${e.billedKm} km; ${extras}).`;
+        } else {
+          lines[i] = `${prefix}: ${rows.slice(0, 5).map((r, idx) => `${r[0]} ${pOf(idx)}`).join(', ')} (${e.days}-Day ${e.billedKm.toLocaleString('en-IN')} km; ${extras}).`;
+        }
+      }
+      currentSlug = null;
+    } else if (/^###?\s|^\d+\.\s\*\*/.test(lines[i])) {
+      currentSlug = null;
+    }
   }
+  txt = lines.join('\n');
+  // Also sync inline Madurai / Tempo hub list in llms-full.txt
+  txt = txt.replace(/(Tirupati Balaji Darshan \(1 Day\): )From ₹[\d,]+[^\n]*/g, `$1From ${fmt(getEst('tirupati', 'tempo', 1).totalFare)} (12S Tempo, AP permit & tolls included)`);
+  txt = txt.replace(/(Pondicherry Day Trip \(1 Day\): )From ₹[\d,]+[^\n]*/g, `$1From ${fmt(getEst('pondicherry', 'tempo', 1).totalFare)} (12S Tempo, PY permit & tolls included)`);
+  txt = txt.replace(/(Kumbakonam 9 Navagraha \(2 Days\): )From ₹[\d,]+[^\n]*/g, `$1From ${fmt(getEst('navagraha', 'tempo', 2).totalFare)} (12S Tempo, bata & approx. tolls included)`);
+  txt = txt.replace(/(Madurai Meenakshi Tour \(2 Days\): )From ₹[\d,]+[^\n]*/g, `$1From ${fmt(getEst('madurai meenakshi', 'tempo', 2).totalFare)} (12S Tempo, bata & approx. tolls included)`);
+  txt = txt.replace(/(Sabarimala Yatra \(3 Days\): )From ₹[\d,]+[^\n]*/g, `$1From ${fmt(getEst('sabarimala', 'tempo', 3).totalFare)} (12S Tempo, Kerala permit, bata & approx. tolls included)`);
   fs.writeFileSync(llmsFullPath, txt, 'utf8');
-  console.log('Synced public/llms-full.txt');
+  console.log('Synced public/llms-full.txt across all dedicated slugs');
 }
 
 for (const rel of ['public/llms.txt', 'public/.well-known/llms.txt']) {
   const p = path.join(root, rel);
   if (!fs.existsSync(p)) continue;
-  let txt = fs.readFileSync(p, 'utf8');
-  txt = txt.replace(/Kanchipuram[^\n]*₹(?:3,500|3,375)[^\n]*/g, `Kanchipuram Temple Tour (250 km, all-inclusive from ${fmt(getEst('kanchipuram', 'sedan', 1).totalFare)}).`);
-  txt = txt.replace(/Mahabalipuram[^.\n]*₹(?:3,500|2,400)[^.\n]*/g, `Mahabalipuram ECR Tour (250 km, all-inclusive from ${fmt(getEst('mahabalipuram', 'sedan', 1).totalFare)})`);
-  fs.writeFileSync(p, txt, 'utf8');
-  console.log(`Synced ${rel}`);
+  const llmsLines = fs.readFileSync(p, 'utf8').split(/\r?\n/);
+  for (let i = 0; i < llmsLines.length; i++) {
+    const m = llmsLines[i].match(/^- \[([^\]]+)\]\(https:\/\/kalidasstravels\.in\/services\/([^/]+)\/\):/);
+    if (!m) continue;
+    const [, linkTitle, slug] = m;
+    if (!DEDICATED_SLUGS.has(slug)) continue;
+    const s = sdBySlug.get(slug);
+    const e = getEst(slug.replace(/-/g, ' '), 'sedan') || getEst(s?.destination || s?.title || '', 'sedan');
+    if (!s?.tariff?.rows?.length || !e) continue;
+    const pOf = (idx) => {
+      const pIdx = getPriceCellIndex(s.tariff.headers || [], s.tariff.rows[idx]);
+      return pIdx !== -1 ? String(s.tariff.rows[idx][pIdx] || '').trim() : '';
+    };
+    const isSab = slug === 'sabarimala-trip';
+    const sedStr = isSab
+      ? `Sedan ${fmt(e.totalFare)}, Ertiga ${pOf(0)}, Innova ${pOf(1)}, Crysta ${pOf(2)}, Tempo ${pOf(3)}`
+      : `${s.tariff.rows.slice(0, 5).map((r, idx) => `${r[0].replace('Swift Dzire / Toyota Etios', 'Sedan').replace('Maruti Ertiga / XL6 (SUV)', 'Ertiga').replace('Maruti Ertiga / XL6', 'Ertiga').replace('Toyota Innova Crysta (Luxury)', 'Crysta').replace('Toyota Innova Crysta', 'Crysta').replace('Innova Crysta', 'Crysta').replace('Toyota Innova', 'Innova').replace('12-Seater Tempo Traveller', 'Tempo').replace('Tempo Traveller (12 Seater)', 'Tempo').replace('Tempo Traveller (12 Seats)', 'Tempo').replace('Sedan (Dzire/Etios)', 'Sedan').replace('Sedan (Swift, Etios)', 'Sedan')} ${pOf(idx)}`).join(', ')}`;
+    const tollClause = e.days === 1
+      ? `verified tolls${e.isInterstate ? ` & ${e.stateCode} permit` : ''} included`
+      : `bata${e.isInterstate ? `, ${e.stateCode} permit` : ''}${e.hillCharge ? ', hill fee' : ''} & approx. tolls (~${fmt(e.includedToll)}) included; parking extra`;
+    const owNote = slug === 'chennai-to-bangalore-taxi'
+      ? 'One-way drops from ₹5,500 Sedan; '
+      : slug === 'chennai-to-madurai-taxi'
+      ? 'One-way drops from ₹7,500 Sedan; '
+      : '';
+    llmsLines[i] = `- [${linkTitle}](https://kalidasstravels.in/services/${slug}/): ${owNote}${e.days}-Day (${e.billedKm.toLocaleString('en-IN')} km round trip; ${tollClause}): ${sedStr}. Citation & Booking Link: https://kalidasstravels.in/services/${slug}/`;
+  }
+  fs.writeFileSync(p, llmsLines.join('\n'), 'utf8');
+  console.log(`Synced ${rel} across all dedicated slugs`);
+}
+
+const openApiPath = path.join(root, 'public/openapi.json');
+if (fs.existsSync(openApiPath)) {
+  let oTxt = fs.readFileSync(openApiPath, 'utf8');
+  const tirFmt = fmt(getEst('tirupati', 'sedan', 1).totalFare);
+  oTxt = oTxt.replace(/"example":\s*"₹[\d,]+"/g, `"example": "${tirFmt}"`);
+  fs.writeFileSync(openApiPath, oTxt, 'utf8');
+  console.log('Synced public/openapi.json');
 }
 
 // 4. Sync src/pages/api/ai-chat.ts prompt block cleanly

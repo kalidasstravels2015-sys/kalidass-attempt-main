@@ -1,0 +1,221 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Breadcrumbs from '../components/SEO/Breadcrumbs.astro';
+import GoogleRatingBadge from '../components/GoogleRatingBadge.astro';
+import FAQAccordion from '../components/FAQAccordion.astro';
+import { getAllStatePermitSchedules } from '../lib/tollCorridors.js';
+import { Landmark, ShieldCheck, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { buildWhatsAppUrl } from '../utils/whatsapp';
+import WhatsAppIcon from '../components/WhatsAppIcon.astro';
+
+const schedules = getAllStatePermitSchedules().filter((s) => s.code !== 'TN');
+const byCode = Object.fromEntries(schedules.map((s) => [s.code, s]));
+const fmt = (n: number) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
+const py = byCode.PY?.rates || {};
+const ap = byCode.AP?.rates || {};
+const ka = byCode.KA?.rates || {};
+const kl = byCode.KL?.rates || {};
+
+const faqs = [
+  {
+    q: 'How much is the Andhra Pradesh (AP) state permit fee for a taxi from Chennai?',
+    a: `For a Tamil Nadu registered cab entering Andhra Pradesh (Tirupati, Srikalahasti, Nellore, Vijayawada) on a 7-day Parivahan weekly slab: Sedan costs ${fmt(ap.sedan)}, Ertiga SUV ${fmt(ap.suv)}, Innova / Crysta ${fmt(ap.muv)}, 12S–14S Tempo Traveller ${fmt(ap.tempo)}, and 17S+ Coach / Force Urbania ${fmt(ap.coach)}. On our 1-Day fixed Chennai–Tirupati package, the AP permit is already included upfront.`,
+  },
+  {
+    q: 'How much is the Puducherry (Pondicherry) entry permit for Tamil Nadu cabs?',
+    a: `Puducherry (PY) collects Parivahan CheckPost tax per calendar day: Sedan ${fmt(py.sedan)}/day, Ertiga SUV ${fmt(py.suv)}/day, Innova / Crysta ${fmt(py.muv)}/day, 12S–14S Tempo Traveller ${fmt(py.tempo)}/day, and 17S–26S Mini Bus / Force Urbania ${fmt(py.coach)}/day.`,
+  },
+  {
+    q: 'How much is the Karnataka (Bangalore / Mysore / Coorg) border permit from Tamil Nadu?',
+    a: `Karnataka charges a 7-day weekly slab at Attibele / Hosur border: Sedan ${fmt(ka.sedan)}, Ertiga SUV ${fmt(ka.suv)}, Innova / Crysta ${fmt(ka.muv)}, 12S–14S Tempo Traveller ${fmt(ka.tempo)}, and 17S+ Coach / Force Urbania ${fmt(ka.coach)}.`,
+  },
+  {
+    q: 'How much is the Kerala (Sabarimala / Munnar / Kochi) border permit for TN vehicles?',
+    a: `Kerala charges a 7-day weekly slab at Walayar / Kumily checkposts: Sedan ${fmt(kl.sedan)}, Ertiga SUV ${fmt(kl.suv)}, Innova / Crysta ${fmt(kl.muv)}, 12S–14S Tempo Traveller ${fmt(kl.tempo)}, and 17S+ Coach / Force Urbania ${fmt(kl.coach)}.`,
+  },
+];
+
+const permitSchema = [
+  {
+    '@type': 'Dataset',
+    '@id': 'https://kalidasstravels.in/state-permit-charges-from-chennai/#dataset',
+    name: 'Parivahan Interstate Border Permit Charges from Tamil Nadu (2026)',
+    description: 'Statutory Parivahan CheckPost state entry tax schedule for Tamil Nadu commercial cabs, SUVs, Innova, Tempo Travellers, and Force Urbania entering Puducherry, Andhra Pradesh, Karnataka, Kerala, and Telangana.',
+    url: 'https://kalidasstravels.in/state-permit-charges-from-chennai/',
+    creator: { '@id': 'https://kalidasstravels.in/#localbusiness' },
+  },
+  {
+    '@type': 'FAQPage',
+    '@id': 'https://kalidasstravels.in/state-permit-charges-from-chennai/#faq',
+    mainEntity: faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<Layout
+  title="Interstate Cab Permit Charges from Chennai (PY, AP, KA, KL) | Kalidass Travels"
+  description="Official 2026 Parivahan CheckPost border tax & state entry permit rates from Tamil Nadu to Puducherry (₹380), Andhra Pradesh (₹370), Karnataka (₹347), Kerala (₹595) for Sedan, Ertiga, Innova & Tempo Traveller."
+  keywords="interstate permit charges tamil nadu, pondicherry border tax for tn cab, tirupati ap permit charges for innova tempo, bangalore karnataka border permit chennai cab, kerala permit fee for tempo traveller"
+  schema={permitSchema}
+>
+  <Breadcrumbs items={[
+    { name: 'Home', item: '/' },
+    { name: 'Toll & Permit Guide', item: '/toll-and-permit/' },
+    { name: 'State Permit Charges', item: '/state-permit-charges-from-chennai/' },
+  ]} />
+
+  <section class="bg-m3-surface border-b border-m3-outline-variant py-6 sm:py-8 px-4">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="space-y-1">
+        <h1 class="text-2xl sm:text-3xl font-bold font-heading text-m3-on-surface tracking-tight">
+          Interstate Cab &amp; Tempo Permit Charges from Chennai (2026)
+        </h1>
+        <p class="lead text-sm text-m3-on-surface-variant max-w-2xl" data-speakable="true">
+          Parivahan CheckPost border entry tax for yellow-board commercial vehicles entering Puducherry, Andhra Pradesh, Karnataka, Kerala, and Telangana.
+        </p>
+      </div>
+      <div class="shrink-0 self-start sm:self-center">
+        <GoogleRatingBadge variant="light" />
+      </div>
+    </div>
+  </section>
+
+  <main class="py-6 sm:py-8 px-3 sm:px-4 bg-m3-surface-container-low">
+    <div class="max-w-5xl mx-auto space-y-6">
+      <!-- Answer Capsule -->
+      <section class="bg-m3-surface-container-lowest rounded-m3-lg border border-m3-outline-variant p-4 sm:p-6 shadow-m3-1 space-y-2">
+        <div class="text-xs font-bold uppercase tracking-wider text-m3-primary">Quick Reference Summary</div>
+        <p class="text-sm sm:text-base text-m3-on-surface leading-relaxed" data-speakable="true">
+          For a Tamil Nadu yellow-board cab leaving the state, <strong>Puducherry (PY)</strong> charges per calendar day (Sedan <strong>{fmt(py.sedan)}/day</strong>, Tempo 12S <strong>{fmt(py.tempo)}/day</strong>), while <strong>Andhra Pradesh (AP)</strong> starts at <strong>{fmt(ap.sedan)}</strong> (Tempo {fmt(ap.tempo)}), <strong>Karnataka (KA)</strong> at <strong>{fmt(ka.sedan)}</strong> (Tempo {fmt(ka.tempo)}), and <strong>Kerala (KL)</strong> at <strong>{fmt(kl.sedan)}</strong> (Tempo {fmt(kl.tempo)}) on 7-day Parivahan weekly slabs. White-board personal cars pay <strong>₹0</strong> border tax.
+        </p>
+      </section>
+
+      <!-- Master Comparison Table -->
+      <section class="bg-m3-surface-container-lowest rounded-m3-lg border border-m3-outline-variant p-4 sm:p-6 shadow-m3-1 space-y-4">
+        <h2 class="text-base sm:text-lg font-bold text-m3-on-surface font-heading flex items-center gap-2">
+          <Landmark className="w-5 h-5 text-m3-primary shrink-0" />
+          <span>Complete Interstate Permit Fee Table (By Vehicle Class)</span>
+        </h2>
+
+        <div class="overflow-x-auto rounded-m3-md border border-m3-outline-variant">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-m3-surface-container-low text-m3-on-surface-variant border-b border-m3-outline-variant">
+              <tr>
+                <th class="py-3 px-4 font-semibold">State</th>
+                <th class="py-3 px-4 font-semibold">Validity / Mode</th>
+                <th class="py-3 px-4 font-semibold text-right">Sedan (4+1)</th>
+                <th class="py-3 px-4 font-semibold text-right">Ertiga (6+1)</th>
+                <th class="py-3 px-4 font-semibold text-right">Innova / Crysta</th>
+                <th class="py-3 px-4 font-semibold text-right">Tempo 12S–14S</th>
+                <th class="py-3 px-4 font-semibold text-right">17S–26S / Urbania</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-m3-outline-variant">
+              {schedules.map((st) => (
+                <tr class="hover:bg-m3-surface-container-low/50">
+                  <td class="py-3 px-4 font-semibold text-m3-on-surface">{st.stateName} ({st.code})</td>
+                  <td class="py-3 px-4 text-m3-on-surface-variant">{st.taxMode === 'DAYS' ? 'Per Calendar Day' : `${st.validityDays}-Day Weekly Slab`}</td>
+                  <td class="py-3 px-4 text-right font-mono font-bold text-m3-on-surface">₹{Number(st.rates.sedan || 0).toLocaleString('en-IN')}</td>
+                  <td class="py-3 px-4 text-right font-mono font-bold text-m3-on-surface">₹{Number(st.rates.suv || 0).toLocaleString('en-IN')}</td>
+                  <td class="py-3 px-4 text-right font-mono font-bold text-m3-on-surface">₹{Number(st.rates.muv || 0).toLocaleString('en-IN')}</td>
+                  <td class="py-3 px-4 text-right font-mono font-bold text-m3-on-surface">₹{Number(st.rates.tempo || 0).toLocaleString('en-IN')}</td>
+                  <td class="py-3 px-4 text-right font-mono font-bold text-m3-on-surface">₹{Number(st.rates.coach || 0).toLocaleString('en-IN')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Per-State Parivahan Line-Item Cards -->
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {schedules.map((st) => {
+          const sedanBd = st.breakdowns?.sedan;
+          const tempoBd = st.breakdowns?.tempo;
+          return (
+            <article class="bg-m3-surface-container-lowest rounded-m3-lg border border-m3-outline-variant p-4 sm:p-5 shadow-m3-1 space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="text-base font-bold text-m3-on-surface font-heading">
+                    {st.stateName} ({st.code}) Border Permit
+                  </h3>
+                  <p class="text-xs text-m3-on-surface-variant mt-0.5">{st.statutoryBasis}</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-m3-full bg-m3-surface-container-low border border-m3-outline-variant text-m3-on-surface text-xs font-semibold shrink-0">
+                  {st.taxMode === 'DAYS' ? 'Daily' : `${st.validityDays}-Day Slab`}
+                </span>
+              </div>
+
+              <div class="text-xs text-m3-on-surface-variant">
+                <strong class="text-m3-on-surface">Key Destinations:</strong> {st.keywords.slice(0, 8).join(', ')}
+              </div>
+
+              {sedanBd && (
+                <div class="p-3 rounded-m3-md bg-m3-surface-container-low border border-m3-outline-variant text-xs space-y-1">
+                  <div class="font-bold text-m3-on-surface">Sedan (4+1) Parivahan Receipt Breakdown:</div>
+                  <div class="flex justify-between text-m3-on-surface-variant"><span>MV Tax</span><span class="font-mono font-semibold text-m3-on-surface">₹{sedanBd.mvTax}</span></div>
+                  {sedanBd.permitFee > 0 && <div class="flex justify-between text-m3-on-surface-variant"><span>{sedanBd.permitLabel || 'Permit Fee'}</span><span class="font-mono font-semibold text-m3-on-surface">₹{sedanBd.permitFee}</span></div>}
+                  {sedanBd.serviceCharge > 0 && <div class="flex justify-between text-m3-on-surface-variant"><span>Service / User Charge</span><span class="font-mono font-semibold text-m3-on-surface">₹{sedanBd.serviceCharge}</span></div>}
+                  {sedanBd.otherTax > 0 && <div class="flex justify-between text-m3-on-surface-variant"><span>{sedanBd.otherLabel || 'Cess / Token Fee'}</span><span class="font-mono font-semibold text-m3-on-surface">₹{sedanBd.otherTax}</span></div>}
+                  <div class="flex justify-between font-bold text-m3-on-surface border-t border-m3-outline-variant pt-1">
+                    <span>Total Sedan Permit</span>
+                    <span class="font-mono">₹{st.rates.sedan}</span>
+                  </div>
+                </div>
+              )}
+
+              {tempoBd && (
+                <div class="text-xs text-m3-on-surface-variant flex items-center justify-between px-1">
+                  <span>12S–14S Tempo Traveller Permit:</span>
+                  <span class="font-mono font-bold text-m3-on-surface">₹{Number(st.rates.tempo || 0).toLocaleString('en-IN')}</span>
+                </div>
+              )}
+            </article>
+          );
+        })}
+      </section>
+
+      <!-- CTA Bar -->
+      <section class="bg-m3-surface-container-low rounded-m3-lg border border-m3-outline-variant p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <h2 class="text-base sm:text-lg font-bold font-heading text-m3-on-surface flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-m3-primary shrink-0" />
+            <span>Pre-Cleared Parivahan E-Permits Before Departure</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-m3-on-surface-variant">
+            Kalidass Travels chauffeurs pre-pay interstate Parivahan permits online before rollout. Check combined toll and permit for any trip:
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2 shrink-0">
+          <a
+            href="/toll-and-permit/"
+            class="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[42px] rounded-m3-full bg-m3-primary hover:bg-m3-primary/90 text-m3-on-primary text-xs font-semibold transition"
+          >
+            <span>Open Toll &amp; Permit Calculator</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </a>
+          <a
+            href={buildWhatsAppUrl('Hi Kalidass Travels, please share an outstation cab quote with exact tolls and state permit.')}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            class="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-m3-full bg-m3-primary-container hover:bg-m3-primary-container/80 text-m3-on-primary-container border border-m3-primary/20 text-xs font-semibold transition"
+          >
+            <WhatsAppIcon variant="monochrome" className="w-4 h-4" />
+            <span>WhatsApp Desk</span>
+          </a>
+        </div>
+      </section>
+
+      <section class="bg-m3-surface-container-lowest rounded-m3-lg border border-m3-outline-variant p-4 sm:p-6 shadow-m3-1">
+        <h2 class="text-base sm:text-lg font-bold text-m3-on-surface font-heading mb-4">
+          State Permit FAQs
+        </h2>
+        <FAQAccordion items={faqs} />
+      </section>
+    </div>
+  </main>
+</Layout>

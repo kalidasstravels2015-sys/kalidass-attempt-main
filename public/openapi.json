@@ -89,7 +89,7 @@
                           "origin": { "type": "string", "example": "Chennai" },
                           "destination": { "type": "string", "example": "Tirupati & Tirumala" },
                           "overview": { "type": "string" },
-                          "starting_price_inr": { "type": "string", "example": "₹6,000" },
+                          "starting_price_inr": { "type": "string", "example": "₹4,835" },
                           "canonical_url": { "type": "string", "example": "https://kalidasstravels.in/services/tirupati-package/" },
                           "booking_whatsapp": { "type": "string" }
                         }
@@ -168,6 +168,36 @@
                       "category": { "type": "string" },
                       "url": { "type": "string" }
                     }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tolls.json": {
+      "get": {
+        "operationId": "getTollAndPermitCatalog",
+        "summary": "Get NHAI FASTag plaza-by-plaza tolls and South India interstate border permit schedules",
+        "description": "Returns machine-readable NHAI FASTag toll charges across 56 highway corridors from Chennai (Car/Jeep/Van single & 24h return, LCV/Tempo Traveller 12S-14S, Bus/Urbania 17S) plus official Parivahan CheckPost interstate border permit charges (AP, PY, KA, KL, TS).",
+        "responses": {
+          "200": {
+            "description": "Successful response with NHAI corridor toll catalog and state permit schedules",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "provider": { "type": "string" },
+                    "website": { "type": "string" },
+                    "updatedAt": { "type": "string" },
+                    "source": { "type": "string" },
+                    "currency": { "type": "string" },
+                    "totalPlazas": { "type": "number" },
+                    "totalCorridors": { "type": "number" },
+                    "corridors": { "type": "array", "items": { "type": "object" } },
+                    "statePermits": { "type": "array", "items": { "type": "object" } }
                   }
                 }
               }

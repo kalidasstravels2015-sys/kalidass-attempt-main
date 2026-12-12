@@ -79,11 +79,14 @@ export default defineConfig({
           url.includes('/services/tempo-traveller-rental-chennai/') ||
           url.includes('/services/tirupati-package/') ||
           url.includes('/mini-truck-rental-chennai/') ||
-          url.includes('/tariff/')
+          url.includes('/tariff/') ||
+          url.includes('/toll-and-permit/') ||
+          url.includes('/state-permit-charges-from-chennai/')
         ) {
           item.changefreq = 'daily';
           item.priority = 0.9;
         } else if (
+          url.includes('/toll-charges/') ||
           url.includes('/services/tours/') ||
           url.includes('/services/navagraha-tour/') ||
           url.includes('/services/thiruvannamalai-girivalam-trip/') ||

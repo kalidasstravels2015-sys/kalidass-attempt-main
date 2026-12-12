@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   Car, MapPin, Calendar, Calculator, ArrowRight, Check,
   ChevronDown, Info, User, Navigation, X,
-  ShieldCheck, CheckCircle2, Clock, AlertCircle, Phone, LocateFixed, Loader2
+  ShieldCheck, CheckCircle2, Clock, AlertCircle, Phone
 } from 'lucide-react';
 import LocationPicker from './LocationPicker';
 import WhatsAppIcon from './react/WhatsAppIcon.jsx';
@@ -12,7 +12,6 @@ import { formatPickedPlaceName } from '../utils/placeFormatter';
 import tnBusFares from '../data/tnBusFares.json';
 import tariffConfig from '../data/tariff_config.json';
 import { loadGoogleMaps } from '../lib/googleMapsLoader';
-import { resolveCurrentLocation } from '../utils/currentLocationHelper';
 import { trackCalculatorQuote, markQuoteConverted, trackEvent } from '../lib/analytics';
 import { getNextQuotationId, peekNextQuotationId } from '../utils/sequenceGenerator';
 import { useVirtualKeyboard } from '../hooks/useVirtualKeyboard';
@@ -226,7 +225,6 @@ export default function DriverFeeEstimator({
   const [fieldErrors,   setFieldErrors]   = useState({});
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const [pickerField, setPickerField] = useState('pickup');
-  const [locatingField, setLocatingField] = useState(null);
   const [quoteRefId, setQuoteRefId] = useState(() => (typeof window !== 'undefined' ? peekNextQuotationId() : 'Q-071126-1'));
 
   useEffect(() => {
@@ -247,38 +245,15 @@ export default function DriverFeeEstimator({
     setLocationPickerOpen(true);
   };
 
-  const handleUseCurrentLocation = async (field = 'pickup') => {
-    if (locatingField) return;
-    setLocatingField(field);
-    setFieldErrors(prev => ({ ...prev, [field]: undefined }));
-    try {
-      const { address } = await resolveCurrentLocation();
-      if (field === 'pickup') {
-        pickupPlaceRef.current = null;
-        setPickup(address);
-      } else {
-        dropPlaceRef.current = null;
-        setDrop(address);
-      }
-      setShowResult(false);
-    } catch (err) {
-      setFieldErrors(prev => ({
-        ...prev,
-        [field]: err?.message || 'Unable to fetch current location. Please type your area.',
-      }));
-    } finally {
-      setLocatingField(null);
-    }
-  };
-
-  const handleLocationConfirm = (address) => {
+  const handleLocationConfirm = (address, coords) => {
     const clean = address ? address.trim() : '';
+    const placeMeta = coords ? { geometry: { location: coords } } : null;
     if (pickerField === 'pickup') {
-      pickupPlaceRef.current = null;
+      pickupPlaceRef.current = placeMeta;
       setPickup(clean);
       setFieldErrors(prev => ({ ...prev, pickup: undefined }));
     } else {
-      dropPlaceRef.current = null;
+      dropPlaceRef.current = placeMeta;
       setDrop(clean);
       setFieldErrors(prev => ({ ...prev, drop: undefined }));
     }
@@ -697,9 +672,8 @@ export default function DriverFeeEstimator({
 
         {/* ── Pickup Location (both tabs) ── */}
         <div>
-          <label htmlFor="acting-driver-pickup-input" className={`${labelCls} flex items-center gap-1.5`}>
-            <MapPin className="w-3.5 h-3.5 text-m3-primary shrink-0" />
-            <span>Pickup Location</span>
+          <label htmlFor="acting-driver-pickup-input" className={labelCls}>
+            Pickup Location
           </label>
           <div className={`${inputWrap} ${fieldErrors.pickup ? 'border-m3-error ring-1 ring-m3-error bg-m3-error-container/20' : ''}`}>
             <input
@@ -719,35 +693,22 @@ export default function DriverFeeEstimator({
               onFocus={handleLocationFocus}
               placeholder="e.g. Pallavaram, Chennai"
               autoComplete="off"
-              className={`${inputField} pr-24 scroll-mt-20 sm:scroll-mt-24`}
+              className={`${inputField} pr-16 scroll-mt-20 sm:scroll-mt-24`}
             />
             <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
               {pickup && (
                 <button type="button" onClick={() => { pickupPlaceRef.current = null; setPickup(''); setShowResult(false); }}
+                  aria-label="Clear pickup"
                   className="w-7 h-7 flex items-center justify-center hover:bg-m3-surface-container-high rounded-m3-full text-m3-on-surface-variant">
                   <X className="w-4 h-4" />
                 </button>
               )}
               <button
                 type="button"
-                onClick={() => handleUseCurrentLocation('pickup')}
-                disabled={Boolean(locatingField)}
-                className="w-7 h-7 flex items-center justify-center rounded-m3-sm hover:bg-m3-primary/10 text-m3-primary transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
-                title="Use current location"
-                aria-label="Use current location for pickup"
-              >
-                {locatingField === 'pickup' ? (
-                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <LocateFixed className="w-4 h-4" aria-hidden="true" />
-                )}
-              </button>
-              <button
-                type="button"
                 onClick={() => handlePinClick('pickup')}
-                className="w-7 h-7 flex items-center justify-center rounded-m3-sm hover:bg-m3-surface-container text-m3-primary hover:bg-m3-primary/10 transition-colors cursor-pointer"
-                title="Pinpoint pickup on map"
-                aria-label="Pinpoint pickup on map"
+                className="w-7 h-7 flex items-center justify-center rounded-m3-sm hover:bg-m3-primary/10 text-m3-primary transition-colors cursor-pointer"
+                title="Choose on map"
+                aria-label="Choose pickup location on map"
               >
                 <MapPin className="w-4 h-4 text-m3-primary" />
               </button>
@@ -763,8 +724,7 @@ export default function DriverFeeEstimator({
 
         {/* ── Drop / Destination Location ── */}
         <div>
-          <label htmlFor="acting-driver-drop-input" className={`${labelCls} flex items-center gap-1.5`}>
-            <Navigation className="w-3.5 h-3.5 text-m3-primary shrink-0" />
+          <label htmlFor="acting-driver-drop-input" className={labelCls}>
             {activeTab === 'round' ? (
               <span>Destination City / Outstation Route <span className="normal-case font-normal text-slate-600 text-[11px]">(optional for round trip)</span></span>
             ) : (
@@ -789,35 +749,22 @@ export default function DriverFeeEstimator({
               onFocus={handleLocationFocus}
               placeholder={activeTab === 'round' ? 'e.g. Tirupati, Madurai, Ooty' : 'e.g. Tirupati, Madurai'}
               autoComplete="off"
-              className={`${inputField} pr-24 scroll-mt-20 sm:scroll-mt-24`}
+              className={`${inputField} pr-16 scroll-mt-20 sm:scroll-mt-24`}
             />
             <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
               {drop && (
                 <button type="button" onClick={() => { dropPlaceRef.current = null; setDrop(''); setShowResult(false); }}
+                  aria-label="Clear destination"
                   className="w-7 h-7 flex items-center justify-center hover:bg-m3-surface-container-high rounded-m3-full text-m3-on-surface-variant">
                   <X className="w-4 h-4" />
                 </button>
               )}
               <button
                 type="button"
-                onClick={() => handleUseCurrentLocation('drop')}
-                disabled={Boolean(locatingField)}
-                className="w-7 h-7 flex items-center justify-center rounded-m3-sm hover:bg-m3-primary/10 text-m3-primary transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
-                title="Use current location"
-                aria-label="Use current location for destination"
-              >
-                {locatingField === 'drop' ? (
-                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <LocateFixed className="w-4 h-4" aria-hidden="true" />
-                )}
-              </button>
-              <button
-                type="button"
                 onClick={() => handlePinClick('drop')}
-                className="w-7 h-7 flex items-center justify-center rounded-m3-sm hover:bg-m3-surface-container text-m3-primary hover:bg-m3-primary/10 transition-colors cursor-pointer"
-                title="Pinpoint destination on map"
-                aria-label="Pinpoint destination on map"
+                className="w-7 h-7 flex items-center justify-center rounded-m3-sm hover:bg-m3-primary/10 text-m3-primary transition-colors cursor-pointer"
+                title="Choose on map"
+                aria-label="Choose drop location on map"
               >
                 <MapPin className="w-4 h-4 text-m3-primary" />
               </button>

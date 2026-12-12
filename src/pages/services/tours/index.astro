@@ -25,26 +25,26 @@ const breadcrumbItems = [
 ];
 
 const templeHighlights = [
-  { name: "Tirupati Balaji Darshan", time: "1 Day (320 km)", fare: "From ₹6,000", slug: "tirupati-package" },
-  { name: "Kanchipuram Temple & Silk Tour", time: "1 Day (150 km)", fare: "From ₹3,500", slug: "kanchipuram-temple-trip" },
-  { name: "Thiruvannamalai Girivalam", time: "1 Day (390 km)", fare: "From ₹6,500", slug: "thiruvannamalai-girivalam-trip" },
-  { name: "Kumbakonam 9 Navagraha", time: "2 Days (750 km)", fare: "From ₹12,000", slug: "navagraha-tour" },
-  { name: "Rameswaram & Dhanushkodi", time: "2 Days (1,100 km)", fare: "From ₹18,500", slug: "rameswaram-2-days" },
-  { name: "Madurai Meenakshi Amman", time: "2–3 Days (924 km)", fare: "From ₹15,000", slug: "madurai-meenakshi-temple-tour" },
-  { name: "Velankanni Basilica Shrine", time: "1–2 Days (680 km)", fare: "From ₹10,020", slug: "chennai-to-velankanni" },
+  { name: "Tirupati Balaji Darshan", time: "1 Day (270 km)", fare: getStartFare("Tirupati", 1), slug: "tirupati-package" },
+  { name: "Kanchipuram Temple & Silk Tour", time: "1 Day (250 km)", fare: getStartFare("Kanchipuram", 1), slug: "kanchipuram-temple-trip" },
+  { name: "Thiruvannamalai Girivalam", time: "1 Day (390 km)", fare: getStartFare("Thiruvannamalai", 1), slug: "thiruvannamalai-girivalam-trip" },
+  { name: "Kumbakonam 9 Navagraha", time: "2 Days (620 km)", fare: getStartFare("Navagraha", 2), slug: "navagraha-tour" },
+  { name: "Rameswaram & Dhanushkodi", time: "2 Days (1,118 km)", fare: getStartFare("Rameswaram", 2), slug: "rameswaram-2-days" },
+  { name: "Madurai Meenakshi Amman", time: "2–3 Days (924 km)", fare: getStartFare("Madurai", 2), slug: "madurai-meenakshi-temple-tour" },
+  { name: "Velankanni Basilica Shrine", time: "1–2 Days (652 km)", fare: getStartFare("Velankanni", 2), slug: "chennai-to-velankanni" },
 ].map((item) => ({ ...item, img: slugImages[item.slug] || "/images/services/temple-tours.webp" }));
 
 const holidayHighlights = [
-  { name: "Pondicherry Beach & Auroville", time: "1 or 2 Days (310 km)", fare: "From ₹4,500", slug: "pondicherry-one-day-trip" },
-  { name: "Mahabalipuram & ECR Coast", time: "1 Day (120 km)", fare: "From ₹2,200", slug: "mahabalipuram-ecr-temple-route" },
-  { name: "Yelagiri Hills Weekend", time: "2 Days (460 km)", fare: getStartFare("Yelagiri Hills", 2), slug: "chennai-to-yelagiri-hills" },
-  { name: "Yercaud Hill Station Retreat", time: "2–3 Days (720 km)", fare: getStartFare("Yercaud", 2), slug: "yercaud-hills-weekend" },
-  { name: "Munnar Tea Hills (Kerala)", time: "3 Days (1,180 km)", fare: getStartFare("Munnar", 3), slug: "chennai-to-munnar" },
-  { name: "Coorg Coffee Estates (KA)", time: "3 Days (1,180 km)", fare: getStartFare("Coorg", 3), slug: "chennai-to-coorg" },
-  { name: "Kodaikanal Hill Station", time: "3 Days (1,056 km)", fare: getStartFare("Kodaikanal", 3), slug: "chennai-to-kodaikanal-taxi" },
-  { name: "Ooty Nilgiris Hills", time: "3 Days (1,110 km)", fare: getStartFare("Ooty", 3), slug: "chennai-to-ooty-taxi" },
+  { name: "Pondicherry Beach & Auroville", time: "1 or 2 Days (320 km)", fare: getStartFare("Pondicherry", 1), slug: "pondicherry-one-day-trip" },
+  { name: "Mahabalipuram & ECR Coast", time: "1 Day (250 km)", fare: getStartFare("Mahabalipuram", 1), slug: "mahabalipuram-ecr-temple-route" },
+  { name: "Yelagiri Hills Weekend", time: "2 Days (500 km)", fare: getStartFare("Yelagiri Hills", 2), slug: "chennai-to-yelagiri-hills" },
+  { name: "Yercaud Hill Station Retreat", time: "2–3 Days (684 km)", fare: getStartFare("Yercaud", 2), slug: "yercaud-hills-weekend" },
+  { name: "Munnar Tea Hills (Kerala)", time: "3 Days (1,168 km)", fare: getStartFare("Munnar", 3), slug: "chennai-to-munnar" },
+  { name: "Coorg Coffee Estates (KA)", time: "3 Days (1,166 km)", fare: getStartFare("Coorg", 3), slug: "chennai-to-coorg" },
+  { name: "Kodaikanal Hill Station", time: "3 Days (1,040 km)", fare: getStartFare("Kodaikanal", 3), slug: "chennai-to-kodaikanal-taxi" },
+  { name: "Ooty Nilgiris Hills", time: "3 Days (1,106 km)", fare: getStartFare("Ooty", 3), slug: "chennai-to-ooty-taxi" },
   { name: "Chennai City Sightseeing", time: "1 Day (12 Hrs / 120 km)", fare: `From ₹${(tariffConfig.vehicles?.['Swift Dzire']?.local_12hr_pkg || 3700).toLocaleString('en-IN')}`, slug: "one-day-chennai-city-tour" },
-  { name: "Bangalore & Mysore Highway", time: "2–3 Days (700+ km)", fare: "From ₹14/km", slug: "chennai-to-bangalore-taxi" },
+  { name: "Bangalore & Mysore Highway", time: "2–3 Days (692 km)", fare: getStartFare("Bangalore", 2), slug: "chennai-to-bangalore-taxi" },
 ].map((item) => ({ ...item, img: slugImages[item.slug] || "/images/hero/outstation-highway.webp" }));
 
 const schema = {
@@ -116,7 +116,7 @@ const schema = {
               </li>
               <li class="flex items-center gap-2 text-xs font-semibold text-m3-on-surface">
                 <CheckCircle2 className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>Fixed fares from ₹3,500 with transparent billing &amp; no hidden charges</span>
+                <span>Fixed fares from {getStartFare("Kanchipuram", 1).replace('From ', '')} with transparent billing &amp; no hidden charges</span>
               </li>
             </ul>
           </div>

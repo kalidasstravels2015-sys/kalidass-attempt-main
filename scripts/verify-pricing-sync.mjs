@@ -32,15 +32,15 @@ for (const { slug, expectedKm, expectedSedan, expectedTempo } of shortTourExpect
   assertEq(`${slug} JSON sedan`, jsonPrice, estSedan.totalFare);
 }
 
-// 2. Verify Telangana (TS) permit on Hyderabad
+// 2. Verify Telangana (TS) permit on Hyderabad (multi-day: includes est. tolls in estimate)
 const hyd = computeOutstationRoundTripEstimate({ destinationText: 'hyderabad', vehicleKey: 'sedan', tariffConfig: tc });
 assertEq('hyderabad statePermit', hyd.statePermit, 500);
 assertEq('hyderabad totalFare', hyd.totalFare, 21750);
 
-// 3. Verify Rameswaram 2-day alignment
+// 3. Verify Rameswaram 2-day alignment (includes est. tolls in estimate)
 const ram = computeOutstationRoundTripEstimate({ destinationText: 'rameswaram', vehicleKey: 'sedan', tariffConfig: tc });
 assertEq('rameswaram days', ram.days, 2);
-assertEq('rameswaram totalFare', ram.totalFare, 18082);
+assertEq('rameswaram totalFare', ram.totalFare, 18102);
 
 // 4. Verify chatgpt-product-catalog.csv sync & Rule 11 compliance
 function parseCsvLine(line) {
@@ -200,7 +200,8 @@ const discoveryChecks = [
   { file: 'public/llms-full.txt', mustInclude: ['Kia Carens', '₹19/km', 'Vintage', 'Bada Dost', '/mini-truck-rental-chennai/'], mustExclude: ['(undefined)', 'from ₹2,400', 'live flight radar', 'Live flight radar', 'live radar'] },
   { file: 'public/openapi.json', mustInclude: ['Kia Carens', 'one_way_eligible', 'Vintage', 'Bada Dost', 'cargo_fleet', '/api/quote-summary.json', '/api/search-index.json'] },
   { file: 'src/pages/api/fleet.json.ts', mustInclude: ['specialty_wedding_fleet', 'cargo_fleet', 'Bada Dost'] },
-  { file: 'src/pages/api/routes.json.ts', mustInclude: ['vintage-luxury-wedding-cars', 'Bada Dost', 'chennai-to-yelagiri-hills'] },
+  { file: 'src/pages/api/routes.json.ts', mustInclude: ['vintage-luxury-wedding-cars', 'Bada Dost'] },
+  { file: 'src/data/serviceDetails.json', mustInclude: ['chennai-to-yelagiri-hills'] },
 ];
 for (const chk of discoveryChecks) {
   const p = path.join(root, chk.file);
@@ -254,6 +255,72 @@ if (aiJs.includes('Driver Bata ₹400') || aiJs.includes('driver bata ₹400') |
 const airportPageSrc = fs.readFileSync(path.join(root, 'src/pages/services/chennai-airport-taxi.astro'), 'utf8');
 if (airportPageSrc.includes('₹650') || airportPageSrc.includes('Airport Parking & Tolls Inc.')) {
   console.error('STALE RATE [chennai-airport-taxi.astro]: found old ₹650 or misleading Tolls Inc copy');
+  failures++;
+}
+
+// 8. Verify Option A route parity, 10-vehicle fleet coverage, structured travelGuide & anti-scary toll copy
+const optionAChecks = [
+  ['tirupati-package', 'tirupati', 'sedan', 4835],
+  ['thiruvannamalai-girivalam-trip', 'thiruvannamalai', 'sedan', 6185],
+  ['chidambaram-temple-trip', 'chidambaram', 'sedan', 7237],
+  ['vellore-golden-temple', 'vellore', 'sedan', 4575],
+  ['navagraha-tour', 'navagraha', 'sedan', 10200],
+  ['sabarimala-trip', 'sabarimala', 'ertiga', 27708],
+  ['tiruchendur-temple-tour', 'tiruchendur', 'sedan', 19834],
+  ['madurai-meenakshi-temple-tour', 'madurai meenakshi', 'sedan', 15256],
+  ['chennai-to-munnar', 'munnar', 'sedan', 20007],
+  ['chennai-to-coorg', 'coorg', 'sedan', 19831],
+];
+for (const [slug, dest, veh, expectedTotal] of optionAChecks) {
+  const s = sd.find((x) => x.slug === slug);
+  if (!s) {
+    console.error(`MISSING SLUG [serviceDetails.json]: ${slug}`);
+    failures++;
+    continue;
+  }
+  const est = computeOutstationRoundTripEstimate({ destinationText: dest, vehicleKey: veh, tariffConfig: tc });
+  assertEq(`${slug} option-A est`, est?.totalFare, expectedTotal);
+  const priceIdx = s.slug === 'yercaud-hills-weekend' || s.slug === 'pondicherry-one-day-trip' || /ooty|kodaikanal|mysore|trichy/.test(s.slug)
+    ? s.tariff.rows[0].length - 1
+    : 2;
+  const jsonPrice = parseInt(String(s.tariff.rows[0][priceIdx] || '').replace(/[^0-9]/g, ''), 10);
+  assertEq(`${slug} JSON row0 (${veh})`, jsonPrice, expectedTotal);
+  assertEq(`${slug} fleet rows`, s.tariff.rows.length, 10);
+  const badExcl = (s.excludes || []).filter((x) => /toll/i.test(x));
+  if (badExcl.length > 0) {
+    console.error(`CONTRADICTION [${slug}]: excludes mentions toll while BookingEngine includes tolls -> ${badExcl.join('; ')}`);
+    failures++;
+  }
+}
+
+for (const s of sd) {
+  if (!s.travelGuide || typeof s.travelGuide !== 'object') {
+    console.error(`MISSING STRUCTURED travelGuide [${s.slug}]`);
+    failures++;
+  }
+}
+
+for (const checkFile of [
+  'src/components/BookingEngine.jsx',
+  'src/pages/services/[slug].astro',
+  'src/data/serviceDetails.json',
+  'public/llms.txt',
+  'public/llms-full.txt',
+]) {
+  const txt = fs.readFileSync(path.join(root, checkFile), 'utf8');
+  if (/toll diff\./i.test(txt)) {
+    console.error(`SCARY COPY [${checkFile}]: found "toll diff."`);
+    failures++;
+  }
+  if (/100% Included In Total Fare/i.test(txt)) {
+    console.error(`OVERCLAIM [${checkFile}]: found "100% Included In Total Fare"`);
+    failures++;
+  }
+}
+
+const llmsMain = fs.readFileSync(path.join(root, 'public/llms.txt'), 'utf8');
+if (!llmsMain.includes('₹4,835') || !llmsMain.includes('₹20,007') || /Tirupati[^.\n]*₹6,000/.test(llmsMain)) {
+  console.error('STALE PRICING [public/llms.txt]: Tirupati or Munnar not synced to Option A');
   failures++;
 }
 

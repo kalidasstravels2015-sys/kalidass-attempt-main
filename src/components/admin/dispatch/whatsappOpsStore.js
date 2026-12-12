@@ -64,16 +64,16 @@ Call: +91 89395 39211`
   {
     id: 'qr_tirupati',
     shortcut: '/tirupati',
-    title: 'Tirupati 1-Day Package (₹6,000)',
+    title: 'Tirupati 1-Day Package (₹4,835)',
     category: '1-Day Tours',
     body: `*KALIDASS TRAVELS — TIRUPATI 1-DAY*
 Route: Chennai ➔ Tirupati ➔ Chennai
 Vehicle: Sedan AC (4 Seats • 2 Bags)
-*Package Fare: ₹6,000 Flat*
+*Package Fare: ₹4,835 Flat*
 
 Included:
-• Highway FASTag Tolls
-• Andhra Pradesh State Permit
+• Highway FASTag Tolls (₹185)
+• Andhra Pradesh State Permit (₹370)
 • Driver Bata
 (Darshan tickets & temple parking extra)
 
@@ -84,15 +84,15 @@ Call: +91 89395 39211`
   {
     id: 'qr_kanchi',
     shortcut: '/kanchi',
-    title: 'Kanchipuram 1-Day Package (₹3,500)',
+    title: 'Kanchipuram 1-Day Package (₹4,075)',
     category: '1-Day Tours',
     body: `*KALIDASS TRAVELS — KANCHIPURAM 1-DAY*
 Route: Chennai ➔ Kanchipuram ➔ Chennai
 Vehicle: Sedan AC (4 Seats • 2 Bags)
-*Package Fare: ₹3,500 Flat*
+*Package Fare: ₹4,075 Flat*
 
 Included:
-• Highway FASTag Tolls & Driver Bata
+• Highway FASTag Tolls (₹75) & Driver Bata
 (Temple parking extra at actuals)
 
 To Confirm:
@@ -102,12 +102,12 @@ Call: +91 89395 39211`
   {
     id: 'qr_tvmalai',
     shortcut: '/tvmalai',
-    title: 'Thiruvannamalai 1-Day Package (₹6,500)',
+    title: 'Thiruvannamalai 1-Day Package (₹6,185)',
     category: '1-Day Tours',
     body: `*KALIDASS TRAVELS — THIRUVANNAMALAI 1-DAY*
 Route: Chennai ➔ Thiruvannamalai ➔ Chennai
 Vehicle: Sedan AC (4 Seats • 2 Bags)
-*Package Fare: ₹6,500 Flat*
+*Package Fare: ₹6,185 Flat*
 
 Included:
 • Highway FASTag Tolls & Driver Bata

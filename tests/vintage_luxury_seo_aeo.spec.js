@@ -81,25 +81,26 @@ test.describe('Wedding, Vintage & Luxury Car Rental Page — Option A Catalog, B
     await page.locator('#dur-8h').click();
     await expect(page.locator('#card-audi-cabriolet .card-live-price')).toHaveText('₹30,000');
 
-    // 5. Tap "Book Car" -> opens standardized VintageBookingModal synced to Audi A3 Cabriolet @ 8h (NO duplicate duration toggle)
+    // 5. Tap "Book Car" -> opens standardized VintageBookingModal in Form mode (Mode A) synced to Audi A3 Cabriolet @ 8h
     await page.locator('[data-book-car="audi-cabriolet"]').click();
     const modal = page.locator('#vintage-booking-modal');
     await expect(modal).toBeVisible();
-    await expect(modal.locator('[data-sheet-duration]')).toHaveCount(0);
     await expect(page.locator('#vintage-modal-title')).toHaveText('Audi A3 Cabriolet (Open-Top Convertible)');
+    await expect(page.locator('#sheet-venue')).toHaveAttribute('data-autocomplete-input', 'true');
+
+    // 6. Empty venue blocks transition to Rate Summary and flags aria-invalid + #booking-validation-alert
+    await page.locator('#vintage-view-fare-btn').click();
+    await expect(page.locator('#booking-validation-alert')).toBeVisible();
+    await expect(page.locator('#sheet-venue')).toHaveAttribute('aria-invalid', 'true');
+
+    // 7. Filling venue & clicking View Instant Fare transitions to Mode B Rate Summary & clean WhatsApp dispatch link
+    await page.locator('#sheet-venue').fill('ITC Grand Chola, Guindy');
+    await expect(page.locator('#booking-validation-alert')).toBeHidden();
+    await page.locator('#vintage-view-fare-btn').click();
     await expect(page.locator('#sheet-base-fare')).toHaveText('₹30,000');
     await expect(page.locator('#sheet-total-fare')).toHaveText('₹30,000');
     await expect(page.locator('#sheet-balance-fare')).toHaveText('₹25,000');
-    await expect(page.locator('#sheet-venue')).toHaveAttribute('data-autocomplete-input', 'true');
 
-    // 6. Empty venue blocks WhatsApp confirmation and flags aria-invalid
-    await page.locator('#sheet-wa-btn').click();
-    await expect(page.locator('#sheet-venue-error')).toBeVisible();
-    await expect(page.locator('#sheet-venue')).toHaveAttribute('aria-invalid', 'true');
-
-    // 7. Filling venue clears error and formats clean *Rate Summary* WhatsApp dispatch link
-    await page.locator('#sheet-venue').fill('ITC Grand Chola, Guindy');
-    await expect(page.locator('#sheet-venue-error')).toBeHidden();
     const waHref = await page.locator('#sheet-wa-btn').getAttribute('href');
     expect(waHref).toContain('https://wa.me/918939539211?text=');
     const decoded = decodeURIComponent(waHref);
@@ -147,5 +148,68 @@ test.describe('Wedding, Vintage & Luxury Car Rental Page — Option A Catalog, B
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze();
     expect(a11yResults.violations).toEqual([]);
+  });
+
+  test('Handles 12h full-day movie shoot, 4h early morning slot, and Pickup -> Venue -> Return wedding loop', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/services/vintage-luxury-wedding-cars/');
+
+    // 1. Switch outer catalog to 12 Hrs (Full Day) -> Contessa shows ₹21,000 + 4 * ₹1,800 = ₹28,200
+    await page.locator('#dur-12h').click();
+    await expect(page.locator('#card-retro-contessa .card-live-price')).toHaveText('₹28,200');
+
+    // Open modal on Contessa at 12h -> verifies 9 AM - 9 PM + GST 5%
+    await page.locator('[data-book-car="retro-contessa"]').click();
+    await expect(page.locator('#vintage-booking-modal')).toBeVisible();
+    await expect(page.locator('#sheet-start-datetime')).toHaveValue(/T09:00$/);
+    await expect(page.locator('#sheet-end-datetime')).toHaveValue(/T21:00$/);
+    await page.locator('#sheet-venue').fill('AVM Studio, Chennai');
+    await page.locator('#vintage-view-fare-btn').click();
+
+    await expect(page.locator('#sheet-base-fare')).toHaveText('₹21,000');
+    await expect(page.locator('#sheet-total-fare')).toHaveText('₹28,200');
+
+    await page.getByLabel('Need GST Invoice (+5%)').check();
+    await expect(page.locator('#sheet-total-fare')).toHaveText('₹29,610');
+    await page.getByLabel('Need GST Invoice (+5%)').uncheck();
+
+    // 2. Edit back to Form & test early morning 4 AM - 8 AM ECR shoot -> auto-matches 6h/60km minimum block (₹16,000)
+    await page.locator('#vintage-edit-btn').click();
+    await page.locator('#sheet-start-datetime').fill('2026-12-13T04:00');
+    await page.locator('#sheet-end-datetime').fill('2026-12-13T08:00');
+    await page.locator('#sheet-venue').fill('ECR, Chennai');
+    await page.locator('#vintage-view-fare-btn').click();
+
+    await expect(page.locator('#sheet-base-fare')).toHaveText('₹16,000');
+    await expect(page.locator('#sheet-total-fare')).toHaveText('₹16,000');
+
+    const ecrWaHref = await page.locator('#sheet-wa-btn').getAttribute('href');
+    const ecrDecoded = decodeURIComponent(ecrWaHref);
+    expect(ecrDecoded).toContain('ECR, Chennai');
+    expect(ecrDecoded).toContain('4 Hrs');
+
+    // 3. Edit back to Form & test Pickup -> Venue -> Return wedding loop (Hyatt 5 PM -> Church -> Hyatt 8:30 PM)
+    await page.locator('#vintage-edit-btn').click();
+    await page.getByRole('tab', { name: 'Pickup → Venue → Drop' }).click();
+    await page.locator('#sheet-pickup').fill('Hyatt Regency, Chennai');
+    await page.locator('#vintage-view-fare-btn').click();
+    await expect(page.locator('#booking-validation-alert')).toBeVisible();
+
+    await page.locator('#sheet-stop-0').fill('Santhome Church, Chennai');
+    await page.locator('#sheet-start-datetime').fill('2026-12-13T17:00');
+    await page.locator('#sheet-end-datetime').fill('2026-12-13T20:30');
+    await page.locator('#vintage-view-fare-btn').click();
+
+    const wedWaHref = await page.locator('#sheet-wa-btn').getAttribute('href');
+    const wedDecoded = decodeURIComponent(wedWaHref);
+    expect(wedDecoded).toContain('Hyatt Regency, Chennai -> Santhome Church, Chennai -> Hyatt Regency, Chennai');
+    expect(wedDecoded).toContain('3.5 Hrs');
+
+    // 4. WCAG 2.1 AA check with modal open
+    const modalA11y = await new AxeBuilder({ page })
+      .include('#vintage-booking-modal')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(modalA11y.violations).toEqual([]);
   });
 });

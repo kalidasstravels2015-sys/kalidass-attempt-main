@@ -256,9 +256,9 @@ const breadcrumbSchema = {
           ))}
         </div>
 
-        <!-- Global Duration Toggle (Live-updates all card prices) -->
+        <!-- Global Duration Toggle (Exact BookingEngine.jsx M3 Segmented Pill) -->
         <div
-          class="grid grid-cols-2 p-1 rounded-m3-lg bg-m3-surface-container-low border border-m3-outline-variant/80 shrink-0 lg:w-[300px]"
+          class="grid grid-cols-3 rounded-m3-full border border-slate-300 dark:border-m3-outline divide-x divide-slate-300 dark:divide-m3-outline overflow-hidden bg-slate-50 dark:bg-m3-surface min-h-[40px] shrink-0 lg:w-[390px] select-none"
           role="group"
           aria-label="Select rental duration block"
         >
@@ -267,18 +267,27 @@ const breadcrumbSchema = {
             id="dur-6h"
             data-duration="6h"
             aria-pressed="true"
-            class="page-dur-btn min-h-[38px] rounded-m3-md text-xs sm:text-sm font-bold transition-all cursor-pointer bg-white text-m3-primary shadow-xs border border-m3-outline-variant/60"
+            class="page-dur-btn py-2 px-3 text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center whitespace-nowrap bg-blue-600 text-white font-semibold shadow-xs"
           >
-            6 Hrs / 60 Km
+            6h / 60km
           </button>
           <button
             type="button"
             id="dur-8h"
             data-duration="8h"
             aria-pressed="false"
-            class="page-dur-btn min-h-[38px] rounded-m3-md text-xs sm:text-sm font-semibold transition-all cursor-pointer text-m3-on-surface-variant hover:text-m3-on-surface border border-transparent"
+            class="page-dur-btn py-2 px-3 text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center whitespace-nowrap bg-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 font-medium"
           >
-            8 Hrs / 80 Km
+            8h / 80km
+          </button>
+          <button
+            type="button"
+            id="dur-12h"
+            data-duration="12h"
+            aria-pressed="false"
+            class="page-dur-btn py-2 px-3 text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center whitespace-nowrap bg-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 font-medium"
+          >
+            12h Full Day
           </button>
         </div>
       </div>
@@ -359,6 +368,7 @@ const breadcrumbSchema = {
                       class="card-live-price text-xl font-extrabold text-[#111827] tabular-nums leading-none"
                       data-price-6h={car.base6hPrice}
                       data-price-8h={car.base8hPrice}
+                      data-price-12h={car.base8hPrice + 4 * car.extraHourRate}
                     >
                       ₹{car.base6hPrice.toLocaleString("en-IN")}
                     </div>
@@ -505,23 +515,30 @@ const breadcrumbSchema = {
           }
         });
 
-        // 2. Update page duration toggle
+        // 2. Update page duration toggle (Exact BookingEngine.jsx M3 Segmented Pill)
         pageDurBtns.forEach((btn) => {
           const isActive = btn.getAttribute("data-duration") === activeDuration;
           btn.setAttribute("aria-pressed", isActive ? "true" : "false");
           if (isActive) {
-            btn.className = "page-dur-btn min-h-[38px] rounded-m3-md text-xs sm:text-sm font-bold transition-all cursor-pointer bg-white text-m3-primary shadow-xs border border-m3-outline-variant/60";
+            btn.className = "page-dur-btn py-2 px-3 text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center whitespace-nowrap bg-blue-600 text-white font-semibold shadow-xs";
           } else {
-            btn.className = "page-dur-btn min-h-[38px] rounded-m3-md text-xs sm:text-sm font-semibold transition-all cursor-pointer text-m3-on-surface-variant hover:text-m3-on-surface border border-transparent";
+            btn.className = "page-dur-btn py-2 px-3 text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center whitespace-nowrap bg-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 font-medium";
           }
         });
 
-        const slabShort = activeDuration === "8h" ? "8h/80km" : "6h/60km";
+        const slabShort =
+          activeDuration === "12h"
+            ? "8h/80km + 4 Extra Hrs"
+            : activeDuration === "8h"
+              ? "8h/80km"
+              : "6h/60km";
         if (durCaptionEl) {
           durCaptionEl.textContent =
-            activeDuration === "8h"
-              ? "8 Hrs / 80 Km (Shed-to-Shed)"
-              : "6 Hrs / 60 Km (Shed-to-Shed)";
+            activeDuration === "12h"
+              ? "12 Hrs Full Day (8h/80km + 4 Extra Hrs, Shed-to-Shed)"
+              : activeDuration === "8h"
+                ? "8 Hrs / 80 Km (Shed-to-Shed)"
+                : "6 Hrs / 60 Km (Shed-to-Shed)";
         }
 
         // 3. Filter cars & update live card prices
@@ -533,9 +550,12 @@ const breadcrumbSchema = {
 
           const priceEl = card.querySelector(".card-live-price");
           if (priceEl) {
-            const val = activeDuration === "8h"
-              ? priceEl.getAttribute("data-price-8h")
-              : priceEl.getAttribute("data-price-6h");
+            const val =
+              activeDuration === "12h"
+                ? priceEl.getAttribute("data-price-12h")
+                : activeDuration === "8h"
+                  ? priceEl.getAttribute("data-price-8h")
+                  : priceEl.getAttribute("data-price-6h");
             if (val) priceEl.textContent = formatINR(val);
           }
 
@@ -561,7 +581,8 @@ const breadcrumbSchema = {
       // Wire page duration buttons
       pageDurBtns.forEach((btn) => {
         btn.addEventListener("click", () => {
-          activeDuration = btn.getAttribute("data-duration") === "8h" ? "8h" : "6h";
+          const dur = btn.getAttribute("data-duration");
+          activeDuration = dur === "12h" ? "12h" : dur === "8h" ? "8h" : "6h";
           renderCatalog(false);
         });
       });

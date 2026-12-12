@@ -7,6 +7,13 @@ import AndroidPhoneIcon from '../../components/AndroidPhoneIcon.astro';
 import { buildWhatsAppUrl } from '../../utils/whatsapp';
 import OptimizedImage from '../../components/OptimizedImage.astro';
 import serviceDetails from '../../data/serviceDetails.json';
+import tariffConfig from '../../data/tariff_config.json';
+import { computeOutstationRoundTripEstimate } from '../../utils/outstationFareHelper';
+
+const cardFare = (dest: string) => {
+  const est = computeOutstationRoundTripEstimate({ destinationText: dest, vehicleKey: 'sedan', tariffConfig });
+  return est ? `₹${est.totalFare.toLocaleString('en-IN')}` : '';
+};
 import { 
   PlaneTakeoff,
   UserCheck, 
@@ -105,18 +112,18 @@ Please share total fare quotation and availability.`
     number: "03",
     title: "Temple Tours",
     tagline: "Spiritual darshan yatras with sanitized AC cabs, satvik drivers & transparent pricing.",
-    badge: "Starts ₹3,200",
+    badge: `Starts ${cardFare('kanchipuram')}`,
     icon: Landmark,
     image: "/images/services/temple-tours.webp",
     imagePosition: "center 25%",
     theme: "emerald",
     link: "/services/tours/temple-tours/",
-    overview: "Comfortable spiritual darshan yatras from Chennai. Clean sanitized AC cab, courteous satvik driver, with FASTag tolls pre-included on 1-day packages.",
+    overview: "Comfortable spiritual darshan yatras from Chennai. Clean sanitized AC cab, courteous satvik driver, with FASTag tolls pre-included on 1-day packages and approx. tolls in multi-day estimates.",
     highlights: [
-      "Chennai to Tirupati Balaji (1 Day): From ₹6,000",
-      "Chennai to Kumbakonam 9 Navagraha (2 Days): From ₹12,000",
-      "Chennai to Thiruvannamalai Girivalam: From ₹6,500",
-      "Chennai to Kanchipuram Temple Circuit: From ₹3,200"
+      `Chennai to Tirupati Balaji (1 Day): From ${cardFare('tirupati')}`,
+      `Chennai to Kumbakonam 9 Navagraha (2 Days): From ${cardFare('navagraha')}`,
+      `Chennai to Thiruvannamalai Girivalam: From ${cardFare('thiruvannamalai')}`,
+      `Chennai to Kanchipuram Temple Circuit: From ${cardFare('kanchipuram')}`
     ],
     popularTrips: ["Chennai to Tirupati", "Chennai to Navagraha", "Chennai to Thiruvannamalai", "Chennai to Kanchipuram"],
     whatsappMsg: `*Kalidass Travels - Temple Tour Enquiry*

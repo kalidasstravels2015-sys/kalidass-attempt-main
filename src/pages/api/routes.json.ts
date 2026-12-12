@@ -59,17 +59,6 @@ export const GET: APIRoute = async () => {
       starting_price_inr: "₹1,500",
       canonical_url: "https://kalidasstravels.in/mini-truck-rental-chennai/",
       booking_whatsapp: buildWhatsAppUrl("Hi Kalidass Travels, I would like to book the 9.8 ft Bada Dost open-body mini truck.")
-    },
-    {
-      slug: "chennai-to-yelagiri-hills",
-      title: "Chennai to Yelagiri Hills Outstation Cab & 2-Day Weekend Package",
-      category: "Hill Stations",
-      origin: "Chennai",
-      destination: "Yelagiri Hills",
-      overview: "2-Day Chennai to Yelagiri Hills round-trip AC cab package (500 km all-inclusive with NH-48 tolls, driver bata & hill fee) with ghat-certified chauffeurs.",
-      starting_price_inr: "₹8,830",
-      canonical_url: "https://kalidasstravels.in/services/chennai-to-yelagiri-hills/",
-      booking_whatsapp: buildWhatsAppUrl("Hi Kalidass Travels, I would like to book a Chennai to Yelagiri Hills cab.")
     }
   ];
 

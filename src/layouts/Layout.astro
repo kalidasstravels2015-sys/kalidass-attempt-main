@@ -39,9 +39,9 @@ const rawSchemaPrice = (dest: string, vehicle = "sedan") => {
 };
 
 const templeNavItems = [
-  { href: "/services/tirupati-package/", name: "Tirupati Balaji Darshan", badge: "₹6,000", desc: "Same-day return • AP permit & tolls included" },
-  { href: "/services/kanchipuram-temple-trip/", name: "Kanchipuram One Day Tour", badge: "₹3,500", desc: "Kamakshi Amman, Ekambareswarar & Silk weavers" },
-  { href: "/services/thiruvannamalai-girivalam-trip/", name: "Thiruvannamalai Girivalam", badge: "₹6,500", desc: "Pournami special • Arunachaleswarar darshan" },
+  { href: "/services/tirupati-package/", name: "Tirupati Balaji Darshan", badge: fmtSchemaFare("tirupati"), desc: "Same-day return • AP permit & tolls included" },
+  { href: "/services/kanchipuram-temple-trip/", name: "Kanchipuram One Day Tour", badge: fmtSchemaFare("kanchipuram"), desc: "Kamakshi Amman, Ekambareswarar & Silk weavers" },
+  { href: "/services/thiruvannamalai-girivalam-trip/", name: "Thiruvannamalai Girivalam", badge: fmtSchemaFare("thiruvannamalai"), desc: "Pournami special • Arunachaleswarar darshan" },
   { href: "/services/sabarimala-trip/", name: "Sabarimala Yatra", badge: "3 Days", desc: "Mandala Season • Kerala permit & Nilakkal drop" },
   { href: "/services/navagraha-tour/", name: "Kumbakonam 9 Navagraha", badge: "2 Days", desc: "Complete 9-temple Navagraha pilgrimage circuit" },
   { href: "/services/rameswaram-2-days/", name: "Rameswaram & Dhanushkodi", badge: "2 Days", desc: "Ramanathaswamy Temple • 22 Theertham holy bath" },
@@ -458,7 +458,7 @@ const localBusinessSchema = {
         priceValidUntil: "2027-12-31",
         availability: "https://schema.org/InStock",
         url: "https://kalidasstravels.in/services/navagraha-tour/",
-        description: `2 Days / 1 Night complete 9 planetary temples tour around Kumbakonam in AC Sedan (${fmtSchemaFare("navagraha", "sedan")}), Ertiga (${fmtSchemaFare("navagraha", "ertiga")}), or Innova (${fmtSchemaFare("navagraha", "innova")}); highway tolls & parking at actuals.`,
+        description: `2 Days / 1 Night complete 9 planetary temples tour around Kumbakonam in AC Sedan (${fmtSchemaFare("navagraha", "sedan")}), Ertiga (${fmtSchemaFare("navagraha", "ertiga")}), or Innova (${fmtSchemaFare("navagraha", "innova")}) with approx. FASTag tolls included; parking at actuals.`,
         seller: {
           "@id": "https://kalidasstravels.in/#localbusiness",
         },
@@ -476,7 +476,7 @@ const localBusinessSchema = {
         priceValidUntil: "2027-12-31",
         availability: "https://schema.org/InStock",
         url: "https://kalidasstravels.in/services/rameswaram-2-days/",
-        description: `2 Days / 1 Night pilgrimage covering Ramanathaswamy Temple, Pamban Bridge, and Dhanushkodi in AC Sedan (${fmtSchemaFare("rameswaram", "sedan")}), Ertiga (${fmtSchemaFare("rameswaram", "ertiga")}), or Innova (${fmtSchemaFare("rameswaram", "innova")}); highway tolls & parking at actuals.`,
+        description: `2 Days / 1 Night pilgrimage covering Ramanathaswamy Temple, Pamban Bridge, and Dhanushkodi in AC Sedan (${fmtSchemaFare("rameswaram", "sedan")}), Ertiga (${fmtSchemaFare("rameswaram", "ertiga")}), or Innova (${fmtSchemaFare("rameswaram", "innova")}) with approx. FASTag tolls included; parking at actuals.`,
         seller: {
           "@id": "https://kalidasstravels.in/#localbusiness",
         },
@@ -494,7 +494,7 @@ const localBusinessSchema = {
         priceValidUntil: "2027-12-31",
         availability: "https://schema.org/InStock",
         url: "https://kalidasstravels.in/services/tiruchendur-temple-tour/",
-        description: `2 or 3 Days senior-friendly pilgrimage covering Tiruchendur Subramania Swamy Temple, Nazhikinaru, Kulasekarapattinam & Nava Tirupathi in AC Sedan (${fmtSchemaFare("tiruchendur", "sedan")}), Ertiga (${fmtSchemaFare("tiruchendur", "ertiga")}), or Innova (${fmtSchemaFare("tiruchendur", "innova")}); highway tolls & parking at actuals.`,
+        description: `2 or 3 Days senior-friendly pilgrimage covering Tiruchendur Subramania Swamy Temple, Nazhikinaru, Kulasekarapattinam & Nava Tirupathi in AC Sedan (${fmtSchemaFare("tiruchendur", "sedan")}), Ertiga (${fmtSchemaFare("tiruchendur", "ertiga")}), or Innova (${fmtSchemaFare("tiruchendur", "innova")}) with approx. FASTag tolls included; parking at actuals.`,
         seller: {
           "@id": "https://kalidasstravels.in/#localbusiness",
         },
@@ -512,7 +512,7 @@ const localBusinessSchema = {
         priceValidUntil: "2027-12-31",
         availability: "https://schema.org/InStock",
         url: "https://kalidasstravels.in/services/sabarimala-trip/",
-        description: `3 Days / 2 Nights Chennai to Sabarimalai (Sabarimala) yatra to Nilakkal / Pamba in AC Ertiga (${fmtSchemaFare("sabarimala", "ertiga")}), Innova (${fmtSchemaFare("sabarimala", "innova")}), Crysta (${fmtSchemaFare("sabarimala", "crysta")}), or Tempo Traveller (${fmtSchemaFare("sabarimala", "tempo")}) with satvik ghat driver; tolls & state permits at actuals.`,
+        description: `3 Days / 2 Nights Chennai to Sabarimalai (Sabarimala) yatra to Nilakkal / Pamba in AC Ertiga (${fmtSchemaFare("sabarimala", "ertiga")}), Innova (${fmtSchemaFare("sabarimala", "innova")}), Crysta (${fmtSchemaFare("sabarimala", "crysta")}), or Tempo Traveller (${fmtSchemaFare("sabarimala", "tempo")}) with Kerala permit & approx. FASTag tolls included; parking at actuals.`,
         seller: {
           "@id": "https://kalidasstravels.in/#localbusiness",
         },
@@ -692,7 +692,7 @@ const siteNavigationSchema = {
       "@type": "SiteNavigationElement",
       position: 8,
       name: "Chennai to Tirupati Cab",
-      description: "Doorstep Chennai to Tirupati Balaji darshan taxi package from ₹6,000 flat with all tolls & AP permit included.",
+      description: `Doorstep Chennai to Tirupati Balaji darshan taxi package from ${fmtSchemaFare("tirupati")} with verified NH tolls, AP permit & driver bata included.`,
       url: "https://kalidasstravels.in/services/tirupati-package/",
     },
     {
@@ -2656,6 +2656,8 @@ const unifiedSchemaGraph = {
             <h3 class="text-white/50 font-semibold text-[11px] tracking-widest uppercase mb-3 font-sans">Quick Links</h3>
             <ul class="space-y-2.5 text-xs text-m3-inverse-on-surface/80">
               <li><a href="/calculator/" class="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary-fixed rounded-xs">Fare Calculator</a></li>
+              <li><a href="/toll-and-permit/" class="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary-fixed rounded-xs">Toll &amp; Permit Finder</a></li>
+              <li><a href="/state-permit-charges-from-chennai/" class="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary-fixed rounded-xs">State Permit Rates</a></li>
               <li><a href="/tariff/" class="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary-fixed rounded-xs">Tariff (Rates)</a></li>
               <li><a href="/fleet/" class="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary-fixed rounded-xs">Our Fleet</a></li>
               <li><a href="/drivers/" class="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary-fixed rounded-xs">Verified Drivers</a></li>

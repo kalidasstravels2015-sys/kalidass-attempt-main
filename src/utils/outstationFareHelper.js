@@ -122,7 +122,9 @@ export function computeOutstationRoundTripEstimate({
     durationHours: effectiveDays * 24,
     days: effectiveDays,
   });
-  const includedToll = tollResult.verified ? tollResult.exactToll : 0;
+  const isMultiDay = effectiveDays > 1;
+  const estimatedToll = tollResult.verified ? tollResult.exactToll : 0;
+  const includedToll = estimatedToll;
 
   const isInterstate = Boolean(dest.stateCode && dest.stateCode !== 'TN');
   const permitDetails = isInterstate
@@ -147,6 +149,7 @@ export function computeOutstationRoundTripEstimate({
     kmCost,
     driverBata,
     includedToll,
+    estimatedToll,
     statePermit,
     totalFare,
   };
