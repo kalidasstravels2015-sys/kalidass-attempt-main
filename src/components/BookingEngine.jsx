@@ -56,6 +56,9 @@ import {
 import {
   calculateAirportTransferFare,
   MAA_AIRPORT_COORDS,
+  CHENNAI_AIRPORT_TERMINALS,
+  detectChennaiAirportTerminal,
+  OFFICIAL_MAA_MLCP_URL,
 } from '../utils/airportTransferFare';
 import { getEffectiveOutstationMinDailyKm } from '../utils/outstationFareHelper';
 import { getHillChargeForRoute, detectDestinationStateCode, getStatePermitBreakdown, getMultiStatePermitBreakdown } from '../utils/masterTariff';
@@ -891,6 +894,19 @@ export default function BookingEngine({
   const [airportDirection, setAirportDirection] = useState('from_airport'); // 'from_airport' | 'to_airport'
   const [airportDropAddress, setAirportDropAddress] = useState(initialDrop || prefill.destination || '');
   const [flightNumber, setFlightNumber] = useState('');
+  const [airportTerminalOverride, setAirportTerminalOverride] = useState(null); // 'T1' | 'T4' | 'T2' | null
+
+  const detectedAirportTerminal = useMemo(
+    () => detectChennaiAirportTerminal(flightNumber),
+    [flightNumber]
+  );
+
+  const activeAirportTerminal = useMemo(() => {
+    if (airportTerminalOverride && CHENNAI_AIRPORT_TERMINALS[airportTerminalOverride]) {
+      return CHENNAI_AIRPORT_TERMINALS[airportTerminalOverride];
+    }
+    return detectedAirportTerminal;
+  }, [airportTerminalOverride, detectedAirportTerminal]);
 
   // 6. Selected Vehicle
   const defaultVehicleKey = useMemo(() => {
@@ -2594,6 +2610,7 @@ export default function BookingEngine({
           )
         : { hillCharge: 0, isHillStation: false };
 
+      const isAirportPickup = airportDirection === 'from_airport' || airportDirection === 'pickup';
       const airportFare = calculateAirportTransferFare({
         vehicleKey: resolvedKey,
         destText: airportDropAddress || matchedOutstation?.name || '',
@@ -2607,17 +2624,20 @@ export default function BookingEngine({
         hillCharge: hillInfo.hillCharge || 0,
         isHillStation: hillInfo.isHillStation,
         needGst,
+        includeAirportParking: isAirportPickup,
         tariffConfig,
       });
 
-      const isAirportPickup = airportDirection === 'from_airport' || airportDirection === 'pickup';
       const rawAirportFormatted = formatRouteEndpoint(airportDropAddress, '');
       const airportParts = rawAirportFormatted.split(',').map((s) => s.trim()).filter(Boolean);
       const cleanAddress = (matchedOutstation && airportParts.length <= 1)
         ? matchedOutstation.name
         : (rawAirportFormatted || matchedOutstation?.name || 'Chennai Destination');
-      const originName = isAirportPickup ? 'Chennai Airport (MAA)' : cleanAddress;
-      const destName = isAirportPickup ? cleanAddress : 'Chennai Airport (MAA)';
+      const airportHubLabel = activeAirportTerminal
+        ? `Chennai Airport (${activeAirportTerminal.code})`
+        : 'Chennai Airport (MAA)';
+      const originName = isAirportPickup ? airportHubLabel : cleanAddress;
+      const destName = isAirportPickup ? cleanAddress : airportHubLabel;
 
       const airportDrivingTime = estimateTripDrivingTime({
         durationMinutes: effectiveAirportDistance?.durationMinutes,
@@ -2643,6 +2663,9 @@ export default function BookingEngine({
           driverBata: airportFare.driverBata,
           includedToll: airportFare.includedToll,
           tollResult: airportFare.tollResult,
+          airportParking: airportFare.airportParking || 0,
+          airportParkingLabel: airportFare.airportParkingLabel || '1 hr MLCP',
+          airportParkingSourceUrl: airportFare.airportParkingSourceUrl || OFFICIAL_MAA_MLCP_URL,
           hillCharge: airportFare.hillCharge,
           isHillStation: airportFare.isHillStation,
           isInterstate: airportFare.isInterstate,
@@ -2673,6 +2696,9 @@ export default function BookingEngine({
         drivingTimeMinutes: airportDrivingTime?.minutes || null,
         totalGarageLoopKm: airportFare.totalGarageLoopKm,
         kmCost: airportFare.kmCost || 0,
+        airportParking: airportFare.airportParking || 0,
+        airportParkingLabel: airportFare.airportParkingLabel || '1 hr MLCP',
+        airportParkingSourceUrl: airportFare.airportParkingSourceUrl || OFFICIAL_MAA_MLCP_URL,
         driverBata: 0,
         isInterstate: false,
         stateCode: 'TN',
@@ -2711,6 +2737,7 @@ export default function BookingEngine({
     localPackageKey,
     airportDirection,
     airportDropAddress,
+    activeAirportTerminal,
     outstationPickup,
     formattedPickupDate,
     formattedReturnDate,
@@ -2883,6 +2910,11 @@ Ref: ${cleanRef}`;
       const routeText = currentBreakdown.routeSummary || 'Airport Transfer';
       const isOutstationAirport = Boolean(currentBreakdown.ratePerKm);
       const hasVerifiedToll = Boolean(currentBreakdown.tollResult?.verified && currentBreakdown.includedToll > 0);
+      const airportParkingAmt = Number(currentBreakdown.airportParking) || 0;
+      const airportParkingLabel = currentBreakdown.airportParkingLabel || '1 hr MLCP';
+      const airportParkingLine = airportParkingAmt > 0
+        ? `• Est. Airport Parking (AAI ${airportParkingLabel}) = ₹${airportParkingAmt.toLocaleString('en-IN')} (actual slip)`
+        : '';
       const airportFareLines = isOutstationAirport
         ? [
             currentBreakdown.remainingKm > 0
@@ -2891,10 +2923,25 @@ Ref: ${cleanRef}`;
             ...(currentBreakdown.driverBata > 0 ? [`• Driver Bata (1 Day) = ₹${currentBreakdown.driverBata.toLocaleString('en-IN')}`] : []),
             ...(hasVerifiedToll ? [`• Tolls (${currentBreakdown.tollResult.plazaCount} Plazas) = ₹${currentBreakdown.includedToll.toLocaleString('en-IN')}`] : []),
             ...(currentBreakdown.isInterstate && currentBreakdown.statePermit > 0 ? [`• State Entry Permit (${currentBreakdown.stateCode}) = ₹${currentBreakdown.statePermit.toLocaleString('en-IN')}`] : []),
+            ...(airportParkingLine ? [airportParkingLine] : []),
           ].join('\n')
-        : `• Transfer Fare = ₹${(currentBreakdown.kmCost || totalFareNum).toLocaleString('en-IN')}`;
-      const airportExtraLabel = hasVerifiedToll ? 'Airport Parking' : 'Toll & Airport Parking';
-      const airportExtrasLine = `+ ${airportExtraLabel} as per actual`;
+        : [
+            `• Cab Fare = ₹${(currentBreakdown.kmCost || totalFareNum).toLocaleString('en-IN')}`,
+            ...(airportParkingLine ? [airportParkingLine] : []),
+          ].join('\n');
+
+      const needsExtraHighwayTolls = isOutstationAirport && !hasVerifiedToll;
+      const airportExtrasLine = airportParkingAmt > 0
+        ? needsExtraHighwayTolls
+          ? '+ Highway Tolls as per actual (est. AAI parking included)'
+          : '(Incl. est. AAI MLCP parking — settled at exact printed slip)'
+        : `+ ${hasVerifiedToll ? 'Airport Parking' : 'Toll & Airport Parking'} as per actual`;
+      const airportBalanceSuffix = airportParkingAmt > 0
+        ? needsExtraHighwayTolls
+          ? ' + Highway Tolls (at trip end)'
+          : ' (at trip end)'
+        : ` + ${hasVerifiedToll ? 'Airport Parking' : 'Toll & Airport Parking'} (at trip end)`;
+
       const cleanAirportAddr = (airportDropAddress || '').trim();
       const airportMapUrl =
         airportCoords && Number.isFinite(Number(airportCoords.lat)) && Number.isFinite(Number(airportCoords.lng))
@@ -2903,26 +2950,30 @@ Ref: ${cleanRef}`;
             ? `https://maps.google.com/?q=${encodeURIComponent(cleanAirportAddr)}`
             : '';
       const airportMapLine = airportMapUrl
-        ? `\n• ${airportDirection === 'from' ? 'Drop' : 'Pickup'} Map: ${airportMapUrl}`
+        ? `\n• ${airportDirection === 'from_airport' || airportDirection === 'from' ? 'Drop' : 'Pickup'} Map: ${airportMapUrl}`
+        : '';
+      const cleanFlightCode = (flightNumber || '').trim().toUpperCase();
+      const flightLine = cleanFlightCode
+        ? `\n• Flight: ${cleanFlightCode}${activeAirportTerminal ? ` (${activeAirportTerminal.fullLabel})` : ''}`
+        : '';
+      const pickupCueLine = activeAirportTerminal
+        ? `\n• Pickup Point: ${activeAirportTerminal.pickupCue}`
         : '';
 
       return `Hi Kalidass Travels, please check cab availability:
 
 *${routeText}*
-• Pickup: ${pickupTime}${airportMapLine}
+• Pickup: ${pickupTime}${flightLine}${airportMapLine}${pickupCueLine}
 • Cab: ${selectedVehicle.name} AC
 
 *Rate Summary*
 ${airportFareLines}${gstLine}${gstinLine}
 
 *Estimated Total: ${fareFormatted}*
-${airportExtrasLine}
-
-*Over-limit (if applicable):*
-${nightDrivingLine}
+${airportExtrasLine}${isOutstationAirport ? `\n\n*Over-limit (if applicable):*\n${nightDrivingLine}` : ''}
 
 • Advance: ${advanceAmount} (UPI: saravn.appu@okhdfcbank)
-• Balance: ${balanceAmount} + ${airportExtraLabel} (at trip end)
+• Balance: ${balanceAmount}${airportBalanceSuffix}
 
 Ref: ${cleanRef}`;
     }
@@ -4144,12 +4195,48 @@ Ref: ${cleanRef}`;
                     id="flight-no-input"
                     type="text"
                     value={flightNumber}
-                    onChange={(e) => setFlightNumber(e.target.value)}
-                    placeholder="e.g. 6E-241"
+                    onChange={(e) => {
+                      setFlightNumber(e.target.value);
+                      setAirportTerminalOverride(null);
+                    }}
+                    placeholder="e.g. AI2833 or 6E-241"
                     className="w-full px-2.5 min-h-[46px] sm:min-h-[48px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border border-m3-outline-variant/80 dark:border-m3-outline-variant/60 rounded-m3-sm text-m3-on-surface dark:text-white font-medium placeholder-slate-400 focus:outline-none focus:border-2 focus:border-blue-600 transition-all"
                   />
                 </div>
               </div>
+
+              {activeAirportTerminal && (
+                <div className="p-2.5 rounded-m3-md bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-800/50 space-y-1.5 animate-fadeIn">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="text-[11px] font-bold text-blue-900 dark:text-blue-200">
+                      Arrival Terminal:
+                    </span>
+                    <div className="flex items-center gap-1" role="group" aria-label="Select Chennai Airport arrival terminal">
+                      {(['T1', 'T4', 'T2']).map((code) => {
+                        const term = CHENNAI_AIRPORT_TERMINALS[code];
+                        const isActiveTerm = activeAirportTerminal.code === code;
+                        return (
+                          <button
+                            key={code}
+                            type="button"
+                            onClick={() => setAirportTerminalOverride(code)}
+                            className={`px-2 py-0.5 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
+                              isActiveTerm
+                                ? 'bg-blue-100 dark:bg-blue-900/70 text-blue-900 dark:text-blue-100 ring-1 ring-blue-500/70'
+                                : 'bg-white dark:bg-m3-surface text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-blue-400'
+                            }`}
+                          >
+                            {isActiveTerm ? `✓ ${term.shortLabel}` : term.shortLabel}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <p className="text-[11px] leading-snug text-slate-700 dark:text-slate-300">
+                    <span className="font-semibold text-slate-900 dark:text-white">Pickup:</span> {activeAirportTerminal.pickupCue}
+                  </p>
+                </div>
+              )}
             </div>
           )}
 
@@ -4266,6 +4353,14 @@ Ref: ${cleanRef}`;
                 </div>
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-m3-on-surface-variant dark:text-gray-400 font-medium">
                   <span>Pickup: {formattedPickupDate}</span>
+                  {activeTab === 'airport' && flightNumber.trim() ? (
+                    <>
+                      <span>•</span>
+                      <span className="text-slate-800 dark:text-slate-200 font-semibold">
+                        Flight: {flightNumber.trim().toUpperCase()}
+                      </span>
+                    </>
+                  ) : null}
                   {activeTab === 'outstation' && outstationTripType === 'round' && formattedReturnDate ? (
                     <>
                       <span>•</span>
@@ -4570,7 +4665,7 @@ Ref: ${cleanRef}`;
                           ? `${selectedVehicle.name} (${currentBreakdown.packageHours} Hrs / ${currentBreakdown.billedKm} Km Package)`
                           : currentBreakdown.ratePerKm
                             ? `Cab Hire (${Math.round(currentBreakdown.billedKm)} km @ ₹${currentBreakdown.ratePerKm}/km)`
-                            : `${selectedVehicle.name} (${currentBreakdown.tripTypeTag} • Up to ${currentBreakdown.billedKm} Km)`}
+                            : `${selectedVehicle.name} — ${currentBreakdown.tripTypeTag}`}
                       </span>
                       <span className="font-bold text-slate-900 dark:text-white font-mono">
                         ₹{currentBreakdown.kmCost?.toLocaleString('en-IN')}
@@ -4613,6 +4708,37 @@ Ref: ${cleanRef}`;
                     </div>
                   )}
 
+                  {activeTab === 'airport' && currentBreakdown.airportParking > 0 && (
+                    <div
+                      className="flex justify-between items-center py-0.5 text-slate-700 dark:text-gray-300"
+                      itemProp="priceSpecification"
+                      itemScope
+                      itemType="https://schema.org/UnitPriceSpecification"
+                    >
+                      <meta itemProp="priceCurrency" content="INR" />
+                      <meta itemProp="price" content={String(currentBreakdown.airportParking)} />
+                      <link itemProp="url" href={currentBreakdown.airportParkingSourceUrl || OFFICIAL_MAA_MLCP_URL} />
+                      <span className="inline-flex items-center gap-1.5 flex-wrap">
+                        <span itemProp="name">
+                          Est. Airport Parking (AAI {currentBreakdown.airportParkingLabel || '1 hr MLCP'})
+                        </span>
+                        <a
+                          href={currentBreakdown.airportParkingSourceUrl || OFFICIAL_MAA_MLCP_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+                          title="Verify official AAI Chennai Airport MLCP parking rates"
+                        >
+                          <span>AAI Tariff</span>
+                          <ExternalLink className="w-2.5 h-2.5" />
+                        </a>
+                      </span>
+                      <span className="font-bold text-slate-900 dark:text-white font-mono">
+                        ₹{currentBreakdown.airportParking?.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  )}
+
                   {currentBreakdown.ratePerKm && (
                     <>
                       {!(currentBreakdown.tollResult?.verified && currentBreakdown.includedToll > 0) && (
@@ -4621,10 +4747,12 @@ Ref: ${cleanRef}`;
                           <span className="font-semibold">Extra</span>
                         </div>
                       )}
-                      <div className="flex justify-between items-center py-0.5 text-slate-600 dark:text-gray-400">
-                        <span>Parking</span>
-                        <span className="font-semibold">Extra</span>
-                      </div>
+                      {!(activeTab === 'airport' && currentBreakdown.airportParking > 0) && (
+                        <div className="flex justify-between items-center py-0.5 text-slate-600 dark:text-gray-400">
+                          <span>Parking</span>
+                          <span className="font-semibold">Extra</span>
+                        </div>
+                      )}
                     </>
                   )}
 
@@ -4689,44 +4817,54 @@ Ref: ${cleanRef}`;
                         ₹{currentBreakdown.totalFare.toLocaleString('en-IN')}
                       </span>
                       <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-0.5 block">
-                        {currentBreakdown.tollResult?.verified
-                          ? '+ Parking as per actual'
-                          : '+ Toll & Parking as per actual slip'}
+                        {activeTab === 'airport' && currentBreakdown.airportParking > 0
+                          ? !currentBreakdown.ratePerKm
+                            ? 'Incl. est. AAI parking (settled at actual slip)'
+                            : currentBreakdown.tollResult?.verified
+                              ? 'Incl. est. tolls & AAI parking (at actual slip)'
+                              : 'Incl. est. AAI parking • Highway tolls as per actual'
+                          : currentBreakdown.tollResult?.verified
+                            ? '+ Parking as per actual'
+                            : '+ Toll & Parking as per actual slip'}
                       </span>
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* STEP 3A: Standalone Over-limit Rates Card */}
-              <div className="p-3 rounded-m3-lg bg-slate-50 dark:bg-m3-surface-container-low border border-m3-outline-variant/70 dark:border-m3-outline-variant/50 text-[11px] sm:text-xs space-y-1">
-                <div className="font-bold text-slate-800 dark:text-gray-200 uppercase tracking-wider text-[10px]">
-                  Over-limit Rates (Only if you exceed package)
+              {/* STEP 3A: Standalone Over-limit Rates Card (Local Hourly & Highway Airport only — hidden on fixed City Airport Pickups) */}
+              {(activeTab === 'local' || (activeTab === 'airport' && Boolean(currentBreakdown.ratePerKm))) && (
+                <div className="p-3 rounded-m3-lg bg-slate-50 dark:bg-m3-surface-container-low border border-m3-outline-variant/70 dark:border-m3-outline-variant/50 text-[11px] sm:text-xs space-y-1">
+                  <div className="font-bold text-slate-800 dark:text-gray-200 uppercase tracking-wider text-[10px]">
+                    Over-limit Rates (Only if you exceed package)
+                  </div>
+                  <div className="space-y-0.5 text-slate-700 dark:text-gray-300">
+                    <div itemProp="priceSpecification" itemScope itemType="https://schema.org/UnitPriceSpecification">
+                      <meta itemProp="name" content="Over-limit Extra Distance Rate" />
+                      <meta itemProp="priceCurrency" content="INR" />
+                      <meta itemProp="price" content={String(currentBreakdown.extraKmRate || 15)} />
+                      <meta itemProp="unitCode" content="KMT" />
+                      • Extra Distance: ₹{currentBreakdown.extraKmRate || 15} / km
+                    </div>
+                    {activeTab === 'local' && (
+                      <div itemProp="priceSpecification" itemScope itemType="https://schema.org/UnitPriceSpecification">
+                        <meta itemProp="name" content="Over-limit Extra Time Rate" />
+                        <meta itemProp="priceCurrency" content="INR" />
+                        <meta itemProp="price" content={String(currentBreakdown.extraHrRate || 150)} />
+                        <meta itemProp="unitCode" content="HUR" />
+                        • Extra Time: ₹{currentBreakdown.extraHrRate || 150} / hr
+                      </div>
+                    )}
+                    <div itemProp="priceSpecification" itemScope itemType="https://schema.org/UnitPriceSpecification">
+                      <meta itemProp="name" content="Over-limit Night Driving Rate" />
+                      <meta itemProp="priceCurrency" content="INR" />
+                      <meta itemProp="price" content={String(tariffConfig.policies?.night_driving_charge ?? 150)} />
+                      <meta itemProp="unitCode" content="DAY" />
+                      • Night Driving ({(tariffConfig.policies?.night_window || '10:00 PM to 5:00 AM').replace(/\s+to\s+/i, ' – ')}): ₹{tariffConfig.policies?.night_driving_charge ?? 150} / night (only if driven)
+                    </div>
+                  </div>
                 </div>
-                <div className="space-y-0.5 text-slate-700 dark:text-gray-300">
-                  <div itemProp="priceSpecification" itemScope itemType="https://schema.org/UnitPriceSpecification">
-                    <meta itemProp="name" content="Over-limit Extra Distance Rate" />
-                    <meta itemProp="priceCurrency" content="INR" />
-                    <meta itemProp="price" content={String(currentBreakdown.extraKmRate || 15)} />
-                    <meta itemProp="unitCode" content="KMT" />
-                    • Extra Distance: ₹{currentBreakdown.extraKmRate || 15} / km
-                  </div>
-                  <div itemProp="priceSpecification" itemScope itemType="https://schema.org/UnitPriceSpecification">
-                    <meta itemProp="name" content="Over-limit Extra Time Rate" />
-                    <meta itemProp="priceCurrency" content="INR" />
-                    <meta itemProp="price" content={String(currentBreakdown.extraHrRate || 150)} />
-                    <meta itemProp="unitCode" content="HUR" />
-                    • Extra Time: ₹{currentBreakdown.extraHrRate || 150} / hr
-                  </div>
-                  <div itemProp="priceSpecification" itemScope itemType="https://schema.org/UnitPriceSpecification">
-                    <meta itemProp="name" content="Over-limit Night Driving Rate" />
-                    <meta itemProp="priceCurrency" content="INR" />
-                    <meta itemProp="price" content={String(tariffConfig.policies?.night_driving_charge ?? 150)} />
-                    <meta itemProp="unitCode" content="DAY" />
-                    • Night Driving ({(tariffConfig.policies?.night_window || '10:00 PM to 5:00 AM').replace(/\s+to\s+/i, ' – ')}): ₹{tariffConfig.policies?.night_driving_charge ?? 150} / night (only if driven)
-                  </div>
-                </div>
-              </div>
+              )}
 
               {/* STEP 3B: Standalone Booking & Payment Rules */}
               {paymentRulesBox}
@@ -5062,9 +5200,15 @@ Ref: ${cleanRef}`;
                         ₹{currentBreakdown.totalFare.toLocaleString('en-IN')}
                       </span>
                       <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-0.5 block">
-                        {currentBreakdown.tollResult?.verified
-                          ? '+ Parking as per actual'
-                          : '+ Toll & Parking as per actual slip'}
+                        {activeTab === 'airport' && currentBreakdown.airportParking > 0
+                          ? !currentBreakdown.ratePerKm
+                            ? 'Incl. est. AAI parking (settled at actual slip)'
+                            : currentBreakdown.tollResult?.verified
+                              ? 'Incl. est. tolls & AAI parking (at actual slip)'
+                              : 'Incl. est. AAI parking • Highway tolls as per actual'
+                          : currentBreakdown.tollResult?.verified
+                            ? '+ Parking as per actual'
+                            : '+ Toll & Parking as per actual slip'}
                       </span>
                     </div>
                   </div>

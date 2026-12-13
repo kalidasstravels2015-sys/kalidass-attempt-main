@@ -26,6 +26,7 @@ function buildPriceSpec({
   unitCode,
   quantityValue,
   priceType,
+  url,
 }) {
   const spec = {
     '@type': 'UnitPriceSpecification',
@@ -43,6 +44,7 @@ function buildPriceSpec({
     };
   }
   if (priceType) spec.priceType = priceType;
+  if (url) spec.url = url;
   return spec;
 }
 
@@ -174,6 +176,19 @@ export function buildBookingRateSummarySchema({
       buildPriceSpec({
         name: 'Hill / Ghat Charges',
         price: breakdown.hillCharge,
+      })
+    );
+  }
+
+  // 5b. Official AAI Chennai Airport MLCP Parking Pass-Through (Zero Markup)
+  if (isAirport && breakdown.airportParking > 0) {
+    specs.push(
+      buildPriceSpec({
+        name: `Est. Airport Parking (AAI ${breakdown.airportParkingLabel || '1 hr MLCP'})`,
+        price: breakdown.airportParking,
+        description:
+          'Official Airports Authority of India (AAI) Chennai Airport MLCP parking pass-through (zero markup, settled strictly at actual printed receipt).',
+        url: breakdown.airportParkingSourceUrl || 'https://chennaiinternationalairport.com/mlcp',
       })
     );
   }

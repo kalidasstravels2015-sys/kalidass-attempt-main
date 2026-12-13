@@ -729,6 +729,39 @@ export default {
     },
     "city_max_passenger_km": 50,
     "base_loop_km": 40,
+    "mlcp_parking": {
+      "authority": "Airports Authority of India (AAI) — Chennai International Airport (MAA)",
+      "sourceUrl": "https://chennaiinternationalairport.com/mlcp",
+      "policy": "Zero-markup pass-through billed strictly at official printed AAI MLCP receipt",
+      "defaultSlabLabel": "1 hr MLCP",
+      "slabs": {
+        "car": {
+          "upto_30m": 90,
+          "upto_1hr": 115,
+          "upto_2hr": 175,
+          "upto_3hr": 230
+        },
+        "tempo_under_16": {
+          "upto_30m": 345,
+          "upto_1hr": 345,
+          "upto_2hr": 345,
+          "upto_3hr": 435
+        },
+        "coach_over_16": {
+          "upto_30m": 695,
+          "upto_1hr": 695,
+          "upto_2hr": 695,
+          "upto_3hr": 865
+        }
+      },
+      "estimated_by_category": {
+        "sedan": 115,
+        "suv": 115,
+        "muv": 115,
+        "tempo": 345,
+        "coach": 695
+      }
+    },
     "city_vehicle_slabs": {
       "Swift Dzire": {
         "base_fare": 950,

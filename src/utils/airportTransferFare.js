@@ -17,6 +17,97 @@ export const MAA_AIRPORT_COORDS = {
 export const DEFAULT_LEG1_GARAGE_TO_MAA_KM = 16;
 export const CITY_AIRPORT_MAX_PASSENGER_KM = 50;
 export const CITY_AIRPORT_BASE_LOOP_KM = 40;
+export const OFFICIAL_MAA_MLCP_URL = 'https://chennaiinternationalairport.com/mlcp';
+
+export const DEFAULT_MLCP_PARKING_BY_CATEGORY = {
+  sedan: 115,
+  suv: 115,
+  muv: 115,
+  tempo: 345,
+  coach: 695,
+};
+
+export const CHENNAI_AIRPORT_TERMINALS = {
+  T1: {
+    code: 'T1',
+    shortLabel: 'T1 Domestic',
+    fullLabel: 'Terminal 1 (Domestic)',
+    pickupCue: 'Call/WhatsApp driver after bags — meets you at your T1 exit, helps with luggage + free shuttle to MLCP cab parking',
+  },
+  T4: {
+    code: 'T4',
+    shortLabel: 'T4 Domestic',
+    fullLabel: 'Terminal 4 (Domestic)',
+    pickupCue: 'Call/WhatsApp driver after bags — meets you at your T4 exit, helps with luggage + free shuttle to MLCP cab parking',
+  },
+  T2: {
+    code: 'T2',
+    shortLabel: 'T2 Intl',
+    fullLabel: 'Terminal 2 (International)',
+    pickupCue: 'Call/WhatsApp driver after bags — meets you at your T2 exit, helps with luggage + free shuttle to MLCP cab parking',
+  },
+};
+
+const INTERNATIONAL_ONLY_AIRLINES = new Set([
+  'EK', 'SQ', 'QR', 'EY', 'BA', 'LH', 'MH', 'TG', 'UL', 'FZ',
+  'G9', 'WY', 'KU', 'SV', 'GF', 'OV', 'AK', 'FD', 'TR', 'OD',
+  '8D', 'ET', 'CX', 'AF', 'KL', 'J9', 'XY', 'BG', 'BS', 'NL',
+  '3L', 'BI', 'GA', 'KQ', 'MS', 'PK', 'RJ', 'TK', 'VS',
+]);
+
+const DOMESTIC_ONLY_AIRLINES = new Set(['QP', 'SG', '9I', 'S5', 'I5']);
+
+/**
+ * Resolves official AAI Chennai Airport (MAA) MLCP 1-hr default parking pass-through.
+ * Source: https://chennaiinternationalairport.com/mlcp
+ * Cars (30m–1h): ₹115 | Tempo <16S: ₹345 | Coach >16S: ₹695
+ */
+export function getOfficialAirportParking(vehicleKey = 'Swift Dzire', tariffConfig = baseTariffConfig) {
+  const category = getAirportVehicleCategory(vehicleKey);
+  const mlcpCfg = tariffConfig?.airport_tariffs?.mlcp_parking || baseTariffConfig.airport_tariffs?.mlcp_parking || {};
+  const amount = Number(mlcpCfg?.estimated_by_category?.[category]) || DEFAULT_MLCP_PARKING_BY_CATEGORY[category] || 115;
+  return {
+    amount,
+    category,
+    slabLabel: mlcpCfg?.defaultSlabLabel || '1 hr MLCP',
+    sourceUrl: mlcpCfg?.sourceUrl || OFFICIAL_MAA_MLCP_URL,
+    authority: mlcpCfg?.authority || 'Airports Authority of India (AAI) — Chennai International Airport (MAA)',
+  };
+}
+
+/**
+ * Local airline-prefix lookup for Chennai International Airport (MAA) arrival terminals.
+ * Returns null when flight number is blank or does not contain a valid 2-char carrier code.
+ */
+export function detectChennaiAirportTerminal(flightInput = '') {
+  const clean = String(flightInput || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (clean.length < 3) return null;
+  const match = clean.match(/^([A-Z0-9]{2})(\d{1,4})/);
+  if (!match) return null;
+  const [, carrier, numStr] = match;
+  const flightNum = parseInt(numStr, 10);
+
+  if (INTERNATIONAL_ONLY_AIRLINES.has(carrier)) {
+    return { ...CHENNAI_AIRPORT_TERMINALS.T2, carrier, flightCode: clean, confidence: 'exact' };
+  }
+  if (DOMESTIC_ONLY_AIRLINES.has(carrier)) {
+    return { ...CHENNAI_AIRPORT_TERMINALS.T1, carrier, flightCode: clean, confidence: 'exact' };
+  }
+  if (carrier === 'AI') {
+    // AI 1xx–3xx are frequently international (T2); AI 4xx–9xx and merged AI 2xxx operate domestic at T4.
+    const term = flightNum >= 100 && flightNum <= 399
+      ? CHENNAI_AIRPORT_TERMINALS.T2
+      : CHENNAI_AIRPORT_TERMINALS.T4;
+    return { ...term, carrier, flightCode: clean, confidence: 'likely' };
+  }
+  if (carrier === '6E' || carrier === 'IX') {
+    const term = (carrier === '6E' && flightNum >= 1000 && flightNum <= 1999)
+      ? CHENNAI_AIRPORT_TERMINALS.T2
+      : CHENNAI_AIRPORT_TERMINALS.T1;
+    return { ...term, carrier, flightCode: clean, confidence: 'likely' };
+  }
+  return null;
+}
 
 /**
  * Verified coordinates for common Chennai neighborhoods & airport corridors so
@@ -334,6 +425,7 @@ export function calculateAirportTransferFare({
   hillCharge = 0,
   isHillStation = false,
   needGst = false,
+  includeAirportParking = true,
   tariffConfig = baseTariffConfig,
 } = {}) {
   const normKey = normalizeAirportVehicleKey(vehicleKey);
@@ -344,6 +436,8 @@ export function calculateAirportTransferFare({
   const airportCfg = cfg.airport_tariffs || baseTariffConfig.airport_tariffs || {};
   const cityMaxKm = Number(airportCfg.city_max_passenger_km) || CITY_AIRPORT_MAX_PASSENGER_KM;
   const baseLoopKm = Number(airportCfg.base_loop_km) || CITY_AIRPORT_BASE_LOOP_KM;
+  const parkingInfo = getOfficialAirportParking(normKey, cfg);
+  const airportParking = includeAirportParking ? parkingInfo.amount : 0;
 
   const vConfig =
     cfg.tempo_fleet?.[normKey] ||
@@ -390,7 +484,8 @@ export function calculateAirportTransferFare({
     const extraLoopKm = Math.max(0, loop.totalGarageLoopKm - baseLoopKm);
     const rawFare = Number(slab.base_fare) + extraLoopKm * Number(slab.extra_loop_km_rate);
     const fare = roundToNearest50(rawFare);
-    const baseSubtotal = fare;
+    // Airport MLCP parking is an official AAI zero-markup pass-through (excluded from 5% GST taxableAmount)
+    const baseSubtotal = fare + airportParking;
     const taxableAmount = fare;
     const gstAmount = needGst ? Math.round(taxableAmount * 0.05) : 0;
     const totalFare = baseSubtotal + gstAmount;
@@ -415,6 +510,9 @@ export function calculateAirportTransferFare({
       driverBata: 0,
       includedToll: 0,
       tollResult: null,
+      airportParking,
+      airportParkingLabel: parkingInfo.slabLabel,
+      airportParkingSourceUrl: parkingInfo.sourceUrl,
       hillCharge: 0,
       isHillStation: false,
       isInterstate: false,
@@ -450,7 +548,8 @@ export function calculateAirportTransferFare({
   const statePermit = permitBreakdown?.statePermit || 0;
   const safeHillCharge = Number(hillCharge) || 0;
 
-  const baseSubtotal = kmCost + driverBata + statePermit + includedToll + safeHillCharge;
+  // Airport MLCP parking & statutory state permits are pass-throughs (excluded from 5% GST taxableAmount)
+  const baseSubtotal = kmCost + driverBata + statePermit + includedToll + safeHillCharge + airportParking;
   const taxableAmount = kmCost + driverBata + includedToll + safeHillCharge;
   const gstAmount = needGst ? Math.round(taxableAmount * 0.05) : 0;
   const totalFare = baseSubtotal + gstAmount;
@@ -477,6 +576,9 @@ export function calculateAirportTransferFare({
     driverBata,
     includedToll,
     tollResult,
+    airportParking,
+    airportParkingLabel: parkingInfo.slabLabel,
+    airportParkingSourceUrl: parkingInfo.sourceUrl,
     hillCharge: safeHillCharge,
     isHillStation: Boolean(isHillStation),
     isInterstate,

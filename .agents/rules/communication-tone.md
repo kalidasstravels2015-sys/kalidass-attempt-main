@@ -120,10 +120,12 @@
     - **Zero Repetition Between Subtitle & Hero Points**: The 3 points next to/under the hero photo must never repeat information already stated in the 1-line subtitle directly above them. Keep mobile points stacked (bold title above short sub-label) so text never wraps awkwardly.
     - **Calm Honest Totals (No Scary Caveats):** Never append scary surcharge disclaimers like `"toll diff. at actuals"` under `Estimated Total`. Never label a section `"100% Included In Total Fare"` when parking, tickets, or extra km are excluded—use `"Included In Estimated Total"` instead.
 
-12. **Chennai Airport (MAA) Arrival Pickup SOP (Zero-Confusion 3-Stage Flow)**:
-    - **Never make the passenger navigate MLCP alone**: Always explain the exact escorted flow in 1 plain line so there are no surprises and zero confusion:
-      - **T2 International Arrivals:** Driver meets you right outside T2 Arrival Gate, helps with luggage, and goes with you in the free airport shuttle to the MLCP parking where the cab is parked—journey starts from there.
-      - **T1 Domestic Arrivals:** Pickup via the Cab Pick-Up Plaza opposite Arrival Gate A2 (or driver coordinates directly on WhatsApp).
+12. **Chennai Airport (MAA) Arrival Pickup SOP (Zero-Confusion Flow & Official AAI MLCP Parking)**:
+    - **Never confuse the passenger with arrival gate numbers**: Always state the exact zero-confusion pickup cue:
+      - `Pickup: Call/WhatsApp driver after bags — meets you at your T1/T4/T2 exit, helps with luggage + free shuttle to MLCP cab parking`
+    - **Official AAI MLCP Parking Pass-Through (Zero Markup — Source: `chennaiinternationalairport.com/mlcp`)**:
+      - Never mark up airport parking or charge 5% GST on the AAI parking receipt.
+      - Default 1-hr MLCP estimate in Rate Summaries: **Cars (Sedan/Ertiga/Carens/Innova/Crysta) = ₹115** (≤30m: ₹90 | 30m–1h: ₹115 | 1–2h: ₹175), **Tempo <16 Seater (12S/14S) = ₹345**, **Coach >16 Seater (17S/20S/26S/Urbania) = ₹695** — always settled strictly at the exact printed AAI MLCP receipt.
     - **3-Stage Handoff**:
       1. **Stage 1 (Advance Request):** Confirm payment terms, attach official QR scanner for advance, state the simple 1-line escorted pickup flow above, and ask passenger count, big suitcases, and an Indian backup number (if foreign phone).
       2. **Stage 2 (After Advance Received):** Send canonical `*KALIDASS TRAVELS — BOOKING CONFIRMED*` with flight number, landing time, pickup terminal, and exact drop address.

@@ -344,7 +344,9 @@ assertEq('S24 Local 12h/120km Tempo: 8400', q24LocalTempo.totalFare, 8400);
 assertEq('S24 Local 12h/120km Tempo: advance 1000', q24LocalTempo.advance, 1000);
 
 const q25AirportCity = calculateUnifiedQuoteSync({ pickup: 'Chennai Airport', drop: 'Sholinganallur OMR', tripCategory: 'airport', tripType: 'airport', vehicleKey: 'Swift Dzire' }, tariffConfig);
-assertEq('S25 Airport City MAA->OMR Sedan: 1150', q25AirportCity.totalFare, 1150);
+assertEq('S25 Airport City MAA->OMR Sedan cab fare: 1150', q25AirportCity.kmCost, 1150);
+assertEq('S25 Airport City MAA->OMR Sedan AAI MLCP parking (1 hr): 115', q25AirportCity.airportParking, 115);
+assertEq('S25 Airport City MAA->OMR Sedan total (incl. AAI 1 hr parking): 1265', q25AirportCity.totalFare, 1265);
 auditQuoteText('S25 Airport City Quote', formatWhatsAppQuote(q25AirportCity));
 
 const q26Custom = calculateUnifiedQuoteSync({ pickup: 'Chennai', stops: ['Pondicherry'], days: 2, vehicleKey: 'Innova', tripType: 'round', customAgreedFare: 10000 }, tariffConfig);

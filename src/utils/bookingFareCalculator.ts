@@ -424,8 +424,10 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
       if (statePermit > 0) {
         lineItems.push({ label: `State Entry Tax (${stateCode})`, amount: `₹${statePermit.toLocaleString('en-IN')}` });
       }
+      if (airportFare.airportParking > 0) {
+        lineItems.push({ label: `Est. Airport Parking (AAI ${airportFare.airportParkingLabel || '1 hr MLCP'})`, amount: `₹${airportFare.airportParking.toLocaleString('en-IN')}` });
+      }
       lineItems.push({ label: 'Toll Gate Fees (FASTag)', amount: 'Extra as per slip' });
-      lineItems.push({ label: 'Airport Parking Charges', amount: 'Extra as per slip' });
 
       const restaurantBill = [
         `Chennai Airport (MAA) ➔ ${destLabel}`,
@@ -434,8 +436,8 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
         `${vehicle.fullName} (${billedKm} km @ ₹${ratePerKm}/km):`.padEnd(52) + `₹${kmCost.toLocaleString('en-IN')}`,
         `Driver Bata:`.padEnd(52) + `₹${driverBata.toLocaleString('en-IN')}`,
         statePermit > 0 ? `State Entry Tax (${stateCode}):`.padEnd(52) + `₹${statePermit.toLocaleString('en-IN')}` : null,
+        airportFare.airportParking > 0 ? `Est. Airport Parking (AAI ${airportFare.airportParkingLabel || '1 hr MLCP'}):`.padEnd(52) + `₹${airportFare.airportParking.toLocaleString('en-IN')}` : null,
         `Toll Gate Fees (FASTag):`.padEnd(52) + `Extra as per slip`,
-        `Airport Parking:`.padEnd(52) + `Extra as per slip`,
         `------------------------------------------------------------`,
         `Estimated Total Fare:`.padEnd(52) + `₹${totalFare.toLocaleString('en-IN')}`,
         `Advance to Reserve:`.padEnd(52) + `₹${effectiveAdvance.toLocaleString('en-IN')}`,
@@ -489,6 +491,8 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
         });
 
     const fare = fallbackCityFare.kmCost;
+    const airportParking = fallbackCityFare.airportParking || 0;
+    const airportParkingLabel = fallbackCityFare.airportParkingLabel || '1 hr MLCP';
     const gstAmount = fallbackCityFare.gstAmount;
     const totalFare = fallbackCityFare.totalFare;
     const netBalance = fallbackCityFare.netBalance;
@@ -496,16 +500,18 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
     const lineItems: LineItem[] = [
       { label: `Airport Transfer (${rawDestInput})`, amount: `₹${fare.toLocaleString('en-IN')}` }
     ];
+    if (airportParking > 0) {
+      lineItems.push({ label: `Est. Airport Parking (AAI ${airportParkingLabel})`, amount: `₹${airportParking.toLocaleString('en-IN')}` });
+    }
     if (needGst) lineItems.push({ label: 'GST (5% ITC Invoice)', amount: `₹${gstAmount.toLocaleString('en-IN')}` });
-    lineItems.push({ label: 'Airport Parking / Toll Plaza', amount: 'Extra as per slip' });
 
     const restaurantBill = [
       `Chennai Airport Transfer (${rawDestInput})`,
       `${vehicle.fullName}`,
       `------------------------------------------------------------`,
       `Transfer Fare:`.padEnd(52) + `₹${fare.toLocaleString('en-IN')}`,
+      airportParking > 0 ? `Est. Airport Parking (AAI ${airportParkingLabel}):`.padEnd(52) + `₹${airportParking.toLocaleString('en-IN')}` : null,
       needGst ? `GST (5%):`.padEnd(52) + `₹${gstAmount.toLocaleString('en-IN')}` : null,
-      `Airport Parking Fees:`.padEnd(52) + `Extra as per slip`,
       `------------------------------------------------------------`,
       `Estimated Total Fare:`.padEnd(52) + `₹${totalFare.toLocaleString('en-IN')}`,
       `Advance to Reserve:`.padEnd(52) + `₹${effectiveAdvance.toLocaleString('en-IN')}`,

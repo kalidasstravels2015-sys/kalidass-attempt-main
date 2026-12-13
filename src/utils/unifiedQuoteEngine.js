@@ -24,6 +24,7 @@ import {
 import {
   calculateAirportTransferFare,
   matchKnownChennaiAirportPlace,
+  getOfficialAirportParking,
   MAA_AIRPORT_COORDS,
 } from './airportTransferFare.js';
 
@@ -693,9 +694,12 @@ export function calculateUnifiedQuoteSync(params = {}, tariffOverride = null) {
   if (tripCategory === 'airport' || requestedTripType === 'airport') {
     const destText = drop || params.airportCityPlace || 'Chennai City';
     const cityFare = getCityAirportFlatFareFromMaster(destText, vehicle.vehicleKey, master);
+    const parkingInfo = getOfficialAirportParking(vehicle.vehicleKey, params.tariffConfig || baseTariffConfig);
+    const airportParking = parkingInfo.amount;
     const nightCharge = nightDrivingNights * policies.nightDrivingCharge;
-    const baseSubtotal = cityFare + nightCharge;
-    const gstAmount = needGst ? Math.round(baseSubtotal * policies.gstRate) : 0;
+    const taxableAmount = cityFare + nightCharge;
+    const baseSubtotal = taxableAmount + airportParking;
+    const gstAmount = needGst ? Math.round(taxableAmount * policies.gstRate) : 0;
     const totalFare = customAgreedFare || (baseSubtotal + gstAmount);
     const advance = vehicle.oneWayEligible ? policies.advance : policies.tempoAdvance;
     const balanceToDriver = Math.max(0, totalFare - advance);
@@ -726,6 +730,9 @@ export function calculateUnifiedQuoteSync(params = {}, tariffOverride = null) {
       estimatedRoadKm: 40,
       billedKm: 40,
       kmCost: cityFare,
+      airportParking,
+      airportParkingLabel: parkingInfo.slabLabel,
+      airportParkingSourceUrl: parkingInfo.sourceUrl,
       dailyBata: 0,
       driverBata: 0,
       isInterstate: false,
@@ -735,7 +742,7 @@ export function calculateUnifiedQuoteSync(params = {}, tariffOverride = null) {
       isHillStation: false,
       hillCharge: 0,
       hillAcPolicy: '',
-      tollsPolicy: 'extra_actuals',
+      tollsPolicy: 'included',
       includedToll: 0,
       tollResult: null,
       nightDrivingNights,
@@ -744,7 +751,7 @@ export function calculateUnifiedQuoteSync(params = {}, tariffOverride = null) {
       needGst,
       mentionsGst,
       gstAmount,
-      taxableAmount: baseSubtotal,
+      taxableAmount,
       baseSubtotal,
       totalFare,
       customAgreedFare,
@@ -1241,7 +1248,7 @@ export function formatWhatsAppQuote(quoteOrList, options = {}) {
       lines.push(`Est. Distance: ${distNote}`);
     }
     if (primary.mentionsAirportPickup) {
-      lines.push('Airport Pickup: Driver meets outside arrival gate, helps with luggage, and escorts you to the cab');
+      lines.push('Pickup: Call/WhatsApp driver after bags — meets you at your terminal exit, helps with luggage + free shuttle to MLCP cab parking');
     }
 
     quotes.forEach((q, idx) => {
@@ -1334,13 +1341,16 @@ export function formatWhatsAppQuote(quoteOrList, options = {}) {
     lines.push(`Est. Distance: ${distNote}`);
   }
   if (q.mentionsAirportPickup) {
-    lines.push('Airport Pickup: Driver meets outside arrival gate, helps with luggage, and escorts you to the cab');
+    lines.push('Pickup: Call/WhatsApp driver after bags — meets you at your terminal exit, helps with luggage + free shuttle to MLCP cab parking');
   }
 
   lines.push('');
   if (q.tripCategory === 'airport') {
     lines.push('*BILLING (AIRPORT TRANSFER)*');
-    lines.push(`• Cab Transfer Fare = ${fmt(q.kmCost)}`);
+    lines.push(`• Cab Fare = ${fmt(q.kmCost)}`);
+    if (q.airportParking > 0) {
+      lines.push(`• Est. Airport Parking (AAI ${q.airportParkingLabel || '1 hr MLCP'}) = ${fmt(q.airportParking)} (actual slip)`);
+    }
   } else {
     const pkgTitle = q.tripType === 'round'
       ? `*BILLING (${q.billedKm.toLocaleString('en-IN')} KM PACKAGE — ${q.days} DAY${q.days > 1 ? 'S' : ''})*`
@@ -1369,8 +1379,15 @@ export function formatWhatsAppQuote(quoteOrList, options = {}) {
     lines.push(`• GST (5%) = ${fmt(q.gstAmount)}`);
   }
 
-  const extraTag = q.tollsPolicy === 'included' ? ' + Parking' : ' + Extra';
+  const extraTag = q.tripCategory === 'airport' && q.airportParking > 0
+    ? ''
+    : q.tollsPolicy === 'included'
+      ? ' + Parking'
+      : ' + Extra';
   lines.push(`*Estimated Fare: ${fmt(q.totalFare)}${extraTag}*`);
+  if (q.tripCategory === 'airport' && q.airportParking > 0) {
+    lines.push('(Incl. est. AAI MLCP parking — settled at exact printed slip)');
+  }
 
   if (q.tripCategory === 'outstation') {
     const incParts = ['vehicle', 'fuel', 'driver food & accommodation'];

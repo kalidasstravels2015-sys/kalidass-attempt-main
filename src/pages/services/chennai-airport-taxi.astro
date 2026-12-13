@@ -321,7 +321,7 @@ Please share availability and confirmed fare.`
 const faqs = [
   {
     q: "What is the Chennai airport taxi fare to different parts of Chennai?",
-    a: "Chennai airport arrival pickup fares with Kalidass Travels start from ₹950 for South Chennai (Medavakkam, Sithalapakkam, Velachery, Tambaram, Guindy, Pallavaram) in an AC Sedan (Dzire / Etios). Central Chennai (T. Nagar, Adyar, Egmore, Mylapore) and OMR IT Corridor (Perungudi, Sholinganallur, Siruseri) start from ₹1,150. ECR Coastal starts from ₹1,400, and North/West Chennai (Anna Nagar, Ambattur, Avadi) starts from ₹1,600. SUV options start from ₹1,400 (Ertiga), ₹1,750 (Innova), ₹2,000 (Innova Crysta), and ₹2,800 (12-Seater Tempo Traveller). All city transfer fares are fixed with zero surge; airport parking and tolls are extra at actuals."
+    a: "Chennai airport arrival pickup base cab fares with Kalidass Travels start from ₹950 for South Chennai (Medavakkam, Sithalapakkam, Velachery, Tambaram, Guindy, Pallavaram) in an AC Sedan (Dzire / Etios). Central Chennai (T. Nagar, Adyar, Egmore, Mylapore) and OMR IT Corridor (Perungudi, Sholinganallur, Siruseri) start from ₹1,150. ECR Coastal starts from ₹1,400, and North/West Chennai (Anna Nagar, Ambattur, Avadi) starts from ₹1,600. SUV options start from ₹1,400 (Ertiga), ₹1,750 (Innova), ₹2,000 (Innova Crysta), and ₹2,800 (12-Seater Tempo Traveller). Official AAI Chennai Airport MLCP parking (https://chennaiinternationalairport.com/mlcp) is passed through at zero markup as per the printed receipt: Cars ₹90 (≤30 mins), ₹115 (30 mins–1 hr default estimate), ₹175 (1–2 hrs); Tempo <16 Seater ₹345; Coach >16 Seater ₹695."
   },
   {
     q: "Is prepaid taxi available at Chennai airport, and should I choose prepaid or pre-book online?",
@@ -440,6 +440,22 @@ const taxiServiceSchema = {
       "priceCurrency": "INR",
       "price": z.sedan.replace(/[^0-9]/g, ''),
       "priceValidUntil": "2027-12-31",
+      "priceSpecification": [
+        {
+          "@type": "UnitPriceSpecification",
+          "name": "Base Cab Transfer Fare",
+          "priceCurrency": "INR",
+          "price": Number(z.sedan.replace(/[^0-9]/g, ''))
+        },
+        {
+          "@type": "UnitPriceSpecification",
+          "name": "Official AAI MLCP Airport Parking (Car, 30 mins – 1 hr pass-through)",
+          "priceCurrency": "INR",
+          "price": 115,
+          "description": "Zero-markup pass-through billed strictly at official AAI Chennai Airport MLCP printed receipt (Cars: ₹90 ≤30m, ₹115 30m–1h, ₹175 1–2h; Tempo <16S: ₹345; Coach >16S: ₹695).",
+          "url": "https://chennaiinternationalairport.com/mlcp"
+        }
+      ],
       "url": "https://kalidasstravels.in/services/chennai-airport-taxi/#zone-tariffs",
       "availability": "https://schema.org/InStock",
       "itemOffered": {
@@ -461,6 +477,22 @@ const taxiServiceSchema = {
       "priceCurrency": "INR",
       "price": z.sedan.replace(/[^0-9]/g, ''),
       "priceValidUntil": "2027-12-31",
+      "priceSpecification": [
+        {
+          "@type": "UnitPriceSpecification",
+          "name": "Base Cab Transfer Fare",
+          "priceCurrency": "INR",
+          "price": Number(z.sedan.replace(/[^0-9]/g, ''))
+        },
+        {
+          "@type": "UnitPriceSpecification",
+          "name": "Official AAI MLCP Airport Parking (Car, 30 mins – 1 hr pass-through)",
+          "priceCurrency": "INR",
+          "price": 115,
+          "description": "Zero-markup pass-through billed strictly at official AAI Chennai Airport MLCP printed receipt (Cars: ₹90 ≤30m, ₹115 30m–1h, ₹175 1–2h; Tempo <16S: ₹345; Coach >16S: ₹695).",
+          "url": "https://chennaiinternationalairport.com/mlcp"
+        }
+      ],
       "url": "https://kalidasstravels.in/services/chennai-airport-taxi/#zone-tariffs",
       "availability": "https://schema.org/InStock",
       "itemOffered": {
@@ -853,7 +885,7 @@ const tripListSchema = {
         </div>
 
         <p class="mt-4 text-xs text-m3-on-surface-variant text-center">
-          Fixed flat rates for terminal arrival pickups • Free flight delay waiting • Tolls &amp; airport parking at actual receipts • GST invoices available.
+          Fixed base cab rates for terminal arrival pickups • Free flight delay waiting • Official <a href="https://chennaiinternationalairport.com/mlcp" target="_blank" rel="noopener noreferrer" class="underline font-semibold text-blue-700 hover:text-blue-900">AAI MLCP parking</a> at exact printed slip (Cars: ₹90 ≤30m, ₹115 1 hr est., ₹175 1–2h; Tempo &lt;16S: ₹345; Coach &gt;16S: ₹695) • GST invoices available.
         </p>
 
         <!-- SEO/AEO: Visually-hidden fare summary for Google mobile-first index -->
@@ -884,7 +916,7 @@ const tripListSchema = {
                 Chennai Airport (MAA) Transfer Fare Chart
               </h2>
               <p class="text-xs sm:text-sm text-m3-on-surface-variant mt-0.5">
-                Fixed point-to-point arrival transfer fares from Chennai Airport (MAA) to Chennai city zones &amp; direct highway drops · Airport parking &amp; tolls as per actuals.
+                Fixed base cab fares from Chennai Airport (MAA) to Chennai city zones &amp; highway drops · Excl. official <a href="https://chennaiinternationalairport.com/mlcp" target="_blank" rel="noopener noreferrer" class="underline font-semibold text-blue-700 hover:text-blue-900">AAI MLCP parking</a> (₹115 1 hr est. shown in live rate summary, settled at exact printed slip).
               </p>
             </div>
             <span class="text-xs font-bold text-m3-on-surface bg-m3-surface-container-low px-3 py-1.5 rounded-full border border-m3-outline-variant shrink-0 hidden sm:inline-block">
