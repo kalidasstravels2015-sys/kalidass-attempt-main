@@ -1,0 +1,162 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Breadcrumbs from "../components/SEO/Breadcrumbs.astro";
+import WhatsAppButton from "../components/WhatsAppButton.astro";
+import { buildWhatsAppUrl } from "../utils/whatsapp";
+import { Phone, Mail, MapPin, Clock, ShieldCheck, Building2 } from "lucide-react";
+
+const breadcrumbItems = [
+  { name: "Home", item: "/" },
+  { name: "Contact Us", item: "/contact/" },
+];
+
+const whatsappUrl = buildWhatsAppUrl("Hi Kalidass Travels, I would like to enquire about a cab booking.");
+---
+
+<Layout
+  title="Contact Us - Kalidass Travels Chennai (24/7 Cab Dispatch)"
+  description="Contact Kalidass Travels in Medavakkam, Chennai for 24/7 airport taxi, outstation cabs, temple tour packages, Tempo Traveller rentals, corporate billing, and refund support."
+>
+  <Breadcrumbs items={breadcrumbItems} />
+
+  <main class="bg-m3-surface-container-low min-h-screen pt-4 pb-16">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      <!-- Header Banner -->
+      <div class="bg-m3-surface rounded-m3-2xl p-6 sm:p-10 border border-m3-outline-variant shadow-m3-1 mb-8">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-m3-full bg-m3-primary/10 text-m3-primary text-xs font-bold uppercase tracking-wider mb-3">
+          24/7 Operations &amp; Support
+        </span>
+        <h1 class="text-2xl sm:text-3xl md:text-4xl font-extrabold text-m3-on-surface tracking-tight mb-3 font-heading">
+          Contact Us
+        </h1>
+        <p class="text-sm sm:text-base text-m3-on-surface-variant leading-relaxed mb-6">
+          Reach our 24/7 Dispatch Controller for instant cab bookings, Chennai Airport pickups, outstation quotes, GST invoices, or refund and service support.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <WhatsAppButton
+            href={whatsappUrl}
+            text="WhatsApp Dispatch Desk"
+            variant="filled"
+            size="md"
+          />
+          <a
+            href="tel:+918939539211"
+            class="inline-flex items-center justify-center gap-2 py-3 px-5 min-h-[48px] rounded-m3-full bg-blue-50 hover:bg-blue-100 text-blue-900 font-bold text-sm sm:text-base border border-blue-200 transition-colors"
+          >
+            <Phone className="w-4 h-4" />
+            Call +91 89395 39211
+          </a>
+        </div>
+      </div>
+
+      <!-- Contact Details Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+        <!-- Phone & Email Card -->
+        <section class="bg-m3-surface rounded-m3-xl p-6 sm:p-7 border border-m3-outline-variant shadow-m3-1">
+          <h2 class="text-lg font-bold text-m3-on-surface mb-4 flex items-center gap-2">
+            <Phone className="w-5 h-5 text-m3-primary" />
+            Direct Phone &amp; Email
+          </h2>
+          <div class="space-y-3 text-sm text-m3-on-surface-variant">
+            <div>
+              <strong class="text-m3-on-surface block text-xs uppercase tracking-wider mb-1">24/7 Booking &amp; Dispatch Helpline</strong>
+              <p class="space-x-2">
+                <a href="tel:+918939539211" class="text-m3-primary font-semibold hover:underline">+91 89395 39211</a>
+                <span>&bull;</span>
+                <a href="tel:+916381939769" class="text-m3-primary font-semibold hover:underline">+91 63819 39769</a>
+                <span>&bull;</span>
+                <a href="tel:+919092303060" class="text-m3-primary font-semibold hover:underline">+91 90923 03060</a>
+              </p>
+            </div>
+            <div>
+              <strong class="text-m3-on-surface block text-xs uppercase tracking-wider mb-1">Official Support &amp; Billing Email</strong>
+              <!--email_off-->
+              <p class="flex items-center gap-1.5">
+                <Mail className="w-4 h-4 text-m3-primary shrink-0" />
+                <a href="mailto:kalidasstravels2015@gmail.com" class="text-m3-primary font-semibold hover:underline">kalidasstravels2015@gmail.com</a>
+              </p>
+              <!--/email_off-->
+            </div>
+            <div>
+              <strong class="text-m3-on-surface block text-xs uppercase tracking-wider mb-1">Operating Hours</strong>
+              <p class="flex items-center gap-1.5">
+                <Clock className="w-4 h-4 text-m3-primary shrink-0" />
+                <span>Open 24 Hours, 7 Days a Week (Including Public Holidays)</span>
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Registered Office Card -->
+        <section class="bg-m3-surface rounded-m3-xl p-6 sm:p-7 border border-m3-outline-variant shadow-m3-1">
+          <h2 class="text-lg font-bold text-m3-on-surface mb-4 flex items-center gap-2">
+            <MapPin className="w-5 h-5 text-m3-primary" />
+            Registered Office Address
+          </h2>
+          <div class="space-y-3 text-sm text-m3-on-surface-variant">
+            <div>
+              <strong class="text-m3-on-surface block">Kalidass Travels</strong>
+              <p class="leading-relaxed mt-1">
+                No. 4/220, E88, Ponniamman Kovil Street,<br />
+                Annamalai Nagar, Medavakkam,<br />
+                Chennai - 600 100, Tamil Nadu, India
+              </p>
+            </div>
+            <div class="pt-2 border-t border-m3-outline-variant/60 space-y-1 text-xs">
+              <p class="flex items-center gap-1.5 text-m3-on-surface">
+                <ShieldCheck className="w-4 h-4 text-m3-primary shrink-0" />
+                <span><strong>GSTIN:</strong> 33COVPM0531D1Z4</span>
+              </p>
+              <p class="flex items-center gap-1.5 text-m3-on-surface">
+                <Building2 className="w-4 h-4 text-m3-primary shrink-0" />
+                <span><strong>MSME / Udyam:</strong> UDYAM-TN-08-0018345</span>
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Operational Desks -->
+      <section class="bg-m3-surface rounded-m3-xl p-6 sm:p-8 border border-m3-outline-variant shadow-m3-1 mb-6">
+        <h2 class="text-lg sm:text-xl font-bold text-m3-on-surface mb-4">
+          Dedicated Service Desks
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+          <div class="p-4 rounded-m3-lg bg-m3-surface-container-low border border-m3-outline-variant/60">
+            <strong class="text-m3-on-surface block mb-1">Dispatch Controller</strong>
+            <p class="text-m3-on-surface-variant text-xs leading-relaxed">
+              New bookings, instant fare quotes, Chennai Airport pickup coordination, and live trip support.
+            </p>
+          </div>
+          <div class="p-4 rounded-m3-lg bg-m3-surface-container-low border border-m3-outline-variant/60">
+            <strong class="text-m3-on-surface block mb-1">Billing &amp; Settlement Desk</strong>
+            <p class="text-m3-on-surface-variant text-xs leading-relaxed">
+              GST tax invoices, corporate monthly billing, payment confirmations, and cancellation refunds.
+            </p>
+          </div>
+          <div class="p-4 rounded-m3-lg bg-m3-surface-container-low border border-m3-outline-variant/60">
+            <strong class="text-m3-on-surface block mb-1">Fleet Supervisor</strong>
+            <p class="text-m3-on-surface-variant text-xs leading-relaxed">
+              Vehicle assignment, category upgrades/exchanges, backup replacements, and partner cab attachment.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quick Links to Policies -->
+      <section class="bg-m3-surface rounded-m3-xl p-6 border border-m3-outline-variant shadow-m3-1">
+        <h2 class="text-base font-bold text-m3-on-surface mb-3">
+          Policies &amp; Self-Service Tools
+        </h2>
+        <div class="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          <a href="/#booking-panel" class="text-m3-primary font-semibold hover:underline">Online Fare Calculator</a>
+          <a href="/terms/" class="text-m3-primary font-semibold hover:underline">Terms &amp; Conditions</a>
+          <a href="/privacy/" class="text-m3-primary font-semibold hover:underline">Privacy Policy</a>
+          <a href="/cancellation-and-refund/" class="text-m3-primary font-semibold hover:underline">Cancellation &amp; Refund Policy</a>
+          <a href="/shipping-and-exchange/" class="text-m3-primary font-semibold hover:underline">Shipping &amp; Exchange Policy</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</Layout>

@@ -1,0 +1,126 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Breadcrumbs from "../components/SEO/Breadcrumbs.astro";
+
+const breadcrumbItems = [
+  { name: "Home", item: "/" },
+  { name: "Cancellation and Refund Policy", item: "/cancellation-and-refund/" },
+];
+
+const lastUpdated = "December 13, 2026";
+---
+
+<Layout
+  title="Cancellation and Refund Policy - Kalidass Travels Chennai"
+  description="Read Kalidass Travels cancellation windows, tiered advance deposit refund rules (₹500 cars / ₹1,000 Tempo Traveller & Urbania), rescheduling terms, and Razorpay refund timelines."
+>
+  <Breadcrumbs items={breadcrumbItems} />
+
+  <main class="bg-m3-surface-container-low min-h-screen pt-4 pb-16">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      <!-- Header Banner -->
+      <div class="bg-m3-surface rounded-m3-2xl p-6 sm:p-10 border border-m3-outline-variant shadow-m3-1 mb-8">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-m3-full bg-m3-primary/10 text-m3-primary text-xs font-bold uppercase tracking-wider mb-3">
+          Fair &amp; Transparent Refunds
+        </span>
+        <h1 class="text-2xl sm:text-3xl md:text-4xl font-extrabold text-m3-on-surface tracking-tight mb-3 font-heading">
+          Cancellation &amp; Refund Policy
+        </h1>
+        <p class="text-sm sm:text-base text-m3-on-surface-variant leading-relaxed">
+          Clear, straightforward cancellation windows, rescheduling options, and refund timelines for all local cabs, Chennai Airport transfers, outstation trips, temple tours, and acting driver bookings with Kalidass Travels.
+        </p>
+        <p class="text-xs text-m3-on-surface-variant/70 mt-4 font-mono">
+          Last Updated: {lastUpdated}
+        </p>
+      </div>
+
+      <!-- Policy Sections -->
+      <div class="space-y-6">
+        <!-- 1. Booking Advance Policy -->
+        <section class="bg-m3-surface rounded-m3-xl p-6 sm:p-8 border border-m3-outline-variant shadow-m3-1">
+          <h2 class="text-lg sm:text-xl font-bold text-m3-on-surface mb-3 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-m3-full bg-m3-surface-container-high text-m3-primary font-bold text-xs flex items-center justify-center">1</span>
+            Booking Advance Deposit
+          </h2>
+          <ul class="list-disc list-inside space-y-2 text-sm text-m3-on-surface-variant leading-relaxed">
+            <li><strong>Cars (Sedan, Ertiga, Carens, Innova, Innova Crysta):</strong> A nominal booking advance of <strong>₹500</strong> locks your confirmed vehicle and chauffeur.</li>
+            <li><strong>Tempo Traveller, Force Urbania &amp; Mini Bus (12–26 Seaters):</strong> A booking advance of <strong>₹1,000</strong> locks your confirmed vehicle and chauffeur.</li>
+            <li>The advance deposit is <strong>100% deducted</strong> from your final trip invoice, with the remaining balance payable upon trip completion.</li>
+          </ul>
+        </section>
+
+        <!-- 2. Cancellation Windows -->
+        <section class="bg-m3-surface rounded-m3-xl p-6 sm:p-8 border border-m3-outline-variant shadow-m3-1">
+          <h2 class="text-lg sm:text-xl font-bold text-m3-on-surface mb-3 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-m3-full bg-m3-surface-container-high text-m3-primary font-bold text-xs flex items-center justify-center">2</span>
+            Cancellation Windows &amp; Charges
+          </h2>
+          <div class="space-y-3 text-sm text-m3-on-surface-variant">
+            <div class="p-3.5 rounded-m3-lg bg-m3-surface-container-low border border-m3-outline-variant/60">
+              <strong class="text-m3-on-surface block mb-1">A. Outstation &amp; Temple Tour Packages (6+ Hours Prior):</strong>
+              Free cancellation with <strong>100% refund</strong> of your booking advance (₹500 for cars / ₹1,000 for Tempo Traveller, Urbania &amp; Mini Bus) when cancelled at least <strong>6 hours before</strong> the scheduled pickup time.
+            </div>
+            <div class="p-3.5 rounded-m3-lg bg-m3-surface-container-low border border-m3-outline-variant/60">
+              <strong class="text-m3-on-surface block mb-1">B. Local Hourly Cabs, Airport Transfers &amp; Acting Drivers (2+ Hours Prior):</strong>
+              Free cancellation with <strong>100% refund</strong> of any advance paid when cancelled at least <strong>2 hours before</strong> the scheduled reporting time.
+            </div>
+            <div class="p-3.5 rounded-m3-lg bg-m3-surface-container-low border border-m3-outline-variant/60">
+              <strong class="text-m3-on-surface block mb-1">C. Late Cancellation, No-Show, or Post-Dispatch Cancellation:</strong>
+              If cancelled within 6 hours of an outstation/tour departure, within 2 hours of a local/airport pickup, or in the event of a passenger no-show after the vehicle has been dispatched, the booking advance deposit is retained to cover vehicle blocking and chauffeur dispatch costs. If the cab has already reported to the pickup location, a standard reporting fee applies.
+            </div>
+            <div class="p-3.5 rounded-m3-lg bg-m3-surface-container-low border border-m3-outline-variant/60">
+              <strong class="text-m3-on-surface block mb-1">D. Cancellation by Kalidass Travels:</strong>
+              In the rare event that Kalidass Travels cancels a confirmed booking due to force majeure or unavoidable operational constraints and cannot provide an equivalent replacement vehicle, <strong>100% of any advance or full payment</strong> is refunded immediately.
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Rescheduling -->
+        <section class="bg-m3-surface rounded-m3-xl p-6 sm:p-8 border border-m3-outline-variant shadow-m3-1">
+          <h2 class="text-lg sm:text-xl font-bold text-m3-on-surface mb-3 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-m3-full bg-m3-surface-container-high text-m3-primary font-bold text-xs flex items-center justify-center">3</span>
+            Free Rescheduling &amp; Trip Modifications
+          </h2>
+          <p class="text-sm text-m3-on-surface-variant leading-relaxed">
+            Pickup date or time changes are accommodated <strong>free of charge</strong> when requested at least <strong>6 hours prior</strong> (for outstation and tour packages) or <strong>2 hours prior</strong> (for local and airport trips), subject to fleet availability. Any advance already paid is automatically carried forward to your rescheduled trip.
+          </p>
+        </section>
+
+        <!-- 4. Refund Processing Timelines -->
+        <section class="bg-m3-surface rounded-m3-xl p-6 sm:p-8 border border-m3-outline-variant shadow-m3-1">
+          <h2 class="text-lg sm:text-xl font-bold text-m3-on-surface mb-3 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-m3-full bg-m3-surface-container-high text-m3-primary font-bold text-xs flex items-center justify-center">4</span>
+            Refund Processing &amp; Timelines
+          </h2>
+          <ul class="list-disc list-inside space-y-2 text-sm text-m3-on-surface-variant leading-relaxed">
+            <li><strong>Initiation:</strong> Approved refunds are initiated by our Billing &amp; Settlement Desk within <strong>1 to 2 business days</strong> of cancellation confirmation.</li>
+            <li><strong>Online Payments (Razorpay — Credit/Debit Cards, UPI, Netbanking, EMI):</strong> Refunds are processed back to the <strong>original payment method</strong> and reflect in your account within <strong>5 to 7 business days</strong>, depending on your bank or card issuer.</li>
+            <li><strong>Direct UPI Transfers:</strong> Refunds for direct UPI advance payments are returned to the originating UPI ID or bank account within <strong>2 to 3 business days</strong>.</li>
+            <li><strong>Prepaid Third-Party Permits / Tickets:</strong> If any non-refundable interstate government permit or third-party booking was already purchased on your specific request prior to cancellation, only the actual receipted third-party cost is deducted from the refundable balance.</li>
+          </ul>
+        </section>
+
+        <!-- 5. How to Request Cancellation or Refund -->
+        <section class="bg-m3-surface rounded-m3-xl p-6 sm:p-8 border border-m3-outline-variant shadow-m3-1">
+          <h2 class="text-lg sm:text-xl font-bold text-m3-on-surface mb-3 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-m3-full bg-m3-surface-container-high text-m3-primary font-bold text-xs flex items-center justify-center">5</span>
+            How to Request a Cancellation or Refund
+          </h2>
+          <p class="text-sm text-m3-on-surface-variant leading-relaxed mb-4">
+            To cancel a booking or check refund status, contact our 24/7 Dispatch Controller or Billing &amp; Settlement Desk with your Booking Reference ID and registered phone number:
+          </p>
+          <div class="p-4 rounded-m3-lg bg-m3-surface-container-low border border-m3-outline-variant/60 text-sm space-y-1.5 text-m3-on-surface">
+            <p><strong>24/7 Dispatch &amp; Cancellation Desk:</strong> <a href="tel:+918939539211" class="text-m3-primary font-semibold hover:underline">+91 89395 39211</a> / <a href="tel:+916381939769" class="text-m3-primary font-semibold hover:underline">+91 63819 39769</a></p>
+            <!--email_off-->
+            <p><strong>Billing &amp; Refund Support Email:</strong> <a href="mailto:kalidasstravels2015@gmail.com" class="text-m3-primary font-semibold hover:underline">kalidasstravels2015@gmail.com</a></p>
+            <!--/email_off-->
+            <p><strong>Registered Office:</strong> No. 4/220, E88, Ponniamman Kovil Street, Annamalai Nagar, Medavakkam, Chennai - 600 100</p>
+            <p class="pt-1 text-xs text-m3-on-surface-variant">
+              Related policies: <a href="/terms/" class="text-m3-primary font-semibold hover:underline">Terms &amp; Conditions</a> &bull; <a href="/shipping-and-exchange/" class="text-m3-primary font-semibold hover:underline">Shipping &amp; Exchange Policy</a> &bull; <a href="/contact/" class="text-m3-primary font-semibold hover:underline">Contact Us</a>
+            </p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</Layout>

@@ -1,0 +1,106 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Breadcrumbs from "../components/SEO/Breadcrumbs.astro";
+
+const breadcrumbItems = [
+  { name: "Home", item: "/" },
+  { name: "Shipping and Exchange Policy", item: "/shipping-and-exchange/" },
+];
+
+const lastUpdated = "December 13, 2026";
+---
+
+<Layout
+  title="Shipping and Exchange Policy - Kalidass Travels Chennai"
+  description="Service delivery, digital booking confirmation, vehicle dispatch timelines, and vehicle exchange or replacement policy for Kalidass Travels Chennai."
+>
+  <Breadcrumbs items={breadcrumbItems} />
+
+  <main class="bg-m3-surface-container-low min-h-screen pt-4 pb-16">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      <!-- Header Banner -->
+      <div class="bg-m3-surface rounded-m3-2xl p-6 sm:p-10 border border-m3-outline-variant shadow-m3-1 mb-8">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-m3-full bg-m3-primary/10 text-m3-primary text-xs font-bold uppercase tracking-wider mb-3">
+          Service Delivery &amp; Fleet Guarantee
+        </span>
+        <h1 class="text-2xl sm:text-3xl md:text-4xl font-extrabold text-m3-on-surface tracking-tight mb-3 font-heading">
+          Shipping &amp; Exchange Policy
+        </h1>
+        <p class="text-sm sm:text-base text-m3-on-surface-variant leading-relaxed">
+          Kalidass Travels is a commercial passenger transport and car rental operator. This page explains how our travel services are delivered digitally and on-ground, and how vehicle exchanges, upgrades, or replacements are handled.
+        </p>
+        <p class="text-xs text-m3-on-surface-variant/70 mt-4 font-mono">
+          Last Updated: {lastUpdated}
+        </p>
+      </div>
+
+      <!-- Policy Sections -->
+      <div class="space-y-6">
+        <!-- 1. No Physical Shipping (Digital Service Confirmation) -->
+        <section class="bg-m3-surface rounded-m3-xl p-6 sm:p-8 border border-m3-outline-variant shadow-m3-1">
+          <h2 class="text-lg sm:text-xl font-bold text-m3-on-surface mb-3 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-m3-full bg-m3-surface-container-high text-m3-primary font-bold text-xs flex items-center justify-center">1</span>
+            Digital Service Delivery (No Physical Shipping)
+          </h2>
+          <ul class="list-disc list-inside space-y-2 text-sm text-m3-on-surface-variant leading-relaxed">
+            <li>Kalidass Travels provides chauffeur-driven cab rentals, Chennai Airport transfers, outstation trips, temple tour packages, corporate mobility, and acting driver services. <strong>No physical goods or courier parcels are shipped.</strong></li>
+            <li><strong>Instant Booking Confirmation:</strong> Upon booking and advance confirmation, your digital booking summary and reference ID are delivered immediately via WhatsApp, SMS, and/or email.</li>
+            <li><strong>Digital Invoices:</strong> Final trip bills and GST-compliant tax invoices (GSTIN: <code>33COVPM0531D1Z4</code>) are delivered digitally via WhatsApp or email upon trip completion.</li>
+          </ul>
+        </section>
+
+        <!-- 2. On-Ground Vehicle & Chauffeur Dispatch -->
+        <section class="bg-m3-surface rounded-m3-xl p-6 sm:p-8 border border-m3-outline-variant shadow-m3-1">
+          <h2 class="text-lg sm:text-xl font-bold text-m3-on-surface mb-3 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-m3-full bg-m3-surface-container-high text-m3-primary font-bold text-xs flex items-center justify-center">2</span>
+            On-Ground Service Delivery &amp; Dispatch Timelines
+          </h2>
+          <div class="space-y-3 text-sm text-m3-on-surface-variant">
+            <div class="p-3.5 rounded-m3-lg bg-m3-surface-container-low border border-m3-outline-variant/60">
+              <strong class="text-m3-on-surface block mb-1">Chauffeur &amp; Vehicle Details (1–2 Hours Prior):</strong>
+              Your assigned vehicle registration number, vehicle model, and verified chauffeur contact number are sent via WhatsApp/SMS at least <strong>1 to 2 hours before</strong> your scheduled pickup time.
+            </div>
+            <div class="p-3.5 rounded-m3-lg bg-m3-surface-container-low border border-m3-outline-variant/60">
+              <strong class="text-m3-on-surface block mb-1">Service Coverage Area:</strong>
+              Doorstep pickup across Chennai city, suburbs, and Chennai International/Domestic Airport (MAA), with outstation service across Tamil Nadu, Andhra Pradesh, Puducherry, Karnataka, and Kerala.
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Vehicle Exchange, Upgrade & Replacement -->
+        <section class="bg-m3-surface rounded-m3-xl p-6 sm:p-8 border border-m3-outline-variant shadow-m3-1">
+          <h2 class="text-lg sm:text-xl font-bold text-m3-on-surface mb-3 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-m3-full bg-m3-surface-container-high text-m3-primary font-bold text-xs flex items-center justify-center">3</span>
+            Vehicle Exchange, Upgrade &amp; Replacement Policy
+          </h2>
+          <ul class="list-disc list-inside space-y-2.5 text-sm text-m3-on-surface-variant leading-relaxed">
+            <li><strong>Customer-Requested Vehicle Exchange:</strong> Need a larger or different vehicle class (for example, switching from a Sedan to an Ertiga, Innova Crysta, or Tempo Traveller)? Request a vehicle exchange at least <strong>6 hours before pickup</strong>. Fare is adjusted transparently based on our published tariff card, subject to fleet availability.</li>
+            <li><strong>Equivalent or Higher Class Guarantee:</strong> If your exact requested car model is unavailable due to unavoidable scheduling constraints, our Fleet Supervisor will assign an equivalent or higher category AC vehicle at <strong>no extra base charge</strong>.</li>
+            <li><strong>On-Trip Breakdown Replacement:</strong> In the rare event of a mechanical issue during an active trip, our Fleet Supervisor coordinates a replacement vehicle of equivalent or higher class at the earliest possible turnaround so your journey continues with minimal disruption.</li>
+          </ul>
+        </section>
+
+        <!-- 4. Service Support Contact -->
+        <section class="bg-m3-surface rounded-m3-xl p-6 sm:p-8 border border-m3-outline-variant shadow-m3-1">
+          <h2 class="text-lg sm:text-xl font-bold text-m3-on-surface mb-3 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-m3-full bg-m3-surface-container-high text-m3-primary font-bold text-xs flex items-center justify-center">4</span>
+            Delivery &amp; Fleet Support Desk
+          </h2>
+          <p class="text-sm text-m3-on-surface-variant leading-relaxed mb-4">
+            For booking confirmations, vehicle exchange requests, or live dispatch assistance, reach our 24/7 Operations Desk:
+          </p>
+          <div class="p-4 rounded-m3-lg bg-m3-surface-container-low border border-m3-outline-variant/60 text-sm space-y-1.5 text-m3-on-surface">
+            <p><strong>24/7 Dispatch &amp; Fleet Desk:</strong> <a href="tel:+918939539211" class="text-m3-primary font-semibold hover:underline">+91 89395 39211</a> / <a href="tel:+916381939769" class="text-m3-primary font-semibold hover:underline">+91 63819 39769</a></p>
+            <!--email_off-->
+            <p><strong>Email:</strong> <a href="mailto:kalidasstravels2015@gmail.com" class="text-m3-primary font-semibold hover:underline">kalidasstravels2015@gmail.com</a></p>
+            <!--/email_off-->
+            <p><strong>Registered Office:</strong> No. 4/220, E88, Ponniamman Kovil Street, Annamalai Nagar, Medavakkam, Chennai - 600 100</p>
+            <p class="pt-1 text-xs text-m3-on-surface-variant">
+              Related policies: <a href="/cancellation-and-refund/" class="text-m3-primary font-semibold hover:underline">Cancellation &amp; Refund Policy</a> &bull; <a href="/terms/" class="text-m3-primary font-semibold hover:underline">Terms &amp; Conditions</a> &bull; <a href="/contact/" class="text-m3-primary font-semibold hover:underline">Contact Us</a>
+            </p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</Layout>
