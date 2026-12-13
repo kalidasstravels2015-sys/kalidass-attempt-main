@@ -159,7 +159,7 @@ BOOKING ENGINE TOUR ESTIMATES (1-Day includes verified tolls & state permits; Mu
   • 2-Day: Sedan ₹8,610 | Ertiga ₹10,990 | Innova ₹13,540 | Crysta ₹14,540 | Tempo 12S ₹19,490
   • 3-Day: Sedan ₹12,610 | Ertiga ₹15,940 | Innova ₹19,240 | Crysta ₹20,740 | Tempo 12S ₹27,490
 - Pondicherry: 1-Day (Sedan ₹5,685 | Ertiga ₹7,265 | Innova ₹8,325)
-- Thiruvannamalai Girivalam: 1-Day (Sedan ₹6,185 | Ertiga ₹7,555 | Innova ₹8,725)
+- Thiruvannamalai Girivalam: 1-Day (Sedan ₹6,280 | Ertiga ₹7,650 | Innova ₹8,820)
 - Kanchipuram: 1-Day (Sedan ₹4,075 | Ertiga ₹5,025 | Innova ₹5,775)
 - Chidambaram & Pichavaram: 1-Day (Sedan ₹7,237 | Ertiga ₹8,811 | Innova ₹10,185)
 - Navagraha (Kumbakonam): 2-Day (Sedan ₹10,200 | Ertiga ₹12,460 | Innova ₹14,320), 3-Day (Sedan ₹12,520)

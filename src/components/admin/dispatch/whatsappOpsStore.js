@@ -102,12 +102,12 @@ Call: +91 89395 39211`
   {
     id: 'qr_tvmalai',
     shortcut: '/tvmalai',
-    title: 'Thiruvannamalai 1-Day Package (₹6,185)',
+    title: 'Thiruvannamalai 1-Day Package (₹6,280)',
     category: '1-Day Tours',
     body: `*KALIDASS TRAVELS — THIRUVANNAMALAI 1-DAY*
 Route: Chennai ➔ Thiruvannamalai ➔ Chennai
 Vehicle: Sedan AC (4 Seats • 2 Bags)
-*Package Fare: ₹6,185 Flat*
+*Package Fare: ₹6,280 Flat*
 
 Included:
 • Highway FASTag Tolls & Driver Bata

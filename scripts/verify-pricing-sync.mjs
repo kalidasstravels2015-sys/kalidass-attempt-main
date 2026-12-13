@@ -261,15 +261,15 @@ if (airportPageSrc.includes('₹650') || airportPageSrc.includes('Airport Parkin
 // 8. Verify Option A route parity, 10-vehicle fleet coverage, structured travelGuide & anti-scary toll copy
 const optionAChecks = [
   ['tirupati-package', 'tirupati', 'sedan', 4835],
-  ['thiruvannamalai-girivalam-trip', 'thiruvannamalai', 'sedan', 6185],
-  ['chidambaram-temple-trip', 'chidambaram', 'sedan', 7237],
+  ['thiruvannamalai-girivalam-trip', 'thiruvannamalai', 'sedan', 6280],
+  ['chidambaram-temple-trip', 'chidambaram', 'sedan', 7372],
   ['vellore-golden-temple', 'vellore', 'sedan', 4575],
-  ['navagraha-tour', 'navagraha', 'sedan', 10200],
-  ['sabarimala-trip', 'sabarimala', 'ertiga', 27708],
-  ['tiruchendur-temple-tour', 'tiruchendur', 'sedan', 19834],
+  ['navagraha-tour', 'navagraha', 'sedan', 10420],
+  ['sabarimala-trip', 'sabarimala', 'ertiga', 27878],
+  ['tiruchendur-temple-tour', 'tiruchendur', 'sedan', 20514],
   ['madurai-meenakshi-temple-tour', 'madurai meenakshi', 'sedan', 15256],
-  ['chennai-to-munnar', 'munnar', 'sedan', 20007],
-  ['chennai-to-coorg', 'coorg', 'sedan', 19831],
+  ['chennai-to-munnar', 'munnar', 'sedan', 20177],
+  ['chennai-to-coorg', 'coorg', 'sedan', 20581],
 ];
 for (const [slug, dest, veh, expectedTotal] of optionAChecks) {
   const s = sd.find((x) => x.slug === slug);
@@ -319,7 +319,7 @@ for (const checkFile of [
 }
 
 const llmsMain = fs.readFileSync(path.join(root, 'public/llms.txt'), 'utf8');
-if (!llmsMain.includes('₹4,835') || !llmsMain.includes('₹20,007') || /Tirupati[^.\n]*₹6,000/.test(llmsMain)) {
+if (!llmsMain.includes('₹4,835') || !llmsMain.includes('₹20,177') || /Tirupati[^.\n]*₹6,000/.test(llmsMain)) {
   console.error('STALE PRICING [public/llms.txt]: Tirupati or Munnar not synced to Option A');
   failures++;
 }

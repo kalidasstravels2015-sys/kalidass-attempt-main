@@ -26,12 +26,17 @@ export function isVehicleEligibleForOneWay(vehicleNameOrConfig, vehicleConfig = 
   if (!name) return true;
   if (
     name.includes('tempo') ||
+    name.includes('traveller') ||
     name.includes('urbania') ||
     name.includes('mini bus') ||
     name.includes('minibus') ||
     name.includes('coach') ||
-    /\b(12|14|16|17|20|26)[\s-]*seater\b/.test(name)
+    /\bbus\b/.test(name)
   ) {
+    return false;
+  }
+  const seaterMatch = name.match(/\b(\d{1,2})\s*[-–]?\s*seater\b/);
+  if (seaterMatch && Number(seaterMatch[1]) > 7) {
     return false;
   }
   return true;

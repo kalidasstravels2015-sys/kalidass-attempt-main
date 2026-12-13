@@ -32,7 +32,7 @@ const FEATURED_WEEKEND = [
 const FEATURED_TEMPLES = [
   { name: 'Tirupati Balaji', meta: '1 Day • From ₹4,835', url: '/services/tirupati-package/' },
   { name: 'Kanchipuram', meta: '1 Day • From ₹4,075', url: '/services/kanchipuram-temple-trip/' },
-  { name: 'Thiruvannamalai', meta: '1 Day • From ₹6,185', url: '/services/thiruvannamalai-girivalam-trip/' },
+  { name: 'Thiruvannamalai', meta: '1 Day • From ₹6,280', url: '/services/thiruvannamalai-girivalam-trip/' },
   { name: '9 Navagraha', meta: '2 Days • From ₹10,200', url: '/services/navagraha-tour/' },
   { name: 'Rameswaram', meta: '2 Days • From ₹18,102', url: '/services/rameswaram-2-days/' },
   { name: 'Sabarimala', meta: '3 Days • From ₹22,071', url: '/services/sabarimala-trip/' },

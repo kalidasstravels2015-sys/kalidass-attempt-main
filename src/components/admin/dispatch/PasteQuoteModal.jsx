@@ -23,7 +23,7 @@ export default function PasteQuoteModal({
   const [pickupDate, setPickupDate] = useState(getTodayIsoIST());
   const [returnDate, setReturnDate] = useState('');
   const [pickupTime, setPickupTime] = useState('06:00 AM');
-  const [vehicle, setVehicle] = useState('Swift Dzire');
+  const [vehicle, setVehicle] = useState('');
   const [tripCategory, setTripCategory] = useState('Outstation Round Trip');
   const [pickupLocation, setPickupLocation] = useState('Chennai');
   const [dropLocation, setDropLocation] = useState('');
@@ -44,7 +44,7 @@ export default function PasteQuoteModal({
     setPickupDate(getTodayIsoIST());
     setReturnDate('');
     setPickupTime('06:00 AM');
-    setVehicle('Swift Dzire');
+    setVehicle('');
     setTripCategory('Outstation Round Trip');
     setPickupLocation('Chennai');
     setDropLocation('');
@@ -61,22 +61,38 @@ export default function PasteQuoteModal({
 
   const applyParsedText = (text) => {
     setRawText(text);
-    if (!text.trim()) return;
+    setFormError('');
+    if (!text.trim()) {
+      setPickupDate(getTodayIsoIST());
+      setReturnDate('');
+      setPickupTime('06:00 AM');
+      setVehicle('');
+      setTripCategory('Outstation Round Trip');
+      setPickupLocation('Chennai');
+      setDropLocation('');
+      setAgreedRate('');
+      setAdvance('');
+      setQuoteRef('');
+      setExtraTerms({});
+      return;
+    }
     const res = parseWhatsAppBookingText(text);
     const p = res?.parsed || res || {};
+
+    // Cleanly reset quote-derived fields so stale values from an earlier paste never leak in
+    setPickupDate(p.pickupDate || getTodayIsoIST());
+    setReturnDate(p.returnDate || '');
+    setPickupTime(p.pickupTime || '06:00 AM');
+    setVehicle(p.vehicle || '');
+    setTripCategory(p.tripCategory || 'Outstation Round Trip');
+    setPickupLocation(p.pickupLocation || 'Chennai');
+    setDropLocation(p.dropLocation || '');
+    setAgreedRate(p.agreedRate ? String(p.agreedRate) : '');
+    const advVal = p.advance ?? p.suggestedAdvance;
+    setAdvance(advVal !== undefined && advVal !== '' ? String(advVal) : '');
+    setQuoteRef(p.quoteRef || '');
     if (p.customerName) setCustomerName(p.customerName);
     if (p.phone) setPhone(p.phone);
-    if (p.pickupDate) setPickupDate(p.pickupDate);
-    if (p.returnDate) setReturnDate(p.returnDate);
-    if (p.pickupTime) setPickupTime(p.pickupTime);
-    if (p.vehicle) setVehicle(p.vehicle);
-    if (p.tripCategory) setTripCategory(p.tripCategory);
-    if (p.pickupLocation) setPickupLocation(p.pickupLocation);
-    if (p.dropLocation) setDropLocation(p.dropLocation);
-    if (p.agreedRate) setAgreedRate(String(p.agreedRate));
-    const advVal = p.advance ?? p.suggestedAdvance;
-    if (advVal !== undefined && advVal !== '') setAdvance(String(advVal));
-    if (p.quoteRef) setQuoteRef(p.quoteRef);
     if (p.notes) setNotes(p.notes);
     setExtraTerms({
       ...(p.includedKm ? { includedKm: p.includedKm } : {}),
@@ -108,6 +124,10 @@ export default function PasteQuoteModal({
       setFormError('Enter Customer Name or Mobile number.');
       return;
     }
+    if (!vehicle.trim()) {
+      setFormError('Enter or verify Vehicle (never left blank or defaulted).');
+      return;
+    }
     const fareNum = Number(agreedRate) || 0;
     if (agreedRate === '' || fareNum <= 0) {
       setFormError('Enter Final Agreed Fare (₹).');
@@ -127,7 +147,7 @@ export default function PasteQuoteModal({
       returnDate: returnDate || '',
       days,
       pickupTime: pickupTime.trim() || '06:00 AM',
-      vehicle: vehicle.trim() || 'Swift Dzire',
+      vehicle: vehicle.trim(),
       tripCategory: tripCategory.trim() || 'Outstation',
       pickupLocation: pickupLocation.trim() || 'Chennai',
       dropLocation: finalDrop,
@@ -151,6 +171,7 @@ export default function PasteQuoteModal({
 
   return (
     <div
+      data-hide-contact-dock
       className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}
     >
@@ -258,14 +279,25 @@ export default function PasteQuoteModal({
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Vehicle</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Vehicle *</label>
               <input
                 type="text"
+                required
                 list="clean-paste-vehicle-list"
                 value={vehicle}
                 onChange={(e) => setVehicle(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium"
+                placeholder="e.g. Swift Dzire / 25-Seater Mini Bus AC"
+                className={`w-full min-h-[44px] px-3 py-2 bg-white border rounded-xl text-xs font-medium ${
+                  rawText.trim() && !vehicle.trim()
+                    ? 'border-amber-500 ring-2 ring-amber-200'
+                    : 'border-slate-300'
+                }`}
               />
+              {rawText.trim() && !vehicle.trim() && (
+                <p className="mt-1 text-[10px] font-semibold text-amber-700">
+                  Vehicle not detected in quote — enter manually.
+                </p>
+              )}
               <datalist id="clean-paste-vehicle-list">
                 {ALL_STANDARDIZED_MODELS.map((m) => (
                   <option key={m.model} value={m.model} />

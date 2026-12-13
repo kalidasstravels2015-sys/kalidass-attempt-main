@@ -120,6 +120,32 @@
       }
     },
     {
+      "id": "nangilikondan",
+      "name": "Nangilikondan (Gingee)",
+      "highway": "NH-77",
+      "state": "Tamil Nadu",
+      "lat": 12.25353,
+      "lng": 79.46641,
+      "rates": {
+        "car": { "single": 65, "return24h": 95 },
+        "lcv": { "single": 105, "return24h": 155 },
+        "bus": { "single": 215, "return24h": 325 }
+      }
+    },
+    {
+      "id": "kariyamangalam",
+      "name": "Kariyamangalam (Chengam)",
+      "highway": "NH-77",
+      "state": "Tamil Nadu",
+      "lat": 12.28823,
+      "lng": 78.82843,
+      "rates": {
+        "car": { "single": 60, "return24h": 90 },
+        "lcv": { "single": 95, "return24h": 145 },
+        "bus": { "single": 200, "return24h": 300 }
+      }
+    },
+    {
       "id": "vikravandi",
       "name": "Vikravandi",
       "highway": "NH-32 / NH-45",
@@ -834,6 +860,162 @@
         "car": { "single": 35, "return24h": 50 },
         "lcv": { "single": 55, "return24h": 80 },
         "bus": { "single": 115, "return24h": 170 }
+      }
+    },
+    {
+      "id": "veeracholapuram",
+      "name": "Veeracholapuram (Kallakurichi)",
+      "highway": "NH-79",
+      "state": "Tamil Nadu",
+      "lat": 11.73646,
+      "lng": 79.01041,
+      "rates": {
+        "car": { "single": 65, "return24h": 100 },
+        "lcv": { "single": 115, "return24h": 175 },
+        "bus": { "single": 230, "return24h": 350 }
+      }
+    },
+    {
+      "id": "kothattai",
+      "name": "Kothattai (Chidambaram)",
+      "highway": "NH-32",
+      "state": "Tamil Nadu",
+      "lat": 11.51763,
+      "lng": 79.71954,
+      "rates": {
+        "car": { "single": 90, "return24h": 135 },
+        "lcv": { "single": 145, "return24h": 220 },
+        "bus": { "single": 305, "return24h": 460 }
+      }
+    },
+    {
+      "id": "manambadi",
+      "name": "Manambadi (Kumbakonam)",
+      "highway": "NH-36",
+      "state": "Tamil Nadu",
+      "lat": 11.07103,
+      "lng": 79.42715,
+      "rates": {
+        "car": { "single": 110, "return24h": 165 },
+        "lcv": { "single": 175, "return24h": 265 },
+        "bus": { "single": 370, "return24h": 550 }
+      }
+    },
+    {
+      "id": "vembukudi",
+      "name": "Vembukudi (Thanjavur)",
+      "highway": "NH-36",
+      "state": "Tamil Nadu",
+      "lat": 10.87497,
+      "lng": 79.21138,
+      "rates": {
+        "car": { "single": 110, "return24h": 160 },
+        "lcv": { "single": 175, "return24h": 260 },
+        "bus": { "single": 365, "return24h": 550 }
+      }
+    },
+    {
+      "id": "sevugampatti",
+      "name": "Sevugampatti (Batlagundu)",
+      "highway": "NH-183",
+      "state": "Tamil Nadu",
+      "lat": 10.19399,
+      "lng": 77.79427,
+      "rates": {
+        "car": { "single": 85, "return24h": 130 },
+        "lcv": { "single": 140, "return24h": 210 },
+        "bus": { "single": 290, "return24h": 435 }
+      }
+    },
+    {
+      "id": "chatrapatti-nh83",
+      "name": "Chatrapatti (Oddanchatram)",
+      "highway": "NH-83",
+      "state": "Tamil Nadu",
+      "lat": 10.48049,
+      "lng": 77.63695,
+      "rates": {
+        "car": { "single": 105, "return24h": 160 },
+        "lcv": { "single": 170, "return24h": 255 },
+        "bus": { "single": 355, "return24h": 535 }
+      }
+    },
+    {
+      "id": "gomangalam-nh83",
+      "name": "Gomangalam Pudur (Pollachi)",
+      "highway": "NH-83",
+      "state": "Tamil Nadu",
+      "lat": 10.61900,
+      "lng": 77.15200,
+      "rates": {
+        "car": { "single": 155, "return24h": 235 },
+        "lcv": { "single": 250, "return24h": 375 },
+        "bus": { "single": 525, "return24h": 790 }
+      }
+    },
+    {
+      "id": "eliyarpathi",
+      "name": "Eliyarpathi (Madurai South)",
+      "highway": "NH-38",
+      "state": "Tamil Nadu",
+      "lat": 9.78290,
+      "lng": 78.09440,
+      "rates": {
+        "car": { "single": 120, "return24h": 180 },
+        "lcv": { "single": 195, "return24h": 290 },
+        "bus": { "single": 405, "return24h": 605 }
+      }
+    },
+    {
+      "id": "pudhurpandiyapuram",
+      "name": "Pudhurpandiyapuram (Thoothukudi)",
+      "highway": "NH-38",
+      "state": "Tamil Nadu",
+      "lat": 8.86294,
+      "lng": 78.11711,
+      "rates": {
+        "car": { "single": 115, "return24h": 175 },
+        "lcv": { "single": 190, "return24h": 285 },
+        "bus": { "single": 395, "return24h": 595 }
+      }
+    },
+    {
+      "id": "nathampatti-nh744",
+      "name": "Nathampatti (Rajapalayam)",
+      "highway": "NH-744",
+      "state": "Tamil Nadu",
+      "lat": 9.40025,
+      "lng": 77.60489,
+      "rates": {
+        "car": { "single": 85, "return24h": 130 },
+        "lcv": { "single": 140, "return24h": 210 },
+        "bus": { "single": 290, "return24h": 435 }
+      }
+    },
+    {
+      "id": "panniyankara",
+      "name": "Panniyankara (Palakkad–Thrissur)",
+      "highway": "NH-544",
+      "state": "Kerala",
+      "lat": 10.59111,
+      "lng": 76.45858,
+      "rates": {
+        "car": { "single": 120, "return24h": 175 },
+        "lcv": { "single": 180, "return24h": 275 },
+        "bus": { "single": 370, "return24h": 555 }
+      }
+    },
+    {
+      "id": "nice-road-blr",
+      "name": "NICE Ring Road (Hosur Rd–Mysore Rd)",
+      "highway": "BMIC",
+      "state": "Karnataka",
+      "lat": 12.85329,
+      "lng": 77.59594,
+      "rates": {
+        "car": { "single": 200, "return24h": 400 },
+        "lcv": { "single": 310, "return24h": 620 },
+        "bus": { "single": 520, "return24h": 1040 }
       }
     }
   ]

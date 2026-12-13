@@ -620,22 +620,85 @@ export function buildCompactTermsSummary(trip) {
 // SMART WHATSAPP QUOTE & CHAT PARSER
 // ==========================================
 
-function detectVehicleFromText(text, tariffConfig) {
-  const lower = String(text || '').toLowerCase();
+function matchKnownVehicleFromSnippet(snippet, tariffConfig) {
+  const raw = String(snippet || '').trim();
+  if (!raw) return '';
+  const lower = raw.toLowerCase();
   const keys = Object.keys(tariffConfig?.vehicles || {});
-  if (/17[\s-]*seater/i.test(lower)) return keys.find(k => k.includes('17-Seater')) || '17-Seater Executive Force Tempo';
-  if (/20[\s-]*seater/i.test(lower)) return keys.find(k => k.includes('20-Seater')) || '20-Seater Grand Force Tempo';
-  if (/26[\s-]*seater|mini\s*bus/i.test(lower)) return keys.find(k => k.includes('26-Seater')) || '26-Seater Mini Bus / Force Tempo';
-  if (/14[\s-]*seater/i.test(lower)) return keys.find(k => k.includes('14-Seater')) || '14-Seater Executive Force Tempo';
-  if (/12[\s-]*seater/i.test(lower)) return keys.find(k => k.includes('12-Seater')) || '12-Seater Luxury Force Tempo';
-  if (/urbania/i.test(lower)) return keys.find(k => k.includes('Urbania')) || 'Force Urbania';
-  if (/tempo|traveller/i.test(lower)) return keys.find(k => k.includes('Tempo')) || 'Tempo Traveller';
+  const seaterMatch = lower.match(/\b(\d{1,2})\s*[-–]?\s*seater\b/i);
+  const seats = seaterMatch ? Number(seaterMatch[1]) : 0;
+  const acSuffix = /\bnon[\s-]*ac\b/i.test(lower) ? ' (Non-AC)' : /\bac\b/i.test(lower) ? ' AC' : '';
+
+  // 1. Force Urbania (with or without explicit seater count, e.g. "16-Seater Urbania")
+  if (/urbania/i.test(lower)) {
+    if (seats > 0) {
+      const exactKey = keys.find(k => /urbania/i.test(k) && new RegExp(`\\b${seats}\\b`).test(k));
+      if (exactKey) return exactKey;
+    }
+    return keys.find(k => /urbania/i.test(k)) || (seats > 0 ? `${seats}-Seater Force Urbania` : 'Force Urbania');
+  }
+
+  // 2. Any explicit large-vehicle seater count (>= 8 seats: 12, 14, 16, 17, 18, 20, 21, 25, 26, 32, 45, 50...)
+  if (seats >= 8) {
+    const exactKey = keys.find(k => new RegExp(`\\b${seats}[\\s-]*seater\\b`, 'i').test(k));
+    if (exactKey) return exactKey;
+    if (seats === 12) return '12-Seater Luxury Force Tempo';
+    if (seats === 14) return '14-Seater Executive Force Tempo';
+    if (seats === 17) return '17-Seater Executive Force Tempo';
+    if (seats === 20) return '20-Seater Grand Force Tempo';
+    if (seats === 26) return '26-Seater Mini Bus / Force Tempo';
+    if (seats >= 28 || /\b(?:coach|volvo)\b/i.test(lower)) return `${seats}-Seater Bus / Coach${acSuffix}`;
+    if (seats >= 21 || /mini\s*bus|\bbus\b/i.test(lower)) return `${seats}-Seater Mini Bus${acSuffix}`;
+    return `${seats}-Seater Tempo Traveller${acSuffix}`;
+  }
+
+  // 3. Named buses / coaches / tempos without seater number
+  if (/mini\s*bus|minibus/i.test(lower)) return keys.find(k => /26-Seater|mini\s*bus/i.test(k)) || '26-Seater Mini Bus / Force Tempo';
+  if (/\b(?:volvo|luxury\s*bus|tourist\s*bus|coach)\b/i.test(lower)) return raw;
+  if (/tempo|traveller/i.test(lower)) return keys.find(k => /tempo/i.test(k)) || 'Tempo Traveller';
+
+  // 4. Prime SUVs & MUVs
+  if (/hycross/i.test(lower)) return 'Innova Hycross';
   if (/crysta/i.test(lower)) return 'Innova Crysta';
+  if (/fortuner/i.test(lower)) return 'Toyota Fortuner';
   if (/innova/i.test(lower)) return 'Innova';
-  if (/ertiga|xl6|suv|mpv/i.test(lower)) return 'Maruti Ertiga';
+  if (/carens/i.test(lower)) return 'Kia Carens';
+  if (/xl6/i.test(lower)) return 'Maruti XL6';
+  if (/marazzo/i.test(lower)) return 'Mahindra Marazzo';
+  if (/tavera/i.test(lower)) return 'Chevrolet Tavera';
+  if (/ertiga|\bsuv\b|\bmpv\b|\bmuv\b/i.test(lower)) return 'Maruti Ertiga';
+
+  // 5. Sedans
+  if (/aura|xcent/i.test(lower)) return 'Hyundai Aura / Xcent';
+  if (/amaze/i.test(lower)) return 'Honda Amaze';
+  if (/tigor|zest/i.test(lower)) return 'Tata Tigor / Zest';
   if (/etios/i.test(lower) && !/dzire/i.test(lower)) return 'Toyota Etios';
   if (/dzire|sedan/i.test(lower)) return 'Swift Dzire';
+
   return '';
+}
+
+export function detectVehicleFromText(text, tariffConfig) {
+  const full = String(text || '');
+  if (!full.trim()) return '';
+
+  // Priority 1: Explicit labeled vehicle line ("• Cab: 25-Seater AC", "Vehicle: 12-Seater Tempo Traveller", "Required Cab: ...")
+  const explicitMatch = full.match(/^(?:[-•*]\s*)?(?:Required\s+)?(?:Cab|Vehicle|Car|Bus|Coach)\s*[:\-]\s*([^\n\r]+)/im);
+  if (explicitMatch) {
+    const rawExplicit = explicitMatch[1]
+      .replace(/\s*\(\s*(?:or\s+similar|similar)\s*\)\s*/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (rawExplicit) {
+      const matched = matchKnownVehicleFromSnippet(rawExplicit, tariffConfig);
+      // Never drop an explicit Cab:/Vehicle: value — preserve rawExplicit if it's a custom/specialty vehicle (e.g. Vintage Car, 33-Seater)
+      return matched || rawExplicit;
+    }
+  }
+
+  // Priority 2: Fallback full-text scan (strip policy "Note:" lines so disclaimers like "Tempo / Urbania / Mini Bus" don't hijack detection)
+  const sanitized = full.replace(/^(?:[-•*]\s*)?Note\s*:[^\n\r]*$/gim, '');
+  return matchKnownVehicleFromSnippet(sanitized, tariffConfig);
 }
 
 export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
@@ -872,13 +935,20 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
 
   // 8. Route / Pickup & Drop extraction
   if (!parsed.dropLocation) {
-    // e.g. "Chennai ⇄ Madurai..." or "Chennai Airport – Puducherry – Pichavaram – Chennai Airport"
-    const arrowLine = text.match(/([^\n\r•]+?)\s*(?:⇄|↔|➔|->)\s*([^\n\r•]+)/);
+    // e.g. "Chennai ⇄ Madurai..." or "Route: Chennai → Pondicherry" or "Route: Chennai to Madurai"
+    const routeLineMatch = text.match(/^(?:[-•*]\s*)?Route\s*[:\-]\s*([^\n\r]+)/im);
+    const arrowLine = text.match(/([^\n\r•]+?)\s*(?:⇄|↔|➔|→|->)\s*([^\n\r•]+)/);
     if (arrowLine) {
-      parsed.pickupLocation = parsed.pickupLocation || arrowLine[1].replace(/^[*-]\s*/, '').trim();
+      parsed.pickupLocation = parsed.pickupLocation || arrowLine[1].replace(/^(?:[-•*]\s*)?(?:Route\s*[:\-]\s*)?/i, '').trim();
       parsed.dropLocation = arrowLine[2]
         .replace(/\s*\(\s*(?:(?:Round\s*Trip|One[\s-]?Way(?:\s*Drop)?|Airport\s*Transfer)(?:\s*[-•–]\s*\d+\s*Days?)?|\d+\s*Days?)\s*\)\s*$/i, '')
         .trim();
+    } else if (routeLineMatch) {
+      const routeParts = routeLineMatch[1].split(/\s*(?:⇄|↔|➔|→|->|\bto\b|[–-])\s*/i).map(s => s.trim()).filter(Boolean);
+      if (routeParts.length >= 2) {
+        parsed.pickupLocation = parsed.pickupLocation || routeParts[0];
+        parsed.dropLocation = routeParts.slice(1).join(' → ');
+      }
     } else {
       const parenRoute = text.match(/:\s*(Chennai[^)\n\r]+(?:–|-|to)[^)\n\r]+)/i);
       if (parenRoute) {
@@ -926,9 +996,9 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
   // 10. Fares: Quoted Base vs Final Negotiated, Advance, Over-limit, Toll Policy
   const fareCandidates = [];
   const farePatterns = [
-    /(?:Estimated\s*Total|Total\s*Amount|Estimated\s*Fare|Estimated\s*Base\s*Total|Total\s*Fare|Package\s*=|Flat)\s*[:=]?\s*₹?\s*([\d,]+)/i,
-    /best\s*quote\s*(?:is|:)\s*₹?\s*([\d,]+)/i,
-    /(?:Package\s*Fare|Transfer\s*Fare)\s*[:=]?\s*₹?\s*([\d,]+)/i
+    /(?:Estimated\s*Total|Total\s*Amount|Estimated\s*Fare|Estimated\s*Base\s*Total|Total\s*Fare|Cab\s*\+\s*Driver\s*Total|Estimated\s*All-In\s*Trip\s*Cost|Package\s*=|Flat)\s*[:=]?\s*~?₹?\s*([\d,]+)/i,
+    /best\s*quote\s*(?:is|:)\s*~?₹?\s*([\d,]+)/i,
+    /(?:Package\s*Fare|Transfer\s*Fare)\s*[:=]?\s*~?₹?\s*([\d,]+)/i
   ];
   const baseFareMatch = text.match(farePatterns[0]) || text.match(farePatterns[2]);
   if (baseFareMatch) fareCandidates.push(Number(baseFareMatch[1].replace(/,/g, '')));
@@ -951,9 +1021,9 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
     }
   }
 
-  // Advance amount (e.g. "advance ( 500 INR )", "₹2,000 advance", "Advance now: ₹500")
+  // Advance amount (e.g. "advance ( 500 INR )", "₹2,000 advance", "Advance now: ₹500", "Advance Now (100% deducted): ₹1,000")
   const advMatch =
-    text.match(/Advance(?:\s*now)?\s*[:(]\s*₹?\s*([\d,]+)/i) ||
+    text.match(/(?:Booking\s*)?Advance(?:\s*now)?(?:\s*\([^)\n\r]*\))?\s*[:(]\s*₹?\s*([\d,]+)/i) ||
     text.match(/₹\s*([\d,]+)\s*advance/i);
   if (advMatch) {
     parsed.suggestedAdvance = Number(advMatch[1].replace(/,/g, ''));
@@ -961,7 +1031,7 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
 
   // Over-limit rates
   const exKmMatch =
-    text.match(/Extra\s*(?:km|running)[^₹\n\r]*₹\s*([\d,]+)\s*\/\s*km/i) ||
+    text.match(/Extra\s*(?:km|kms|distance|running)[^₹\n\r]*₹\s*([\d,]+)\s*\/\s*km/i) ||
     text.match(/₹\s*([\d,]+)\s*\/\s*Km/i);
   if (exKmMatch) parsed.extraKmRate = Number(exKmMatch[1].replace(/,/g, ''));
 

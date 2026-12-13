@@ -50,6 +50,9 @@ export const VEHICLE_CATEGORIES = [
       'Tempo Traveller 14-Seater',
       'Tempo Traveller 17-Seater',
       'Tempo Traveller 20-Seater',
+      '21-Seater Mini Bus AC',
+      '25-Seater Mini Bus AC',
+      '26-Seater Mini Bus AC',
       'Tempo Traveller 26-Seater',
       'Force Urbania'
     ]
@@ -307,7 +310,15 @@ export function inferZoneFromAddress(address = '') {
  */
 export function normalizeVehicleCategory(vehicleStr = '') {
   const v = String(vehicleStr || '').toLowerCase();
-  if (v.includes('tempo') || v.includes('urbania') || v.includes('12') || v.includes('14') || v.includes('17') || v.includes('20') || v.includes('26') || v.includes('coach') || v.includes('bus')) {
+  const seaterMatch = v.match(/\b(\d{1,2})\s*[-–]?\s*seater\b/);
+  if (
+    (seaterMatch && Number(seaterMatch[1]) >= 8) ||
+    v.includes('tempo') ||
+    v.includes('traveller') ||
+    v.includes('urbania') ||
+    v.includes('coach') ||
+    v.includes('bus')
+  ) {
     return 'Tempo Traveller';
   }
   if (v.includes('innova') || v.includes('crysta') || v.includes('hycross') || v.includes('fortuner') || v.includes('prime')) {
