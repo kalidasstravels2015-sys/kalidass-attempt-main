@@ -389,7 +389,11 @@ if (fs.existsSync(csvPath)) {
     }
 
     // 2b. Sync KT-SVC-YELAGIRI-HILLS-WEEKEND-* (dedicated Astro page /services/chennai-to-yelagiri-hills/)
-    if (sku.startsWith('KT-SVC-YELAGIRI-HILLS-WEEKEND-')) {
+    if (sku.startsWith('KT-SVC-YELAGIRI-HILLS-WEEKEND-') || sku.startsWith('KT-SVC-CHENNAI-TO-YELAGIRI-HILLS-')) {
+      fields[0] = fields[0].replace('KT-SVC-YELAGIRI-HILLS-WEEKEND-', 'KT-SVC-CHENNAI-TO-YELAGIRI-HILLS-');
+      fields[1] = fields[1].replace('KT-GRP-SVC-YELAGIRI-HILLS-WEEKEND', 'KT-GRP-SVC-CHENNAI-TO-YELAGIRI-HILLS');
+      fields[4] = fields[4].replace('/services/yelagiri-hills-weekend/', '/services/chennai-to-yelagiri-hills/');
+      fields[6] = fields[6].replace('/og/yelagiri-hills-weekend.jpg', '/og/chennai-to-yelagiri-hills.jpg');
       const vehKey = inferVehKeyFromText(sku);
       const est = getEst('Yelagiri Hills', vehKey, 2);
       if (est) {
@@ -398,7 +402,7 @@ if (fs.existsSync(csvPath)) {
         const tollHill = est.includedToll + (est.hillCharge || 0);
         fields[3] = fields[3].replace(
           /Official Tariff Breakdown:[^.]+\./,
-          `Official Tariff Breakdown: Vehicle: ${vehLabel} • Rate/km: ₹${est.ratePerKm}/km • Driver Bata (2 Days): ${fmt(est.driverBata)} • Toll & Hill Fee: ${fmt(tollHill)} • Total Cost: ${fmt(est.totalFare)} (${est.billedKm} km all-inclusive).`
+          `Official Tariff Breakdown: Vehicle: ${vehLabel} • Rate/km: ₹${est.ratePerKm}/km • Driver Bata (2 Days): ${fmt(est.driverBata)} • Est. Toll & Hill Fee: ${fmt(tollHill)} • Total Cost: ${fmt(est.totalFare)} (${est.billedKm} km, est. tolls & bata inc.).`
         );
         svcUpdated++;
       }

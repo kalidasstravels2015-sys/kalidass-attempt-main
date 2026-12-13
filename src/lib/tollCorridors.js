@@ -4,7 +4,6 @@
  * Single Source of Truth powering:
  *   - /toll-and-permit/ (Interactive Any-Origin -> Any-Destination Hub)
  *   - /toll-charges/[slug]/ (45+ Static AEO / SEO / LLM-ready Corridor Pages)
- *   - /state-permit-charges-from-chennai/ (Parivahan Interstate Tax Guide)
  *   - /api/tolls.json (Machine-readable JSON endpoint for AI bots & crawlers)
  */
 

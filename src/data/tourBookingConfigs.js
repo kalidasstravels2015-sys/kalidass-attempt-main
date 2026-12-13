@@ -554,12 +554,12 @@ export const TOUR_CONFIGS = {
     recommendedHours: 72,
     advisoryText: 'Chennai to Sabarimala (Pamba / Nilakkal) round trip is ~1,350 km through Western Ghats routes. Minimum 3 Days (48–72 hrs) is required for safe driving and darshan.',
     inclusions: {
-      standard: 'Covers 1,350 km Run, Fuel, Driver Bata & Kerala State Entry Permit • NH Tolls & Parking Extra',
-      multiDay: 'Covers Cab, 1,350 km Run, Driver Bata & Kerala State Entry Permit • NH Tolls & Parking Extra'
+      standard: 'Covers 1,350 km Run, Fuel, Driver Bata, Kerala State Entry Permit & Est. FASTag Tolls • Parking Extra at Actuals',
+      multiDay: 'Covers Cab, 1,350 km Run, Driver Bata, Kerala State Entry Permit & Est. FASTag Tolls • Parking Extra at Actuals'
     },
     itemizedInclusions: [
-      { label: 'Kerala State Entry Permit (Parivahan):', value: 'Included in Total', multiDayValue: 'Included in Total' },
-      { label: 'NH Tolls & Pamba Hill Ghat Standby:', value: 'Extra', multiDayValue: 'Extra' },
+      { label: 'Kerala State Entry Permit (Parivahan):', value: 'Included in Estimate', multiDayValue: 'Included in Estimate' },
+      { label: 'Est. NH FASTag Tolls:', value: 'Included in Estimate', multiDayValue: 'Included in Estimate' },
       { label: 'Chauffeur Outstation Duty & Halting Bata:', value: 'Included', multiDayValue: 'Included' }
     ],
     eventPrefix: 'sabarimala_engine',

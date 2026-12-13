@@ -50,7 +50,11 @@
                     },
                     "specialty_wedding_fleet": {
                       "type": "array",
-                      "description": "Chauffeur-driven Vintage & Luxury Wedding Cars in Chennai (6h/60km & 8h/80km shed-to-shed packages; ₹2,000 advance)"
+                      "description": "Chauffeur-driven Vintage & Luxury Wedding Cars in Chennai (6h/60km & 8h/80km shed-to-shed packages; ₹2,000 advance; https://kalidasstravels.in/services/vintage-luxury-wedding-cars/)"
+                    },
+                    "tempo_traveller_fleet": {
+                      "type": "array",
+                      "description": "12, 14, 17, 20 & 26-Seater AC Force Tempo Travellers and Force Urbania VIP Vans in Chennai (Round Trip only, min 300 km/day, ₹1,000 advance; https://kalidasstravels.in/services/tempo-traveller-rental-chennai/)"
                     },
                     "cargo_fleet": {
                       "type": "array",
@@ -97,7 +101,11 @@
                     },
                     "specialty_wedding_fleet": {
                       "type": "array",
-                      "description": "Chauffeur-driven Vintage & Luxury Wedding Cars in Chennai (6h/60km & 8h/80km shed-to-shed packages; ₹2,000 advance)"
+                      "description": "Chauffeur-driven Vintage & Luxury Wedding Cars in Chennai (6h/60km & 8h/80km shed-to-shed packages; ₹2,000 advance; https://kalidasstravels.in/services/vintage-luxury-wedding-cars/)"
+                    },
+                    "tempo_traveller_fleet": {
+                      "type": "array",
+                      "description": "12, 14, 17, 20 & 26-Seater AC Force Tempo Travellers and Force Urbania VIP Vans in Chennai (Round Trip only, min 300 km/day, ₹1,000 advance; https://kalidasstravels.in/services/tempo-traveller-rental-chennai/)"
                     },
                     "cargo_fleet": {
                       "type": "array",
@@ -180,7 +188,7 @@
       "get": {
         "operationId": "getTollAndPermitCatalog",
         "summary": "Get NHAI FASTag plaza-by-plaza tolls and South India interstate border permit schedules",
-        "description": "Returns machine-readable NHAI FASTag toll charges across 56 highway corridors from Chennai (Car/Jeep/Van single & 24h return, LCV/Tempo Traveller 12S-14S, Bus/Urbania 17S) plus official Parivahan CheckPost interstate border permit charges (AP, PY, KA, KL, TS).",
+        "description": "Returns machine-readable NHAI FASTag toll charges across 56 highway corridors from Chennai (Car/Jeep/Van single & 24h return, LCV/Tempo Traveller 12S-14S, Bus/Urbania 17S) plus official Parivahan CheckPost interstate border permit charges (AP, PY, KA, KL, TS). Interactive calculator: https://kalidasstravels.in/toll-and-permit/.",
         "responses": {
           "200": {
             "description": "Successful response with NHAI corridor toll catalog and state permit schedules",

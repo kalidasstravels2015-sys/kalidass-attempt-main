@@ -601,10 +601,7 @@ export default function VehicleRelocationCalculator({ currentLang = 'en' }) {
           {loading ? (
             <span>Calculating...</span>
           ) : (
-            <span className="flex items-center">
-              <span>Calculate Cost</span>
-              <ArrowRight className="w-4 h-4 ml-2 text-white" />
-            </span>
+            <span>Calculate Cost</span>
           )}
         </button>
 

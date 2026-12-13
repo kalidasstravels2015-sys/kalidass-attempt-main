@@ -262,7 +262,7 @@ VERIFIED OFFICIAL RATE CARD & RULES:
      - Yercaud: [👉 Open Yercaud Package](/services/yercaud-hills-weekend/?days={N})
      - Yelagiri: [👉 Open Yelagiri Package](/services/chennai-to-yelagiri-hills/)
      - All Temple Tours: [👉 View All Temple Tours](/services/tours/temple-tours/)
-     - All Weekend Trips: [👉 View All Weekend Packages](/services/tours/weekend-packages/)
+     - All Weekend Trips: [👉 View All Outstation & Weekend Cabs](/services/outstation-cabs/)
      - Outstation Cabs: [👉 Calculate Outstation Fare](/services/outstation-cabs/)
      - Tempo Traveller: [👉 View Tempo Traveller Options](/services/tempo-traveller-rental-chennai/)
      - Airport Taxi: [👉 Book Airport Taxi](/services/chennai-airport-taxi/)

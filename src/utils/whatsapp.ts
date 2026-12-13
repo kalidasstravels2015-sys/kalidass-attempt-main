@@ -39,6 +39,7 @@ export function cleanWhatsAppNumber(phone: string): string {
  */
 export function stripWhatsAppIcons(text: string): string {
   return String(text || '')
+    .replace(/\u2794/g, '→')
     .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0E}\u{FE0F}\u{200D}]/gu, '')
     .replace(/^[ \t]+/gm, '')
     .replace(/\n{3,}/g, '\n\n')

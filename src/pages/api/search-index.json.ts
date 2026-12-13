@@ -169,7 +169,7 @@ export const GET: APIRoute = async () => {
       subtitle: 'Kodaikanal, Ooty, Munnar, Coorg, Yelagiri, Yercaud, Pondicherry, Wayanad',
       category: 'Weekend Getaways',
       badge: 'Hill Stations',
-      url: '/services/tours/weekend-packages/',
+      url: '/services/outstation-cabs/',
       keywords: 'weekend getaways hill stations kodaikanal ooty munnar coorg yelagiri yercaud pondicherry wayanad valparai',
     },
     {

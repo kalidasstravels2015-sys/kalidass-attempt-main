@@ -78,10 +78,12 @@ export default defineConfig({
           url.includes('/services/outstation-cabs/') ||
           url.includes('/services/tempo-traveller-rental-chennai/') ||
           url.includes('/services/tirupati-package/') ||
+          url.includes('/services/kanchipuram-temple-trip/') ||
+          url.includes('/services/one-day-chennai-city-tour/') ||
+          url.includes('/calculator/') ||
           url.includes('/mini-truck-rental-chennai/') ||
           url.includes('/tariff/') ||
-          url.includes('/toll-and-permit/') ||
-          url.includes('/state-permit-charges-from-chennai/')
+          url.includes('/toll-and-permit/')
         ) {
           item.changefreq = 'daily';
           item.priority = 0.9;

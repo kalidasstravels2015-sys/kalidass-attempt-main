@@ -19,8 +19,8 @@ import {
   Clock,
   Receipt,
   Edit2,
+  Phone,
   Check,
-  Sparkles,
 } from 'lucide-react';
 import { loadGoogleMaps } from '../lib/googleMapsLoader';
 import LocationPicker from './LocationPicker.jsx';
@@ -35,7 +35,7 @@ import {
   getMultiStatePermitBreakdown,
   detectDestinationStateCode,
 } from '../utils/masterTariff.js';
-import { buildWhatsAppUrl } from '../utils/whatsapp';
+import { buildWhatsAppUrl, WHATSAPP_CONFIG } from '../utils/whatsapp';
 import WhatsAppButton from './react/WhatsAppButton.jsx';
 
 class TollFinderErrorBoundary extends React.Component {
@@ -65,49 +65,60 @@ class TollFinderErrorBoundary extends React.Component {
 const VEHICLE_OPTIONS = [
   {
     id: 'Swift Dzire',
-    label: 'Car / Sedan (4+1) — NHAI Class 1',
+    label: 'Car / Sedan (4+1)',
     short: 'Car / Sedan',
-    seatsText: '4 Seats • NHAI Class 1',
+    seatsText: '4 Seats',
+    nhaiClass: 'Car / Jeep / Van',
     image: '/images/fleet/swift-dzire.webp',
     cabKey: 'Swift Dzire',
     permitCat: 'sedan',
   },
   {
     id: 'Maruti Ertiga',
-    label: 'Ertiga / XL6 SUV (6+1) — NHAI Class 1',
+    label: 'Ertiga / XL6 SUV (6+1)',
     short: 'Ertiga SUV',
-    seatsText: '6 Seats • NHAI Class 1',
+    seatsText: '6 Seats',
+    nhaiClass: 'Car / Jeep / Van',
     image: '/images/fleet/maruti-ertiga.webp',
     cabKey: 'Maruti Ertiga',
     permitCat: 'suv',
   },
   {
     id: 'Innova Crysta',
-    label: 'Toyota Innova / Crysta (7+1) — NHAI Class 1',
+    label: 'Toyota Innova / Crysta (7+1)',
     short: 'Innova / Crysta',
-    seatsText: '7 Seats • NHAI Class 1',
+    seatsText: '7 Seats',
+    nhaiClass: 'Car / Jeep / Van',
     image: '/images/fleet/innova-crysta.webp',
     cabKey: 'Innova Crysta',
     permitCat: 'muv',
   },
   {
     id: 'Tempo Traveller',
-    label: 'Tempo Traveller 12S–17S / Urbania — LCV Class 2',
-    short: 'Tempo LCV',
-    seatsText: '12–17 Seats • LCV',
+    label: 'Tempo Traveller 12S–17S / Urbania',
+    short: 'Tempo Traveller',
+    seatsText: '12–17 Seats',
+    nhaiClass: 'LCV (Class 2)',
     image: '/images/fleet/tempo-12.webp',
     cabKey: 'Tempo Traveller',
     permitCat: 'tempo',
   },
   {
     id: '26-Seater Mini Bus / Force Tempo',
-    label: 'Mini Bus 21S–26S Coach — Bus Class 3',
+    label: 'Mini Bus 21S–26S Coach',
     short: 'Mini Bus 26S',
-    seatsText: '21–26 Seats • Bus',
+    seatsText: '21–26 Seats',
+    nhaiClass: 'Bus (Class 3)',
     image: '/images/fleet/tempo.webp',
     cabKey: '26-Seater Mini Bus / Force Tempo',
     permitCat: 'coach',
   },
+];
+
+const FORM_VEHICLE_CLASSES = [
+  { id: 'Swift Dzire', label: 'Car / SUV', sub: '4–7 Seats', matchCats: ['sedan', 'suv', 'muv'] },
+  { id: 'Tempo Traveller', label: 'Tempo', sub: '12–17 Seats', matchCats: ['tempo'] },
+  { id: '26-Seater Mini Bus / Force Tempo', label: 'Mini Bus', sub: '21–26 Seats', matchCats: ['coach'] },
 ];
 
 const QUICK_ROUTES = [
@@ -128,16 +139,16 @@ export default function TollAndPermitFinder(props) {
 }
 
 function TollAndPermitFinderInner({
-  initialOrigin = 'Chennai, Tamil Nadu',
-  initialStops = ['Madurai, Tamil Nadu'],
-  initialDays = 2,
+  initialOrigin = '',
+  initialStops = [''],
+  initialDays = 1,
   syncUrl = false,
   initialViewMode = 'form',
 }) {
   const [origin, setOrigin] = useState(initialOrigin);
   const [originCoords, setOriginCoords] = useState(null);
   const [stops, setStops] = useState(
-    (Array.isArray(initialStops) && initialStops.length > 0 ? initialStops : ['Madurai, Tamil Nadu']).map((t, idx) => ({
+    (Array.isArray(initialStops) && initialStops.length > 0 ? initialStops : ['']).map((t, idx) => ({
       id: `stop-${idx + 1}`,
       text: t,
       coords: null,
@@ -147,13 +158,18 @@ function TollAndPermitFinderInner({
   const [days, setDays] = useState(Math.max(1, Number(initialDays) || 1));
   const [boardType, setBoardType] = useState('commercial');
   const [selectedVehicleId, setSelectedVehicleId] = useState('Swift Dzire');
-  const [viewMode, setViewMode] = useState(initialViewMode === 'results' ? 'results' : 'form');
+  const hasInitialRoute =
+    String(initialOrigin || '').trim().length > 0 &&
+    Array.isArray(initialStops) &&
+    initialStops.some((t) => String(t || '').trim().length > 0);
+  const [viewMode, setViewMode] = useState(initialViewMode === 'results' && hasInitialRoute ? 'results' : 'form');
   const [expandReturnGates, setExpandReturnGates] = useState(false);
-  const [loading, setLoading] = useState(initialViewMode === 'results');
+  const [showTollBreakdown, setShowTollBreakdown] = useState(true);
+  const [showPermitBreakdown, setShowPermitBreakdown] = useState(false);
+  const [loading, setLoading] = useState(initialViewMode === 'results' && hasInitialRoute);
   const [errorMsg, setErrorMsg] = useState('');
   const [routeResult, setRouteResult] = useState(null);
   const [updateFlashKey, setUpdateFlashKey] = useState(0);
-  const [lastFeedback, setLastFeedback] = useState(null);
   const [mapPickerState, setMapPickerState] = useState({
     open: false,
     target: null,
@@ -162,8 +178,8 @@ function TollAndPermitFinderInner({
 
   const originInputRef = useRef(null);
   const stopInputRefs = useRef({});
-  const vehicleScrollerRef = useRef(null);
   const resultsVehicleScrollerRef = useRef(null);
+  const cardRootRef = useRef(null);
   const resultsRootRef = useRef(null);
   const stopIdCounter = useRef(10);
   const originRef = useRef(origin);
@@ -188,21 +204,20 @@ function TollAndPermitFinderInner({
   daysRef.current = days;
   vehicleIdRef.current = selectedVehicleId;
 
-  const triggerUpdateFeedback = useCallback((headline, detail) => {
+  const triggerRateFlash = useCallback(() => {
     setUpdateFlashKey((k) => k + 1);
-    setLastFeedback({ id: Date.now(), headline, detail });
   }, []);
 
-  // Hide global floating Call/WhatsApp FAB while results dashboard is in viewport (mirrors BookingEngine.jsx)
+  // Hide global floating Call/WhatsApp FAB while calculator card (form or results) is in viewport to prevent CTA overlap
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
-    if (viewMode !== 'results' || !resultsRootRef.current) {
+    const el = cardRootRef.current || resultsRootRef.current;
+    if (!el) {
       root.removeAttribute('data-rate-summary-visible');
       return;
     }
 
-    const el = resultsRootRef.current;
     const rect = el.getBoundingClientRect();
     if (rect.bottom > 0 && rect.top < window.innerHeight) {
       root.setAttribute('data-rate-summary-visible', 'true');
@@ -407,26 +422,30 @@ function TollAndPermitFinderInner({
     attach(originInputRef.current, (addr, coords) => {
       setOrigin(addr);
       setOriginCoords(coords);
-      runLookupRef.current?.({
-        qOrigin: addr,
-        qOriginCoords: coords,
-        qStops: stopsRef.current,
-        qTripType: tripTypeRef.current,
-        switchToResults: true,
-      });
+      if (stopsRef.current.some((s) => String(s?.text || '').trim().length > 0)) {
+        runLookupRef.current?.({
+          qOrigin: addr,
+          qOriginCoords: coords,
+          qStops: stopsRef.current,
+          qTripType: tripTypeRef.current,
+          switchToResults: true,
+        });
+      }
     });
 
     Object.entries(stopInputRefs.current || {}).forEach(([stopId, el]) => {
       attach(el, (addr, coords) => {
         const nextStops = stopsRef.current.map((s) => (s.id === stopId ? { ...s, text: addr, coords } : s));
         setStops(nextStops);
-        runLookupRef.current?.({
-          qOrigin: originRef.current,
-          qOriginCoords: originCoordsRef.current,
-          qStops: nextStops,
-          qTripType: tripTypeRef.current,
-          switchToResults: true,
-        });
+        if (String(originRef.current || '').trim().length > 0) {
+          runLookupRef.current?.({
+            qOrigin: originRef.current,
+            qOriginCoords: originCoordsRef.current,
+            qStops: nextStops,
+            qTripType: tripTypeRef.current,
+            switchToResults: true,
+          });
+        }
       });
     });
   }, []);
@@ -456,8 +475,8 @@ function TollAndPermitFinderInner({
         ? qStopsParam.split('|').map((s) => s.trim()).filter(Boolean)
         : qTo
           ? [qTo]
-          : stopsRef.current.map((s) => s.text);
-      const nextStops = parsedStops.map((t, idx) => ({ id: `stop-url-${idx + 1}`, text: t, coords: null }));
+          : stopsRef.current.map((s) => s.text).filter(Boolean);
+      const nextStops = (parsedStops.length > 0 ? parsedStops : ['']).map((t, idx) => ({ id: `stop-url-${idx + 1}`, text: t, coords: null }));
 
       let nextVehId = vehicleIdRef.current;
       if (qVeh) {
@@ -481,18 +500,27 @@ function TollAndPermitFinderInner({
       setDays(nextDays);
       setBoardType(nextBoard);
 
-      runLookup({
-        qOrigin: nextOrigin,
-        qOriginCoords: null,
-        qStops: nextStops,
-        qTripType: nextTripType,
-        qDays: nextDays,
-        qVehicleId: nextVehId,
-        qBoard: nextBoard,
-      });
+      if (String(nextOrigin || '').trim() && parsedStops.length > 0) {
+        runLookup({
+          qOrigin: nextOrigin,
+          qOriginCoords: null,
+          qStops: nextStops,
+          qTripType: nextTripType,
+          qDays: nextDays,
+          qVehicleId: nextVehId,
+          qBoard: nextBoard,
+          switchToResults: true,
+        });
+      }
       return;
     }
-    runLookup();
+    if (
+      initialViewMode === 'results' &&
+      String(originRef.current || '').trim().length > 0 &&
+      stopsRef.current.some((s) => String(s?.text || '').trim().length > 0)
+    ) {
+      runLookup();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -539,13 +567,19 @@ function TollAndPermitFinderInner({
     setOrigin(nextOrigin);
     setOriginCoords(first.coords);
     setStops(nextStops);
-    runLookup({
-      qOrigin: nextOrigin,
-      qOriginCoords: first.coords,
-      qStops: nextStops,
-      qTripType: effectiveTripType,
-      switchToResults: viewMode === 'results',
-    });
+    if (
+      String(nextOrigin || '').trim().length > 0 &&
+      String(prevOrigin || '').trim().length > 0 &&
+      (viewMode === 'results' || routeResult)
+    ) {
+      runLookup({
+        qOrigin: nextOrigin,
+        qOriginCoords: first.coords,
+        qStops: nextStops,
+        qTripType: effectiveTripType,
+        switchToResults: viewMode === 'results',
+      });
+    }
   };
 
   const handleQuickRoute = (preset) => {
@@ -554,7 +588,6 @@ function TollAndPermitFinderInner({
     setOriginCoords(null);
     setStops(nextStops);
     setDays(preset.days);
-    setLastFeedback(null);
     runLookup({
       qOrigin: preset.origin,
       qOriginCoords: null,
@@ -699,7 +732,10 @@ function TollAndPermitFinderInner({
     : '';
 
   return (
-    <div className="space-y-4">
+    <div
+      ref={cardRootRef}
+      className="w-full max-w-2xl mx-auto transition-all duration-200 bg-white dark:bg-m3-surface rounded-2xl shadow-xl border border-slate-200/90 dark:border-m3-outline-variant/60 ring-1 ring-black/5 overflow-hidden"
+    >
       <style>{`
         @keyframes tollRateFlash {
           0% { background-color: rgba(37, 99, 235, 0.18); }
@@ -723,7 +759,7 @@ function TollAndPermitFinderInner({
             e.preventDefault();
             runLookup({ switchToResults: true });
           }}
-          className="w-full bg-white dark:bg-m3-surface rounded-2xl shadow-xl border border-slate-200/90 dark:border-m3-outline-variant/60 ring-1 ring-black/5 overflow-hidden"
+          className="w-full"
         >
           <div className="p-4 sm:p-6 space-y-4 bg-white dark:bg-m3-surface">
             {/* Centered Heading + Back to Results (when editing existing route) */}
@@ -750,101 +786,7 @@ function TollAndPermitFinderInner({
               )}
             </div>
 
-          {/* Segmented Pill Switcher (Exact BookingEngine.jsx) */}
-          <div
-            className="grid grid-cols-2 w-full rounded-m3-full border border-slate-300 dark:border-m3-outline divide-x divide-slate-300 dark:divide-m3-outline overflow-hidden bg-slate-50 dark:bg-m3-surface min-h-[40px] select-none"
-            role="tablist"
-            aria-label="Trip Type"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={effectiveTripType === 'round'}
-              onClick={() => {
-                setTripType('round');
-                if (effectiveTripType !== 'round') runLookup({ qTripType: 'round' });
-              }}
-              className={`py-2 px-3 text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
-                effectiveTripType === 'round'
-                  ? 'bg-blue-600 text-white font-semibold shadow-xs'
-                  : 'bg-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white font-medium'
-              }`}
-            >
-              <span>Round Trip</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={effectiveTripType === 'oneway'}
-              disabled={isLargeVehicle}
-              onClick={() => {
-                setTripType('oneway');
-                if (effectiveTripType !== 'oneway') runLookup({ qTripType: 'oneway' });
-              }}
-              title={isLargeVehicle ? 'Tempo / Mini Bus available Round Trip only' : 'One-Way journey'}
-              className={`py-2 px-3 text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed ${
-                effectiveTripType === 'oneway'
-                  ? 'bg-blue-600 text-white font-semibold shadow-xs'
-                  : 'bg-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white font-medium'
-              }`}
-            >
-              <span>One-Way</span>
-            </button>
-          </div>
-
-          {/* Commercial Taxi vs White-Board Toggle + Days */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-800 dark:text-slate-200 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={effectiveBoardType === 'commercial'}
-                disabled={isLargeVehicle}
-                onChange={(e) => setBoardType(e.target.checked ? 'commercial' : 'private')}
-                className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-gray-300 cursor-pointer"
-              />
-              <span className="font-semibold">
-                Commercial Taxi / Tempo{' '}
-                <span className="text-m3-on-surface-variant font-normal">(Uncheck for White-Board Car)</span>
-              </span>
-            </label>
-
-            {effectiveTripType === 'round' && (
-              <div className="flex items-center gap-2">
-                <label htmlFor="tp-days" className="text-xs font-semibold text-m3-on-surface-variant dark:text-slate-300">
-                  Days:
-                </label>
-                <div className="flex items-center justify-between px-1.5 min-h-[38px] rounded-m3-sm border border-m3-outline-variant/80 bg-m3-surface-container-low">
-                  <button
-                    type="button"
-                    aria-label="Decrease trip days"
-                    onClick={() => setDays((d) => Math.max(1, d - 1))}
-                    className="w-8 h-8 rounded hover:bg-white dark:hover:bg-m3-surface flex items-center justify-center text-slate-700 dark:text-white cursor-pointer"
-                  >
-                    <Minus className="w-3.5 h-3.5" />
-                  </button>
-                  <input
-                    id="tp-days"
-                    type="number"
-                    min={1}
-                    max={30}
-                    value={days}
-                    onChange={(e) => setDays(Math.max(1, Math.min(30, parseInt(e.target.value, 10) || 1)))}
-                    className="w-10 text-xs sm:text-sm font-bold text-center bg-transparent text-m3-on-surface dark:text-white focus:outline-none tabular-nums"
-                  />
-                  <button
-                    type="button"
-                    aria-label="Increase trip days"
-                    onClick={() => setDays((d) => Math.min(30, d + 1))}
-                    className="w-8 h-8 rounded hover:bg-white dark:hover:bg-m3-surface flex items-center justify-center text-slate-700 dark:text-white cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Route Inputs: Origin + Dashed Blue Multi-Stop Rail (Exact BookingEngine.jsx) */}
+            {/* 1. Route Inputs FIRST: Origin + Destination + Popular Chips */}
           <div className="space-y-3.5">
             {/* Starting City */}
             <div>
@@ -852,7 +794,7 @@ function TollAndPermitFinderInner({
                 <label htmlFor="tp-origin" className="block text-xs font-semibold text-m3-on-surface-variant dark:text-slate-300">
                   Pickup / Starting City
                 </label>
-                {stops.length === 1 && (
+                {stops.length === 1 && origin.trim().length > 0 && (stops[0]?.text || '').trim().length > 0 && (
                   <button
                     type="button"
                     onClick={handleSwapEndpoints}
@@ -1062,12 +1004,12 @@ function TollAndPermitFinderInner({
                 )}
               </div>
 
-              {/* Wrapping POPULAR: City Pill Chips (Exact BookingEngine.jsx) */}
-              <div className="flex items-start gap-2 pt-0.5">
-                <span className="shrink-0 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 select-none">
-                  POPULAR:
+              {/* Single-Row Horizontal Scroll POPULAR: City Chips (No awkward 2-line wrap) */}
+              <div className="flex items-center gap-2 pt-0.5">
+                <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 select-none">
+                  Popular:
                 </span>
-                <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1 min-w-0 py-0.5">
                   {QUICK_ROUTES.map((qr) => {
                     const isCitySelected = stops.some((s) =>
                       (s.text || '').toLowerCase().includes(qr.label.toLowerCase()) ||
@@ -1079,9 +1021,9 @@ function TollAndPermitFinderInner({
                         key={qr.label}
                         type="button"
                         onClick={() => handleQuickRoute(qr)}
-                        className={`shrink-0 min-h-[30px] px-2.5 py-1 text-[11px] sm:text-xs rounded-m3-full border transition-all duration-150 cursor-pointer active:scale-95 inline-flex items-center justify-center whitespace-nowrap ${
+                        className={`shrink-0 min-h-[32px] px-2.5 py-1 text-[11px] sm:text-xs rounded-m3-full border transition-all duration-150 cursor-pointer active:scale-95 inline-flex items-center justify-center whitespace-nowrap ${
                           isCitySelected
-                            ? 'bg-blue-600 border-blue-600 text-white font-semibold shadow-xs'
+                            ? 'bg-blue-50 dark:bg-blue-950/70 border-blue-300 dark:border-blue-700 text-blue-900 dark:text-blue-100 font-semibold'
                             : 'bg-white dark:bg-m3-surface border-slate-300 dark:border-m3-outline-variant text-slate-700 dark:text-slate-300 hover:bg-slate-50 font-medium'
                         }`}
                       >
@@ -1094,102 +1036,113 @@ function TollAndPermitFinderInner({
             </div>
           </div>
 
-          {/* Horizontal Vehicle Selector Cards (Exact BookingEngine.jsx) */}
-          <div>
-            <div className="flex items-center justify-between text-[11px] font-bold text-m3-on-surface-variant dark:text-gray-400 uppercase tracking-wider mb-2">
-              <span className="flex items-center gap-1.5">
-                <Car className="w-4 h-4 text-blue-600" aria-hidden="true" />
-                <span>Select Vehicle:</span>
-              </span>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-normal text-slate-400 hidden sm:inline">
-                  Swipe or tap to switch class
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => vehicleScrollerRef.current?.scrollBy({ left: -180, behavior: 'smooth' })}
-                    aria-label="Scroll vehicles left"
-                    className="w-9 h-9 rounded-full border-2 border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-blue-600 hover:border-blue-500 bg-white dark:bg-m3-surface shadow-xs active:scale-90 transition-all cursor-pointer"
-                  >
-                    <ChevronLeft className="w-4 h-4" strokeWidth={2.5} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => vehicleScrollerRef.current?.scrollBy({ left: 180, behavior: 'smooth' })}
-                    aria-label="Scroll vehicles right"
-                    className="w-9 h-9 rounded-full border-2 border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-blue-600 hover:border-blue-500 bg-white dark:bg-m3-surface shadow-xs active:scale-90 transition-all cursor-pointer"
-                  >
-                    <ChevronRight className="w-4 h-4" strokeWidth={2.5} />
-                  </button>
-                </div>
-              </div>
-            </div>
-
+          {/* 2. M3 Filled Tonal Segmented Trip Toggle (Low-emphasis so Primary CTA stands alone) */}
+          <div className="space-y-3 pt-0.5">
             <div
-              ref={vehicleScrollerRef}
-              className="flex gap-2.5 overflow-x-auto no-scrollbar py-1 scroll-smooth snap-x snap-mandatory"
+              className="grid grid-cols-2 w-full rounded-m3-full border border-slate-300 dark:border-m3-outline divide-x divide-slate-300 dark:divide-m3-outline overflow-hidden bg-white dark:bg-m3-surface min-h-[40px] select-none"
+              role="tablist"
+              aria-label="Trip Type"
             >
-              {VEHICLE_OPTIONS.map((v) => {
-                const isSelected = selectedVehicleId === v.id;
-                return (
-                  <button
-                    key={v.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedVehicleId(v.id);
-                      const nextLarge = v.permitCat === 'tempo' || v.permitCat === 'coach';
-                      if (nextLarge && effectiveTripType === 'oneway') {
-                        runLookup({ qTripType: 'round', qVehicleId: v.id });
-                      }
-                    }}
-                    className={`min-w-[155px] sm:min-w-[172px] p-3 rounded-m3-md border shrink-0 transition-all cursor-pointer text-left snap-start active:scale-95 flex flex-col justify-between ${
-                      isSelected
-                        ? 'border-blue-600 bg-blue-50/90 dark:bg-blue-950/60 shadow-m3-0 ring-2 ring-blue-600/30'
-                        : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/50 bg-white dark:bg-m3-surface hover:border-slate-300 hover:bg-slate-50'
-                    }`}
-                  >
-                    <div className="flex items-center justify-end w-full">
-                      <span
-                        className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 border transition-all ${
-                          isSelected
-                            ? 'border-blue-600 bg-blue-600'
-                            : 'border-slate-300 dark:border-slate-600 bg-transparent'
-                        }`}
-                      >
-                        {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
-                      </span>
-                    </div>
-
-                    <div className="h-16 sm:h-20 flex items-center justify-center my-1 w-full px-1 overflow-hidden">
-                      <img
-                        src={v.image}
-                        alt={v.short}
-                        className="max-w-full max-h-full w-auto h-auto object-contain drop-shadow-xs"
-                        loading="lazy"
-                      />
-                    </div>
-
-                    <div className="mt-1 leading-tight">
-                      <div
-                        className={`text-xs sm:text-sm font-extrabold truncate ${
-                          isSelected ? 'text-blue-600 dark:text-blue-400' : 'text-slate-900 dark:text-white'
-                        }`}
-                      >
-                        {v.short}
-                      </div>
-                      <div className="text-[11px] font-bold text-slate-700 dark:text-slate-200 mt-0.5 whitespace-nowrap">
-                        {v.seatsText}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={effectiveTripType === 'round'}
+                onClick={() => {
+                  setTripType('round');
+                  if (
+                    effectiveTripType !== 'round' &&
+                    routeResult &&
+                    String(originRef.current || '').trim().length > 0 &&
+                    stopsRef.current.some((s) => String(s?.text || '').trim().length > 0)
+                  ) {
+                    runLookup({ qTripType: 'round' });
+                  }
+                }}
+                className={`py-2 px-3 text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                  effectiveTripType === 'round'
+                    ? 'bg-blue-50 dark:bg-blue-950/70 text-blue-900 dark:text-blue-100 font-semibold'
+                    : 'bg-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 font-medium'
+                }`}
+              >
+                {effectiveTripType === 'round' && <Check className="w-3.5 h-3.5 text-blue-700 dark:text-blue-300 shrink-0" aria-hidden="true" />}
+                <span>Round Trip</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={effectiveTripType === 'oneway'}
+                disabled={isLargeVehicle}
+                onClick={() => {
+                  setTripType('oneway');
+                  if (
+                    effectiveTripType !== 'oneway' &&
+                    routeResult &&
+                    String(originRef.current || '').trim().length > 0 &&
+                    stopsRef.current.some((s) => String(s?.text || '').trim().length > 0)
+                  ) {
+                    runLookup({ qTripType: 'oneway' });
+                  }
+                }}
+                title={isLargeVehicle ? 'Tempo / Mini Bus available Round Trip only' : 'One-Way journey'}
+                className={`py-2 px-3 text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed ${
+                  effectiveTripType === 'oneway'
+                    ? 'bg-blue-50 dark:bg-blue-950/70 text-blue-900 dark:text-blue-100 font-semibold'
+                    : 'bg-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 font-medium'
+                }`}
+              >
+                {effectiveTripType === 'oneway' && <Check className="w-3.5 h-3.5 text-blue-700 dark:text-blue-300 shrink-0" aria-hidden="true" />}
+                <span>One-Way</span>
+              </button>
             </div>
 
-            {/* Mobile Swipe Hint (RULES.md §18) */}
-            <div className="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant md:hidden mt-1">
-              <span>👉 Swipe horizontally to compare vehicles</span>
+            {/* 3. Compact 3-Class NHAI Vehicle Selector (M3 Tonal Pills — full 5-vehicle comparison & Days/Board shown on Results) */}
+            <div>
+              <div className="text-[11px] font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1.5">
+                Vehicle Toll Class
+              </div>
+              <div
+                className="grid grid-cols-3 gap-1.5"
+                role="radiogroup"
+                aria-label="Vehicle toll class"
+              >
+                {FORM_VEHICLE_CLASSES.map((vc) => {
+                  const isSelected = vc.matchCats.includes(selectedVehicle.permitCat);
+                  return (
+                    <button
+                      key={vc.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      onClick={() => {
+                        setSelectedVehicleId(vc.id);
+                        const nextLarge = vc.matchCats.includes('tempo') || vc.matchCats.includes('coach');
+                        if (
+                          nextLarge &&
+                          effectiveTripType === 'oneway' &&
+                          routeResult &&
+                          String(originRef.current || '').trim().length > 0 &&
+                          stopsRef.current.some((s) => String(s?.text || '').trim().length > 0)
+                        ) {
+                          runLookup({ qTripType: 'round', qVehicleId: vc.id });
+                        }
+                      }}
+                      className={`min-h-[48px] px-2 py-2 rounded-m3-md border text-center transition-all cursor-pointer active:scale-[0.98] flex flex-col items-center justify-center leading-tight ${
+                        isSelected
+                          ? 'bg-blue-50 dark:bg-blue-950/70 border-blue-400 dark:border-blue-600 text-blue-950 dark:text-blue-100 shadow-2xs'
+                          : 'bg-white dark:bg-m3-surface border-slate-300 dark:border-m3-outline-variant text-slate-700 dark:text-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-1 text-xs font-bold">
+                        {isSelected && <Check className="w-3 h-3 text-blue-700 dark:text-blue-300 shrink-0" aria-hidden="true" />}
+                        <span>{vc.label}</span>
+                      </span>
+                      <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                        {vc.sub}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
@@ -1203,7 +1156,7 @@ function TollAndPermitFinderInner({
             </div>
           )}
 
-          {/* Primary Filled CTA (Exact BookingEngine.jsx) */}
+          {/* Single High-Emphasis Primary CTA (M3 Hierarchy: only solid primary button on screen) */}
           <div className="pt-1 text-center space-y-1.5">
             <button
               type="submit"
@@ -1216,37 +1169,33 @@ function TollAndPermitFinderInner({
                   <span>Calculating Route Toll &amp; Permit...</span>
                 </>
               ) : (
-                <span>Calculate Toll &amp; Permit →</span>
+                <span>Calculate Toll &amp; Permit</span>
               )}
             </button>
-            <p className="text-xs text-m3-on-surface-variant dark:text-slate-400">
-              Verified NHAI FASTag plazas &amp; Parivahan interstate checkpost rates
+            <p className="text-[11px] text-m3-on-surface-variant dark:text-slate-400">
+              NHAI FASTag plazas &amp; Parivahan border permits &bull; Adjust days &amp; vehicle next
             </p>
           </div>
         </div>
         </form>
       )}
 
-      {/* 2. Instant Results View (Compact Route Header + Live 5-Vehicle Switcher + KPI Strip + Plaza List) */}
+      {/* 2. BookingEngine-Aligned Rate Summary View */}
       {viewMode === 'results' && !computed && (
         <div
           ref={resultsRootRef}
-          className="bg-white dark:bg-m3-surface rounded-2xl shadow-xl border border-slate-200/90 dark:border-m3-outline-variant/60 ring-1 ring-black/5 p-4 sm:p-6 space-y-4"
+          className="bg-white dark:bg-m3-surface p-4 sm:p-6 space-y-3.5"
         >
           {loading ? (
-            <div role="status" aria-live="polite" className="space-y-3 animate-pulse">
-              <div className="h-14 rounded-m3-lg bg-slate-100 dark:bg-slate-800/70" />
-              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <div key={i} className={`h-16 rounded-m3-md bg-slate-100 dark:bg-slate-800/70 ${i >= 3 ? 'hidden sm:block' : ''}`} />
+            <div role="status" aria-live="polite" className="space-y-3.5 animate-pulse">
+              <div className="h-20 rounded-m3-lg bg-slate-100 dark:bg-slate-800/70" />
+              <div className="flex gap-2.5 overflow-hidden">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="h-20 w-52 shrink-0 rounded-m3-md bg-slate-100 dark:bg-slate-800/70" />
                 ))}
               </div>
-              <div className="grid grid-cols-3 gap-2">
-                <div className="h-16 rounded-m3-lg bg-slate-100 dark:bg-slate-800/70" />
-                <div className="h-16 rounded-m3-lg bg-slate-100 dark:bg-slate-800/70" />
-                <div className="h-16 rounded-m3-lg bg-slate-100 dark:bg-slate-800/70" />
-              </div>
-              <div className="h-44 rounded-m3-lg bg-slate-100 dark:bg-slate-800/70" />
+              <div className="h-56 rounded-m3-lg bg-slate-100 dark:bg-slate-800/70" />
+              <div className="h-12 rounded-m3-full bg-slate-100 dark:bg-slate-800/70" />
               <span className="sr-only">Calculating route toll and state permit...</span>
             </div>
           ) : (
@@ -1276,17 +1225,48 @@ function TollAndPermitFinderInner({
         </div>
       )}
 
-      {viewMode === 'results' && computed && (
-        <div ref={resultsRootRef} id="toll-results-dashboard" className="space-y-3.5">
-          {/* Unified Route + Vehicle + KPI Summary Card */}
-          <section className="bg-white dark:bg-m3-surface rounded-2xl shadow-xl border border-slate-200/90 dark:border-m3-outline-variant/60 ring-1 ring-black/5 p-3.5 sm:p-5 space-y-3">
-            {/* A. Compact Editable Route Header + Inline Trip Controls */}
-            <div className="p-2.5 sm:p-3 rounded-m3-lg bg-slate-50 dark:bg-m3-surface-container-low border border-m3-outline-variant/70 space-y-2.5">
-              <div className="flex items-start justify-between gap-2">
-                <div className="space-y-0.5 min-w-0">
+      {viewMode === 'results' && computed && (() => {
+        const totalTollAndPermit = computed.tollInfo.exactToll + computed.permitInfo.totalPermit;
+        const tollRuleLabel =
+          effectiveTripType === 'oneway'
+            ? 'One-Way'
+            : days === 1
+              ? '24h Return'
+              : `${days}-Day Round`;
+        const tripTagLabel =
+          effectiveTripType === 'round'
+            ? `Round Trip (${days} Day${days > 1 ? 's' : ''})`
+            : 'One-Way';
+        const multiPermitItems =
+          Array.isArray(computed.permitInfo.items) && computed.permitInfo.items.length > 1
+            ? computed.permitInfo.items
+            : null;
+        const singlePermitItem =
+          Array.isArray(computed.permitInfo.items) && computed.permitInfo.items.length === 1
+            ? computed.permitInfo.items[0]
+            : null;
+        const singlePermitBd = singlePermitItem?.breakdown || null;
+        const singlePermitTaxModeLabel = singlePermitItem
+          ? singlePermitItem.taxMode === 'DAYS'
+            ? singlePermitItem.proratedNote
+              ? `Est. ${singlePermitItem.multiplier}d of ${days}d Trip`
+              : `Daily × ${singlePermitItem.multiplier} Day${singlePermitItem.multiplier > 1 ? 's' : ''}`
+            : `${singlePermitItem.validityDays || 7}-Day Weekly Slab${singlePermitItem.multiplier > 1 ? ` × ${singlePermitItem.multiplier}` : ''}`
+          : '';
+
+        return (
+          <div
+            ref={resultsRootRef}
+            id="toll-results-dashboard"
+            className="bg-white dark:bg-m3-surface p-4 sm:p-6 space-y-3.5 animate-fadeIn transition-opacity duration-200 ease-out"
+          >
+            {/* Formatted Trip Summary Box with [ Edit ] Button + Inline Quick Controls */}
+            <div className="p-3 rounded-m3-lg bg-slate-50 dark:bg-m3-surface-container-low border border-m3-outline-variant/70 dark:border-m3-outline-variant/50">
+              <div className="flex items-start justify-between gap-2.5">
+                <div className="space-y-1 min-w-0">
                   <div className="flex items-start gap-1.5 text-xs sm:text-sm font-extrabold text-m3-on-surface dark:text-white min-w-0">
                     <Car className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span className="leading-snug">
+                    <span className="line-clamp-2 leading-snug">
                       {computed.originShort} ➔ {computed.destShortList.join(' ➔ ')}
                       {effectiveTripType === 'round' ? ` ➔ ${computed.originShort}` : ''}
                     </span>
@@ -1294,12 +1274,10 @@ function TollAndPermitFinderInner({
                       <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600 shrink-0 mt-0.5" aria-label="Updating route" />
                     )}
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-m3-on-surface-variant font-medium">
-                    <span className="whitespace-nowrap font-semibold text-slate-700 dark:text-slate-300">
-                      {computed.totalKm.toLocaleString('en-IN')} km
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                      <span>•</span>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-m3-on-surface-variant dark:text-gray-400 font-medium">
+                    <span className="font-semibold text-slate-700 dark:text-slate-300">~{computed.totalKm.toLocaleString('en-IN')} km</span>
+                    <span>•</span>
+                    <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300 font-semibold">
                       <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
                       <span>~{computed.durationText}</span>
                     </span>
@@ -1310,7 +1288,7 @@ function TollAndPermitFinderInner({
                           href={computed.mapsUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-0.5 font-bold text-blue-600 dark:text-blue-400 hover:underline"
+                          className="inline-flex items-center gap-0.5 font-semibold text-blue-600 dark:text-blue-400 hover:underline"
                         >
                           <span>Maps</span>
                           <ExternalLink className="w-3 h-3" aria-hidden="true" />
@@ -1330,8 +1308,8 @@ function TollAndPermitFinderInner({
                 </button>
               </div>
 
-              {/* Inline Quick Trip Controls (Round/One-Way, Days, Commercial/White-Board) */}
-              <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-m3-outline-variant/60">
+              {/* Compact Inline Trip Controls */}
+              <div className="mt-2.5 pt-2.5 border-t border-m3-outline-variant/60 dark:border-m3-outline-variant/40 flex flex-wrap items-center gap-1.5">
                 <div
                   className="inline-flex rounded-m3-full border border-slate-300 dark:border-m3-outline bg-white dark:bg-m3-surface p-0.5 text-[11px]"
                   role="group"
@@ -1343,7 +1321,7 @@ function TollAndPermitFinderInner({
                     onClick={() => {
                       if (effectiveTripType === 'round') return;
                       setTripType('round');
-                      triggerUpdateFeedback('Updated to Round Trip', `Recalculating ${days}-day round-trip tolls`);
+                      triggerRateFlash();
                       runLookup({ qTripType: 'round', switchToResults: true });
                     }}
                     className={`px-2 sm:px-2.5 py-0.5 rounded-m3-full transition-colors cursor-pointer ${
@@ -1362,7 +1340,7 @@ function TollAndPermitFinderInner({
                     onClick={() => {
                       if (effectiveTripType === 'oneway' || isLargeVehicle) return;
                       setTripType('oneway');
-                      triggerUpdateFeedback('Updated to One-Way', 'Recalculating one-way toll & permit');
+                      triggerRateFlash();
                       runLookup({ qTripType: 'oneway', switchToResults: true });
                     }}
                     className={`px-2 sm:px-2.5 py-0.5 rounded-m3-full transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
@@ -1384,18 +1362,7 @@ function TollAndPermitFinderInner({
                         const nextDays = Math.max(1, days - 1);
                         if (nextDays === days) return;
                         setDays(nextDays);
-                        const nextToll = calculateMultiStopToll({
-                          legs: computed.legs,
-                          vehicleNameOrId: selectedVehicle.cabKey,
-                          days: nextDays,
-                        });
-                        const nextPermit = effectiveBoardType === 'private'
-                          ? 0
-                          : getMultiStatePermitBreakdown(computed.allStates, selectedVehicle.permitCat, nextDays, tariffConfig, computed.permitOpts).totalPermit;
-                        triggerUpdateFeedback(
-                          `Updated for ${nextDays}-Day Round Trip`,
-                          `FASTag ₹${nextToll.exactToll.toLocaleString('en-IN')}${nextPermit > 0 ? ` + Permit ₹${nextPermit.toLocaleString('en-IN')}` : ''}`
-                        );
+                        triggerRateFlash();
                       }}
                       className="w-5 h-5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
                     >
@@ -1411,18 +1378,7 @@ function TollAndPermitFinderInner({
                         const nextDays = Math.min(30, days + 1);
                         if (nextDays === days) return;
                         setDays(nextDays);
-                        const nextToll = calculateMultiStopToll({
-                          legs: computed.legs,
-                          vehicleNameOrId: selectedVehicle.cabKey,
-                          days: nextDays,
-                        });
-                        const nextPermit = effectiveBoardType === 'private'
-                          ? 0
-                          : getMultiStatePermitBreakdown(computed.allStates, selectedVehicle.permitCat, nextDays, tariffConfig, computed.permitOpts).totalPermit;
-                        triggerUpdateFeedback(
-                          `Updated for ${nextDays}-Day Round Trip`,
-                          `FASTag ₹${nextToll.exactToll.toLocaleString('en-IN')}${nextPermit > 0 ? ` + Permit ₹${nextPermit.toLocaleString('en-IN')}` : ''}`
-                        );
+                        triggerRateFlash();
                       }}
                       className="w-5 h-5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
                     >
@@ -1431,55 +1387,92 @@ function TollAndPermitFinderInner({
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  disabled={isLargeVehicle}
-                  aria-pressed={effectiveBoardType === 'private'}
-                  title={isLargeVehicle ? 'Tempo / Mini Bus are commercial yellow-board only' : 'Toggle between Commercial Yellow-Board and White-Board Private Car'}
-                  onClick={() => {
-                    if (isLargeVehicle) return;
-                    const nextBoard = effectiveBoardType === 'commercial' ? 'private' : 'commercial';
-                    setBoardType(nextBoard);
-                    const safeDays = effectiveTripType === 'oneway' ? 1 : Math.max(1, Number(days) || 1);
-                    const nextPermit = nextBoard === 'private'
-                      ? 0
-                      : getMultiStatePermitBreakdown(computed.allStates, selectedVehicle.permitCat, safeDays, tariffConfig, computed.permitOpts).totalPermit;
-                    triggerUpdateFeedback(
-                      nextBoard === 'private' ? 'Switched to White-Board Private Car' : 'Switched to Commercial Yellow-Board',
-                      nextBoard === 'private'
-                        ? '₹0 interstate checkpost permit'
-                        : `Permit ₹${nextPermit.toLocaleString('en-IN')}`
-                    );
-                  }}
-                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 min-h-[26px] rounded-m3-full border text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                    effectiveBoardType === 'private'
-                      ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-400 text-emerald-800 dark:text-emerald-300'
-                      : 'bg-white dark:bg-m3-surface border-slate-300 dark:border-m3-outline text-slate-700 dark:text-slate-200 hover:border-blue-400'
-                  }`}
+                <div
+                  className="inline-flex rounded-m3-full border border-slate-300 dark:border-m3-outline bg-white dark:bg-m3-surface p-0.5 text-[11px]"
+                  role="group"
+                  aria-label="Vehicle registration type"
                 >
-                  <span>{effectiveBoardType === 'private' ? 'White-Board (₹0)' : 'Commercial'}</span>
-                </button>
+                  <button
+                    type="button"
+                    aria-pressed={effectiveBoardType === 'private'}
+                    onClick={() => {
+                      if (effectiveBoardType === 'private') return;
+                      if (isLargeVehicle) {
+                        setSelectedVehicleId('Swift Dzire');
+                      }
+                      setBoardType('private');
+                      triggerRateFlash();
+                    }}
+                    className={`px-2 sm:px-2.5 py-0.5 rounded-m3-full transition-colors cursor-pointer ${
+                      effectiveBoardType === 'private'
+                        ? 'bg-emerald-600 text-white font-bold'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 font-medium'
+                    }`}
+                  >
+                    Own Car
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={effectiveBoardType === 'commercial'}
+                    onClick={() => {
+                      if (effectiveBoardType === 'commercial') return;
+                      setBoardType('commercial');
+                      triggerRateFlash();
+                    }}
+                    className={`px-2 sm:px-2.5 py-0.5 rounded-m3-full transition-colors cursor-pointer ${
+                      effectiveBoardType === 'commercial'
+                        ? 'bg-blue-600 text-white font-bold'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 font-medium'
+                    }`}
+                  >
+                    Taxi / Tempo
+                  </button>
+                </div>
               </div>
             </div>
 
-            {/* B. Live Rate-Tagged 5-Vehicle Switcher */}
+            {/* STEP 1: Horizontal Vehicle Switcher (Exact BookingEngine Outstation Layout) */}
             <div>
-              <div className="flex items-center justify-between text-[11px] font-bold text-m3-on-surface-variant dark:text-gray-400 uppercase tracking-wider mb-1.5">
-                <span>Select Vehicle (Tap to Switch Rates):</span>
-                <span className="hidden sm:inline text-[10px] font-normal text-slate-500">
-                  Live FASTag toll &amp; permit shown
+              <div className="flex items-center justify-between text-[11px] font-bold text-m3-on-surface-variant dark:text-gray-400 uppercase tracking-wider mb-2">
+                <span className="flex items-center gap-1.5">
+                  <Car className="w-4 h-4 text-blue-600" aria-hidden="true" />
+                  <span>Select Vehicle:</span>
                 </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-normal text-slate-400 hidden sm:inline">
+                    Tap or swipe to switch vehicle
+                  </span>
+                  <div className="hidden sm:flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => resultsVehicleScrollerRef.current?.scrollBy({ left: -200, behavior: 'smooth' })}
+                      aria-label="Scroll left"
+                      title="Scroll left"
+                      className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full border-2 border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-blue-600 hover:border-blue-500 hover:bg-blue-50/60 dark:hover:bg-blue-950/40 bg-white dark:bg-m3-surface shadow-xs active:scale-90 active:bg-blue-100 dark:active:bg-blue-900/60 transition-all cursor-pointer touch-manipulation select-none"
+                    >
+                      <ChevronLeft className="w-5 h-5" strokeWidth={2.5} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => resultsVehicleScrollerRef.current?.scrollBy({ left: 200, behavior: 'smooth' })}
+                      aria-label="Scroll right"
+                      title="Scroll right"
+                      className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full border-2 border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-blue-600 hover:border-blue-500 hover:bg-blue-50/60 dark:hover:bg-blue-950/40 bg-white dark:bg-m3-surface shadow-xs active:scale-90 active:bg-blue-100 dark:active:bg-blue-900/60 transition-all cursor-pointer touch-manipulation select-none"
+                    >
+                      <ChevronRight className="w-5 h-5" strokeWidth={2.5} />
+                    </button>
+                  </div>
+                </div>
               </div>
 
               <div
                 ref={resultsVehicleScrollerRef}
                 role="radiogroup"
                 aria-label="Select vehicle class"
-                className="flex gap-2 overflow-x-auto no-scrollbar py-0.5 scroll-smooth snap-x snap-proximity"
+                className="flex gap-2.5 overflow-x-auto no-scrollbar py-1 scroll-smooth snap-x snap-mandatory"
               >
                 {computed.vehicleRates.map((vr) => {
                   const isSelected = selectedVehicleId === vr.id;
-                  const seatsShort = vr.seatsText.split('•')[0].trim();
                   return (
                     <button
                       key={vr.id}
@@ -1493,359 +1486,370 @@ function TollAndPermitFinderInner({
                           inline: 'nearest',
                         });
                         if (vr.id === selectedVehicleId) return;
-                        const prevVr = computed.vehicleRates.find((x) => x.id === selectedVehicleId);
                         setSelectedVehicleId(vr.id);
+                        triggerRateFlash();
                         if (vr.requiresRoundTrip) {
                           setTripType('round');
-                          triggerUpdateFeedback(
-                            `Switched to ${vr.short} (Round Trip required)`,
-                            `Updating route for ${days}-day round trip...`
-                          );
                           runLookup({ qTripType: 'round', qVehicleId: vr.id, switchToResults: true });
-                          return;
-                        }
-                        if (prevVr && prevVr.toll === vr.toll && prevVr.permit === vr.permit) {
-                          triggerUpdateFeedback(
-                            `Selected ${vr.short}`,
-                            `Same NHAI Class 1 toll (₹${vr.toll.toLocaleString('en-IN')})${vr.permit > 0 ? ` · Permit ₹${vr.permit.toLocaleString('en-IN')}` : ''}`
-                          );
-                        } else {
-                          triggerUpdateFeedback(
-                            `Updated for ${vr.short}`,
-                            `FASTag ₹${vr.toll.toLocaleString('en-IN')}${vr.permit > 0 ? ` + Permit ₹${vr.permit.toLocaleString('en-IN')}` : vr.isPrivate ? ' · White-Board ₹0 Permit' : ' · Permit ₹0'}`
-                          );
                         }
                       }}
-                      className={`min-w-[128px] sm:min-w-0 sm:flex-1 p-2.5 rounded-m3-md border shrink-0 snap-start text-left transition-all cursor-pointer active:scale-[0.98] relative overflow-hidden ${
+                      className={`group relative flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-3 py-2 rounded-m3-md border shrink-0 snap-start transition-all cursor-pointer min-h-[72px] sm:min-h-[82px] active:scale-95 ${
                         isSelected
-                          ? 'border-blue-600 bg-blue-50/90 dark:bg-blue-950/60 ring-2 ring-blue-600/25 shadow-2xs'
+                          ? 'border-blue-600 bg-blue-50/90 dark:bg-blue-950/60 shadow-m3-0 ring-1 ring-blue-600/30'
                           : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/50 bg-white dark:bg-m3-surface hover:border-slate-300 hover:bg-slate-50'
                       }`}
                     >
-                      {isSelected && (
-                        <span className="absolute inset-x-0 bottom-0 h-[3px] bg-blue-600" aria-hidden="true" />
-                      )}
-                      <div className="flex items-center justify-between gap-1">
-                        <span
-                          className={`text-xs font-extrabold truncate ${
-                            isSelected ? 'text-blue-700 dark:text-blue-300' : 'text-slate-900 dark:text-white'
-                          }`}
-                        >
+                      <img
+                        src={vr.image}
+                        alt={vr.short}
+                        className="w-20 sm:w-24 h-12 sm:h-14 object-contain shrink-0 transition-transform group-hover:scale-105"
+                        loading="lazy"
+                      />
+                      <div className="flex flex-col justify-center gap-0.5 text-left leading-tight pr-2">
+                        <div className={`text-xs sm:text-[13px] font-bold whitespace-nowrap ${isSelected ? 'text-blue-600 dark:text-blue-400' : 'text-slate-800 dark:text-gray-200'}`}>
                           {vr.short}
-                        </span>
-                        <span
-                          className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 border ${
-                            isSelected
-                              ? 'border-blue-600 bg-blue-600 text-white'
-                              : 'border-slate-300 dark:border-slate-600'
-                          }`}
-                          aria-hidden="true"
-                        >
-                          {isSelected && <Check className="w-2.5 h-2.5" strokeWidth={3} />}
-                        </span>
-                      </div>
-
-                      <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5 whitespace-nowrap">
-                        {seatsShort}
-                      </div>
-
-                      <div className="mt-1.5 flex items-baseline gap-1 flex-wrap">
-                        <span className="text-sm font-black font-mono text-[#111827] dark:text-white tabular-nums">
+                        </div>
+                        <div className="text-[11px] text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap">
+                          {vr.seatsText}
+                        </div>
+                        <div className="text-[11px] sm:text-xs font-bold font-mono text-[#111827] dark:text-white whitespace-nowrap tabular-nums">
                           ₹{vr.toll.toLocaleString('en-IN')}
-                        </span>
-                        {vr.permit > 0 && (
-                          <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">
-                            +₹{vr.permit.toLocaleString('en-IN')} permit
-                          </span>
-                        )}
-                        {vr.requiresRoundTrip && (
-                          <span className="text-[10px] font-semibold text-blue-700 dark:text-blue-400 whitespace-nowrap">
-                            Round Trip
-                          </span>
-                        )}
+                          {vr.permit > 0 && (
+                            <span className="font-sans font-medium text-slate-500 dark:text-slate-400">
+                              {' '}+ ₹{vr.permit.toLocaleString('en-IN')} permit
+                            </span>
+                          )}
+                        </div>
                       </div>
+                      {isSelected && (
+                        <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-blue-600 shrink-0" />
+                      )}
                     </button>
                   );
                 })}
               </div>
 
               {/* Mobile Swipe Hint (RULES.md §18) */}
-              <div className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-m3-on-surface-variant md:hidden mt-1">
-                <span>👉 Swipe horizontally to compare all 5 vehicle rates</span>
+              <div className="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant md:hidden mt-1">
+                <span>👉 Swipe horizontally to compare vehicles</span>
               </div>
             </div>
 
-            {/* C. Live Update Confirmation / Active Vehicle Status Pill */}
-            <div
-              key={lastFeedback ? `fb-${lastFeedback.id}` : 'fb-idle'}
-              role="status"
-              aria-live="polite"
-              className={`px-2.5 sm:px-3 py-1.5 rounded-m3-md border text-[11px] sm:text-xs flex items-center justify-between gap-2 ${
-                lastFeedback
-                  ? 'toll-rate-flash bg-blue-50/70 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800 text-slate-800 dark:text-slate-100'
-                  : 'bg-slate-50/80 dark:bg-m3-surface-container-low border-m3-outline-variant/60 text-slate-700 dark:text-slate-300'
-              }`}
-            >
-              <span className="inline-flex items-center gap-1.5 font-semibold min-w-0">
-                <Sparkles className="w-3.5 h-3.5 text-blue-600 shrink-0" aria-hidden="true" />
-                <span className="truncate">
-                  {lastFeedback ? (
-                    <>
-                      <strong>{lastFeedback.headline}</strong>
-                      <span className="mx-1 text-slate-400">•</span>
-                      <span>{lastFeedback.detail}</span>
-                    </>
-                  ) : (
-                    <>
-                      Showing <strong>{selectedVehicle.short}</strong> ({selectedVehicle.seatsText})
-                    </>
-                  )}
-                </span>
-              </span>
-              <span className="font-mono font-bold text-[#111827] dark:text-white tabular-nums shrink-0">
-                ₹{(computed.tollInfo.exactToll + computed.permitInfo.totalPermit).toLocaleString('en-IN')}
-              </span>
-            </div>
-
-            {/* D. Compact Horizontal 3-Column KPI Strip (Fits 1 Row on Mobile) */}
-            <div className="grid grid-cols-3 gap-2 sm:gap-3">
-              <div className="p-2.5 sm:p-3.5 rounded-m3-lg border border-m3-outline-variant/80 bg-white dark:bg-m3-surface-container-low min-w-0">
-                <div className="text-[10px] sm:text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider truncate">
-                  FASTag Toll
-                </div>
-                <div
-                  key={`kpi-toll-${updateFlashKey}`}
-                  className="toll-rate-flash inline-block text-base sm:text-2xl font-black text-[#111827] dark:text-white font-heading mt-0.5 tabular-nums"
-                >
-                  ₹{computed.tollInfo.exactToll.toLocaleString('en-IN')}
-                </div>
-                <div className="text-[10px] sm:text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-tight">
-                  {computed.tollInfo.plazaCount > 0
-                    ? `${computed.tollInfo.plazaCount} gates · Cash ₹${computed.selectedCashEst.toLocaleString('en-IN')}`
-                    : '0 NHAI plazas'}
-                </div>
-              </div>
-
-              <div className="p-2.5 sm:p-3.5 rounded-m3-lg border border-m3-outline-variant/80 bg-white dark:bg-m3-surface-container-low min-w-0">
-                <div className="text-[10px] sm:text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider truncate">
-                  {effectiveTripType === 'oneway'
-                    ? '>24h Round'
-                    : days === 1
-                      ? '>24h Round'
-                      : '24h Return'}
-                </div>
-                <div
-                  key={`kpi-ret-${updateFlashKey}`}
-                  className="toll-rate-flash inline-block text-base sm:text-2xl font-black text-[#111827] dark:text-white font-heading mt-0.5 tabular-nums"
-                >
-                  {effectiveTripType === 'oneway'
-                    ? `₹${(computed.tollInfo.exactToll * 2).toLocaleString('en-IN')}`
-                    : days === 1
-                      ? `₹${computed.tollMultiDay.exactToll.toLocaleString('en-IN')}`
-                      : `₹${computed.toll24hReturn.exactToll.toLocaleString('en-IN')}`}
-                </div>
-                <div className="text-[10px] sm:text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-tight">
-                  {effectiveTripType === 'oneway'
-                    ? '2× single estimate'
-                    : `Save ₹${computed.sameDaySavings.toLocaleString('en-IN')} <24h`}
-                </div>
-              </div>
-
-              <div className="p-2.5 sm:p-3.5 rounded-m3-lg border border-m3-outline-variant/80 bg-white dark:bg-m3-surface-container-low min-w-0">
-                <div className="text-[10px] sm:text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider truncate">
-                  State Permit
-                </div>
-                <div
-                  key={`kpi-perm-${updateFlashKey}`}
-                  className="toll-rate-flash inline-block text-base sm:text-2xl font-black text-[#111827] dark:text-white font-heading mt-0.5 tabular-nums"
-                >
-                  ₹{computed.permitInfo.totalPermit.toLocaleString('en-IN')}
-                </div>
-                <div className="text-[10px] sm:text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-tight truncate">
-                  {effectiveBoardType === 'private'
-                    ? 'White-board ₹0'
-                    : computed.permitInfo.totalPermit > 0
-                      ? computed.permitInfo.items
-                          .map((it) => `${it.stateCode || it.stateName} ${it.taxMode === 'DAYS' ? `${it.multiplier}d` : `${it.validityDays || 7}d`}`)
-                          .join('+')
-                      : 'Same state'}
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* 3. Plaza-by-Plaza Breakdown Card (Immediately Below KPI Strip) */}
-          {computed.tollInfo.plazaCount > 0 ? (
-            <section className="bg-white dark:bg-m3-surface rounded-2xl shadow-xl border border-slate-200/90 dark:border-m3-outline-variant/60 ring-1 ring-black/5 overflow-hidden">
-              <div className="px-3.5 sm:px-5 py-2.5 bg-slate-50 dark:bg-m3-surface-container-low border-b border-m3-outline-variant/70 flex items-center justify-between gap-2">
-                <h3 className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
-                  <Receipt className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
-                  <span>Toll Plazas ({selectedVehicle.short})</span>
-                </h3>
-                <span className="text-xs font-bold text-blue-700 dark:text-blue-400">
-                  {computed.tollInfo.plazaCount} Crossings
-                </span>
-              </div>
-
-              <div className="divide-y divide-m3-outline-variant/70">
-                {computed.plazasByLeg.map((leg, legIdx) => {
-                  const collapseThisReturn = computed.canCollapseReturn && legIdx === 1 && !expandReturnGates;
-                  return (
-                    <div key={`leg-${leg.legIndex}`}>
-                      <div className="px-3.5 sm:px-5 py-2 bg-slate-50/70 dark:bg-m3-surface-container-low/60 border-b border-m3-outline-variant/60 flex items-center justify-between gap-2 text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300">
-                        <span className="truncate">
-                          {legIdx === 0 && effectiveTripType === 'round' ? 'OUTBOUND: ' : legIdx === 1 && effectiveTripType === 'round' && computed.plazasByLeg.length === 2 ? 'RETURN: ' : `LEG ${legIdx + 1}: `}
-                          <strong className="text-slate-900 dark:text-white">{leg.fromShort} ➔ {leg.toShort}</strong>
+            {/* STEP 2: Receipt-Style Itemized Breakdown Card (Exact BookingEngine Receipt Layout) */}
+            <div className="p-3.5 rounded-m3-lg border border-m3-outline-variant/80 dark:border-m3-outline-variant/60 space-y-2 bg-white dark:bg-m3-surface-container-low shadow-m3-0">
+              <div className="space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-gray-300">
+                {/* 2A. FASTag Toll Row (Expanded by Default, Collapsible with ▲/▼) */}
+                {computed.tollInfo.plazaCount > 0 ? (
+                  <div className="py-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowTollBreakdown((prev) => !prev)}
+                      aria-expanded={showTollBreakdown}
+                      className="w-full flex justify-between items-center text-left group cursor-pointer rounded hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors"
+                      title="Click to show or hide plaza-by-plaza toll breakdown"
+                    >
+                      <span className="inline-flex items-center gap-1 underline decoration-dotted underline-offset-4 decoration-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400">
+                        <span>
+                          FASTag Tolls ({computed.tollInfo.plazaCount} {computed.tollInfo.plazaCount === 1 ? 'Crossing' : 'Crossings'} • {tollRuleLabel})
                         </span>
-                        <span className="font-mono tabular-nums shrink-0">
-                          {leg.km} km &bull; {leg.plazas.length} gates &bull;{' '}
-                          <strong
-                            key={`leg-sum-${leg.legIndex}-${updateFlashKey}`}
-                            className="toll-rate-flash text-[#111827] dark:text-white"
-                          >
-                            ₹{leg.legToll.toLocaleString('en-IN')}
-                          </strong>
+                        <span className="text-[10px] text-blue-600 dark:text-blue-400 font-semibold">
+                          {showTollBreakdown ? '▲' : '▼'}
                         </span>
-                      </div>
+                      </span>
+                      <span
+                        key={`rcpt-toll-${updateFlashKey}`}
+                        className="toll-rate-flash font-bold text-[#111827] dark:text-white font-mono tabular-nums whitespace-nowrap"
+                      >
+                        ₹{computed.tollInfo.exactToll.toLocaleString('en-IN')}
+                      </span>
+                    </button>
 
-                      {collapseThisReturn ? (
-                        <div className="px-3.5 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <div className="text-slate-600 dark:text-slate-300">
-                            <span className="font-semibold text-slate-900 dark:text-white">
-                              {computed.plazasByLeg[0].plazas.length + 1}–{computed.tollInfo.plazaCount}. Same {leg.plazas.length} plazas returning
-                            </span>{' '}
-                            (&gt;24h full toll)
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                              Within 24h via FASTag: ₹{(computed.toll24hReturn.exactToll - computed.plazasByLeg[0].legToll).toLocaleString('en-IN')} return
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-3 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => setExpandReturnGates(true)}
-                              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
-                            >
-                              <span>Show return gates</span>
-                              <ChevronDown className="w-3.5 h-3.5" />
-                            </button>
-                            <span
-                              key={`ret-sum-${updateFlashKey}`}
-                              className="toll-rate-flash font-mono font-bold text-[#111827] dark:text-white tabular-nums"
-                            >
-                              ₹{leg.legToll.toLocaleString('en-IN')}
-                            </span>
-                          </div>
+                    {showTollBreakdown && (
+                      <div className="mt-1.5 rounded-lg border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/60 dark:bg-slate-800/80 px-2.5 py-2 text-[11px] space-y-1.5">
+                        <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-blue-800 dark:text-blue-300">
+                          <span>{selectedVehicle.short} ({selectedVehicle.nhaiClass || 'NHAI Class'})</span>
+                          <span>{computed.tollInfo.plazaCount} Crossings</span>
                         </div>
+
+                        {computed.plazasByLeg.map((leg, legIdx) => {
+                          const collapseThisReturn = computed.canCollapseReturn && legIdx === 1 && !expandReturnGates;
+                          const legTitle =
+                            legIdx === 0 && effectiveTripType === 'round'
+                              ? 'Outbound'
+                              : legIdx === 1 && effectiveTripType === 'round' && computed.plazasByLeg.length === 2
+                                ? 'Return'
+                                : `Leg ${legIdx + 1}`;
+                          return (
+                            <div
+                              key={`leg-${leg.legIndex}`}
+                              className="border-t border-blue-200/60 dark:border-slate-700/60 pt-1.5 space-y-1"
+                            >
+                              <div className="flex items-center justify-between gap-2 text-[10.5px] font-bold text-slate-800 dark:text-slate-100">
+                                <span className="truncate">
+                                  {legTitle}: {leg.fromShort} ➔ {leg.toShort}
+                                </span>
+                                <span
+                                  key={`leg-sum-${leg.legIndex}-${updateFlashKey}`}
+                                  className="toll-rate-flash font-mono text-blue-700 dark:text-blue-300 shrink-0 tabular-nums"
+                                >
+                                  {leg.plazas.length > 0 ? `₹${leg.legToll.toLocaleString('en-IN')}` : '₹0 (No NHAI Plaza)'}
+                                </span>
+                              </div>
+
+                              {collapseThisReturn ? (
+                                <div className="flex flex-wrap items-center justify-between gap-1.5 pl-2 text-[10.5px] text-slate-600 dark:text-slate-300">
+                                  <span>
+                                    Same {leg.plazas.length} plazas returning (&gt;24h full toll)
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => setExpandReturnGates(true)}
+                                    className="inline-flex items-center gap-0.5 text-[10.5px] font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                                  >
+                                    <span>Show return gates</span>
+                                    <ChevronDown className="w-3 h-3" />
+                                  </button>
+                                </div>
+                              ) : (
+                                <>
+                                  {computed.canCollapseReturn && legIdx === 1 && (
+                                    <div className="flex justify-end">
+                                      <button
+                                        type="button"
+                                        onClick={() => setExpandReturnGates(false)}
+                                        className="inline-flex items-center gap-0.5 text-[10.5px] font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                                      >
+                                        <span>Collapse return gates</span>
+                                        <ChevronUp className="w-3 h-3" />
+                                      </button>
+                                    </div>
+                                  )}
+                                  <ol className="space-y-1">
+                                    {leg.plazas.map((p, idx) => {
+                                      const appliedAmt = Number(p.applied ?? p.appliedToll) || 0;
+                                      const singleAmt = Number(p.single) || appliedAmt;
+                                      const is24hDisc =
+                                        Boolean(p.is24hDiscounted) ||
+                                        (singleAmt > 0 && appliedAmt > 0 && appliedAmt < singleAmt);
+                                      const seqNo =
+                                        computed.plazasByLeg
+                                          .slice(0, legIdx)
+                                          .reduce((sum, prevL) => sum + prevL.plazas.length, 0) +
+                                        idx +
+                                        1;
+
+                                      return (
+                                        <li
+                                          key={p.id || `${p.plazaId || idx}-${idx}`}
+                                          className="flex items-start justify-between gap-2 pl-2 text-[10.5px] leading-snug"
+                                        >
+                                          <div className="min-w-0">
+                                            <span className="font-medium text-slate-800 dark:text-slate-100">
+                                              {seqNo}. {p.name}
+                                            </span>
+                                            {p.highway && (
+                                              <span className="text-slate-500 dark:text-slate-400">
+                                                {' '}({p.highway})
+                                              </span>
+                                            )}
+                                          </div>
+                                          <span className="font-semibold font-mono text-slate-900 dark:text-slate-100 shrink-0 tabular-nums">
+                                            <span key={`plaza-${seqNo}-${updateFlashKey}`} className="toll-rate-flash">
+                                              ₹{appliedAmt.toLocaleString('en-IN')}
+                                            </span>
+                                            {is24hDisc && (
+                                              <span className="ml-1 font-sans text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
+                                                (24h)
+                                              </span>
+                                            )}
+                                          </span>
+                                        </li>
+                                      );
+                                    })}
+                                  </ol>
+                                </>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex justify-between items-center py-0.5">
+                    <span>FASTag Tolls (0 NHAI Plazas)</span>
+                    <span className="font-bold text-[#111827] dark:text-white font-mono">₹0</span>
+                  </div>
+                )}
+
+                {/* 2B. State Entry Tax / Permit Row (Strictly Additive Receipt) */}
+                {effectiveBoardType === 'private' ? (
+                  <div className="flex justify-between items-center py-0.5">
+                    <span>State Entry Tax (Own Car)</span>
+                    <span className="font-bold text-emerald-700 dark:text-emerald-400 font-mono">₹0</span>
+                  </div>
+                ) : computed.permitInfo.totalPermit > 0 ? (
+                  <div className="py-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowPermitBreakdown((prev) => !prev)}
+                      aria-expanded={showPermitBreakdown}
+                      className="w-full flex justify-between items-center text-left group cursor-pointer rounded hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors"
+                      title="Click to see why this state border tax rate applies"
+                    >
+                      <span className="inline-flex items-center gap-1.5 underline decoration-dotted underline-offset-4 decoration-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400">
+                        <span>State Entry Tax ({computed.permitInfo.stateCodeLabel})</span>
+                        <span className="text-[10px] font-semibold text-blue-600 dark:text-blue-400">
+                          Why? {showPermitBreakdown ? '▲' : '▼'}
+                        </span>
+                      </span>
+                      <span
+                        key={`rcpt-perm-${updateFlashKey}`}
+                        className="toll-rate-flash font-bold text-[#111827] dark:text-white font-mono tabular-nums whitespace-nowrap"
+                      >
+                        ₹{computed.permitInfo.totalPermit.toLocaleString('en-IN')}
+                      </span>
+                    </button>
+
+                    {showPermitBreakdown && (multiPermitItems || singlePermitItem) && (
+                      <div className="mt-1.5 rounded-lg border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/60 dark:bg-slate-800/80 px-2.5 py-2 text-[11px] space-y-1">
+                        {multiPermitItems ? (
+                          <>
+                            <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-blue-800 dark:text-blue-300">
+                              <span>Multi-State Parivahan Permits</span>
+                              <span>{multiPermitItems.length} States</span>
+                            </div>
+                            <div className="space-y-1 border-t border-blue-200/50 dark:border-slate-700/60 pt-1 text-slate-700 dark:text-slate-200">
+                              {multiPermitItems.map((st) => (
+                                <div key={st.stateCode} className="space-y-0.5">
+                                  <div className="flex justify-between items-center">
+                                    <span>
+                                      {st.stateName} ({st.stateCode}) • {st.taxMode === 'DAYS' ? `${st.multiplier}d` : `${st.validityDays}d slab`}
+                                    </span>
+                                    <span className="font-bold font-mono">₹{st.statePermit?.toLocaleString('en-IN')}</span>
+                                  </div>
+                                  {st.proratedNote && (
+                                    <div className="text-[9.5px] text-slate-500 dark:text-slate-400">{st.proratedNote}</div>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-blue-800 dark:text-blue-300">
+                              <span>{singlePermitBd?.verified ? 'Verified Parivahan CheckPost' : 'Parivahan CheckPost Estimate'}</span>
+                              <span>{singlePermitTaxModeLabel}</span>
+                            </div>
+                            {singlePermitBd ? (
+                              <div className="space-y-0.5 border-t border-blue-200/50 dark:border-slate-700/60 pt-1 text-slate-700 dark:text-slate-200">
+                                <div className="flex justify-between"><span>MV Tax</span><span className="font-mono">₹{singlePermitBd.mvTax}</span></div>
+                                {singlePermitBd.serviceCharge > 0 && (
+                                  <div className="flex justify-between"><span>Service / User Charge</span><span className="font-mono">₹{singlePermitBd.serviceCharge}</span></div>
+                                )}
+                                {singlePermitBd.permitFee > 0 && (
+                                  <div className="flex justify-between"><span>{singlePermitBd.permitLabel || 'Permit Fee'}</span><span className="font-mono">₹{singlePermitBd.permitFee}</span></div>
+                                )}
+                                {singlePermitBd.otherTax > 0 && (
+                                  <div className="flex justify-between"><span>{singlePermitBd.otherLabel || 'Cess / Token Fee'}</span><span className="font-mono">₹{singlePermitBd.otherTax}</span></div>
+                                )}
+                                {singlePermitItem.multiplier > 1 && (
+                                  <div className="flex justify-between font-semibold border-t border-blue-200/50 dark:border-slate-700/60 pt-0.5">
+                                    <span>₹{singlePermitItem.unitRate} × {singlePermitItem.multiplier} {singlePermitItem.taxMode === 'DAYS' ? 'days' : 'slabs'}</span>
+                                    <span className="font-mono">₹{singlePermitItem.statePermit}</span>
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
+                              <div className="text-[10px] text-slate-600 dark:text-slate-300 border-t border-blue-200/50 dark:border-slate-700/60 pt-1">
+                                {singlePermitItem.proratedNote || singlePermitItem.statutoryBasis || singlePermitItem.authority}
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex justify-between items-center py-0.5 text-slate-600 dark:text-slate-400">
+                    <span>State Entry Tax (Same State)</span>
+                    <span className="font-semibold font-mono">₹0</span>
+                  </div>
+                )}
+
+                {/* 2C. Solid Total Line (Strictly Additive: FASTag Toll + State Permit) */}
+                <div className="pt-2.5 border-t border-m3-outline-variant/80 dark:border-m3-outline-variant/60 flex justify-between items-baseline">
+                  <div>
+                    <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white block">
+                      Estimated Total
+                    </span>
+                    <span className="text-[10px] text-slate-500 dark:text-gray-400">
+                      {computed.permitInfo.totalPermit > 0 ? 'FASTag Toll + State Permit' : 'FASTag Toll Only'}
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <span
+                      key={`rcpt-total-${updateFlashKey}`}
+                      className="toll-rate-flash text-lg sm:text-2xl font-black text-[#111827] dark:text-white font-heading block tabular-nums"
+                    >
+                      ₹{totalTollAndPermit.toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Single Calm 1-Line Tip Below Total (Not in Price Column) */}
+                {computed.tollInfo.plazaCount > 0 && (
+                  <div className="pt-1.5 border-t border-dashed border-m3-outline-variant/60 text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                    {effectiveTripType === 'round' ? (
+                      days === 1 ? (
+                        <>
+                          Returning after 24h: <strong className="text-slate-700 dark:text-slate-200">₹{computed.tollMultiDay.exactToll.toLocaleString('en-IN')}</strong> toll &bull; Without FASTag: <strong className="text-slate-700 dark:text-slate-200">₹{computed.selectedCashEst.toLocaleString('en-IN')}</strong> cash
+                        </>
                       ) : (
                         <>
-                          {computed.canCollapseReturn && legIdx === 1 && (
-                            <div className="px-3.5 sm:px-5 py-1.5 border-b border-m3-outline-variant/60 flex justify-end">
-                              <button
-                                type="button"
-                                onClick={() => setExpandReturnGates(false)}
-                                className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
-                              >
-                                <span>Collapse return gates</span>
-                                <ChevronUp className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          )}
-                          <ol className="divide-y divide-m3-outline-variant/60">
-                            {leg.plazas.map((p, idx) => {
-                              const appliedAmt = Number(p.applied ?? p.appliedToll) || 0;
-                              const singleAmt = Number(p.single) || appliedAmt;
-                              const is24hDisc =
-                                Boolean(p.is24hDiscounted) ||
-                                (singleAmt > 0 && appliedAmt > 0 && appliedAmt < singleAmt);
-                              const seqNo =
-                                computed.plazasByLeg
-                                  .slice(0, legIdx)
-                                  .reduce((sum, prevL) => sum + prevL.plazas.length, 0) +
-                                idx +
-                                1;
-
-                              return (
-                                <li
-                                  key={p.id || `${p.plazaId || idx}-${idx}`}
-                                  className="px-3.5 sm:px-5 py-2 sm:py-2.5 flex items-center justify-between gap-2.5 hover:bg-slate-50/70 dark:hover:bg-m3-surface-container-low/40"
-                                >
-                                  <div className="min-w-0 text-xs sm:text-sm leading-snug">
-                                    <span className="font-semibold text-slate-900 dark:text-white">
-                                      {seqNo}. {p.name}
-                                    </span>
-                                    <span className="text-slate-500 dark:text-slate-400 ml-1.5 text-[11px] sm:text-xs">
-                                      {p.highway}
-                                      {p.kmFromStart ? ` · ~${p.kmFromStart} km` : ''}
-                                    </span>
-                                  </div>
-                                  <div className="shrink-0 text-right font-mono tabular-nums">
-                                    <span
-                                      key={`plaza-${seqNo}-${updateFlashKey}`}
-                                      className="toll-rate-flash px-1 text-xs sm:text-sm font-bold text-[#111827] dark:text-white"
-                                    >
-                                      ₹{appliedAmt.toLocaleString('en-IN')}
-                                    </span>
-                                    {is24hDisc && (
-                                      <span className="ml-1 text-[11px] font-sans font-semibold text-emerald-700 dark:text-emerald-400">
-                                        (24h)
-                                      </span>
-                                    )}
-                                  </div>
-                                </li>
-                              );
-                            })}
-                          </ol>
+                          Return within 24h: <strong className="text-emerald-700 dark:text-emerald-400">₹{computed.toll24hReturn.exactToll.toLocaleString('en-IN')}</strong>{computed.sameDaySavings > 0 ? ` (save ₹${computed.sameDaySavings.toLocaleString('en-IN')})` : ''} &bull; Without FASTag: <strong className="text-slate-700 dark:text-slate-200">₹{computed.selectedCashEst.toLocaleString('en-IN')}</strong> cash
                         </>
-                      )}
-                    </div>
-                  );
-                })}
+                      )
+                    ) : (
+                      <>
+                        Without FASTag: <strong className="text-slate-700 dark:text-slate-200">₹{computed.selectedCashEst.toLocaleString('en-IN')}</strong> cash (2× single toll)
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
-
-              <div className="px-3.5 sm:px-5 py-3 bg-slate-50 dark:bg-m3-surface-container-low border-t border-m3-outline-variant/70 flex items-center justify-between">
-                <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                  Total Estimated FASTag Toll ({computed.tollInfo.plazaCount} Crossings)
-                </span>
-                <span
-                  key={`total-footer-${updateFlashKey}`}
-                  className="toll-rate-flash px-1 text-base font-black font-mono text-[#111827] dark:text-white tabular-nums"
-                >
-                  ₹{computed.tollInfo.exactToll.toLocaleString('en-IN')}
-                </span>
-              </div>
-              <div className="px-3.5 sm:px-5 py-2 bg-white dark:bg-m3-surface border-t border-m3-outline-variant/60 text-[11px] sm:text-xs text-slate-600 dark:text-slate-400">
-                Paying without an active FASTag incurs 2× single rate in cash (₹{computed.selectedCashEst.toLocaleString('en-IN')}). White-board private cars pay ₹0 interstate checkpost permit.
-              </div>
-            </section>
-          ) : (
-            <div className="p-4 rounded-2xl bg-white dark:bg-m3-surface border border-slate-200/90 shadow-xl text-xs sm:text-sm text-m3-on-surface">
-              <strong>0 NHAI Toll Plazas:</strong> {computed.totalKm.toLocaleString('en-IN')} km highway route crosses no NHAI toll gates. Local municipal parking or hill green-tax may still apply at destination.
             </div>
-          )}
 
-          {/* 4. Bottom CTA Strip (Standardized WhatsAppButton + Cab Tariff Link) */}
-          <section className="p-3.5 sm:px-5 rounded-2xl bg-white dark:bg-m3-surface border border-slate-200/90 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <span className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
-              Need an outstation cab, Tempo Traveller, or acting driver for this route?
-            </span>
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {/* STEP 3: Primary WhatsApp CTA + Cab Tariff Link + Single Call Fallback */}
+            <div className="pt-0.5 space-y-2">
               <WhatsAppButton
                 href={buildWhatsAppUrl(whatsappMessage)}
                 variant="filled"
-                size="sm"
-                text="WhatsApp Route Quote"
+                size="lg"
+                className="w-full"
+                text="Get Cab Quote on WhatsApp"
               />
+
               <a
                 href={`/calculator/?pickup=${encodeURIComponent(origin)}&dest=${encodeURIComponent(stops[0]?.text || '')}&days=${days}&vehicle=${encodeURIComponent(selectedVehicle.cabKey)}`}
-                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[36px] rounded-m3-full bg-white hover:bg-blue-50 border border-blue-200 text-xs font-bold text-blue-600 transition"
+                className="w-full min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-m3-full bg-white dark:bg-m3-surface hover:bg-blue-50 dark:hover:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-xs sm:text-sm font-bold text-blue-600 dark:text-blue-400 transition-colors"
               >
-                <span>Check Cab Tariff</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <span>Check Full Cab Tariff</span>
               </a>
+
+              <div className="text-center pt-0.5">
+                <a
+                  href={`tel:${WHATSAPP_CONFIG.phone}`}
+                  className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400 transition-colors py-1 cursor-pointer"
+                >
+                  <Phone className="w-3.5 h-3.5 text-blue-600 shrink-0" aria-hidden="true" />
+                  <span>Need help? Call +91 89395 39211</span>
+                </a>
+              </div>
             </div>
-          </section>
-        </div>
-      )}
+          </div>
+        );
+      })()}
 
       {/* Map Pinpoint LocationPicker */}
       <LocationPicker
@@ -1858,25 +1862,29 @@ function TollAndPermitFinderInner({
             if (target === 'origin') {
               setOrigin(clean);
               setOriginCoords(pickedCoords || null);
-              runLookup({
-                qOrigin: clean,
-                qOriginCoords: pickedCoords || null,
-                qStops: stopsRef.current,
-                qTripType: effectiveTripType,
-                switchToResults: true,
-              });
+              if (stopsRef.current.some((s) => String(s?.text || '').trim().length > 0)) {
+                runLookup({
+                  qOrigin: clean,
+                  qOriginCoords: pickedCoords || null,
+                  qStops: stopsRef.current,
+                  qTripType: effectiveTripType,
+                  switchToResults: true,
+                });
+              }
             } else if (target && typeof target === 'object' && target.type === 'stop') {
               const nextStops = stopsRef.current.map((s) =>
                 s.id === target.id ? { ...s, text: clean, coords: pickedCoords || null } : s
               );
               setStops(nextStops);
-              runLookup({
-                qOrigin: originRef.current,
-                qOriginCoords: originCoordsRef.current,
-                qStops: nextStops,
-                qTripType: effectiveTripType,
-                switchToResults: true,
-              });
+              if (String(originRef.current || '').trim().length > 0) {
+                runLookup({
+                  qOrigin: originRef.current,
+                  qOriginCoords: originCoordsRef.current,
+                  qStops: nextStops,
+                  qTripType: effectiveTripType,
+                  switchToResults: true,
+                });
+              }
             }
           }
           setMapPickerState({ open: false, target: null, initialAddress: '' });

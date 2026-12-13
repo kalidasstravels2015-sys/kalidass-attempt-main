@@ -1027,7 +1027,7 @@ export default function VintageBookingModal() {
                   onClick={handleCalculateClick}
                   className="w-full min-h-[50px] sm:min-h-[52px] px-6 rounded-m3-full font-bold text-sm sm:text-base tracking-wide transition-all flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white shadow-m3-1 hover:shadow-m3-2 cursor-pointer"
                 >
-                  <span>View Instant Fare &amp; Book →</span>
+                  <span>View Instant Fare &amp; Book</span>
                 </button>
                 <p className="text-xs text-m3-on-surface-variant dark:text-slate-400">
                   No phone number required to check fare • Instant online quote
@@ -1113,7 +1113,7 @@ export default function VintageBookingModal() {
                     <Car className="w-4 h-4 text-blue-600" aria-hidden="true" />
                     <span>Select Vehicle:</span>
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="hidden sm:flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => vehicleScrollerRef.current?.scrollBy({ left: -180, behavior: 'smooth' })}

@@ -1442,6 +1442,7 @@ if (service.slug === 'tirupati-package') {
   areas.push(
     { "@type": "City", "name": "Chennai" },
     { "@type": "City", "name": "Kanchipuram" },
+    { "@type": "Place", "name": "Kamakshi Amman & Ekambareswarar Temples" },
     { "@type": "AdministrativeArea", "name": "Tamil Nadu" }
   );
 } else if (service.slug === 'pondicherry-one-day-trip') {
@@ -1456,11 +1457,13 @@ if (service.slug === 'tirupati-package') {
   areas.push(
     { "@type": "City", "name": "Chennai" },
     { "@type": "City", "name": "Mahabalipuram" },
+    { "@type": "Place", "name": "Shore Temple & Five Rathas" },
     { "@type": "AdministrativeArea", "name": "Tamil Nadu" }
   );
 } else if (service.slug === 'one-day-chennai-city-tour') {
   areas.push(
     { "@type": "City", "name": "Chennai" },
+    { "@type": "Place", "name": "Marina Beach & Kapaleeshwarar Temple" },
     { "@type": "AdministrativeArea", "name": "Tamil Nadu" }
   );
 } else if (isThirukadaiyur) {
@@ -1729,9 +1732,9 @@ if (isTour) {
     "priceRange": dynamicPriceRange,
     "termsOfService": "https://kalidasstravels.in/terms/"
   };
-  if (offersData) {
-    // Keep full offers on Product for non-weekend tours to avoid 3x JSON-LD bloat
-    taxiServiceSchema.offers = isWeekendTrip ? offersData : compactOffersSummary;
+  if (compactOffersSummary) {
+    // Keep full offers on Product for all tour/outstation routes to avoid 3x JSON-LD bloat
+    taxiServiceSchema.offers = compactOffersSummary;
   }
   pageSchemas.push(taxiServiceSchema);
 
@@ -1770,9 +1773,8 @@ if (isTour) {
   }
   pageSchemas.push(touristTripSchema);
 
-  // 3. Product node: enables Google Rich Snippet Search Review Stars & Price Badge for temple/general tours
-  // Omitted for weekend trips to keep clean TouristTrip + TaxiService schema per design
-  if (!isWeekendTrip) {
+  // 3. Product node: enables Google Rich Snippet Search Review Stars & Price Badge across all temple & outstation tour pages
+  {
     const productSchema: Record<string, any> = {
       "@type": "Product",
       "@id": `https://kalidasstravels.in/services/${service.slug}/#product`,

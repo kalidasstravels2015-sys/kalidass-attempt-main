@@ -880,9 +880,11 @@ export function matchKnownDestination(destinationText = '') {
   if (!raw) return null;
 
   // Prefer longer keyword matches first (e.g. "thiruvannamalai" before "tiruvannamalai")
+  // Use word boundaries so Chennai neighborhoods like "Vadapalani" never match "palani".
   const keys = Object.keys(KNOWN_DESTINATIONS).sort((a, b) => b.length - a.length);
   for (const key of keys) {
-    if (raw.includes(key)) {
+    const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (new RegExp(`\\b${escaped}\\b`, 'i').test(raw)) {
       return { key, ...KNOWN_DESTINATIONS[key] };
     }
   }
@@ -1513,7 +1515,7 @@ export function calculateExactRouteToll({
   const safeDays = Math.max(1, Number(days) || 1);
   const within24h = isRound && (Number(durationHours) > 0 ? Number(durationHours) <= 24 : safeDays <= 1);
 
-  let resolvedPlazas = Array.isArray(plazas) && verified ? plazas : null;
+  let resolvedPlazas = Array.isArray(plazas) && verified && plazas.length > 0 ? plazas : null;
 
   // Synchronous fallback for verified Chennai-area KNOWN_DESTINATIONS
   if (!resolvedPlazas && isChennaiOrigin(originText) && destinationText) {
@@ -1521,6 +1523,9 @@ export function calculateExactRouteToll({
     if (matched?.plazaIds) {
       resolvedPlazas = resolvePlazasByIds(matched.plazaIds);
     }
+  }
+  if (!resolvedPlazas && Array.isArray(plazas) && verified) {
+    resolvedPlazas = plazas;
   }
 
   if (!resolvedPlazas) {
@@ -2169,6 +2174,55 @@ export function calculateMultiStopToll({
       legToll,
       plazas: legItems,
     });
+  }
+
+  // Corridor fallback: if route geometry returned 0 plazas (e.g. local/Google polyline offset or Haversine fallback),
+  // resolve verified NHAI plazas from KNOWN_DESTINATIONS across all stops on Chennai-origin multi-stop trips.
+  if (totalCrossings === 0 && isChennaiOrigin(legs[0]?.fromText || '')) {
+    const uniquePlazaIds = [];
+    const seenIds = new Set();
+    for (const leg of legs) {
+      if (isChennaiOrigin(leg?.toText || '')) continue;
+      const matched = matchKnownDestination(leg?.toText || '');
+      if (matched?.plazaIds?.length) {
+        for (const pid of matched.plazaIds) {
+          if (!seenIds.has(pid)) {
+            seenIds.add(pid);
+            uniquePlazaIds.push(pid);
+          }
+        }
+      }
+    }
+    if (uniquePlazaIds.length > 0) {
+      const fallbackPlazas = resolvePlazasByIds(uniquePlazaIds);
+      const lastTo = String(legs[legs.length - 1]?.toText || '');
+      const firstFrom = String(legs[0]?.fromText || '');
+      const isRoundLoop =
+        isChennaiOrigin(lastTo) ||
+        (firstFrom && lastTo && firstFrom.split(',')[0].trim().toLowerCase() === lastTo.split(',')[0].trim().toLowerCase());
+
+      for (const plaza of fallbackPlazas) {
+        const rateObj = plaza?.rates?.[tollClass.key] || plaza?.rates?.car;
+        if (!rateObj) continue;
+        const s = Number(rateObj.single) || 0;
+        const r24 = Number(rateObj.return24h) || Math.round((s * 1.5) / 5) * 5;
+        const applied = !isRoundLoop ? s : within24h ? r24 : s * 2;
+        exactToll += applied;
+        totalCrossings += isRoundLoop ? 2 : 1;
+        flatBreakdown.push({
+          id: `${plaza.id}-corridor`,
+          plazaId: plaza.id,
+          name: plaza.name,
+          highway: plaza.highway || '',
+          approxKmInLeg: null,
+          single: s,
+          return24h: r24,
+          applied,
+          legIndex: 0,
+          legLabel: isRoundLoop ? `${plaza.name} (Both Ways)` : plaza.name,
+        });
+      }
+    }
   }
 
   return {

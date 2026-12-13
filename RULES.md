@@ -71,7 +71,7 @@
 
 16. **Booking Engine Clarity & Zero-Gimmick UX Standard (Universal Invariant Across All Engines):**
     - **Zero Fake Trust Badges:** Never display fake tech badges (e.g., "Live Radar", "Live Satellite Tracking", "AI Radar") on flight or trip inputs unless real-time telemetry APIs are genuinely integrated. Keep labels honest and minimal: `Flight Number (Optional)`.
-    - **Clean Button Typography (No Glyph Clutter):** Fare calculation CTAs must never contain decorative cash/currency bill icons (`[$]`, `Receipt`). Keep action labels clean, bold, and readable: `View Instant Fare →`.
+    - **Clean Button Typography (No Glyph Clutter or Arrow Suffixes):** Primary CTAs must never contain decorative cash/currency icons (`[$]`, `Receipt`) or trailing arrow characters/icons (`→`, `➔`, `ArrowRight`). Keep action labels clean, bold, and readable: `View Instant Fare`, `Calculate Toll & Permit`.
     - **Structured Journey Summary Header:** When transitioning to the fare summary, never pack route, date, and vehicle specs into a dense unformatted run-on string. Separate Pickup, Drop, and Date/Time into clean visual tiers. Never display seating capacity in the route header—seating belongs strictly to vehicle selection.
     - **Mandatory Seating & Luggage Capacity on Vehicle Cards:** Every vehicle selection card (Sedan, Ertiga, Innova, Crysta, Tempo Traveller) MUST explicitly declare passenger and baggage capacity on the card itself (e.g. `Sedan: 4 Seats • 2 Bags`, `Ertiga: 6 Seats • 3 Bags`, `Innova: 7 Seats • 4 Bags`). Never expect users to know car model seating by name. Cards must be thumb-friendly with smooth horizontal swipe/scroll.
     - **Zero Duplicate Contact CTAs:** Never stack redundant contact triggers in the same view (e.g., top header Call button + bottom "Call Us" button + bottom "24/7 Helpline" text). Keep WhatsApp as the primary high-conversion action, paired with a single unified secondary phone contact.
@@ -111,5 +111,10 @@
     - Use a centered top header (`<GoogleRatingBadge variant="dark" />` + single `<h1>` + 1-line subtitle) on a clean deep navy gradient above an equal-height 50/50 split (left photo + 3-point strip, right booking card), with `<Reviews />` included on the page and any sticky mode bar revealed only after scrolling past the hero.
     - Tour/pilgrimage pages show **only 1 destination photo** in the hero (never car/fleet cutouts or swipe hints); multi-angle carousels apply only to dedicated vehicle rental pages with multiple angles of the same physical vehicle.
     - Never over-promise operationally unguaranteed claims, always use simple everyday English understood by everyone, and never repeat subtitle facts in the 3 hero points. See [.agents/rules/streamlined-tour-packages.md](./.agents/rules/streamlined-tour-packages.md) and [.agents/rules/communication-tone.md](./.agents/rules/communication-tone.md).
+
+22. **Google M3 Button Hierarchy, Progressive Form UX & Plain-English Labels:**
+    - Strictly **1 high-emphasis solid primary CTA** per screen/card; all segmented toggles, chips, and vehicle class pills must use low-emphasis M3 Filled Tonal styling (`bg-blue-50 text-blue-900` + `Check`).
+    - No trailing arrows (`→`) on primary CTA buttons; use plain-English seating labels (`Car / SUV 4–7 Seats`, `Tempo 12–17 Seats`, `Mini Bus 21–26 Seats` — never `LCV`).
+    - Apply progressive disclosure on calculator forms (single-row `Popular:` chips, conditional `Swap`, `hidden sm:flex` carousel arrows, and `IntersectionObserver` FAB clearance across both form and results views). See [.agents/rules/m3-button-hierarchy-and-form-ux.md](./.agents/rules/m3-button-hierarchy-and-form-ux.md).
 
 See [docs/03_RULES.md](./docs/03_RULES.md) for full quality standards.

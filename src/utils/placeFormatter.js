@@ -120,3 +120,19 @@ export function formatRouteEndpoint(rawAddress, fallback = '') {
   addUniquePart(compact, parts[parts.length - 1]);
   return compact.join(', ') || fallback;
 }
+
+/**
+ * Compact 2-part label ("Place, City") for multi-stop route summaries so WhatsApp headers
+ * stay clean and readable instead of dumping sub-ward/street clutter for every stop.
+ */
+export function formatCompactStopName(rawAddress, fallback = '') {
+  if (!rawAddress || typeof rawAddress !== 'string') return fallback;
+  const parts = stripNoiseParts(rawAddress).filter((p) => !isNoiseName(p));
+  if (parts.length === 0) return fallback;
+  if (parts.length === 1) return parts[0];
+
+  const compact = [];
+  addUniquePart(compact, parts[0]);
+  addUniquePart(compact, parts[parts.length - 1]);
+  return compact.join(', ') || fallback;
+}

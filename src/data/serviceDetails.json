@@ -211,8 +211,8 @@
       }
     ],
     "whatsappMsg": "Hi Kalidass Travels, I would like to book the Chennai to Tirupati Balaji Car Package. Please share vehicle availability.",
-    "metaTitle": "Chennai to Tirupati Cab Package - Flat ₹6,000 | Kalidass Travels",
-    "metaDescription": "Chennai to Tirupati cab packages from ₹4,835 (1-Day all-inclusive) or ₹8,610 (2-Day). Includes AP permit, NH tolls & driver bata. Book with ₹500 advance.",
+    "metaTitle": "Chennai to Tirupati Cab Package (₹4,835) | Kalidass",
+    "metaDescription": "Chennai to Tirupati Balaji darshan cab from ₹4,835 (1-Day AC Sedan) or ₹8,610 (2-Day). AP permit, NH tolls & driver bata included. ₹500 advance.",
     "keywords": "chennai to tirupati cab, chennai to tirupati taxi, chennai to tirupati cab fare, chennai to tirupati car rental, chennai to tirumala cab, tirupati balaji darshan taxi chennai, outstation cab chennai to tirupati, one day tirupati trip cab, round trip cab chennai to tirupati, tirupati taxi package with toll permit",
     "serviceType": "TaxiService",
     "origin": "Chennai",
@@ -385,11 +385,27 @@
         "a": "Traditional attire is required: Dhoti with shirt or angavastram for men (pants allowed at most shrines; dhotis mandatory for inner sanctorum rituals); sarees, churidars, or salwar kameez with dupatta for women. Jeans, shorts, and sleeveless tops are strictly prohibited.",
         "question": "What is the temple dress code for Navagraha temples?",
         "answer": "Traditional attire is required: Dhoti with shirt or angavastram for men (pants allowed at most shrines; dhotis mandatory for inner sanctorum rituals); sarees, churidars, or salwar kameez with dupatta for women. Jeans, shorts, and sleeveless tops are strictly prohibited."
+      },
+      {
+        "q": "How are the 9 Navagraha temples split across Day 1 and Day 2?",
+        "a": "Typically Day 1 covers Thingaloor (Chandra), Alangudi (Guru), Thirunageswaram (Rahu), Suriyanar Koil (Surya), and Kanchanoor (Sukra); Day 2 covers Vaitheeswaran Koil (Sevvai), Thiruvenkadu (Budhan), Keezhaperumpallam (Ketu), and Thirunallar (Sani)."
+      },
+      {
+        "q": "Are highway tolls and driver bata included in the 2-day Navagraha package?",
+        "a": "Driver bata and estimated FASTag highway tolls are included in the estimated total shown on the booking card (from ₹10,200 AC Sedan). Local temple parking is paid at actuals."
+      },
+      {
+        "q": "What is the advance payment and cancellation policy for Navagraha tours?",
+        "a": "Pay ₹500 advance for cars (₹1,000 for Tempo Traveller / Urbania), deducted from the final bill. Free cancellation is available up to 6 hours before scheduled pickup."
+      },
+      {
+        "q": "Is the 2-day Navagraha tour suitable for senior citizens?",
+        "a": "Yes. Our chauffeurs drop passengers as close as permitted to each temple entrance and pace the circuit around afternoon temple closing hours (12:30 PM – 4:00 PM) so elders can rest at their Kumbakonam hotel."
       }
     ],
     "whatsappMsg": "Hi Kalidass Travels, I want to book the Kumbakonam Navagraha 9 Temples 2-Day Package.",
-    "metaTitle": "Chennai to Kumbakonam 9 Navagraha Tour Cab | Kalidass Travels",
-    "metaDescription": "Book Chennai to Navagraha 9-temple 2-day cab tour from ₹10,200 AC Sedan. Covers Kumbakonam circuit with driver bata & approx. tolls included.",
+    "metaTitle": "Chennai to Navagraha 9 Temples Cab (₹10,200) | Kalidass",
+    "metaDescription": "2-day Chennai to Kumbakonam 9 Navagraha temples cab from ₹10,200 AC Sedan. Covers all 9 shrines with bata & est. FASTag tolls included. ₹500 advance.",
     "keywords": "kumbakonam navagraha tour cab, chennai to kumbakonam taxi, 9 navagraha temple tour from chennai cab, navagraha temple car package, chennai to navagraha cab fare, navagraha yatra cab booking",
     "serviceType": "TaxiService",
     "origin": "Chennai",
@@ -556,11 +572,27 @@
         "a": "1-Day (390 km) all-inclusive fares start from ₹6,185 for Swift Dzire/Etios, ₹7,555 for Ertiga, ₹8,725 for Innova, ₹9,505 for Innova Crysta, and ₹10,525 for 12-Seater Tempo Traveller, covering verified FASTag tolls (₹225 for cars), fuel, and driver bata (parking extra at actuals).",
         "question": "What is the round-trip cab package fare from Chennai to Thiruvannamalai?",
         "answer": "1-Day (390 km) all-inclusive fares start from ₹6,185 for Swift Dzire/Etios, ₹7,555 for Ertiga, ₹8,725 for Innova, ₹9,505 for Innova Crysta, and ₹10,525 for 12-Seater Tempo Traveller, covering verified FASTag tolls (₹225 for cars), fuel, and driver bata (parking extra at actuals)."
+      },
+      {
+        "q": "How far is Thiruvannamalai from Chennai and how long does the drive take?",
+        "a": "Thiruvannamalai is approximately 195 km from Chennai via NH 48 and NH 77 (Tindivanam or Vellore corridor), taking around 4 to 4.5 hours each way. The round trip is roughly 390–400 km."
+      },
+      {
+        "q": "Are highway tolls included in the 1-day Thiruvannamalai cab package?",
+        "a": "Yes. For the 1-day package (from ₹6,185 in an AC Sedan), verified highway FASTag tolls, driver bata, and car standby during your temple darshan or Girivalam walk are included. Only parking at actuals is extra."
+      },
+      {
+        "q": "What is the best time to start from Chennai for Pournami Girivalam?",
+        "a": "For Pournami (Full Moon) Girivalam, departing Chennai between 1:00 PM and 3:00 PM lets you reach Thiruvannamalai before peak evening traffic and walk the 14 km path in cooler evening hours."
+      },
+      {
+        "q": "What advance payment locks the Thiruvannamalai cab?",
+        "a": "A ₹500 advance locks cars (₹1,000 for Tempo Traveller or Urbania). It is 100% deducted from your final fare and refundable up to 6 hours before pickup."
       }
     ],
     "whatsappMsg": "Hi Kalidass Travels, I would like to book the Thiruvannamalai Girivalam Tour Package.",
-    "metaTitle": "Chennai to Thiruvannamalai Girivalam Cab (₹6,500) | Kalidass Travels",
-    "metaDescription": "Chennai to Thiruvannamalai Girivalam cab from ₹6,185 Sedan. Fixed all-inclusive tolls, bata & car standby for full moon & family darshan.",
+    "metaTitle": "Chennai to Thiruvannamalai Cab (₹6,185) | Kalidass",
+    "metaDescription": "Chennai to Thiruvannamalai & 14 km Girivalam cab from ₹6,185 Sedan. NH tolls, driver bata & car standby included for Pournami & darshan. ₹500 adv.",
     "keywords": "chennai to thiruvannamalai cab, chennai to thiruvannamalai taxi, thiruvannamalai girivalam cab booking, pournami girivalam taxi from chennai, arunachaleswarar temple cab package, chennai to thiruvannamalai one day taxi",
     "serviceType": "TaxiService",
     "origin": "Chennai",
@@ -758,8 +790,8 @@
       }
     ],
     "whatsappMsg": "Hi Kalidass Travels, I would like to book a Chennai to Sabarimalai (Sabarimala) Yatra Cab Package.",
-    "metaTitle": "Chennai to Sabarimala (Sabarimalai) Taxi & Cab Package | Kalidass",
-    "metaDescription": "Chennai to Sabarimala Nilakkal 3-day cab package from ₹22,071 Sedan / ₹27,708 Ertiga. Includes Kerala permit, bata & approx. tolls. Satvik drivers.",
+    "metaTitle": "Chennai to Sabarimala Cab (3 Days ₹27,708) | Kalidass",
+    "metaDescription": "Chennai to Sabarimala (Nilakkal/Pamba) 3-day cab in Ertiga (₹27,708), Innova & Tempo. Kerala permit, bata & est. tolls included. Satvik drivers.",
     "keywords": "chennai to sabarimalai, chennai to sabarimala, chennai to sabarimalai taxi, chennai to sabarimalai cab, chennai to sabarimala cab, chennai to sabarimala taxi, chennai to sabarimala tempo traveller, sabarimalai taxi package from chennai, chennai to sabarimalai distance, chennai to pamba cab hire, chennai to nilakkal taxi, erumeli sabarimala cab",
     "serviceType": "TaxiService",
     "origin": "Chennai",
@@ -1098,10 +1130,30 @@
         "a": "Day trip package fares start from ₹4,075 for Swift Dzire/Etios, ₹5,025 for Ertiga, ₹5,775 for Innova, ₹6,275 for Innova Crysta (250 km slab), and ₹8,255 for 12-Seater Tempo Traveller (300 km slab), covering Chennai Bypass (Vanagaram) & NH 48 (Nemili) tolls, driver bata, and free waiting time.",
         "question": "What is the taxi package fare from Chennai to Kanchipuram round trip?",
         "answer": "Day trip package fares start from ₹4,075 for Swift Dzire/Etios, ₹5,025 for Ertiga, ₹5,775 for Innova, ₹6,275 for Innova Crysta (250 km slab), and ₹8,255 for 12-Seater Tempo Traveller (300 km slab), covering Chennai Bypass (Vanagaram) & NH 48 (Nemili) tolls, driver bata, and free waiting time."
+      },
+      {
+        "q": "How far is Kanchipuram from Chennai and how long is the drive?",
+        "a": "Kanchipuram is approximately 75 km from Chennai via NH 48 (Chennai–Bengaluru Highway), taking about 1 hour 45 minutes to 2 hours each way depending on city traffic. A 1-day round-trip package covers up to 250 km including local temple transfers."
+      },
+      {
+        "q": "What is the best pickup time from Chennai for a 1-day Kanchipuram temple tour?",
+        "a": "We recommend a 6:00 AM to 6:30 AM doorstep pickup from Chennai so you reach Ekambareswarar and Kamakshi Amman temples before the 12:30 PM afternoon temple closing hours."
+      },
+      {
+        "q": "What advance payment is required to book a Kanchipuram cab?",
+        "a": "A ₹500 booking advance locks your car (₹1,000 for Tempo Traveller or Force Urbania). It is 100% deducted from your final trip bill and is fully refundable if cancelled at least 6 hours before pickup."
+      },
+      {
+        "q": "Which vehicle options are available for Kanchipuram family trips?",
+        "a": "You can book an AC Sedan (Swift Dzire / Etios for 4 passengers), Maruti Ertiga (6 passengers), Kia Carens (6 passengers), Toyota Innova / Innova Crysta (7 passengers), or 12 to 17-seater AC Tempo Traveller for larger groups."
+      },
+      {
+        "q": "Can we get a GST invoice for our Kanchipuram cab booking?",
+        "a": "Yes. We provide a GST-compliant tax invoice (GSTIN: 33COVPM0531D1Z4) with itemized fare, tolls, and driver details on request for corporate or personal billing."
       }
     ],
     "whatsappMsg": "Hi Kalidass Travels, I want to book the Kanchipuram Temple Day Trip.",
-    "metaTitle": "Chennai to Kanchipuram Temple Cab (From ₹4,075) | Kalidass Travels",
+    "metaTitle": "Chennai to Kanchipuram Temple Cab (₹4,075) | Kalidass",
     "metaDescription": "Chennai to Kanchipuram one-day temple tour cab (250 km). Covers Ekambareswarar, Kamakshi Amman & silk weaving centers. AC Sedan from ₹4,075.",
     "keywords": "chennai to kanchipuram cab, chennai to kanchipuram taxi, kanchipuram one day temple tour cab, chennai to kanchipuram car rental, kanchipuram darshan taxi, chennai to kanchi cab fare",
     "serviceType": "TaxiService",
@@ -1268,11 +1320,27 @@
         "a": "1-Day (458 km) round-trip fares start from ₹7,237 for Sedan, ₹8,811 for Ertiga, ₹10,185 for Innova, ₹11,101 for Innova Crysta, and ₹12,327 for 12-Seater Tempo Traveller, covering verified FASTag tolls (₹325 for cars), fuel, and driver bata (parking & boat tickets extra).",
         "question": "What is the round-trip cab fare from Chennai to Chidambaram and Pichavaram?",
         "answer": "1-Day (458 km) round-trip fares start from ₹7,237 for Sedan, ₹8,811 for Ertiga, ₹10,185 for Innova, ₹11,101 for Innova Crysta, and ₹12,327 for 12-Seater Tempo Traveller, covering verified FASTag tolls (₹325 for cars), fuel, and driver bata (parking & boat tickets extra)."
+      },
+      {
+        "q": "How far is Chidambaram from Chennai and what is the driving time?",
+        "a": "Chidambaram is roughly 220 km from Chennai via ECR or NH 32, taking about 4.5 to 5 hours each way. A same-day return covers approximately 450–460 km."
+      },
+      {
+        "q": "Are highway tolls and driver bata included in the 1-day Chidambaram cab fare?",
+        "a": "Yes. For the 1-day Chidambaram and Pichavaram package (from ₹7,237 in an AC Sedan), verified NH/ECR FASTag tolls and driver bata are included in the quoted fare. Parking and Pichavaram boat tickets are extra at actuals."
+      },
+      {
+        "q": "Can we add Vaitheeswaran Koil on the same trip?",
+        "a": "Yes. Vaitheeswaran Koil is about 25 km south of Chidambaram and can be added to your itinerary; extra km beyond the base package is billed at standard per-km rates."
+      },
+      {
+        "q": "What advance is required to lock the vehicle?",
+        "a": "₹500 advance locks any car (₹1,000 for Tempo Traveller), deducted from the final bill and fully refundable if cancelled 6+ hours prior to pickup."
       }
     ],
     "whatsappMsg": "Hi Kalidass Travels, I would like to book the Chidambaram & Pichavaram Day Trip.",
-    "metaTitle": "Chennai to Chidambaram & Pichavaram Cab (₹7,400) | Kalidass Travels",
-    "metaDescription": "Chennai to Chidambaram & Pichavaram 1-day cab from ₹7,237 Sedan (458 km). Verified tolls & driver bata included.",
+    "metaTitle": "Chennai to Chidambaram 1-Day Cab (₹7,237) | Kalidass",
+    "metaDescription": "Chennai to Chidambaram Natarajar Temple & Pichavaram 1-day cab from ₹7,237 Sedan (458 km). Verified NH tolls & driver bata included. ₹500 advance.",
     "keywords": "chennai to chidambaram cab, chennai to chidambaram taxi, chidambaram temple tour from chennai, pichavaram boating cab package, chennai to chidambaram car hire, natarajar temple taxi",
     "serviceType": "TaxiService",
     "origin": "Chennai",
@@ -1440,8 +1508,8 @@
       }
     ],
     "whatsappMsg": "Hi Kalidass Travels, I would like to book the Vellore Golden Temple Trip.",
-    "metaTitle": "Chennai to Vellore Golden Temple Cab (₹4,800) | Kalidass Travels",
-    "metaDescription": "Chennai to Vellore Golden Temple 1-day cab from ₹4,575 Sedan (280 km). Verified NH tolls & driver bata included.",
+    "metaTitle": "Chennai to Vellore Golden Temple Cab (₹4,575) | Kalidass",
+    "metaDescription": "Chennai to Sripuram Golden Temple & Vellore Fort 1-day cab from ₹4,575 Sedan (280 km). NH 48 tolls & driver bata included. Zero surge, ₹500 advance.",
     "keywords": "chennai to vellore golden temple cab, chennai to vellore taxi, sripuram golden temple taxi from chennai, vellore one day tour cab, chennai to vellore cab fare, sripuram mahalakshmi temple taxi",
     "serviceType": "TaxiService",
     "origin": "Chennai",
@@ -2079,11 +2147,31 @@
         "a": "The package covers up to 320 km round trip. If the total distance exceeds this (e.g., extra detours), additional km is charged at the per-km rate. Meals, entry tickets, and guide fees are not included.",
         "question": "Are there any extra charges beyond the package price?",
         "answer": "The package covers up to 320 km round trip. If the total distance exceeds this (e.g., extra detours), additional km is charged at the per-km rate. Meals, entry tickets, and guide fees are not included."
+      },
+      {
+        "q": "Are ECR tolls and the Puducherry interstate permit included in the 1-day Pondicherry fare?",
+        "a": "Yes. For our 1-day Chennai to Pondicherry package (starting from ₹5,685 in an AC Sedan), verified ECR highway tolls, the Puducherry commercial entry permit, and driver bata are all included upfront. Only destination parking fees are paid at actuals."
+      },
+      {
+        "q": "Can we cover Mahabalipuram and Auroville on the way to Pondicherry?",
+        "a": "Yes. Since the drive follows East Coast Road (ECR), you can stop at Mahabalipuram Shore Temple and Auroville Matrimandir viewing point on the way to White Town and Promenade Beach."
+      },
+      {
+        "q": "How many kilometers is the Chennai to Pondicherry round trip?",
+        "a": "The round trip via ECR is approximately 320 to 350 km depending on your Chennai pickup locality and local stops inside Pondicherry and Auroville."
+      },
+      {
+        "q": "What advance payment is needed to confirm the Pondicherry cab?",
+        "a": "A ₹500 advance confirms cars (Sedan, Ertiga, Carens, Innova, Crysta) and ₹1,000 confirms Tempo Traveller or Urbania. It is 100% adjusted in your final bill and refundable up to 6 hours before pickup."
+      },
+      {
+        "q": "Can we book a 2-day Pondicherry weekend trip instead of a same-day return?",
+        "a": "Yes. You can switch the stay duration to 2 days in the booking card to see exact multi-day vehicle rates including driver halting bata and estimated tolls."
       }
     ],
     "whatsappMsg": "Hi Kalidass Travels, I want to book the Chennai to Pondicherry 1-Day Trip Package. Please share availability and cab options.",
-    "metaTitle": "Chennai to Pondicherry 1-Day Cab (From ₹5,685) | Kalidass Travels",
-    "metaDescription": "Chennai to Pondicherry one day cab from ₹5,685 Sedan (AC). Ertiga ₹7,265, Innova ₹8,325. Verified ECR tolls, PY permit & driver bata included.",
+    "metaTitle": "Chennai to Pondicherry 1-Day Cab (₹5,685) | Kalidass",
+    "metaDescription": "Chennai to Pondicherry 1-day ECR cab from ₹5,685 Sedan, ₹7,265 Ertiga, ₹8,325 Innova. ECR tolls, PY permit & driver bata included. ₹500 advance.",
     "keywords": "chennai to pondicherry cab, chennai to pondicherry taxi package, chennai to pondicherry one day trip, ecr cab to pondicherry, pondicherry day trip from chennai, chennai pondy taxi fare, auroville day trip from chennai",
     "serviceType": "TaxiService",
     "origin": "Chennai",
@@ -2188,8 +2276,8 @@
       ]
     },
     "whatsappMsg": "Hi, I would like to book the Chennai City Sightseeing (1 Day Trip).",
-    "metaTitle": "Chennai City Sightseeing Cab Tour | Kalidass Travels",
-    "metaDescription": "Explore Chennai in comfort: Marina Beach, Kapaleeshwarar Temple, San Thome Basilica & Fort St George. 12 Hrs / 120 Km AC cabs from ₹3,700.",
+    "metaTitle": "Chennai City Tour 1-Day Cab (From ₹3,700) | Kalidass",
+    "metaDescription": "1-day Chennai sightseeing cab from ₹3,700 (12h/120km AC Sedan). Covers Marina Beach, Kapaleeshwarar Temple, San Thome & Fort St. George. Zero surge.",
     "keywords": "chennai city sightseeing cab, one day chennai tour taxi, chennai local sightseeing car rental, chennai city tour package cab, chennai temple tour cab, chennai sight seeing car booking",
     "serviceType": "TaxiService",
     "origin": "Chennai",
@@ -2224,6 +2312,26 @@
         "a": "Doorstep pickup and drop are provided anywhere within Chennai city limits, including your home, hotel, Chennai Central Railway Station (MAS), or Chennai Airport (MAA).",
         "question": "Where does the driver pick us up and drop us off?",
         "answer": "Doorstep pickup and drop are provided anywhere within Chennai city limits, including your home, hotel, Chennai Central Railway Station (MAS), or Chennai Airport (MAA)."
+      },
+      {
+        "q": "How many hours and kilometers are included in the 1-day Chennai city tour?",
+        "a": "The standard Chennai city sightseeing package includes 12 hours and 120 km (starting from ₹3,700 for an AC Sedan). Shorter 8-hour / 80 km city packages are also available if you have limited time."
+      },
+      {
+        "q": "What is the best order to visit Chennai sightseeing places in one day?",
+        "a": "Start at 8:00 AM with Kapaleeshwarar Temple and San Thome Basilica, visit Government Museum and Fort St. George before lunch, explore DakshinaChitra or VGP/Guindy Park in the afternoon, and finish at Marina Beach or Elliot’s Beach around sunset."
+      },
+      {
+        "q": "Are Chennai Airport (MAA) or Central Railway Station pickups available for city tours?",
+        "a": "Yes. We offer doorstep pickup and drop from Chennai Airport (MAA), Chennai Central, Egmore Station, Tambaram, OMR, Velachery, T. Nagar, and any Chennai hotel."
+      },
+      {
+        "q": "What is the booking advance and cancellation policy?",
+        "a": "Pay ₹500 advance to confirm a car (₹1,000 for Tempo Traveller). The advance is deducted from your final fare and is 100% refundable if cancelled 6 or more hours prior to pickup."
+      },
+      {
+        "q": "What happens if our sightseeing exceeds 12 hours or 120 km?",
+        "a": "Extra usage beyond the package limit is billed transparently at published extra-hour and extra-km rates shown on your quote before booking—with zero surge pricing."
       }
     ]
   },
@@ -2472,10 +2580,30 @@
         "a": "No — ASI monument tickets (₹40–₹80 per person) are paid separately at the gate. Your driver knows the exact entry points.",
         "question": "Are entry tickets included in the cab package?",
         "answer": "No — ASI monument tickets (₹40–₹80 per person) are paid separately at the gate. Your driver knows the exact entry points."
+      },
+      {
+        "q": "How much is a 1-day Chennai to Mahabalipuram round-trip cab?",
+        "a": "A 1-day Chennai to Mahabalipuram cab starts from ₹4,075 for an AC Sedan (250 km minimum billing), including ECR highway tolls and driver bata. Ertiga, Carens, Innova, and Tempo Traveller options are also available."
+      },
+      {
+        "q": "Which places are covered in a 1-day Mahabalipuram ECR tour?",
+        "a": "Standard stops include Shore Temple, Five Rathas (Pancha Rathas), Arjuna’s Penance, Krishna’s Butter Ball, Lighthouse, Tiger Cave, and optional stops at DakshinaChitra or Kovalam Beach along ECR."
+      },
+      {
+        "q": "How long does it take to drive from Chennai to Mahabalipuram via ECR?",
+        "a": "It takes about 1 hour 15 minutes to 1 hour 45 minutes (55–65 km) via East Coast Road depending on your pickup area in Chennai."
+      },
+      {
+        "q": "Are ECR tolls and driver bata included in the 1-day package?",
+        "a": "Yes. Verified ECR tolls and driver bata are included in the 1-day Mahabalipuram package fare. Monument entry tickets and parking slips are extra at actuals."
+      },
+      {
+        "q": "What advance payment is needed to confirm the booking?",
+        "a": "A ₹500 advance confirms cars (₹1,000 for Tempo Traveller), 100% deducted from the final bill and refundable up to 6 hours prior to pickup."
       }
     ],
     "whatsappMsg": "Hi Kalidass Travels, I want to book the Chennai to Mahabalipuram 1-Day ECR Temple & Beach Tour.",
-    "metaTitle": "Chennai to Mahabalipuram Cab | Kalidass Travels",
+    "metaTitle": "Chennai to Mahabalipuram 1-Day Cab (₹4,075) | Kalidass",
     "metaDescription": "One-day Chennai to Mahabalipuram cab tour via ECR (250 km). Covers Shore Temple, Five Rathas & Kovalam Beach. All-inclusive AC Sedan from ₹4,075.",
     "keywords": "chennai to mahabalipuram cab, mahabalipuram day trip from chennai, mahabalipuram ecr tour taxi, shore temple cab package chennai, pallava temples cab tour chennai, mamallapuram one day trip cab",
     "serviceType": "TaxiService",
@@ -3020,8 +3148,8 @@
       }
     ],
     "whatsappMsg": "Hi Kalidass Travels, I need an airport taxi from Velachery to Chennai Airport. Please confirm cab availability.",
-    "metaTitle": "Velachery to Chennai Airport Taxi | Fixed Fare Cabs from ₹950",
-    "metaDescription": "Book 24/7 airport taxi from Velachery to Chennai Airport (MAA). Fixed flat rate from ₹950 with zero surge. Clean AC Sedans & Ertiga. 15 min doorstep pickup.",
+    "metaTitle": "Velachery to Chennai Airport Taxi – ₹950 Flat Fare",
+    "metaDescription": "Velachery to Chennai Airport (MAA) taxi at ₹950 flat (AC Sedan), ₹1,400 Ertiga. 20-min ride, 60-min flight delay buffer, 24/7 pickup, zero surge.",
     "keywords": "velachery to chennai airport taxi, airport cab from velachery, velachery airport drop cab, velachery to maa airport cab fare, chennai airport taxi velachery, flat rate airport cab velachery, 24/7 airport taxi velachery chennai",
     "serviceType": "TaxiService",
     "origin": "Velachery, Chennai",
@@ -3582,8 +3710,8 @@
       }
     ],
     "whatsappMsg": "Hi Kalidass Travels, I need an airport taxi from Anna Nagar to Chennai Airport. Please confirm cab availability.",
-    "metaTitle": "Anna Nagar to Chennai Airport Taxi | Fixed Fare Cabs from ₹1,300",
-    "metaDescription": "Book 24/7 airport taxi from Anna Nagar to Chennai Airport (MAA). Fixed rate from ₹1,300 with zero surge. Clean AC Sedans & Ertiga. Doorstep pickup across Shanthi Colony.",
+    "metaTitle": "Anna Nagar to Chennai Airport Taxi – ₹1,300 Flat",
+    "metaDescription": "Anna Nagar & Shanthi Colony to Chennai Airport (MAA) cab at ₹1,300 flat (AC Sedan), ₹1,800 Ertiga. 35 mins via 100 Ft Rd. 24/7 pickup, zero surge.",
     "keywords": "anna nagar to chennai airport taxi, airport cab from anna nagar, anna nagar airport drop cab, anna nagar to maa airport taxi fare, chennai airport taxi anna nagar, flat rate airport cab anna nagar",
     "serviceType": "TaxiService",
     "origin": "Anna Nagar, Chennai",
@@ -3710,8 +3838,8 @@
       }
     ],
     "whatsappMsg": "Hi Kalidass Travels, I need an airport taxi from Sholinganallur to Chennai Airport. Please confirm cab availability.",
-    "metaTitle": "Sholinganallur to Chennai Airport Taxi | OMR Cabs from ₹1,000",
-    "metaDescription": "Book 24/7 airport taxi from Sholinganallur OMR to Chennai Airport (MAA). Fixed flat rate from ₹1,000 with zero surge. Via 200 Ft Radial Road in 30 mins.",
+    "metaTitle": "Sholinganallur to Chennai Airport Taxi – ₹1,000 Flat",
+    "metaDescription": "Sholinganallur OMR to Chennai Airport (MAA) cab at ₹1,000 flat (AC Sedan), ₹1,400 Ertiga. 30 mins via Radial Rd. 24/7 doorstep pickup, zero surge.",
     "keywords": "sholinganallur to chennai airport taxi, airport cab from sholinganallur, omr airport taxi, sholinganallur airport drop cab, sholinganallur to maa airport taxi fare, flat rate airport cab omr",
     "serviceType": "TaxiService",
     "origin": "Sholinganallur, Chennai",
@@ -3838,8 +3966,8 @@
       }
     ],
     "whatsappMsg": "Hi Kalidass Travels, I need an airport taxi from Porur to Chennai Airport. Please confirm cab availability.",
-    "metaTitle": "Porur to Chennai Airport Taxi | Fixed Fare Cabs from ₹1,100",
-    "metaDescription": "Book 24/7 airport taxi from Porur to Chennai Airport (MAA). Fixed flat rate from ₹1,100 with zero surge. Clean AC Sedans & Ertiga. DLF & Ramapuram doorstep pickup.",
+    "metaTitle": "Porur to Chennai Airport Taxi – ₹1,100 Flat Fare",
+    "metaDescription": "Porur, DLF IT Park & Ramapuram to Chennai Airport (MAA) cab at ₹1,100 flat (AC Sedan), ₹1,550 Ertiga. 25 mins via Mount–Poonamallee Rd. Zero surge.",
     "keywords": "porur to chennai airport taxi, airport cab from porur, dlf airport taxi, porur airport drop cab, porur to maa airport taxi fare, flat rate airport cab porur",
     "serviceType": "TaxiService",
     "origin": "Porur, Chennai",
@@ -4520,8 +4648,8 @@
       }
     ],
     "whatsappMsg": "Hi Kalidass Travels, I would like to book the Chennai to Madurai Meenakshi Temple Tour Package. Please confirm availability.",
-    "metaTitle": "Chennai to Madurai Meenakshi Temple Tour Package | 2 & 3 Days Cabs",
-    "metaDescription": "Book Chennai to Madurai Meenakshi Temple tour package from ₹15,256 for 2 Days. AC Sedans, Innova Crysta & Tempo. Covers Meenakshi Amman, Thiruparankundram & Alagar Kovil.",
+    "metaTitle": "Chennai to Madurai Temple Cab (₹15,256) | Kalidass",
+    "metaDescription": "Chennai to Madurai Meenakshi Temple 2 or 3 days cab from ₹15,256 Sedan. Covers Meenakshi Amman, Thiruparankundram & Alagar Kovil. Est. tolls inc.",
     "keywords": "chennai to madurai temple tour package, chennai to madurai car package, madurai meenakshi amman temple taxi, chennai to madurai tempo traveller, madurai temple darshan package from chennai",
     "serviceType": "TaxiService",
     "origin": "Chennai",

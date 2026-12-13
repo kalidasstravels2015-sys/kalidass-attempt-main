@@ -3,7 +3,7 @@ import BookingEngine from './BookingEngine.jsx';
 
 /**
  * Unified Tour Booking Engine:
- * Delegates to the unified Savaari standard BookingEngine component.
+ * Delegates to the Kalidass Transparent Tariff BookingEngine component.
  * Automatically hides destination input for fixed temple tour packages.
  */
 export default function TourBookingEngine({

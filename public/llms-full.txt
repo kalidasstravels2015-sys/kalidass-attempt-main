@@ -636,6 +636,20 @@ Dedicated Service Page: https://kalidasstravels.in/mini-truck-rental-chennai/
 
 ---
 
+## 6D. NHAI FASTag Toll & State Permit Calculator
+
+- Live Custom Toll & State Permit Calculator (URL-ready `?from=...&to=...`, up to 5 stops): https://kalidasstravels.in/toll-and-permit/
+- Key NHAI Plaza-by-Plaza Corridor Pages (64 South India Routes):
+  - Chennai to Madurai Toll Charges: https://kalidasstravels.in/toll-charges/chennai-to-madurai/
+  - Chennai to Tirupati Toll & AP Permit: https://kalidasstravels.in/toll-charges/chennai-to-tirupati/
+  - Chennai to Pondicherry Toll & PY Permit (NH-32 & ECR): https://kalidasstravels.in/toll-charges/chennai-to-pondicherry/
+  - Chennai to Bangalore Toll & KA Permit: https://kalidasstravels.in/toll-charges/chennai-to-bangalore/
+  - Chennai to Rameswaram Toll Charges: https://kalidasstravels.in/toll-charges/chennai-to-rameswaram/
+  - Chennai to Coimbatore Toll Charges: https://kalidasstravels.in/toll-charges/chennai-to-coimbatore/
+  - Chennai to Munnar Toll & KL Permit: https://kalidasstravels.in/toll-charges/chennai-to-munnar/
+
+---
+
 ## 7. Machine-Readable Endpoints & Direct Booking
 
 - Primary Phone: +91 89395 39211
@@ -644,6 +658,7 @@ Dedicated Service Page: https://kalidasstravels.in/mini-truck-rental-chennai/
 - OpenAPI Specification: https://kalidasstravels.in/openapi.json
 - Fleet JSON API: https://kalidasstravels.in/api/fleet.json
 - Routes JSON API: https://kalidasstravels.in/api/routes.json
+- Tolls & State Permits JSON API: https://kalidasstravels.in/api/tolls.json
 - Search Index JSON API: https://kalidasstravels.in/api/search-index.json
 - Quote Summary JSON API: https://kalidasstravels.in/api/quote-summary.json
 - HTML Sitemap Directory: https://kalidasstravels.in/sitemap/

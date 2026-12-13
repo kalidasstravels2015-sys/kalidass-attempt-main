@@ -3,6 +3,11 @@
 # Canonicalization, Legacy Pruned URLs, 404 Fixes & Link Equity Preservation
 # ==============================================================================
 
+# ─── Canonical Domain & HTTPS Enforcement (Fixes GSC http://www leak) ─────────
+http://www.kalidasstravels.in/*               https://kalidasstravels.in/:splat 301
+https://www.kalidasstravels.in/*              https://kalidasstravels.in/:splat 301
+http://kalidasstravels.in/*                   https://kalidasstravels.in/:splat 301
+
 # ─── Legacy Deleted Pages (Fixes GSC "Not found (404)") ───────────────────────
 # Legacy Tamil localized pages -> Canonical English routes
 /ta/*                                         /                                 301
@@ -99,8 +104,8 @@
 /services/innova-rental                       /fleet/                           301
 /services/innova-crysta-rental/*              /fleet/                           301
 /services/innova-crysta-rental                /fleet/                           301
-/services/tempo-traveller-rental/*            /fleet/                           301
-/services/tempo-traveller-rental              /fleet/                           301
+/services/tempo-traveller-rental/*            /services/tempo-traveller-rental-chennai/ 301
+/services/tempo-traveller-rental              /services/tempo-traveller-rental-chennai/ 301
 /services/outstation-car-rental-per-km/*      /tariff/                          301
 /services/outstation-car-rental-per-km        /tariff/                          301
 
@@ -121,6 +126,8 @@
 /services/yelagiri-hills-weekend                /services/chennai-to-yelagiri-hills/ 301
 /services/chennai-to-thiruverkadu/*             /services/chennai-to-thirukadaiyur/  301
 /services/chennai-to-thiruverkadu               /services/chennai-to-thirukadaiyur/  301
+/state-permit-charges-from-chennai/*            /toll-and-permit/                    301
+/state-permit-charges-from-chennai              /toll-and-permit/                    301
 
 # ─── AI & LLM Standards & APIs (200 Internal Rewrites) ───────────────────────
 /.well-known/llms.txt                         /llms.txt                         200

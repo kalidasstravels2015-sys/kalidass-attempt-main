@@ -5,9 +5,11 @@ import GoogleRatingBadge from '../../components/GoogleRatingBadge.astro';
 import FAQAccordion from '../../components/FAQAccordion.astro';
 import TollAndPermitFinder from '../../components/TollAndPermitFinder.jsx';
 import { getAllTollCorridors, getAllStatePermitSchedules, getNhaiDatasetMeta } from '../../lib/tollCorridors.js';
-import { Receipt, ShieldCheck, ArrowRight, Landmark, MapPin } from 'lucide-react';
+import { Receipt, ShieldCheck, Landmark, MapPin, ChevronDown } from 'lucide-react';
 
 const corridors = getAllTollCorridors();
+const popularCorridors = corridors.slice(0, 8);
+const remainingCorridors = corridors.slice(8);
 const statePermits = getAllStatePermitSchedules();
 const meta = getNhaiDatasetMeta();
 
@@ -103,108 +105,123 @@ const hubSchema = [
   <main class="py-4 sm:py-6 px-3 sm:px-4 bg-m3-surface-container-low">
     <div class="max-w-5xl mx-auto space-y-6">
       <!-- Interactive Any-Route Highway Toll & Permit Calculator -->
-      <TollAndPermitFinder client:load syncUrl={true} initialViewMode="results" />
+      <TollAndPermitFinder client:load syncUrl={true} initialViewMode="form" />
 
       <!-- Quick State Permit Overview Strip -->
       <section class="bg-m3-surface-container-lowest rounded-m3-lg border border-m3-outline-variant p-4 sm:p-6 shadow-m3-1 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base sm:text-lg font-bold text-m3-on-surface font-heading flex items-center gap-2">
-              <Landmark className="w-5 h-5 text-m3-primary shrink-0" />
-              <span>Interstate CheckPost Permit Fees from Tamil Nadu (2026)</span>
-            </h2>
-            <p class="text-xs sm:text-sm text-m3-on-surface-variant mt-0.5">
-              Official Parivahan CheckPost tax rates for yellow-board tourist taxis and Tempo Travellers (white-board private cars pay ₹0).
-            </p>
-          </div>
-          <a
-            href="/state-permit-charges-from-chennai/"
-            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-m3-full bg-m3-secondary-container hover:bg-m3-secondary-container/80 text-m3-on-secondary-container text-xs font-semibold transition self-start"
-          >
-            <span>Full Permit Schedule</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </a>
+        <div>
+          <h2 id="interstate-permit-heading" class="text-base sm:text-lg font-bold text-m3-on-surface font-heading flex items-center gap-2">
+            <Landmark className="w-5 h-5 text-m3-primary shrink-0" />
+            <span>Interstate CheckPost Permit Fees from Tamil Nadu (2026)</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-m3-on-surface-variant mt-0.5">
+            Official Parivahan CheckPost tax rates for yellow-board tourist taxis and Tempo Travellers (white-board private cars pay ₹0).
+          </p>
         </div>
 
-        <div class="overflow-x-auto rounded-m3-md border border-m3-outline-variant">
-          <table class="w-full text-left text-xs sm:text-sm">
-            <thead class="bg-m3-surface-container-low text-m3-on-surface-variant border-b border-m3-outline-variant">
+        <div
+          tabindex="0"
+          role="region"
+          aria-labelledby="interstate-permit-heading"
+          class="overflow-x-auto rounded-m3-md border border-m3-outline-variant"
+        >
+          <table class="permit-table w-full text-left text-xs sm:text-sm">
+            <thead class="bg-m3-surface-container-low text-m3-on-surface-variant">
               <tr>
-                <th class="py-3 px-4 font-semibold">Entry State</th>
-                <th class="py-3 px-4 font-semibold">Billing Mode</th>
-                <th class="py-3 px-4 font-semibold text-right">Sedan (4+1)</th>
-                <th class="py-3 px-4 font-semibold text-right">Ertiga (6+1)</th>
-                <th class="py-3 px-4 font-semibold text-right">Innova / Crysta</th>
-                <th class="py-3 px-4 font-semibold text-right">Tempo 12S / 14S</th>
-                <th class="py-3 px-4 font-semibold text-right">17S+ / Urbania</th>
+                <th scope="col" class="sticky-col-1 bg-m3-surface-container-low border-b border-m3-outline-variant py-3 px-2.5 sm:px-4 font-semibold">Entry State</th>
+                <th scope="col" class="sticky-col-2 bg-m3-surface-container-low border-b border-r border-m3-outline-variant py-3 px-2 sm:px-4 font-semibold">Billing Mode</th>
+                <th scope="col" class="bg-m3-surface-container-low border-b border-m3-outline-variant py-3 px-3 sm:px-4 font-semibold text-right whitespace-nowrap">Sedan (4+1)</th>
+                <th scope="col" class="bg-m3-surface-container-low border-b border-m3-outline-variant py-3 px-3 sm:px-4 font-semibold text-right whitespace-nowrap">Ertiga (6+1)</th>
+                <th scope="col" class="bg-m3-surface-container-low border-b border-m3-outline-variant py-3 px-3 sm:px-4 font-semibold text-right whitespace-nowrap">Innova / Crysta</th>
+                <th scope="col" class="bg-m3-surface-container-low border-b border-m3-outline-variant py-3 px-3 sm:px-4 font-semibold text-right whitespace-nowrap">Tempo 12S / 14S</th>
+                <th scope="col" class="bg-m3-surface-container-low border-b border-m3-outline-variant py-3 px-3 sm:px-4 font-semibold text-right whitespace-nowrap">17S+ / Urbania</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-m3-outline-variant">
+            <tbody>
               {statePermits.filter((s) => s.code !== 'TN').map((st) => (
-                <tr class="hover:bg-m3-surface-container-low/50">
-                  <td class="py-3 px-4 font-semibold text-m3-on-surface">{st.stateName} ({st.code})</td>
-                  <td class="py-3 px-4 text-m3-on-surface-variant">{st.taxMode === 'DAYS' ? 'Per Day' : `${st.validityDays}-Day Slab`}</td>
-                  <td class="py-3 px-4 text-right font-mono font-bold text-m3-on-surface">₹{Number(st.rates.sedan || 0).toLocaleString('en-IN')}</td>
-                  <td class="py-3 px-4 text-right font-mono font-bold text-m3-on-surface">₹{Number(st.rates.suv || 0).toLocaleString('en-IN')}</td>
-                  <td class="py-3 px-4 text-right font-mono font-bold text-m3-on-surface">₹{Number(st.rates.muv || 0).toLocaleString('en-IN')}</td>
-                  <td class="py-3 px-4 text-right font-mono font-bold text-m3-on-surface">₹{Number(st.rates.tempo || 0).toLocaleString('en-IN')}</td>
-                  <td class="py-3 px-4 text-right font-mono font-bold text-m3-on-surface">₹{Number(st.rates.coach || 0).toLocaleString('en-IN')}</td>
+                <tr class="group hover:bg-m3-surface-container-low transition-colors">
+                  <th scope="row" class="sticky-col-1 bg-m3-surface-container-lowest group-hover:bg-m3-surface-container-low border-b border-m3-outline-variant group-last:border-b-0 py-3 px-2.5 sm:px-4 font-semibold text-m3-on-surface transition-colors">
+                    {st.stateName} ({st.code})
+                  </th>
+                  <td class="sticky-col-2 bg-m3-surface-container-lowest group-hover:bg-m3-surface-container-low border-b border-r border-m3-outline-variant group-last:border-b-0 py-3 px-2 sm:px-4 text-m3-on-surface-variant transition-colors">
+                    {st.taxMode === 'DAYS' ? 'Per Day' : `${st.validityDays}-Day Slab`}
+                  </td>
+                  <td class="border-b border-m3-outline-variant group-last:border-b-0 py-3 px-3 sm:px-4 text-right font-mono font-bold text-m3-on-surface whitespace-nowrap tabular-nums">₹{Number(st.rates.sedan || 0).toLocaleString('en-IN')}</td>
+                  <td class="border-b border-m3-outline-variant group-last:border-b-0 py-3 px-3 sm:px-4 text-right font-mono font-bold text-m3-on-surface whitespace-nowrap tabular-nums">₹{Number(st.rates.suv || 0).toLocaleString('en-IN')}</td>
+                  <td class="border-b border-m3-outline-variant group-last:border-b-0 py-3 px-3 sm:px-4 text-right font-mono font-bold text-m3-on-surface whitespace-nowrap tabular-nums">₹{Number(st.rates.muv || 0).toLocaleString('en-IN')}</td>
+                  <td class="border-b border-m3-outline-variant group-last:border-b-0 py-3 px-3 sm:px-4 text-right font-mono font-bold text-m3-on-surface whitespace-nowrap tabular-nums">₹{Number(st.rates.tempo || 0).toLocaleString('en-IN')}</td>
+                  <td class="border-b border-m3-outline-variant group-last:border-b-0 py-3 px-3 sm:px-4 text-right font-mono font-bold text-m3-on-surface whitespace-nowrap tabular-nums">₹{Number(st.rates.coach || 0).toLocaleString('en-IN')}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+
+        <!-- Mobile Swipe Hint -->
+        <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant md:hidden mt-1">
+          <span>👉 Swipe horizontally to view all vehicle permit rates</span>
+        </div>
       </section>
 
-      <!-- All Corridor Toll Pages Directory -->
+      <!-- Popular Routes + Collapsible Full Directory (SEO-safe, Mobile-clean) -->
       <section class="bg-m3-surface-container-lowest rounded-m3-lg border border-m3-outline-variant p-4 sm:p-6 shadow-m3-1 space-y-4">
         <div>
           <h2 class="text-base sm:text-lg font-bold text-m3-on-surface font-heading flex items-center gap-2">
             <Receipt className="w-5 h-5 text-m3-primary shrink-0" />
-            <span>Verified Highway Toll Directory ({corridors.length} South India Routes)</span>
+            <span>Popular Highway Toll Guides</span>
           </h2>
           <p class="text-xs sm:text-sm text-m3-on-surface-variant mt-0.5">
-            Select any corridor for plaza-by-plaza NHAI FASTag breakdowns, 24-hour return rates, Tempo Traveller tolls, and border permits.
+            Tap any route for plaza-by-plaza NHAI FASTag charges, 24h return savings, and border permits.
           </p>
         </div>
 
-        <div class="overflow-x-auto rounded-m3-md border border-m3-outline-variant">
-          <table class="w-full text-left text-xs sm:text-sm">
-            <thead class="bg-m3-surface-container-low text-m3-on-surface-variant border-b border-m3-outline-variant">
-              <tr>
-                <th class="py-3 px-4 font-semibold">Corridor</th>
-                <th class="py-3 px-4 font-semibold text-right">Distance</th>
-                <th class="py-3 px-4 font-semibold text-center">Plazas</th>
-                <th class="py-3 px-4 font-semibold text-right">Car (1-Way)</th>
-                <th class="py-3 px-4 font-semibold text-right">Car (24h Ret.)</th>
-                <th class="py-3 px-4 font-semibold text-right">Tempo (1-Way)</th>
-                <th class="py-3 px-4 font-semibold text-right">State Permit</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-m3-outline-variant">
-              {corridors.map((c) => (
-                <tr class="hover:bg-m3-surface-container-low/50 transition-colors">
-                  <td class="py-3 px-4">
-                    <a href={`/toll-charges/${c.slug}/`} class="font-semibold text-m3-primary hover:underline">
-                      {c.origin} to {c.destination} Tolls
-                    </a>
-                    <div class="text-xs text-m3-on-surface-variant">{c.highwayLabel}</div>
-                  </td>
-                  <td class="py-3 px-4 text-right font-mono text-m3-on-surface-variant">{c.oneWayKm} km</td>
-                  <td class="py-3 px-4 text-center font-mono font-semibold text-m3-on-surface-variant">{c.plazaCount}</td>
-                  <td class="py-3 px-4 text-right font-mono font-bold text-m3-on-surface">₹{c.totals.carOneWay.toLocaleString('en-IN')}</td>
-                  <td class="py-3 px-4 text-right font-mono font-semibold text-m3-on-surface-variant">₹{c.totals.carReturn24h.toLocaleString('en-IN')}</td>
-                  <td class="py-3 px-4 text-right font-mono font-bold text-m3-on-surface">₹{c.totals.tempoOneWay.toLocaleString('en-IN')}</td>
-                  <td class="py-3 px-4 text-right font-mono text-m3-on-surface-variant">
-                    {c.permits.sedan.totalPermit > 0
-                      ? `${c.permits.sedan.stateCodeLabel}: ₹${c.permits.sedan.totalPermit}+`
-                      : '₹0 (Same State)'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          {popularCorridors.map((c) => (
+            <a
+              href={`/toll-charges/${c.slug}/`}
+              class="group flex items-center justify-between gap-2 p-3 rounded-m3-md border border-m3-outline-variant/80 bg-m3-surface-container-low/50 hover:bg-m3-surface-container-low hover:border-m3-primary/50 transition-colors"
+            >
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-bold text-m3-on-surface group-hover:text-m3-primary truncate">
+                  {c.origin} ➔ {c.destination}
+                </div>
+                <div class="text-[11px] text-m3-on-surface-variant mt-0.5">
+                  {c.oneWayKm} km &bull; {c.plazaCount} plazas
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-xs sm:text-sm font-extrabold font-mono text-[#111827] dark:text-white tabular-nums">
+                  ₹{c.totals.carOneWay.toLocaleString('en-IN')}
+                </div>
+                <div class="text-[10px] text-m3-on-surface-variant">Car 1-way</div>
+              </div>
+            </a>
+          ))}
         </div>
+
+        {remainingCorridors.length > 0 && (
+          <details class="group rounded-m3-md border border-m3-outline-variant/80 bg-m3-surface-container-low/40">
+            <summary class="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-m3-primary cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden">
+              <span>View all {corridors.length} South India toll routes</span>
+              <ChevronDown className="w-4 h-4 shrink-0 transition-transform duration-200 group-open:rotate-180" />
+            </summary>
+            <div class="px-3.5 pb-3.5 pt-2 border-t border-m3-outline-variant/60 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              {remainingCorridors.map((c) => (
+                <a
+                  href={`/toll-charges/${c.slug}/`}
+                  class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-m3-sm hover:bg-m3-surface-container-lowest border border-transparent hover:border-m3-outline-variant/70 transition-colors text-xs"
+                >
+                  <span class="font-medium text-m3-on-surface hover:text-m3-primary truncate">
+                    {c.origin} ➔ {c.destination}
+                  </span>
+                  <span class="font-mono font-bold text-[#111827] dark:text-white shrink-0 tabular-nums">
+                    ₹{c.totals.carOneWay.toLocaleString('en-IN')}
+                  </span>
+                </a>
+              ))}
+            </div>
+          </details>
+        )}
       </section>
 
       <section class="bg-m3-surface-container-lowest rounded-m3-lg border border-m3-outline-variant p-4 sm:p-6 shadow-m3-1">
@@ -216,3 +233,43 @@ const hubSchema = [
     </div>
   </main>
 </Layout>
+
+<style>
+  .permit-table {
+    --col-state-w: 7rem;
+    --col-mode-w: 4.75rem;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  @media (min-width: 640px) {
+    .permit-table {
+      --col-state-w: 11rem;
+      --col-mode-w: 6.75rem;
+    }
+  }
+
+  .permit-table .sticky-col-1 {
+    position: sticky;
+    inset-inline-start: 0;
+    width: var(--col-state-w);
+    min-width: var(--col-state-w);
+    max-width: var(--col-state-w);
+    z-index: 10;
+  }
+
+  .permit-table .sticky-col-2 {
+    position: sticky;
+    inset-inline-start: var(--col-state-w);
+    width: var(--col-mode-w);
+    min-width: var(--col-mode-w);
+    max-width: var(--col-mode-w);
+    z-index: 10;
+    box-shadow: 4px 0 8px -4px rgb(15 23 42 / 0.14);
+  }
+
+  .permit-table thead .sticky-col-1,
+  .permit-table thead .sticky-col-2 {
+    z-index: 20;
+  }
+</style>

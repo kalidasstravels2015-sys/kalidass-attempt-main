@@ -23,6 +23,8 @@ import {
   ArrowDown,
   ExternalLink,
   Sparkles,
+  LocateFixed,
+  Loader2,
   X
 } from 'lucide-react';
 import WhatsAppIcon from './react/WhatsAppIcon.jsx';
@@ -33,7 +35,7 @@ import { peekNextQuotationId, getNextQuotationId, getFormattedDateCode, formatWh
 import { loadGoogleMaps } from '../lib/googleMapsLoader';
 import LocationPicker from './LocationPicker';
 import { getFleetImageDimensions } from '../utils/vehicleMetadata';
-import { formatPickedPlaceName, formatRouteEndpoint } from '../utils/placeFormatter';
+import { formatPickedPlaceName, formatRouteEndpoint, formatCompactStopName } from '../utils/placeFormatter';
 import {
   KNOWN_DESTINATIONS,
   ROUTE_REALISTIC_HOURS,
@@ -771,7 +773,7 @@ export default function BookingEngine({
   const [outstationPickup, setOutstationPickup] = useState(
     forceEmptyLocations
       ? ''
-      : (initialPickup || prefill.pickupLocation || (!isValidIsoDateTime(prefill.pickup) && prefill.pickup) || (isTourService ? '' : 'Chennai, Tamil Nadu'))
+      : (initialPickup || prefill.pickupLocation || (!isValidIsoDateTime(prefill.pickup) && prefill.pickup) || '')
   );
   const [outstationDrop, setOutstationDrop] = useState(
     detectedDestination || initialDrop || ''
@@ -1039,11 +1041,58 @@ export default function BookingEngine({
   const returnInputRef = useRef(null);
   const vehicleScrollerRef = useRef(null);
   const [validationError, setValidationError] = useState('');
+  const [locatingPickup, setLocatingPickup] = useState(false);
   const [mapPickerState, setMapPickerState] = useState({
     open: false,
     target: null,
     initialAddress: '',
   });
+
+  const handleUseCurrentLocation = useCallback(() => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setValidationError('Location access is not supported on this device. Please type your pickup area.');
+      return;
+    }
+    setLocatingPickup(true);
+    setValidationError('');
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const coords = {
+          lat: Number(pos.coords.latitude),
+          lng: Number(pos.coords.longitude),
+        };
+        hasUserModifiedFormRef.current = true;
+        setOriginCoords(coords);
+        let resolvedLabel = `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`;
+        try {
+          await loadGoogleMaps();
+          if (window.google?.maps?.Geocoder) {
+            const geocoder = new window.google.maps.Geocoder();
+            const geocodeRes = await new Promise((resolve) => {
+              geocoder.geocode({ location: coords }, (results, status) => {
+                resolve(status === 'OK' && Array.isArray(results) && results.length > 0 ? results[0] : null);
+              });
+            });
+            if (geocodeRes) {
+              const formatted = formatPickedPlaceName(geocodeRes, geocodeRes.formatted_address || '');
+              if (formatted) resolvedLabel = formatted;
+            }
+          }
+        } catch (_) {}
+        setOutstationPickup(resolvedLabel);
+        setLocatingPickup(false);
+      },
+      (err) => {
+        setLocatingPickup(false);
+        if (err && err.code === 1) {
+          setValidationError('Location permission denied. Please type your pickup area or choose on map.');
+        } else {
+          setValidationError('Could not detect GPS location. Please type your pickup area or choose on map.');
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  }, []);
 
   const openMapPicker = useCallback((target, initialAddress = '') => {
     loadGoogleMaps().catch(() => {});
@@ -1121,8 +1170,9 @@ export default function BookingEngine({
         setValidationError('');
       });
     });
-    attach(localPickupInputRef, (addr) => {
+    attach(localPickupInputRef, (addr, coords) => {
       setOutstationPickup(addr);
+      setOriginCoords(coords);
       setValidationError('');
     });
     attach(airportLocationInputRef, (addr, coords) => {
@@ -2150,7 +2200,7 @@ export default function BookingEngine({
         Array.isArray(effectiveRouteDistance?.legs) &&
         effectiveRouteDistance.legs.length >= 2
       );
-      const multiStopNames = activeMultiStops.map((s) => shortenPlaceName(s.text, s.text));
+      const multiStopNames = activeMultiStops.map((s) => formatCompactStopName(s.text, s.text));
       const allStopsTextCombined = activeMultiStops.map((s) => s.text).join(', ');
       const allStopCoords = [
         ...activeMultiStops.map((s) => s.coords).filter(Boolean),
@@ -2270,10 +2320,10 @@ export default function BookingEngine({
 
         const originName = formatRouteEndpoint(outstationPickup, 'Chennai');
         const destName = isMultiStop
-          ? multiStopNames.join(' ➔ ')
+          ? multiStopNames.join(' → ')
           : (resolvedDestination.name || formatRouteEndpoint(outstationDrop, 'Outstation'));
         const routeSummaryStr = isMultiStop
-          ? `${originName} ➔ ${multiStopNames.join(' ➔ ')} ➔ ${originName}`
+          ? `${originName} → ${multiStopNames.join(' → ')} → ${originName}`
           : `${originName} ⇄ ${destName}`;
 
         const drivingTime = estimateTripDrivingTime({
@@ -2786,6 +2836,20 @@ export default function BookingEngine({
     const nightDrivingWindow = (tariffConfig.policies?.night_window || '10:00 PM to 5:00 AM').replace(/\s+to\s+/i, ' – ');
     const nightDrivingLine = `• Night Driving (${nightDrivingWindow}): ₹${nightDrivingCharge} / night (only if driven)`;
 
+    const cleanPickupText = (outstationPickup || '').trim();
+    const isGenericChennaiOnly = /^chennai(?:\s*,\s*tamil\s*nadu(?:\s*,\s*india)?)?$/i.test(cleanPickupText);
+    const pickupMapUrl =
+      originCoords && Number.isFinite(Number(originCoords.lat)) && Number.isFinite(Number(originCoords.lng))
+        ? `https://maps.google.com/?q=${Number(originCoords.lat).toFixed(6)},${Number(originCoords.lng).toFixed(6)}`
+        : cleanPickupText && !isGenericChennaiOnly
+          ? `https://maps.google.com/?q=${encodeURIComponent(cleanPickupText)}`
+          : '';
+    const pickupLocationLines = pickupMapUrl
+      ? `\n• Pickup Location: ${cleanPickupText || 'Pinned Location'}\n• Pickup Map: ${pickupMapUrl}`
+      : cleanPickupText
+        ? `\n• Pickup Location: ${cleanPickupText}`
+        : '';
+
     if (isLocal) {
       const pkgHours = currentBreakdown.packageHours || 8;
       const pkgKm = currentBreakdown.billedKm || 80;
@@ -2794,7 +2858,7 @@ export default function BookingEngine({
       return `Hi Kalidass Travels, please check cab availability:
 
 *Chennai Local (${pkgHours} Hr / ${pkgKm} Km)*
-• Pickup: ${pickupTime}
+• Pickup: ${pickupTime}${pickupLocationLines}
 • Cab: ${selectedVehicle.name} AC
 
 *Rate Summary*
@@ -2831,11 +2895,21 @@ Ref: ${cleanRef}`;
         : `• Transfer Fare = ₹${(currentBreakdown.kmCost || totalFareNum).toLocaleString('en-IN')}`;
       const airportExtraLabel = hasVerifiedToll ? 'Airport Parking' : 'Toll & Airport Parking';
       const airportExtrasLine = `+ ${airportExtraLabel} as per actual`;
+      const cleanAirportAddr = (airportDropAddress || '').trim();
+      const airportMapUrl =
+        airportCoords && Number.isFinite(Number(airportCoords.lat)) && Number.isFinite(Number(airportCoords.lng))
+          ? `https://maps.google.com/?q=${Number(airportCoords.lat).toFixed(6)},${Number(airportCoords.lng).toFixed(6)}`
+          : cleanAirportAddr
+            ? `https://maps.google.com/?q=${encodeURIComponent(cleanAirportAddr)}`
+            : '';
+      const airportMapLine = airportMapUrl
+        ? `\n• ${airportDirection === 'from' ? 'Drop' : 'Pickup'} Map: ${airportMapUrl}`
+        : '';
 
       return `Hi Kalidass Travels, please check cab availability:
 
 *${routeText}*
-• Pickup: ${pickupTime}
+• Pickup: ${pickupTime}${airportMapLine}
 • Cab: ${selectedVehicle.name} AC
 
 *Rate Summary*
@@ -2915,7 +2989,7 @@ Ref: ${cleanRef}`;
 
 *${currentBreakdown.routeSummary || 'Outstation Trip'}*
 ${tripModeStr}
-• Pickup: ${formattedPickupDate || 'As requested'}${returnLine}
+• Pickup: ${formattedPickupDate || 'As requested'}${returnLine}${pickupLocationLines}
 • Cab: ${selectedVehicle.name} AC
 
 *Rate Summary*
@@ -2940,6 +3014,11 @@ Ref: ${cleanRef}`;
 
     // Validate required fields before proceeding
     if (activeTab === 'outstation') {
+      if (!outstationPickup || !outstationPickup.trim()) {
+        setValidationError('Please enter your pickup area / address or tap "Use current location"');
+        pickupInputRef.current?.focus();
+        return;
+      }
       if (!hideDestination && (!outstationDrop || !outstationDrop.trim())) {
         setValidationError('Please enter your destination city / drop location');
         dropInputRef.current?.focus();
@@ -3265,9 +3344,24 @@ Ref: ${cleanRef}`;
 
               {/* Pickup Location */}
               <div>
-                <label htmlFor="pickup-input" className="block text-xs font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
-                  Pickup Location
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label htmlFor="pickup-input" className="block text-xs font-semibold text-m3-on-surface-variant dark:text-slate-300">
+                    Pickup Location
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleUseCurrentLocation}
+                    disabled={locatingPickup}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded"
+                  >
+                    {locatingPickup ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
+                    )}
+                    <span>{locatingPickup ? 'Locating...' : 'Use current location'}</span>
+                  </button>
+                </div>
                 <div className="relative flex items-center">
                   <input
                     id="pickup-input"
@@ -3280,9 +3374,14 @@ Ref: ${cleanRef}`;
                     onChange={(e) => {
                       setOriginCoords(null);
                       setOutstationPickup(e.target.value);
+                      if (validationError) setValidationError('');
                     }}
-                    placeholder={pickupPlaceholder || "e.g. Chennai, Bangalore, Madurai, Coimbatore"}
-                    className="w-full pl-3.5 pr-20 min-h-[48px] sm:min-h-[50px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border border-m3-outline-variant/80 dark:border-m3-outline-variant/60 rounded-m3-sm text-m3-on-surface dark:text-white placeholder-slate-400 focus:outline-none focus:border-2 focus:border-blue-600 focus:bg-white dark:focus:bg-m3-surface transition-all"
+                    placeholder={pickupPlaceholder || "Enter pickup area / address (e.g. Ashok Nagar, Velachery)"}
+                    className={`w-full pl-3.5 pr-20 min-h-[48px] sm:min-h-[50px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border rounded-m3-sm text-m3-on-surface dark:text-white placeholder-slate-400 focus:outline-none focus:border-2 transition-all ${
+                      validationError && !outstationPickup.trim()
+                        ? 'border-2 border-red-500 ring-2 ring-red-400/40 bg-red-50/40 dark:bg-red-950/30 focus:border-red-600'
+                        : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/60 focus:border-blue-600 focus:bg-white dark:focus:bg-m3-surface'
+                    }`}
                   />
                   <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center">
                     {outstationPickup && (
@@ -3338,31 +3437,19 @@ Ref: ${cleanRef}`;
                           <span>{extraStops.length > 0 ? 'Stop 1 (First Destination)' : 'Destination'}</span>
                         </label>
 
-                        {/* Empty-state subtle label-row trigger (0px vertical height cost, upfront multi-city discoverability) */}
-                        {canAddMultiStops && !hasPrimaryDestination && extraStops.length === 0 && (
-                          <button
-                            type="button"
-                            onClick={handleAddStop}
-                            data-testid="add-stop-header-trigger"
-                            aria-label="Add another stop for a multi-city trip"
-                            className="inline-flex items-center gap-1 py-0.5 px-1.5 -mr-1 rounded-m3-sm text-[11px] font-semibold text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-                          >
-                            <Plus className="w-3 h-3 shrink-0" aria-hidden="true" />
-                            <span>Add stop</span>
-                          </button>
-                        )}
-
                         {extraStops.length > 0 && (
                           <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => handleMoveStop(0, 1)}
-                              className="p-1 rounded text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                              aria-label="Move Stop 1 down"
-                              title="Move Stop 1 down"
-                            >
-                              <ArrowDown className="w-3.5 h-3.5" />
-                            </button>
+                            {hasPrimaryDestination && extraStops.some((s) => s.text.trim()) && (
+                              <button
+                                type="button"
+                                onClick={() => handleMoveStop(0, 1)}
+                                className="p-1 rounded text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                aria-label="Move Stop 1 down"
+                                title="Move Stop 1 down"
+                              >
+                                <ArrowDown className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => handleRemoveStop(0)}
@@ -3456,25 +3543,29 @@ Ref: ${cleanRef}`;
                               </span>
                             </label>
                             <div className="flex items-center gap-0.5">
-                              <button
-                                type="button"
-                                onClick={() => handleMoveStop(fullIdx, fullIdx - 1)}
-                                className="p-1 rounded text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                                aria-label={`Move Stop ${stopNum} up`}
-                                title={`Move Stop ${stopNum} up`}
-                              >
-                                <ArrowUp className="w-3.5 h-3.5" />
-                              </button>
-                              {!isLast && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleMoveStop(fullIdx, fullIdx + 1)}
-                                  className="p-1 rounded text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                                  aria-label={`Move Stop ${stopNum} down`}
-                                  title={`Move Stop ${stopNum} down`}
-                                >
-                                  <ArrowDown className="w-3.5 h-3.5" />
-                                </button>
+                              {((hasPrimaryDestination ? 1 : 0) + extraStops.filter((s) => s.text.trim()).length >= 2) && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleMoveStop(fullIdx, fullIdx - 1)}
+                                    className="p-1 rounded text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                    aria-label={`Move Stop ${stopNum} up`}
+                                    title={`Move Stop ${stopNum} up`}
+                                  >
+                                    <ArrowUp className="w-3.5 h-3.5" />
+                                  </button>
+                                  {!isLast && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleMoveStop(fullIdx, fullIdx + 1)}
+                                      className="p-1 rounded text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                      aria-label={`Move Stop ${stopNum} down`}
+                                      title={`Move Stop ${stopNum} down`}
+                                    >
+                                      <ArrowDown className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
+                                </>
                               )}
                               <button
                                 type="button"
@@ -3552,16 +3643,22 @@ Ref: ${cleanRef}`;
                     })}
 
                     {/* Google Maps Ghost Row — Progressive Reveal Once Stop 1 Is Entered or Multi-Stop Is Active */}
-                    {canAddMultiStops && (hasPrimaryDestination || extraStops.length > 0) && (
+                    {canAddMultiStops && (hasPrimaryDestination || extraStops.length > 0) && (() => {
+                      const canAddNextStop =
+                        extraStops.length === 0
+                          ? hasPrimaryDestination
+                          : Boolean(extraStops[extraStops.length - 1]?.text?.trim());
+                      return (
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                         {extraStops.length < 4 ? (
                           <button
                             type="button"
                             onClick={handleAddStop}
+                            disabled={!canAddNextStop}
                             data-testid="add-stop-ghost-row"
-                            className="group inline-flex items-center gap-2 py-1.5 px-1 -mx-1 rounded-m3-sm text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-300 active:scale-[0.99] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                            className="group inline-flex items-center gap-2 py-1.5 px-1 -mx-1 rounded-m3-sm text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-300 active:scale-[0.99] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                           >
-                            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full border border-slate-400 dark:border-slate-500 text-slate-600 dark:text-slate-300 group-hover:border-blue-600 group-hover:text-blue-600 group-hover:bg-blue-50 dark:group-hover:bg-blue-950/60 transition-colors shrink-0">
+                            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full border border-slate-400 dark:border-slate-500 text-slate-600 dark:text-slate-300 group-hover:border-blue-600 group-hover:text-blue-600 group-hover:bg-blue-50 dark:group-hover:bg-blue-950/60 group-disabled:group-hover:border-slate-400 group-disabled:group-hover:text-slate-600 group-disabled:group-hover:bg-transparent transition-colors shrink-0">
                               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                             </span>
                             <span>
@@ -3577,11 +3674,14 @@ Ref: ${cleanRef}`;
                         )}
                         {extraStops.length > 0 && outstationTripType === 'round' && (
                           <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                            Returns to {formatRouteEndpoint(outstationPickup, 'Chennai')}
+                            {outstationPickup.trim()
+                              ? `Returns to ${formatRouteEndpoint(outstationPickup, outstationPickup.trim())}`
+                              : 'Round trip (returns to pickup)'}
                           </span>
                         )}
                       </div>
-                    )}
+                      );
+                    })()}
                   </div>
 
                   {isDropInChennai && extraStops.length === 0 && (
@@ -3781,9 +3881,24 @@ Ref: ${cleanRef}`;
               </div>
 
               <div>
-                <label htmlFor="local-pickup-input" className="block text-xs font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
-                  Pickup Area in Chennai
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label htmlFor="local-pickup-input" className="block text-xs font-semibold text-m3-on-surface-variant dark:text-slate-300">
+                    Pickup Area in Chennai
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleUseCurrentLocation}
+                    disabled={locatingPickup}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded"
+                  >
+                    {locatingPickup ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
+                    )}
+                    <span>{locatingPickup ? 'Locating...' : 'Use current location'}</span>
+                  </button>
+                </div>
                 <div className="relative flex items-center">
                   <input
                     id="local-pickup-input"
@@ -3794,6 +3909,7 @@ Ref: ${cleanRef}`;
                     value={outstationPickup}
                     onFocus={handleInputFocus}
                     onChange={(e) => {
+                      setOriginCoords(null);
                       setOutstationPickup(e.target.value);
                       if (validationError) setValidationError('');
                     }}
@@ -4070,7 +4186,7 @@ Ref: ${cleanRef}`;
               disabled={isResolvingRoute}
               className="w-full min-h-[50px] sm:min-h-[52px] px-6 rounded-m3-full font-bold text-sm sm:text-base tracking-wide transition-all flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] disabled:opacity-70 text-white shadow-m3-1 hover:shadow-m3-2 cursor-pointer"
             >
-              <span>{isResolvingRoute ? 'Calculating Route Distance...' : (ctaText || (effectiveLockDestination ? 'Check Fare & Book Cab →' : 'View Instant Fare & Book →'))}</span>
+              <span>{isResolvingRoute ? 'Calculating Route Distance...' : (ctaText || (effectiveLockDestination ? 'Check Fare & Book Cab' : 'View Instant Fare & Book'))}</span>
             </button>
             <p className="text-xs text-m3-on-surface-variant dark:text-slate-400">
               No phone number required to check fare • Instant online quote
@@ -4326,7 +4442,7 @@ Ref: ${cleanRef}`;
                     <span className="text-[10px] font-normal text-slate-400 hidden sm:inline">
                       Swipe or tap to switch vehicle
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="hidden sm:flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => {
@@ -4650,7 +4766,7 @@ Ref: ${cleanRef}`;
                     <span className="text-[10px] font-normal text-slate-400 hidden sm:inline">
                       Tap or swipe to switch vehicle
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="hidden sm:flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => {
