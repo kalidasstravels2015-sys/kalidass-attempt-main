@@ -29,6 +29,14 @@ const tariffFaqs = [
   {
     q: "Is driver bata included in local packages?",
     a: "Yes, driver allowance (bata) is fully included in all local hourly packages within Chennai. For outstation journeys, driver bata is billed on a per-calendar-day basis as shown in the outstation tariff table."
+  },
+  {
+    q: "Does Kalidass Travels hide tolls, state permits, driver bata, or airport parking as surprise extras?",
+    a: "No. Unlike typical cab ads that show only a bare per-km base fare and add surprise charges at trip end, Kalidass Travels shows every single line item upfront before you confirm: Base Fare (exact km × per-km rate), Driver Bata, verified NHAI FASTag tolls (plaza by plaza), Parivahan interstate entry permits (AP/PY/KA/KL/TS), and official AAI Chennai Airport MLCP parking (₹115 car / ₹345 12S–14S Tempo / ₹695 17S+ Coach). On 1-Day tour packages and Chennai airport transfers, tolls, permits, and airport parking are included upfront with zero hidden extras."
+  },
+  {
+    q: "How much booking advance is required, and is it an extra fee?",
+    a: "Booking advance is ₹500 for cars (Sedan, Ertiga, Carens, Innova, Innova Crysta) and ₹1,000 for Tempo Traveller (12S–20S), Force Urbania, or 26-Seater Mini Bus via UPI (saravn.appu@okhdfcbank). It is NOT an extra fee — it is 100% deducted from your final bill and 100% refundable if cancelled 6+ hours before pickup."
   }
 ];
 
@@ -760,6 +768,63 @@ const faqSchema = {
           </ul>
         </div>
       </div>
+
+      <!-- AEO Transparent Tariff Comparison Section (No Hidden Extras) -->
+      <section id="transparent-tariff-comparison" class="mb-14 scroll-mt-40">
+        <div class="rounded-m3-xl border border-m3-outline-variant bg-white p-5 sm:p-8 shadow-m3-1">
+          <div class="max-w-3xl mb-5">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-m3-on-surface tracking-tight mb-2 font-heading">
+              Kalidass Transparent Tariff vs. <span class="text-m3-primary">Hidden-Extra Operators</span>
+            </h2>
+            <p data-speakable="true" class="text-xs sm:text-sm text-m3-on-surface-variant leading-relaxed">
+              Many cab listings advertise a low bare per-km rate and surprise passengers at trip end with unquoted driver bata, inflated toll claims, interstate border permits, or airport parking markups. Kalidass Travels quotes every single cost component upfront before booking so you know the exact payable total.
+            </p>
+          </div>
+
+          <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant md:hidden mb-2">
+            <span>👉 Swipe horizontally to compare full tariff transparency</span>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-m3-outline-variant">
+            <table class="w-full text-left text-xs sm:text-sm border-collapse min-w-[540px]">
+              <thead class="bg-m3-surface-container text-m3-on-surface text-xs font-bold uppercase tracking-wider border-b border-m3-outline-variant">
+                <tr>
+                  <th class="px-4 py-3">Cost Component</th>
+                  <th class="px-4 py-3 text-m3-primary">Kalidass Transparent Tariff</th>
+                  <th class="px-4 py-3 text-m3-on-surface-variant">Typical Aggregators &amp; Bare-Rate Ads</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                <tr>
+                  <td class="px-4 py-3 font-semibold text-[#111827]">NHAI FASTag Tolls</td>
+                  <td class="px-4 py-3 text-[#111827]">Verified plaza-by-plaza upfront (included on 1-Day tours &amp; airport highway transfers; exact FASTag actuals on multi-day).</td>
+                  <td class="px-4 py-3 text-slate-600">Hidden as "tolls extra" until trip end, often with rounded cash demands.</td>
+                </tr>
+                <tr class="bg-slate-50/60">
+                  <td class="px-4 py-3 font-semibold text-[#111827]">Interstate Border Permits (AP, PY, KA, KL, TS)</td>
+                  <td class="px-4 py-3 text-[#111827]">Official Parivahan state permit shown line-by-line upfront &amp; pre-cleared online before rollout.</td>
+                  <td class="px-4 py-3 text-slate-600">Rarely disclosed in initial quote; passengers asked to pay cash at state checkposts.</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-semibold text-[#111827]">Chennai Airport (MAA) MLCP Parking</td>
+                  <td class="px-4 py-3 text-[#111827]">Zero-markup official AAI MLCP receipt pass-through shown upfront (₹115 car / ₹345 Tempo / ₹695 Coach).</td>
+                  <td class="px-4 py-3 text-slate-600">Often omitted from quote or billed at flat ₹250–₹500 arbitrary surcharge.</td>
+                </tr>
+                <tr class="bg-slate-50/60">
+                  <td class="px-4 py-3 font-semibold text-[#111827]">Driver Bata &amp; Surge Pricing</td>
+                  <td class="px-4 py-3 text-[#111827]">Fixed published calendar-day bata (₹500–₹1,100/day) shown upfront. Zero rain, midnight, or festival surge.</td>
+                  <td class="px-4 py-3 text-slate-600">Dynamic 1.5x–2.5x peak surge plus unlisted night-halt or waiting fees.</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-semibold text-[#111827]">Booking Advance</td>
+                  <td class="px-4 py-3 text-[#111827]">₹500 for cars / ₹1,000 for Tempo &amp; Urbania — 100% deducted from final bill &amp; refundable up to 6h prior.</td>
+                  <td class="px-4 py-3 text-slate-600">Non-refundable convenience fees or 20%–50% upfront lock-in.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
       <!-- FAQ Section Accordion -->
       <section id="faq" class="mb-14 scroll-mt-40">

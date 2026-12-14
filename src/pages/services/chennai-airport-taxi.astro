@@ -93,7 +93,7 @@ function buildAirportZoneRow({
 }
 
 const title = "Chennai Airport Taxi (MAA) from ₹950";
-const description = "Book 24/7 Chennai airport arrival pickup taxi from ₹950. Fixed airport transfer fares across Chennai city & highways, verified chauffeurs & ₹500 advance to lock cab. 5.0★ Google Maps rated.";
+const description = "Book 24/7 Chennai airport arrival pickup taxi from ₹950 base (₹1,065 all-in with ₹115 official AAI MLCP parking). Fixed all-inclusive fares across Chennai city & highways, verified chauffeurs & ₹500 advance to lock cab. 4.8★ Google Maps rated.";
 const keywords = "chennai airport taxi, chennai airport taxi fare, chennai airport taxi booking, book airport transfer taxi in chennai, taxi in chennai airport, airport taxi chennai, chennai airport arrival taxi, chennai airport taxi rates, taxi from chennai airport, taxi service at chennai airport, chennai airport cab service, chennai airport cab, chennai airport taxi charges, airport arrival pickup chennai, chennai airport arrival cab, chennai airport transfers, airport taxi in chennai, chennai airport pickup charges, chennai airport arrival pick up, chennai airport taxi service, cabs at chennai airport, taxi at chennai airport, chennai international airport prepaid taxi, prepaid taxi at chennai airport, chennai airport prepaid taxi, chennai prepaid taxi, chennai cab service airport, prepaid taxi chennai airport, chennai airport prepaid taxi booking, cab service in chennai airport, prepaid taxi in chennai airport, taxis in chennai airport, chennai international airport taxi service";
 
 const breadcrumbItems = [
@@ -206,6 +206,17 @@ const zoneTariffs = [
     knownKey: "pondicherry",
     distance: "151 km",
     eta: "2.5–3 hrs",
+    popular: true,
+  }),
+  buildAirportZoneRow({
+    id: "zone-tirupati",
+    category: "highway",
+    zone: "Tirupati Balaji & Tirumala (Direct Airport Transfer)",
+    destinations: "Tirupati Town, Alipiri, Tirumala Balaji Temple, Padmavathi Temple",
+    destText: "Tirupati",
+    knownKey: "tirupati",
+    distance: "135–153 km",
+    eta: "3.5–4.5 hrs",
     popular: true,
   }),
 ];
@@ -430,20 +441,20 @@ const taxiServiceSchema = {
   "offers": {
     "@type": "AggregateOffer",
     "priceCurrency": "INR",
-    "lowPrice": "950",
-    "highPrice": "5500",
-    "offerCount": zoneTariffs.length.toString(),
+    "lowPrice": String(Math.min(...zoneTariffs.map((z) => Number(z.sedan.replace(/[^0-9]/g, ''))))),
+    "highPrice": String(Math.max(...zoneTariffs.map((z) => Number(z.tempo.replace(/[^0-9]/g, ''))))),
+    "offerCount": String(zoneTariffs.length * 5),
     "offers": zoneTariffs.map((z) => ({
       "@type": "Offer",
       "name": `${z.zone} Airport Taxi (${z.destinations})`,
-      "description": `Terminal arrival pickup from Chennai Airport (MAA) to ${z.destinations}. Fixed flat rate with zero surge charges.`,
+      "description": `All-inclusive terminal arrival pickup from Chennai Airport (MAA) to ${z.destinations}. Includes official AAI MLCP parking pass-through, verified NHAI FASTag tolls, driver bata & interstate permit (where applicable). Zero surge, zero hidden extras. Sedan ${z.sedan}, Ertiga ${z.ertiga}, Innova ${z.innova}, Crysta ${z.crysta}, Tempo ${z.tempo}.`,
       "priceCurrency": "INR",
       "price": z.sedan.replace(/[^0-9]/g, ''),
       "priceValidUntil": "2027-12-31",
       "priceSpecification": [
         {
           "@type": "UnitPriceSpecification",
-          "name": "Base Cab Transfer Fare",
+          "name": "All-Inclusive Sedan Transfer Fare (incl. ₹115 AAI MLCP Parking)",
           "priceCurrency": "INR",
           "price": Number(z.sedan.replace(/[^0-9]/g, ''))
         },
@@ -555,7 +566,7 @@ const tripListSchema = {
       "@type": "Trip",
       "@id": `https://kalidasstravels.in/services/chennai-airport-taxi/#route-${z.id}`,
       "name": `Chennai Airport (MAA) to ${z.zone} Taxi`,
-      "description": `Direct airport taxi from Chennai International Airport (MAA) to ${z.destinations}. Fixed flat rate — Sedan ₹${z.sedan}, Innova ${z.innova}, Innova Crysta ${z.crysta}, Tempo Traveller ${z.tempo}. Distance: ${z.distance}. Drive time: ${z.eta}. Zero surge, ₹500 advance to confirm.`,
+      "description": `Direct all-inclusive airport taxi from Chennai International Airport (MAA) to ${z.destinations}. Exact transparent fares (incl. AAI MLCP parking, tolls & state permit where applicable): Sedan ${z.sedan}, Ertiga ${z.ertiga}, Innova ${z.innova}, Innova Crysta ${z.crysta}, Tempo Traveller ${z.tempo}. Distance: ${z.distance}. Drive time: ${z.eta}. Zero surge, zero hidden extras; ₹500 advance for cars (₹1,000 for Tempo) — 100% deducted from final bill.`,
       "provider": { "@id": "https://kalidasstravels.in/#localbusiness" },
       "itinerary": [
         {
@@ -573,7 +584,7 @@ const tripListSchema = {
         {
           "@type": "Offer",
           "name": `Sedan (4 Seats) — ${z.zone}`,
-          "description": `Swift Dzire / Etios airport taxi to ${z.zone}. ${z.eta}, ${z.distance}.`,
+          "description": `Swift Dzire / Etios all-inclusive airport taxi to ${z.zone}. ${z.eta}, ${z.distance}.`,
           "price": z.sedan.replace(/[^0-9]/g, ''),
           "priceCurrency": "INR",
           "priceValidUntil": "2027-12-31",
@@ -583,8 +594,19 @@ const tripListSchema = {
         },
         {
           "@type": "Offer",
-          "name": `Innova / Ertiga (6 Seats) — ${z.zone}`,
-          "description": `Maruti Ertiga / Innova airport taxi to ${z.zone}. ${z.eta}, ${z.distance}.`,
+          "name": `Maruti Ertiga (6 Seats) — ${z.zone}`,
+          "description": `Maruti Ertiga / XL6 all-inclusive airport taxi to ${z.zone}. ${z.eta}, ${z.distance}.`,
+          "price": z.ertiga.replace(/[^0-9]/g, ''),
+          "priceCurrency": "INR",
+          "priceValidUntil": "2027-12-31",
+          "availability": "https://schema.org/InStock",
+          "url": "https://kalidasstravels.in/services/chennai-airport-taxi/#zone-tariffs",
+          "seller": { "@id": "https://kalidasstravels.in/#localbusiness" }
+        },
+        {
+          "@type": "Offer",
+          "name": `Toyota Innova (7 Seats) — ${z.zone}`,
+          "description": `Toyota Innova all-inclusive airport taxi to ${z.zone}. ${z.eta}, ${z.distance}.`,
           "price": z.innova.replace(/[^0-9]/g, ''),
           "priceCurrency": "INR",
           "priceValidUntil": "2027-12-31",
@@ -922,6 +944,15 @@ const tripListSchema = {
             <span class="text-xs font-bold text-m3-on-surface bg-m3-surface-container-low px-3 py-1.5 rounded-full border border-m3-outline-variant shrink-0 hidden sm:inline-block">
               Zero Surge Guarantee • 24/7 MAA Pickup
             </span>
+          </div>
+
+          <!-- AEO Direct Answer Box (Speakable & LLM-Quotable All-Inclusive Summary) -->
+          <div
+            data-speakable="true"
+            class="mb-4 rounded-xl border border-slate-200 bg-slate-50/90 px-4 py-3 text-xs sm:text-sm text-slate-700 leading-relaxed"
+          >
+            <strong class="text-[#111827]">Exact Chennai Airport (MAA) Taxi Price — Zero Hidden Extras:</strong>
+            Every fare below is <strong class="text-[#111827]">100% all-inclusive upfront</strong> — combining base fare, driver bata, verified NHAI FASTag tolls, interstate border permits (AP/PY where applicable), and official AAI MLCP parking (₹115 car / ₹345 12S–14S Tempo / ₹695 17S+ Coach). South Chennai starts at <strong class="text-[#111827]">{zoneTariffs[0].sedan}</strong> (Sedan), Central Chennai at <strong class="text-[#111827]">{zoneTariffs[1].sedan}</strong>, Pondicherry at <strong class="text-[#111827]">{zoneTariffs.find((z) => z.id === 'zone-pondy')?.sedan}</strong>, and Tirupati Balaji at <strong class="text-[#111827]">{zoneTariffs.find((z) => z.id === 'zone-tirupati')?.sedan}</strong>. Advance is ₹500 for cars (₹1,000 for Tempo) — 100% deducted from your final bill.
           </div>
 
           <!-- MOBILE ACCORDION LIST (hidden on desktop sm+) -->

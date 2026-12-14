@@ -1,6 +1,6 @@
 # AI / LLM crawler and retrieval policy for kalidasstravels.in
 # Schema: https://site.spawning.ai/spawning/ai-txt
-# Last updated: 2026-12-13
+# Last updated: 2026-12-14
 
 User-Agent: *
 Allow: /

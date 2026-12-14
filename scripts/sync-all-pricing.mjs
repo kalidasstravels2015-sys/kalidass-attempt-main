@@ -597,18 +597,90 @@ if (fs.existsSync(llmsFullPath)) {
   txt = txt.replace(/(Kumbakonam 9 Navagraha \(2 Days\): )From ₹[\d,]+[^\n]*/g, `$1From ${fmt(getEst('navagraha', 'tempo', 2).totalFare)} (12S Tempo, bata & approx. tolls included)`);
   txt = txt.replace(/(Madurai Meenakshi Tour \(2 Days\): )From ₹[\d,]+[^\n]*/g, `$1From ${fmt(getEst('madurai meenakshi', 'tempo', 2).totalFare)} (12S Tempo, bata & approx. tolls included)`);
   txt = txt.replace(/(Sabarimala Yatra \(3 Days\): )From ₹[\d,]+[^\n]*/g, `$1From ${fmt(getEst('sabarimala', 'tempo', 3).totalFare)} (12S Tempo, Kerala permit, bata & approx. tolls included)`);
+
+  // Sync Chennai Airport neighborhood hub fares in llms-full.txt using canonical calculateAirportTransferFare()
+  const airportHubFareLine = (loc) => {
+    const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: loc, tariffConfig }).totalFare);
+    return `Sedan ${f('Swift Dzire')} | Ertiga ${f('Maruti Ertiga')} | Innova ${f('Innova')} | Innova Crysta ${f('Innova Crysta')} | Tempo ${f('Tempo Traveller')}`;
+  };
+  const airportFullSlugMap = {
+    'medavakkam-taxi-service': () => {
+      const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'medavakkam', tariffConfig }).totalFare);
+      return `Airport transfer from ${f('Swift Dzire')} (Sedan) / ${f('Maruti Ertiga')} (Ertiga) incl. ₹115 official AAI MLCP parking | Outstation from ₹14/km (Sedan) / ₹17/km (Ertiga) / ₹22/km (Crysta) / ₹24/km (Tempo).`;
+    },
+    'velachery-airport-taxi': () => `${airportHubFareLine('velachery')} (all-inclusive with ₹115 official AAI MLCP parking; zero surge pricing).`,
+    'tambaram-airport-taxi': () => `${airportHubFareLine('tambaram')} (all-inclusive with ₹115 official AAI MLCP parking; zero surge pricing).`,
+    't-nagar-airport-taxi': () => `${airportHubFareLine('t. nagar')} (all-inclusive with ₹115 official AAI MLCP parking; zero surge pricing).`,
+    'anna-nagar-airport-taxi': () => `${airportHubFareLine('anna nagar')} (all-inclusive with ₹115 official AAI MLCP parking; zero surge pricing).`,
+    'sholinganallur-airport-taxi': () => `${airportHubFareLine('sholinganallur')} (all-inclusive with ₹115 official AAI MLCP parking; zero surge pricing).`,
+    'porur-airport-taxi': () => `${airportHubFareLine('porur')} (all-inclusive with ₹115 official AAI MLCP parking; zero surge pricing).`,
+  };
+  const fullLines = txt.split(/\r?\n/);
+  let activeAirportSlug = null;
+  for (let i = 0; i < fullLines.length; i++) {
+    const mUrl = fullLines[i].match(/URL:\s*https:\/\/kalidasstravels\.in\/services\/([^/\s]+)\//);
+    if (mUrl && airportFullSlugMap[mUrl[1]]) {
+      activeAirportSlug = mUrl[1];
+      continue;
+    }
+    if (activeAirportSlug && /^\s*-\s*Pricing:/.test(fullLines[i])) {
+      fullLines[i] = `    - Pricing: ${airportFullSlugMap[activeAirportSlug]()}`;
+      activeAirportSlug = null;
+    } else if (/^###?\s|^\d+\.\s\*\*/.test(fullLines[i])) {
+      activeAirportSlug = null;
+    }
+  }
+  txt = fullLines.join('\n');
   fs.writeFileSync(llmsFullPath, txt, 'utf8');
-  console.log('Synced public/llms-full.txt across all dedicated slugs');
+  console.log('Synced public/llms-full.txt across all dedicated slugs & airport hubs');
 }
 
 for (const rel of ['public/llms.txt', 'public/.well-known/llms.txt']) {
   const p = path.join(root, rel);
   if (!fs.existsSync(p)) continue;
   const llmsLines = fs.readFileSync(p, 'utf8').split(/\r?\n/);
+  const airportSummaryMap = {
+    'chennai-airport-taxi': () => {
+      const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'medavakkam', tariffConfig }).totalFare);
+      return `24/7 airport arrival pickups & doorstep drops from ₹950 base (${f('Swift Dzire')} Sedan, ${f('Maruti Ertiga')} Ertiga, ${f('Innova')} Innova, ${f('Innova Crysta')} Crysta, ${f('Tempo Traveller')} Tempo all-in incl. official AAI MLCP parking) with zero delay waiting penalty and zero surge.`;
+    },
+    'velachery-airport-taxi': () => {
+      const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'velachery', tariffConfig }).totalFare);
+      return `24/7 rapid 10–15 min pickup from Velachery with fixed all-inclusive fares (incl. ₹115 AAI MLCP parking): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}. Zero peak surge.`;
+    },
+    'tambaram-airport-taxi': () => {
+      const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'tambaram', tariffConfig }).totalFare);
+      return `24/7 airport transfers along GST Road (incl. ₹115 AAI MLCP parking): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}. Zero surge pricing.`;
+    },
+    'medavakkam-taxi-service': () => {
+      const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'medavakkam', tariffConfig }).totalFare);
+      return `24/7 doorstep cab dispatch in 5–10 minutes from Kalidass Travels HQ covering airport transfers (${f('Swift Dzire')} Sedan incl. ₹115 AAI MLCP parking), outstation cabs (₹14/km), and local rentals.`;
+    },
+    't-nagar-airport-taxi': () => {
+      const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 't. nagar', tariffConfig }).totalFare);
+      return `24/7 airport transfers via Mount Road & Kathipara (incl. ₹115 AAI MLCP parking): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
+    },
+    'anna-nagar-airport-taxi': () => {
+      const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'anna nagar', tariffConfig }).totalFare);
+      return `24/7 airport transfers via Inner Ring Road / Koyambedu bypass (incl. ₹115 AAI MLCP parking): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
+    },
+    'sholinganallur-airport-taxi': () => {
+      const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'sholinganallur', tariffConfig }).totalFare);
+      return `24/7 airport transfers via 200 Feet Radial Road (incl. ₹115 AAI MLCP parking): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
+    },
+    'porur-airport-taxi': () => {
+      const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'porur', tariffConfig }).totalFare);
+      return `24/7 airport transfers via Chennai Bypass & Kundrathur Main Rd (incl. ₹115 AAI MLCP parking): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
+    },
+  };
   for (let i = 0; i < llmsLines.length; i++) {
     const m = llmsLines[i].match(/^- \[([^\]]+)\]\(https:\/\/kalidasstravels\.in\/services\/([^/]+)\/\):/);
     if (!m) continue;
     const [, linkTitle, slug] = m;
+    if (airportSummaryMap[slug] && llmsLines[i].includes('Citation & Booking Link:')) {
+      llmsLines[i] = `- [${linkTitle}](https://kalidasstravels.in/services/${slug}/): ${airportSummaryMap[slug]()} Citation & Booking Link: https://kalidasstravels.in/services/${slug}/`;
+      continue;
+    }
     if (!DEDICATED_SLUGS.has(slug)) continue;
     const s = sdBySlug.get(slug);
     const e = getEst(slug.replace(/-/g, ' '), 'sedan') || getEst(s?.destination || s?.title || '', 'sedan');
