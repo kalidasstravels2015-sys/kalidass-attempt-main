@@ -149,7 +149,7 @@ export function buildDriverDutySlipMessage(params: {
     `*PAYMENT*`,
     ...(advancePaid > 0 ? [`Advance Paid: ₹${advancePaid.toLocaleString('en-IN')}`] : []),
     collectLine,
-    `Mode: All payments & EMI`,
+    `Mode: UPI, Cash, Card, Pay Later & EMI`,
     `Card / EMI: Ask Dispatch for link`,
     ``,
     `Dispatch: +91 89395 39211`,
@@ -236,7 +236,7 @@ export function buildCustomerCabDetailsMessage(params: {
     `*PAYMENT*`,
     ...(advancePaid > 0 ? [`Advance Paid: ₹${advancePaid.toLocaleString('en-IN')}`] : []),
     balLine,
-    `Mode: All payments & EMI`,
+    `Mode: UPI, Cash, Card, Pay Later & EMI`,
     ``,
     `Helpline: +91 89395 39211`,
   ];

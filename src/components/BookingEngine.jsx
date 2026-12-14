@@ -7,6 +7,7 @@ import {
   Calendar, 
   Users, 
   Phone, 
+  Check,
   CheckCircle2, 
   Info, 
   ShieldCheck, 
@@ -232,11 +233,18 @@ function buildReturnPromptNotice({ targetReturn, days, destLabel, km, minHours, 
 
 // 5 Standard city packages
 const LOCAL_PACKAGES = [
-  { key: 'local_4hr_pkg', hours: 4, km: 40, label: '4 Hrs / 40 KM' },
-  { key: 'local_5hr_pkg', hours: 5, km: 50, label: '5 Hrs / 50 KM (Half Day)' },
-  { key: 'local_8hr_pkg', hours: 8, km: 80, label: '8 Hrs / 80 KM (Full Day)' },
-  { key: 'local_10hr_pkg', hours: 10, km: 100, label: '10 Hrs / 100 KM' },
-  { key: 'local_12hr_pkg', hours: 12, km: 120, label: '12 Hrs / 120 KM (Extended Day)' }
+  { key: 'local_4hr_pkg', hours: 4, km: 40, label: '4 Hrs / 40 KM', shortLabel: '4 Hr / 40 km' },
+  { key: 'local_5hr_pkg', hours: 5, km: 50, label: '5 Hrs / 50 KM (Half Day)', shortLabel: '5 Hr / 50 km' },
+  { key: 'local_8hr_pkg', hours: 8, km: 80, label: '8 Hrs / 80 KM (Full Day)', shortLabel: '8 Hr / 80 km' },
+  { key: 'local_10hr_pkg', hours: 10, km: 100, label: '10 Hrs / 100 KM', shortLabel: '10 Hr / 100 km' },
+  { key: 'local_12hr_pkg', hours: 12, km: 120, label: '12 Hrs / 120 KM (Extended Day)', shortLabel: '12 Hr / 120 km' }
+];
+
+const LOCAL_FARE_PREVIEW_VEHICLES = [
+  { key: 'Swift Dzire', label: 'Sedan' },
+  { key: 'Maruti Ertiga', label: 'Ertiga' },
+  { key: 'Innova', label: 'Innova' },
+  { key: 'Innova Crysta', label: 'Crysta' },
 ];
 
 // Chennai Airport Reference Zones (Medavakkam Garage-to-Garage Loop Minimums)
@@ -1515,11 +1523,7 @@ export default function BookingEngine({
     const unitWord = tollResult.isMultiStop
       ? (tollResult.plazaCount === 1 ? 'Crossing' : 'Crossings')
       : (tollResult.plazaCount === 1 ? 'Plaza' : 'Plazas');
-    const labelText = isExtraEstimate
-      ? `Est. FASTag Tolls (${tollResult.plazaCount} ${unitWord} • Actuals)`
-      : showReturnRule
-        ? `Tolls (${tollResult.plazaCount} ${unitWord} • ${tollResult.returnRule})`
-        : `Tolls (${tollResult.plazaCount} ${unitWord})`;
+    const labelText = `Tolls (${tollResult.plazaCount} ${unitWord})`;
 
     const hasLegBreakdowns = Array.isArray(tollResult.legBreakdowns) && tollResult.legBreakdowns.length > 0;
 
@@ -2897,10 +2901,10 @@ AC: Full trip ON
 Tolls & Parking: Actual slip only
 
 *PAYMENT*
-Advance: ${advanceAmount} (refundable 6h prior)
+Advance: ${advanceAmount} (refundable)
 UPI: saravn.appu@okhdfcbank
 *Balance: ${balanceAmount} + Toll & Parking*
-Mode: All payments & EMI
+Mode: UPI, Cash, Card, Pay Later & EMI
 
 Helpline: +91 89395 39211`;
     }
@@ -2980,10 +2984,10 @@ ${extraKmInfoLine}AC: Full trip ON
 ${airportExtraRule}
 
 *PAYMENT*
-Advance: ${advanceAmount} (refundable 6h prior)
+Advance: ${advanceAmount} (refundable)
 UPI: saravn.appu@okhdfcbank
 *Balance: ${balanceAmount}${airportBalanceSuffix}*
-Mode: All payments & EMI
+Mode: UPI, Cash, Card, Pay Later & EMI
 
 Helpline: +91 89395 39211`;
     }
@@ -3057,10 +3061,10 @@ ${acRuleLine}
 ${extraLabel}: Actual slip only
 
 *PAYMENT*
-Advance: ${advanceAmount} (refundable 6h prior)
+Advance: ${advanceAmount} (refundable)
 UPI: saravn.appu@okhdfcbank
 *Balance: ${balanceAmount} + ${extraLabel}*
-Mode: All payments & EMI
+Mode: UPI, Cash, Card, Pay Later & EMI
 
 Helpline: +91 89395 39211`;
   };
@@ -3327,14 +3331,15 @@ Helpline: +91 89395 39211`;
           <span>Advance to confirm</span>
           <span className="font-semibold text-slate-800 dark:text-gray-100 text-right" itemProp="description">
             ₹{advanceAmt.toLocaleString('en-IN')}{' '}
-            <span className="font-normal text-slate-500 dark:text-gray-400">(refundable 6h prior)</span>
+            <span className="font-normal text-slate-500 dark:text-gray-400">(refundable)</span>
           </span>
         </div>
 
         <div className="flex justify-between items-baseline gap-2">
           <span>Balance at trip end</span>
           <span className="font-semibold text-slate-800 dark:text-gray-100 text-right">
-            All payments &amp; EMI accepted
+            UPI, Cash, Card{' '}
+            <span className="font-normal text-slate-500 dark:text-gray-400">(Pay Later &amp; EMI)</span>
           </span>
         </div>
       </div>
@@ -3936,23 +3941,41 @@ Helpline: +91 89395 39211`;
           )}
 
           {/* 3. Local Rental Form Fields */}
-          {activeTab === 'local' && (
+          {activeTab === 'local' && (() => {
+            const activeLocalPkg = LOCAL_PACKAGES.find((p) => p.key === localPackageKey) || LOCAL_PACKAGES[0];
+            return (
             <div className="space-y-3.5">
-              <div>
-                <label htmlFor="local-package-select" className="block text-xs font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
+              <fieldset className="border-0 p-0 m-0">
+                <legend className="block text-xs font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1.5">
                   Select City Hourly Package
-                </label>
-                <select
-                  id="local-package-select"
-                  value={localPackageKey}
-                  onChange={(e) => setLocalPackageKey(e.target.value)}
-                  className="w-full px-3 min-h-[48px] sm:min-h-[50px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border border-m3-outline-variant/80 dark:border-m3-outline-variant/60 rounded-m3-sm text-m3-on-surface dark:text-white font-bold cursor-pointer focus:outline-none focus:border-2 focus:border-blue-600 transition-all"
+                </legend>
+                <div
+                  role="radiogroup"
+                  aria-label="Select City Hourly Package"
+                  className="flex flex-wrap gap-1.5"
                 >
-                  {LOCAL_PACKAGES.map(pkg => (
-                    <option key={pkg.key} value={pkg.key}>{pkg.label}</option>
-                  ))}
-                </select>
-              </div>
+                  {LOCAL_PACKAGES.map((pkg) => {
+                    const isSelectedPkg = localPackageKey === pkg.key;
+                    return (
+                      <button
+                        key={pkg.key}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelectedPkg}
+                        onClick={() => setLocalPackageKey(pkg.key)}
+                        className={`min-h-[40px] px-3 py-1.5 rounded-m3-full text-xs transition-all cursor-pointer active:scale-95 inline-flex items-center justify-center gap-1 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1 ${
+                          isSelectedPkg
+                            ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-900 dark:text-blue-200 border-blue-400 dark:border-blue-500 font-semibold shadow-2xs'
+                            : 'bg-m3-surface-container-low dark:bg-m3-surface-container-low text-slate-700 dark:text-slate-300 border-m3-outline-variant/80 dark:border-m3-outline-variant/60 font-medium hover:border-blue-400 hover:bg-blue-50/40 dark:hover:bg-blue-950/30'
+                        }`}
+                      >
+                        {isSelectedPkg && <Check className="w-3.5 h-3.5 text-blue-700 dark:text-blue-300 shrink-0" aria-hidden="true" />}
+                        <span>{pkg.shortLabel}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
 
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1">
@@ -4059,8 +4082,34 @@ Helpline: +91 89395 39211`;
                   </div>
                 </div>
               </div>
+
+              {/* Compact Live Starting-Price Strip for Selected Local Package */}
+              <div
+                aria-live="polite"
+                className="px-3 py-2 rounded-m3-sm bg-slate-50/90 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] sm:text-xs"
+              >
+                <span className="font-semibold text-slate-600 dark:text-slate-300 shrink-0">
+                  {activeLocalPkg.shortLabel} fares:
+                </span>
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-slate-600 dark:text-slate-300">
+                  {LOCAL_FARE_PREVIEW_VEHICLES.map((v, idx) => {
+                    const fare = tariffConfig?.vehicles?.[v.key]?.[activeLocalPkg.key];
+                    if (!fare) return null;
+                    return (
+                      <span key={v.key} className="inline-flex items-center gap-1 whitespace-nowrap">
+                        {idx > 0 && <span aria-hidden="true" className="text-slate-300 dark:text-slate-600 mr-1">•</span>}
+                        <span>{v.label}</span>
+                        <span className="font-bold text-[#1A1C1E] dark:text-white">
+                          ₹{Number(fare).toLocaleString('en-IN')}
+                        </span>
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
-          )}
+            );
+          })()}
 
           {/* 4. Airport Form Fields */}
           {activeTab === 'airport' && (
@@ -4432,21 +4481,24 @@ Helpline: +91 89395 39211`;
                     Tap to change
                   </span>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
+                <div role="radiogroup" aria-label="Package Duration" className="flex flex-wrap gap-1.5">
                   {LOCAL_PACKAGES.map((pkg) => {
                     const isSelectedPkg = localPackageKey === pkg.key;
                     return (
                       <button
                         key={pkg.key}
                         type="button"
+                        role="radio"
+                        aria-checked={isSelectedPkg}
                         onClick={() => setLocalPackageKey(pkg.key)}
-                        className={`px-2.5 py-1 rounded-m3-full text-xs font-bold transition-all cursor-pointer active:scale-95 flex items-center gap-1 ${
+                        className={`px-2.5 py-1.5 rounded-m3-full text-xs transition-all cursor-pointer active:scale-95 inline-flex items-center gap-1 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
                           isSelectedPkg
-                            ? 'bg-blue-600 text-white shadow-xs ring-2 ring-blue-600/30'
-                            : 'bg-white dark:bg-m3-surface text-slate-700 dark:text-slate-300 border border-m3-outline-variant/80 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50/50'
+                            ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-900 dark:text-blue-200 border-blue-400 dark:border-blue-500 font-semibold'
+                            : 'bg-white dark:bg-m3-surface text-slate-700 dark:text-slate-300 border-m3-outline-variant/80 font-medium hover:border-blue-400 hover:text-blue-700 hover:bg-blue-50/50'
                         }`}
                       >
-                        <span>{pkg.hours} Hrs / {pkg.km} Km</span>
+                        {isSelectedPkg && <Check className="w-3 h-3 text-blue-700 dark:text-blue-300 shrink-0" aria-hidden="true" />}
+                        <span>{pkg.shortLabel}</span>
                       </button>
                     );
                   })}

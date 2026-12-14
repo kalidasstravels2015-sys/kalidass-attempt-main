@@ -470,7 +470,7 @@ export function formatCleanWhatsAppQuote(q, { customerName = '', travelDates = '
   lines.push(`Advance: ${rs(q.advance)} (refundable ${q.policies.freeCancelHours}h prior)`);
   lines.push(`UPI: ${q.policies.upiId}`);
   lines.push(`*Balance: ${rs(displayBalance)} + ${extraLabel}*`);
-  lines.push('Mode: All payments & EMI');
+  lines.push('Mode: UPI, Cash, Card, Pay Later & EMI');
 
   lines.push('');
   lines.push(`Helpline: ${q.policies.helpline}`);

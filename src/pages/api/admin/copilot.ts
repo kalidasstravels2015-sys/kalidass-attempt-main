@@ -11,6 +11,12 @@ import {
   computeLiveGoogleQuote,
   formatCleanWhatsAppQuote,
 } from '../../../lib/pricingCore.js';
+import {
+  COPILOT_CANDIDATE_MODELS,
+  buildCopilotSystemPrompt,
+  extractGeminiReplyText,
+  mentionsMultipleVehicles,
+} from '../../../lib/copilotSystemPrompt.js';
 
 export const prerender = false;
 
@@ -206,8 +212,8 @@ export async function processCopilotQuery(params: CopilotQueryParams) {
   const phoneMatch = promptText.match(/(?:\+91[\s-]?)?[6-9]\d{9}/);
   const detectedPhone = phoneMatch ? phoneMatch[0].replace(/[\s-]/g, '') : (params.phone || '');
 
-  // 0. Unified Google Routes + Deterministic Pricing Core (only when no photo/PDF attachments need vision)
-  if (promptText && allAttachments.length === 0) {
+  // 0. Unified Google Routes + Deterministic Pricing Core (only for single-vehicle text-only quotes with no attachments)
+  if (promptText && allAttachments.length === 0 && !mentionsMultipleVehicles(promptText)) {
     try {
       const dateCode = getFormattedDateCode();
       const defaultQuoteRef = formatWhatsAppRefId(`Q-${dateCode}-1`);
@@ -292,7 +298,7 @@ export async function processCopilotQuery(params: CopilotQueryParams) {
   }
 
   const effectivePrompt = promptText || (allAttachments.length > 0
-    ? `Please carefully analyze the ${allAttachments.length} attached document(s)/photo(s) (tickets, WhatsApp chats, bills, or itineraries). Extract all key details (passenger names, contact numbers, dates, timings, locations, amounts) and provide the required Dual-Quote (Option 1 Micro-Receipt + Option 2 Detailed Itemized Quote), duty slip, or settlement.`
+    ? `Read the attached screenshot(s)/document(s) carefully. If it is a new customer quote inquiry, output ONLY the clean copy-ready *KALIDASS TRAVELS* WhatsApp quote using our exact Master Tariff (include separate options if multiple vehicles are requested). If it is a customer follow-up question, output ONLY a crisp 2–4 line copy-ready WhatsApp reply answering every question directly.`
     : '');
 
   userParts.push({ text: effectivePrompt });
@@ -307,8 +313,8 @@ export async function processCopilotQuery(params: CopilotQueryParams) {
     });
   }
 
-  const systemPrompt = buildSystemPrompt();
-  const candidateModels = ['gemini-3.8-flash', 'gemini-3.5-flash'];
+  const systemPrompt = buildCopilotSystemPrompt(tariffConfig);
+  const candidateModels = COPILOT_CANDIDATE_MODELS;
   let finalReply = '';
   let usedModel = '';
   let groundingInfo: { webQueries?: string[]; sources?: string[] } | null = null;
@@ -332,7 +338,7 @@ export async function processCopilotQuery(params: CopilotQueryParams) {
 
       if (res.ok) {
         const data = await res.json();
-        const candidateText = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        const candidateText = extractGeminiReplyText(data);
         if (candidateText) {
           finalReply = cleanWhatsAppText(candidateText);
           usedModel = model;
@@ -369,7 +375,7 @@ export async function processCopilotQuery(params: CopilotQueryParams) {
 
         if (res.ok) {
           const data = await res.json();
-          const candidateText = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          const candidateText = extractGeminiReplyText(data);
           if (candidateText) {
             finalReply = cleanWhatsAppText(candidateText);
             usedModel = model;

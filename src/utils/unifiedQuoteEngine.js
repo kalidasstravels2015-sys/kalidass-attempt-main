@@ -1186,43 +1186,41 @@ export function formatWhatsAppQuote(quoteOrList, options = {}) {
   // =========================================================================
   if (primary.tripCategory === 'local') {
     const lines = [
-      '*KALIDASS TRAVELS*',
-      `${primary.pickup} Local Rental (${primary.packageHours} Hrs / ${primary.billedKm} Km)`,
+      '*KALIDASS TRAVELS — QUOTATION*',
+      ...(refId ? [`Ref: ${refId}`] : []),
+      '',
+      `Trip: ${primary.pickup} Local (${primary.packageHours}h / ${primary.billedKm} km)`,
     ];
     if (primary.travelDates || primary.pickupTime) {
-      lines.push(`Date & Time: ${[primary.travelDates, primary.pickupTime].filter(Boolean).join(', ')}`);
+      lines.push(`Pickup: ${[primary.travelDates, primary.pickupTime].filter(Boolean).join(', ')}`);
     }
     if (primary.paxLabel) lines.push(`Passengers: ${primary.paxLabel}`);
     lines.push(`Vehicle: ${primary.vehicleDisplayName} (${primary.vehicleSeats})`);
     lines.push('');
-    lines.push(`*BILLING (${primary.packageHours} HRS / ${primary.billedKm} KM PACKAGE)*`);
-    lines.push(`• Cab Hire (${primary.packageHours} Hrs / ${primary.billedKm} Km) = ${fmt(primary.kmCost)}`);
-    if (primary.nightDrivingCharge > 0) {
-      lines.push(`• Night Driving (${primary.nightDrivingNights} Night${primary.nightDrivingNights > 1 ? 's' : ''}) = ${fmt(primary.nightDrivingCharge)}`);
-    }
+    lines.push('*FARE DETAILS*');
+    lines.push(`Package (${primary.packageHours}h / ${primary.billedKm} km): ${fmt(primary.kmCost)}`);
     if (primary.needGst && primary.gstAmount > 0) {
-      lines.push(`• GST (5%) = ${fmt(primary.gstAmount)}`);
+      lines.push(`GST (5%): ${fmt(primary.gstAmount)}`);
     }
-    lines.push(`*Estimated Fare: ${fmt(primary.totalFare)} + Extra*`);
-    lines.push('(Includes cab, fuel & driver bata within Chennai)');
+    lines.push(`*Total Fare: ${fmt(primary.totalFare)}*`);
     lines.push('');
-    lines.push('*Extra (Pay as per slip):*');
-    lines.push('• Toll & Parking');
+    lines.push('*IMPORTANT INFO*');
+    lines.push(`Included: ${primary.packageHours} hrs / ${primary.billedKm} km (Pickup to Drop)`);
+    lines.push(`Extra km: ${fmt(primary.extraKmRate)}/km (ODO reading)`);
+    lines.push(`Extra hr: ${fmt(primary.extraHrRate)}/hr`);
+    lines.push('AC: Full trip ON');
+    lines.push('Tolls & Parking: Actual slip only');
     if (primary.mentionsGst && !primary.needGst) {
-      lines.push('• GST: 5% extra (only if GST invoice is needed)');
+      lines.push('GST: 5% extra (if invoice needed)');
     }
     lines.push('');
-    lines.push(`*Over-limit (Only if > ${primary.packageHours} Hrs or ${primary.billedKm} Km):*`);
-    lines.push(`• Extra hr: ${fmt(primary.extraHrRate)}/hr | Extra km: ${fmt(primary.extraKmRate)}/km`);
-    if (primary.nightDrivingCharge === 0) {
-      lines.push(`• Night Driving (${p.nightWindow.replace(/\s+to\s+/i, ' – ')}): ${fmt(p.nightDrivingCharge)} / night (only if driven)`);
-    }
+    lines.push('*PAYMENT*');
+    lines.push(`Advance: ${fmt(primary.advance)} (refundable ${p.freeCancelHours}h prior)`);
+    lines.push(`UPI: ${p.upiId}`);
+    lines.push(`*Balance: ${fmt(primary.balanceToDriver)} + Tolls & Parking*`);
+    lines.push('Mode: UPI, Cash, Card, Pay Later & EMI');
     lines.push('');
-    lines.push('*To Confirm:*');
-    lines.push(`• Advance now: ${fmt(primary.advance)} (UPI: ${p.upiId})`);
-    lines.push(`• Balance to driver: ${fmt(primary.balanceToDriver)} + Extra`);
-    lines.push(`Call: ${p.helpline}`);
-    if (refId) lines.push(`Ref: ${refId}`);
+    lines.push(`Helpline: ${p.helpline}`);
     return lines.join('\n');
   }
 
@@ -1230,85 +1228,67 @@ export function formatWhatsAppQuote(quoteOrList, options = {}) {
   // MULTI-VEHICLE COMPARISON FORMAT (e.g., Innova vs Innova Crysta)
   // =========================================================================
   if (quotes.length > 1) {
-    const tripSuffix = primary.tripType === 'round'
-      ? `(${primary.days} Day${primary.days > 1 ? 's' : ''})`
-      : '(One-Way Drop)';
+    const tripModeLabel = primary.tripType === 'round'
+      ? `Round Trip (${primary.days} Day${primary.days > 1 ? 's' : ''})`
+      : 'One-Way Drop';
+    const extraLabel = primary.tollsPolicy === 'included' ? 'Parking' : 'Tolls & Parking';
     const lines = [
-      '*KALIDASS TRAVELS*',
-      `${primary.routeLabel} ${tripSuffix}`,
+      '*KALIDASS TRAVELS — QUOTATION*',
+      ...(refId ? [`Ref: ${refId}`] : []),
+      '',
+      `Route: ${primary.routeLabel}`,
+      `Trip: ${tripModeLabel}`,
     ];
     if (primary.travelDates || primary.pickupTime) {
       lines.push(`Pickup: ${[primary.travelDates, primary.pickupTime].filter(Boolean).join(', ')}`);
     }
     if (primary.paxLabel) lines.push(`Passengers: ${primary.paxLabel}`);
-    if (primary.estimatedRoadKm > 0) {
-      const distNote = primary.mentionsLocalSightseeing && primary.estimatedRoadKm < primary.billedKm
-        ? `~${primary.billedKm.toLocaleString('en-IN')} km (Highway ~${primary.estimatedRoadKm.toLocaleString('en-IN')} km + local sightseeing & errands)`
-        : `~${Math.max(primary.estimatedRoadKm, primary.billedKm).toLocaleString('en-IN')} km`;
-      lines.push(`Est. Distance: ${distNote}`);
-    }
     if (primary.mentionsAirportPickup) {
-      lines.push('Pickup: Call/WhatsApp driver after bags — meets you at your terminal exit, helps with luggage + free shuttle to MLCP cab parking');
+      lines.push('Airport: Meet at exit + free MLCP shuttle');
     }
 
     quotes.forEach((q, idx) => {
       lines.push('');
-      lines.push(`*OPTION ${idx + 1}: ${q.vehicleDisplayName.toUpperCase()} (${q.vehicleSeats})*`);
-      lines.push(`Rate: ${fmt(q.ratePerKm)}/km | Min: ${q.minDailyKm} km/day | Driver Bata: ${fmt(q.dailyBata)}/day`);
-      lines.push(`• ${q.billedKm.toLocaleString('en-IN')} km × ${fmt(q.ratePerKm)}/km (Cab & Fuel) = ${fmt(q.kmCost)}`);
-      lines.push(`• Driver Bata (${q.days} Day${q.days > 1 ? 's' : ''} × ${fmt(q.dailyBata)}) = ${fmt(q.driverBata)}`);
+      lines.push(`*OPTION ${idx + 1}: ${q.vehicleDisplayName.toUpperCase()}*`);
+      lines.push(`Base (${q.billedKm.toLocaleString('en-IN')} km × ${fmt(q.ratePerKm)}): ${fmt(q.kmCost)}`);
+      lines.push(`Driver Bata (${q.days} Day${q.days > 1 ? 's' : ''}): ${fmt(q.driverBata)}`);
       if (q.statePermit > 0) {
-        lines.push(`• ${formatPermitLabel(q)} = ${fmt(q.statePermit)}`);
+        lines.push(`${formatPermitLabel(q)}: ${fmt(q.statePermit)}`);
       }
       if (q.hillCharge > 0) {
-        lines.push(`• Hill / Ghat Charges = ${fmt(q.hillCharge)}`);
+        lines.push(`Hill Charges: ${fmt(q.hillCharge)}`);
       }
       if (q.includedToll > 0) {
-        lines.push(`• Highway FASTag Tolls = ${fmt(q.includedToll)}`);
-      }
-      if (q.nightDrivingCharge > 0) {
-        lines.push(`• Night Driving (${q.nightDrivingNights} Night${q.nightDrivingNights > 1 ? 's' : ''}) = ${fmt(q.nightDrivingCharge)}`);
+        lines.push(`Tolls: (approx) ${fmt(q.includedToll)}`);
       }
       if (q.needGst && q.gstAmount > 0) {
-        lines.push(`• GST (5%) = ${fmt(q.gstAmount)}`);
+        lines.push(`GST (5%): ${fmt(q.gstAmount)}`);
       }
-      const extraTag = q.tollsPolicy === 'included' ? ' + Parking' : ' + Extra';
-      lines.push(`*Estimated Fare: ${fmt(q.totalFare)}${extraTag}*`);
-      lines.push(`(Balance after ${fmt(q.advance)} advance: ${fmt(q.balanceToDriver)}${extraTag})`);
+      lines.push(`*Total Fare: ${fmt(q.totalFare)}*`);
+      lines.push(`Balance: ${fmt(q.balanceToDriver)} + ${extraLabel}`);
     });
 
     lines.push('');
-    lines.push('*Extra (Pay as per slip / actuals):*');
-    if (primary.tollsPolicy === 'included') {
-      lines.push('• Parking charges');
-    } else {
-      lines.push('• Highway FASTag Tolls & Parking (actuals as per slip)');
-    }
-    if (primary.mentionsGst && !primary.needGst) {
-      lines.push('• GST: 5% extra (only if GST invoice is needed)');
-    }
-
-    lines.push('');
-    lines.push('*Over-limit & Billing Rules:*');
+    lines.push('*IMPORTANT INFO*');
+    lines.push(`Included: ${primary.billedKm.toLocaleString('en-IN')} km (Pickup to Drop)`);
     const overLimitStr = quotes.map((q) => `${q.vehicleKey} ${fmt(q.extraKmRate)}/km`).join(' | ');
-    lines.push(`• Extra km (Only if > ${primary.billedKm.toLocaleString('en-IN')} km): ${overLimitStr}`);
-    if (primary.nightDrivingCharge === 0) {
-      lines.push(`• Night Driving (${p.nightWindow.replace(/\s+to\s+/i, ' – ')}): ${fmt(p.nightDrivingCharge)} / night (only if driven)`);
+    lines.push(`Extra km: ${overLimitStr}`);
+    if (primary.tripType === 'round') {
+      lines.push('Day limit: Till 11:59 PM');
     }
-    if (primary.days > 1 || primary.mentionsMinKmQuestion) {
-      lines.push(`• Min ${primary.minDailyKm} km/day is cumulative (${primary.days} days = ${primary.minPackageKm.toLocaleString('en-IN')} km total), billed on actual odometer`);
-    }
-    lines.push('• Driver food & accommodation are included in Driver Bata');
-    if (primary.isHillStation) {
-      lines.push('• Hill AC Note: AC is switched off during steep uphill ghat climbs');
+    lines.push(primary.isHillStation ? 'AC: ON (off on steep climbs)' : 'AC: Full trip ON');
+    lines.push(`${extraLabel}: Actual slip only`);
+    if (primary.mentionsGst && !primary.needGst) {
+      lines.push('GST: 5% extra (if invoice needed)');
     }
 
     lines.push('');
-    lines.push('*To Confirm:*');
-    lines.push(`• Advance now: ${fmt(primary.advance)} (UPI: ${p.upiId})`);
-    lines.push(`• Share payment screenshot on WhatsApp: ${p.helpline} (100% deducted from bill; full refund if cancelled ${p.freeCancelHours}+ hrs prior)`);
-    lines.push(`Call: ${p.helpline}`);
-    if (refId) lines.push(`Ref: ${refId}`);
+    lines.push('*PAYMENT*');
+    lines.push(`Advance: ${fmt(primary.advance)} (refundable ${p.freeCancelHours}h prior)`);
+    lines.push(`UPI: ${p.upiId}`);
+    lines.push('Mode: UPI, Cash, Card, Pay Later & EMI');
+    lines.push('');
+    lines.push(`Helpline: ${p.helpline}`);
     return lines.join('\n');
   }
 
@@ -1316,15 +1296,23 @@ export function formatWhatsAppQuote(quoteOrList, options = {}) {
   // SINGLE-VEHICLE CANONICAL OUTSTATION / AIRPORT QUOTE
   // =========================================================================
   const q = primary;
-  const tripSuffix = q.tripCategory === 'airport'
-    ? '(Airport Transfer)'
+  const tripModeLabel = q.tripCategory === 'airport'
+    ? 'Airport Transfer'
     : q.tripType === 'round'
-      ? `(${q.days} Day${q.days > 1 ? 's' : ''})`
-      : '(One-Way Drop)';
+      ? `Round Trip (${q.days} Day${q.days > 1 ? 's' : ''})`
+      : 'One-Way Drop';
+  const extraLabel = q.tripCategory === 'airport' && q.airportParking > 0
+    ? ''
+    : q.tollsPolicy === 'included'
+      ? 'Parking'
+      : 'Tolls & Parking';
 
   const lines = [
-    '*KALIDASS TRAVELS*',
-    `${q.routeLabel} ${tripSuffix}`,
+    '*KALIDASS TRAVELS — QUOTATION*',
+    ...(refId ? [`Ref: ${refId}`] : []),
+    '',
+    `Route: ${q.routeLabel}`,
+    `Trip: ${tripModeLabel}`,
   ];
   if (q.travelDates || q.pickupTime) {
     lines.push(`Pickup: ${[q.travelDates, q.pickupTime].filter(Boolean).join(', ')}`);
@@ -1332,106 +1320,66 @@ export function formatWhatsAppQuote(quoteOrList, options = {}) {
   if (q.paxLabel) lines.push(`Passengers: ${q.paxLabel}`);
   lines.push(`Vehicle: ${q.vehicleDisplayName} (${q.vehicleSeats})`);
   if (q.oneWayForcedRound) {
-    lines.push('Trip Mode: Round Trip Only (one-way drop is for cars up to 7 seaters only)');
-  }
-  if (q.tripCategory === 'outstation' && q.estimatedRoadKm > 0) {
-    const distNote = q.mentionsLocalSightseeing && q.estimatedRoadKm < q.billedKm
-      ? `~${q.billedKm.toLocaleString('en-IN')} km (Highway ~${q.estimatedRoadKm.toLocaleString('en-IN')} km + local sightseeing & errands)`
-      : `~${Math.max(q.estimatedRoadKm, q.billedKm).toLocaleString('en-IN')} km`;
-    lines.push(`Est. Distance: ${distNote}`);
+    lines.push('Note: Round Trip only for Tempo / Bus');
   }
   if (q.mentionsAirportPickup) {
-    lines.push('Pickup: Call/WhatsApp driver after bags — meets you at your terminal exit, helps with luggage + free shuttle to MLCP cab parking');
+    lines.push('Airport: Meet at exit + free MLCP shuttle');
   }
 
   lines.push('');
+  lines.push('*FARE DETAILS*');
   if (q.tripCategory === 'airport') {
-    lines.push('*BILLING (AIRPORT TRANSFER)*');
-    lines.push(`• Cab Fare = ${fmt(q.kmCost)}`);
+    lines.push(`Cab Fare: ${fmt(q.kmCost)}`);
     if (q.airportParking > 0) {
-      lines.push(`• Est. Airport Parking (AAI ${q.airportParkingLabel || '1 hr MLCP'}) = ${fmt(q.airportParking)} (actual slip)`);
+      lines.push(`Airport Parking (${q.airportParkingLabel || '1 hr MLCP'}): (approx) ${fmt(q.airportParking)}`);
     }
   } else {
-    const pkgTitle = q.tripType === 'round'
-      ? `*BILLING (${q.billedKm.toLocaleString('en-IN')} KM PACKAGE — ${q.days} DAY${q.days > 1 ? 'S' : ''})*`
-      : `*BILLING (${q.billedKm.toLocaleString('en-IN')} KM ONE-WAY DROP)*`;
-    lines.push(pkgTitle);
-    const kmLabel = q.remainingKm === 0 && q.tripType === 'round'
-      ? `Minimum Package (${q.billedKm.toLocaleString('en-IN')} km × ${fmt(q.ratePerKm)}/km — Cab & Fuel)`
-      : `${q.billedKm.toLocaleString('en-IN')} km × ${fmt(q.ratePerKm)}/km (Cab & Fuel)`;
-    lines.push(`• ${kmLabel} = ${fmt(q.kmCost)}`);
-    lines.push(`• Driver Bata (${q.days} Day${q.days > 1 ? 's' : ''} × ${fmt(q.dailyBata)}/day) = ${fmt(q.driverBata)}`);
+    lines.push(`Base (${q.billedKm.toLocaleString('en-IN')} km × ${fmt(q.ratePerKm)}): ${fmt(q.kmCost)}`);
+    lines.push(`Driver Bata (${q.days} Day${q.days > 1 ? 's' : ''}): ${fmt(q.driverBata)}`);
     if (q.statePermit > 0) {
-      lines.push(`• ${formatPermitLabel(q)} = ${fmt(q.statePermit)}`);
+      lines.push(`${formatPermitLabel(q)}: ${fmt(q.statePermit)}`);
     }
     if (q.hillCharge > 0) {
-      lines.push(`• Hill / Ghat Charges = ${fmt(q.hillCharge)}`);
+      lines.push(`Hill Charges: ${fmt(q.hillCharge)}`);
     }
     if (q.includedToll > 0) {
-      lines.push(`• Highway FASTag Tolls = ${fmt(q.includedToll)}`);
+      lines.push(`Tolls: (approx) ${fmt(q.includedToll)}`);
     }
-  }
-
-  if (q.nightDrivingCharge > 0) {
-    lines.push(`• Night Driving (${q.nightDrivingNights} Night${q.nightDrivingNights > 1 ? 's' : ''}) = ${fmt(q.nightDrivingCharge)}`);
   }
   if (q.needGst && q.gstAmount > 0) {
-    lines.push(`• GST (5%) = ${fmt(q.gstAmount)}`);
+    lines.push(`GST (5%): ${fmt(q.gstAmount)}`);
   }
-
-  const extraTag = q.tripCategory === 'airport' && q.airportParking > 0
-    ? ''
-    : q.tollsPolicy === 'included'
-      ? ' + Parking'
-      : ' + Extra';
-  lines.push(`*Estimated Fare: ${fmt(q.totalFare)}${extraTag}*`);
-  if (q.tripCategory === 'airport' && q.airportParking > 0) {
-    lines.push('(Incl. est. AAI MLCP parking — settled at exact printed slip)');
-  }
-
-  if (q.tripCategory === 'outstation') {
-    const incParts = ['vehicle', 'fuel', 'driver food & accommodation'];
-    if (q.mentionsLocalSightseeing) incParts.push('local sightseeing & errands');
-    if (q.mentionsLuggage) incParts.push('luggage help');
-    const hillNote = q.isHillStation ? '; AC paused on steep uphill ghat climbs' : '';
-    lines.push(`(Includes ${incParts.join(', ')}${hillNote})`);
-  }
+  lines.push(`*Total Fare: ${fmt(q.totalFare)}*`);
 
   lines.push('');
-  lines.push('*Extra (Pay as per slip / actuals):*');
-  if (q.tollsPolicy === 'included') {
-    lines.push('• Parking charges (actuals as per slip)');
+  lines.push('*IMPORTANT INFO*');
+  if (q.tripCategory === 'outstation') {
+    lines.push(`Included: ${q.billedKm.toLocaleString('en-IN')} km (Pickup to Drop)`);
+    lines.push(`Extra km: ${fmt(q.extraKmRate)}/km (ODO reading)`);
+    if (q.tripType === 'round') {
+      lines.push('Day limit: Till 11:59 PM');
+    }
+    lines.push(q.isHillStation ? 'AC: ON (off on steep climbs)' : 'AC: Full trip ON');
   } else {
-    lines.push('• Highway FASTag Tolls & Parking (actuals as per slip)');
+    lines.push('AC: Full trip ON');
+  }
+  if (q.tripCategory === 'airport' && q.airportParking > 0) {
+    lines.push('Airport Parking: Actual AAI slip');
+  } else {
+    lines.push(`${extraLabel}: Actual slip only`);
   }
   if (q.mentionsGst && !q.needGst) {
-    lines.push('• GST: 5% extra (only if GST invoice is needed)');
-  }
-
-  if (q.tripCategory === 'outstation') {
-    lines.push('');
-    lines.push(`*Over-limit (Only if > ${q.billedKm.toLocaleString('en-IN')} km):*`);
-    lines.push(`• Extra km: ${fmt(q.extraKmRate)} / km`);
-    if (q.nightDrivingCharge === 0) {
-      lines.push(`• Night Driving (${p.nightWindow.replace(/\s+to\s+/i, ' – ')}): ${fmt(p.nightDrivingCharge)} / night (only if driven)`);
-    }
-    if (q.days > 1 || q.mentionsMinKmQuestion) {
-      lines.push(`• Min ${q.minDailyKm} km/day is cumulative (${q.days} days × ${q.minDailyKm} km = ${q.minPackageKm.toLocaleString('en-IN')} km), billed on actual odometer`);
-      lines.push(`• Calendar day is ${p.calendarDayWindow}; return crossing midnight incurs 1 extra day min km & bata`);
-    }
-  } else if (q.nightDrivingCharge === 0) {
-    lines.push('');
-    lines.push('*Over-limit (if applicable):*');
-    lines.push(`• Night Driving (${p.nightWindow.replace(/\s+to\s+/i, ' – ')}): ${fmt(p.nightDrivingCharge)} / night (only if driven)`);
+    lines.push('GST: 5% extra (if invoice needed)');
   }
 
   lines.push('');
-  lines.push('*To Confirm:*');
-  lines.push(`• Advance now: ${fmt(q.advance)} (UPI: ${p.upiId})`);
-  lines.push(`• Balance to driver: ${fmt(q.balanceToDriver)}${extraTag}`);
-  lines.push(`• Share payment screenshot on WhatsApp: ${p.helpline}`);
-  lines.push(`Call: ${p.helpline}`);
-  if (refId) lines.push(`Ref: ${refId}`);
+  lines.push('*PAYMENT*');
+  lines.push(`Advance: ${fmt(q.advance)} (refundable ${p.freeCancelHours}h prior)`);
+  lines.push(`UPI: ${p.upiId}`);
+  lines.push(`*Balance: ${fmt(q.balanceToDriver)}${extraLabel ? ` + ${extraLabel}` : ''}*`);
+  lines.push('Mode: UPI, Cash, Card, Pay Later & EMI');
+  lines.push('');
+  lines.push(`Helpline: ${p.helpline}`);
 
   return lines.join('\n');
 }

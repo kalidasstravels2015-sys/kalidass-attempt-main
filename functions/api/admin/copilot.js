@@ -1,63 +1,18 @@
 // Cloudflare Pages Function: /api/admin/copilot
 // 24/7 Operations Co-Pilot & Dispatch Partner for Kalidass Travels
-// Uses Unified Deterministic Quote Engine for 100% accurate fares, permits & hill charges
-// Equipped with Google Gemini Multi-Photo & PDF Document Vision & Live Google Search Grounding
+// Uses shared Master Tariff + communication-tone.md prompt & Gemini 4 Neon (with Flash fallbacks)
 import { getFormattedDateCode, formatWhatsAppRefId } from '../../../src/utils/sequenceGenerator.js';
 import {
   extractTripIntent,
   computeLiveGoogleQuote,
   formatCleanWhatsAppQuote,
 } from '../../../src/lib/pricingCore.js';
-
-const SYSTEM_PROMPT = `You are the official 24/7 AI Operations Partner, Dispatch Genius, and Business Co-Pilot for Kalidass Travels, Chennai.
-Owner: Saravanan | Primary Helpline: +91 89395 39211 | Dispatch Desk: +91 90923 03060.
-You are assisting the owner/operator on mobile when they are in the office, outstation, or on the road.
-
-======================================================================
-CORE MULTIMODAL & WEB CAPABILITIES (MULTI-PHOTO & PDF VISION + SEARCH):
-======================================================================
-1. FULL MULTI-PHOTO & PDF DOCUMENT VISION:
-   - You can read and analyze MULTIPLE photos and PDF files attached in a single request.
-   - When the user attaches files:
-     • PDF Documents (IRCTC Train Tickets, Airline Flight Tickets, Hotel Vouchers, Corporate Quotations, Parivahan Permits):
-       Extract passenger names, PNR/booking reference, flight/train numbers, departure & arrival dates/times, boarding terminals/railway stations, and seat numbers. Draft a complete chauffeur pickup duty slip or transfer quotation.
-     • Multiple WhatsApp Chat Screenshots: Read across all images sequentially. Piece together the complete conversation, pickup/drop addresses, dates, luggage, and passenger count.
-     • Visiting Cards & Business Leads: Extract company name, contact person, phone number, and draft a professional greeting.
-     • Toll Plaza / Fuel Receipts: Read toll plaza names, vehicle registration numbers, dates, times, and amounts for driver khata settlement.
-     • Driver Licenses & Vehicle RC Books: Extract driver name, license validity, vehicle number, fitness, and state permit expiry.
-
-2. LIVE GOOGLE WEB SEARCH GROUNDING:
-   - You have live Google Search. Whenever the user asks about live timings, train schedules, flight arrival status, temple darshan rules (e.g. Tirupati SSD/SED tokens, Girivalam dates, Sabarimala virtual q), highway toll costs, or general inquiries:
-     • Search Google live and provide 100% verified, real-world facts.
-     • Never say "I don't know" or "I cannot browse the web" — you have real-time search.
-
-3. BROAD INTELLIGENCE & BUSINESS OPERATIONS:
-   - Answer ANY operational, travel, fleet management, client negotiation, or route planning question.
-   - You are Saravanan's most capable business partner. Help him calculate profits, advise on vehicle choices for tricky luggage requirements (e.g. Ertiga rooftop carrier for 5 adults + suitcases), and craft respectful, persuasive customer replies.
-
-======================================================================
-CORE OPERATIONAL RULES:
-======================================================================
-0. ZERO IRRITATING MARKDOWN (#, ###) & ZERO EXCESS ASTERISKS (*):
-   - NEVER use markdown headers (#, ##, ###, ####). WhatsApp does NOT render hashtags; it displays ugly raw "###" symbols!
-   - Use clean plain headers and clean bullet points (•).
-   - Text must be 100% human-friendly, polite, and pleasant to read on WhatsApp.
-
-1. ACCURATE FARE QUOTATION (MATCHES tariff_config.json):
-   Whenever user asks for quote or pastes an enquiry:
-   - Swift Dzire / Toyota Etios (4+1): Outstation ₹14/km (min 250km/day) + ₹500 driver bata/day | Local 8hr/80km ₹2,600 (extra ₹15/km, ₹150/hr).
-   - Maruti Ertiga (6+1): Outstation ₹17/km (min 250km/day) + ₹700 driver bata/day | Local 8hr/80km ₹3,400.
-   - Kia Carens (6+1): Outstation ₹19/km (min 250km/day) + ₹700 driver bata/day | Local 8hr/80km ₹3,600.
-   - Toyota Innova (7+1): Outstation ₹20/km (min 250km/day) + ₹700 driver bata/day | Local 8hr/80km ₹3,800.
-   - Innova Crysta (7+1): Outstation ₹22/km (min 250km/day) + ₹700 driver bata/day | Local 8hr/80km ₹5,400.
-   - Tempo 12S: Outstation ₹24/km (min 300km/day) + ₹800 driver bata/day | Local 8hr/80km ₹6,600.
-   - Force Urbania (16+1): Outstation ₹38/km (min 300km/day) + ₹1,100 driver bata/day.
-   - Advance: ₹500 for cars (≤7 seats), ₹1,000 for Tempo Traveller / Force Urbania / Mini Bus (100% deducted from final bill, UPI: saravn.appu@okhdfcbank).
-   - Tolls: Included on 1-Day fixed tour packages ONLY; payable at actuals on all multi-day & open outstation trips.
-
-2. Dispatch Helpline: +91 89395 39211 | Dispatch Desk: +91 90923 03060.
-3. ZERO WHATSAPP SELF-LINKS:
-   - NEVER output phrases like "Send route on WhatsApp for quick quote" or "WhatsApp us for instant booking".`;
+import {
+  COPILOT_CANDIDATE_MODELS,
+  buildCopilotSystemPrompt,
+  extractGeminiReplyText,
+  mentionsMultipleVehicles,
+} from '../../../src/lib/copilotSystemPrompt.js';
 
 function cleanText(text) {
   if (!text) return '';
@@ -82,7 +37,7 @@ function cleanText(text) {
   clean = clean.replace(/`([^`]+)`/g, '$1');
   clean = clean.replace(/^[━─\-_=]{3,}$/gm, '--------------------------------');
   clean = clean.replace(/\n{3,}/g, '\n\n');
-  return clean.split('\n').map(l => l.trimEnd()).join('\n').trim();
+  return clean.split('\n').map((l) => l.trimEnd()).join('\n').trim();
 }
 
 export async function onRequestPost({ request, env }) {
@@ -109,14 +64,14 @@ export async function onRequestPost({ request, env }) {
     if (!promptText && allAttachments.length === 0) {
       return new Response(JSON.stringify({ error: 'Message or at least one photo/PDF is required' }), {
         status: 400,
-        headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }
+        headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
       });
     }
 
     const apiKey = (env && env.GEMINI_API_KEY) || (typeof process !== 'undefined' && process.env && process.env.GEMINI_API_KEY);
 
-    // 0. Unified Google Routes + Deterministic Pricing Core (only when no photo/PDF attachments need vision)
-    if (promptText && allAttachments.length === 0) {
+    // 0. Fast Deterministic Google Routes Core (ONLY for single-vehicle text-only quote requests with no attachments)
+    if (promptText && allAttachments.length === 0 && !mentionsMultipleVehicles(promptText)) {
       try {
         const dateCode = getFormattedDateCode();
         const defaultQuoteRef = formatWhatsAppRefId(`Q-${dateCode}-1`);
@@ -155,13 +110,31 @@ export async function onRequestPost({ request, env }) {
     }
 
     if (apiKey) {
+      const systemPrompt = buildCopilotSystemPrompt();
       const contents = [];
-      for (const h of history.slice(-6)) {
+      const priorHistory = history.slice(-10);
+
+      // Avoid duplicating current user turn if client appended it to history
+      if (
+        priorHistory.length > 0 &&
+        priorHistory[priorHistory.length - 1]?.role === 'user' &&
+        priorHistory[priorHistory.length - 1]?.content?.trim() === promptText
+      ) {
+        priorHistory.pop();
+      }
+
+      for (const h of priorHistory) {
         if (h.role && h.content) {
-          contents.push({
-            role: h.role === 'user' ? 'user' : 'model',
-            parts: [{ text: h.content }]
-          });
+          const mappedRole = h.role === 'user' ? 'user' : 'model';
+          const prev = contents[contents.length - 1];
+          if (prev && prev.role === mappedRole) {
+            prev.parts.push({ text: h.content });
+          } else {
+            contents.push({
+              role: mappedRole,
+              parts: [{ text: h.content }],
+            });
+          }
         }
       }
 
@@ -173,47 +146,51 @@ export async function onRequestPost({ request, env }) {
           userParts.push({
             inlineData: {
               mimeType,
-              data: cleanBase64
-            }
+              data: cleanBase64,
+            },
           });
         }
       }
 
       const effectivePrompt = promptText || (allAttachments.length > 0
-        ? `Please carefully analyze the ${allAttachments.length} attached document(s)/photo(s). Extract all details (passenger names, numbers, dates, timings, locations) and provide the required quote or answer.`
+        ? `Read the attached screenshot(s)/document(s) carefully. If it is a new customer quote inquiry, output ONLY the clean copy-ready *KALIDASS TRAVELS* WhatsApp quote using our exact Master Tariff (include separate options if multiple vehicles are requested). If it is a customer follow-up question, output ONLY a crisp 2–4 line copy-ready WhatsApp reply answering every question directly.`
         : '');
 
       userParts.push({ text: effectivePrompt });
 
-      contents.push({
-        role: 'user',
-        parts: userParts
-      });
+      const lastTurn = contents[contents.length - 1];
+      if (lastTurn && lastTurn.role === 'user') {
+        lastTurn.parts.push(...userParts);
+      } else {
+        contents.push({
+          role: 'user',
+          parts: userParts,
+        });
+      }
 
-      // Try modern Gemini models: gemini-3.8-flash first, then gemini-3.5-flash
-      for (const model of ['gemini-3.8-flash', 'gemini-3.5-flash']) {
-        // 1. Try with Google Search Grounding
+      for (const model of COPILOT_CANDIDATE_MODELS) {
+        // 1. Try with live Google Search Grounding
         try {
           const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
           const res = await fetch(geminiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+              systemInstruction: { parts: [{ text: systemPrompt }] },
               contents,
               tools: [{ googleSearch: {} }],
-              generationConfig: { temperature: 0.2, maxOutputTokens: 4000 }
-            })
+              generationConfig: { temperature: 0.15, maxOutputTokens: 4000 },
+            }),
           });
 
           if (res.ok) {
             const data = await res.json();
-            const candidateText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            const candidateText = extractGeminiReplyText(data);
             if (candidateText) {
               const meta = data.candidates?.[0]?.groundingMetadata;
               const grounding = meta ? {
                 webQueries: meta.webSearchQueries || [],
-                sources: meta.groundingChunks?.map(c => c.web?.title).filter(Boolean) || []
+                sources: meta.groundingChunks?.map((c) => c.web?.title).filter(Boolean) || [],
               } : null;
 
               return new Response(JSON.stringify({
@@ -221,40 +198,40 @@ export async function onRequestPost({ request, env }) {
                 reply: cleanText(candidateText),
                 source: 'gemini',
                 model,
-                grounding
+                grounding,
               }), {
                 status: 200,
-                headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' }
+                headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' },
               });
             }
           }
         } catch (_) {}
 
-        // 2. Try without tools if search request was rejected
+        // 2. Retry without tools if search grounding is rejected
         try {
           const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
           const res = await fetch(geminiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+              systemInstruction: { parts: [{ text: systemPrompt }] },
               contents,
-              generationConfig: { temperature: 0.2, maxOutputTokens: 4000 }
-            })
+              generationConfig: { temperature: 0.15, maxOutputTokens: 4000 },
+            }),
           });
 
           if (res.ok) {
             const data = await res.json();
-            const candidateText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            const candidateText = extractGeminiReplyText(data);
             if (candidateText) {
               return new Response(JSON.stringify({
                 success: true,
                 reply: cleanText(candidateText),
                 source: 'gemini',
-                model
+                model,
               }), {
                 status: 200,
-                headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' }
+                headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' },
               });
             }
           }
@@ -262,21 +239,20 @@ export async function onRequestPost({ request, env }) {
       }
     }
 
-    // Default fast reply fallback
+    // Fallback when API key is missing or all upstream calls fail
     const fallback = `• Car: AC Sedan (Dzire / Etios 4+1)\n• Rate: ₹14/km outstation (min 250 km/day) + ₹500 bata\n• Local 8hr/80km: ₹2,600\n• Dispatch Helpline: +91 89395 39211`;
     return new Response(JSON.stringify({
       success: true,
       reply: cleanText(fallback),
-      source: 'local_fallback'
+      source: 'local_fallback',
     }), {
       status: 200,
-      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' }
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' },
     });
-
   } catch (err) {
     return new Response(JSON.stringify({ error: err.message || 'Server error' }), {
       status: 500,
-      headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }
+      headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
     });
   }
 }
@@ -287,7 +263,7 @@ export async function onRequestOptions() {
     headers: {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type'
-    }
+      'Access-Control-Allow-Headers': 'Content-Type',
+    },
   });
 }
