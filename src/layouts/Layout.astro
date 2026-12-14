@@ -175,6 +175,8 @@ const adsLabelBooking = import.meta.env.PUBLIC_ADS_CONVERSION_LABEL_BOOKING || '
 const externalSameAs = [
   externalProfiles.googleMaps?.url,
   externalProfiles.tripadvisor?.businessUrl,
+  externalProfiles.justdial?.url,
+  externalProfiles.instagram?.url,
   externalProfiles.viator?.supplierUrl,
 ].filter((u): u is string => Boolean(u && u.trim().length > 0));
 

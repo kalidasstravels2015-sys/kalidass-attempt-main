@@ -4,9 +4,17 @@
     "label": "Google Maps"
   },
   "tripadvisor": {
-    "businessUrl": "",
+    "businessUrl": "https://www.tripadvisor.com/Profile/Kalidasstravels",
     "reviewUrl": "",
     "label": "Tripadvisor"
+  },
+  "justdial": {
+    "url": "https://www.justdial.com/Chennai/Kalidass-Travels-Medavakkam/044PXX44-XX44-170907175231-R8A7_BZDET",
+    "label": "Justdial"
+  },
+  "instagram": {
+    "url": "https://www.instagram.com/kalidasstravels/",
+    "label": "Instagram"
   },
   "viator": {
     "supplierUrl": "",
