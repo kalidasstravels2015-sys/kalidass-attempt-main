@@ -3273,59 +3273,77 @@ Ref: ${cleanRef}`;
 
   const waHref = buildWhatsAppUrl(getWhatsAppMessage());
 
-  const trustStrip = (
-    <div
-      aria-label="Service guarantees"
-      className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 py-1.5 px-2.5 rounded-m3-md bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/50 text-[11px] font-semibold text-emerald-900 dark:text-emerald-200"
-    >
-      <span className="inline-flex items-center gap-1 whitespace-nowrap">
-        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-        <span>Clean AC Cabs</span>
-      </span>
-      <span className="inline-flex items-center gap-1 whitespace-nowrap">
-        <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-        <span>Verified Drivers</span>
-      </span>
-      <span className="inline-flex items-center gap-1 whitespace-nowrap">
-        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-        <span>Free Cancellation</span>
-      </span>
-    </div>
-  );
+  const renderReceiptTermsRows = ({ showExtraUsage = false, isLocalPkg = false } = {}) => {
+    const advanceAmt = Number(currentBreakdown.advance || 0);
 
-  const paymentRulesBox = (
-    <div
-      className="p-3 rounded-m3-lg bg-slate-50/70 dark:bg-m3-surface-container-low border border-m3-outline-variant/60 text-[11px] sm:text-xs space-y-1"
-      itemProp="priceSpecification"
-      itemScope
-      itemType="https://schema.org/UnitPriceSpecification"
-    >
-      <meta itemProp="name" content="Booking Confirmation Advance" />
-      <meta itemProp="priceCurrency" content="INR" />
-      <meta itemProp="price" content={String(currentBreakdown.advance || 0)} />
-      <meta itemProp="priceType" content="https://schema.org/DownPayment" />
-      <div className="font-bold text-slate-800 dark:text-gray-200 uppercase tracking-wider text-[10px]">
-        Booking &amp; Payment
-      </div>
-      <div className="space-y-0.5 text-slate-700 dark:text-gray-300" itemProp="description">
-        <div className="text-emerald-700 dark:text-emerald-400 font-semibold">
-          • Zero advance to check availability.
+    return (
+      <div className="pt-2 mt-1 border-t border-dotted border-m3-outline-variant/80 dark:border-m3-outline-variant/50 space-y-1 text-[11px] sm:text-xs text-slate-600 dark:text-gray-300">
+        {showExtraUsage && (
+          <div className="flex justify-between items-baseline gap-2">
+            <span>
+              {isLocalPkg
+                ? `Beyond ${currentBreakdown.packageHours || 8} hrs / ${Math.round(currentBreakdown.billedKm || 80)} km`
+                : `Extra km (above ${currentBreakdown.billedKm ? `${Math.round(currentBreakdown.billedKm)} km` : 'package'})`}
+            </span>
+            <span className="font-semibold text-slate-800 dark:text-gray-100 text-right whitespace-nowrap">
+              <span itemProp="priceSpecification" itemScope itemType="https://schema.org/UnitPriceSpecification">
+                <meta itemProp="name" content="Over-limit Extra Distance Rate" />
+                <meta itemProp="priceCurrency" content="INR" />
+                <meta itemProp="price" content={String(currentBreakdown.extraKmRate || (isLocalPkg ? 15 : 14))} />
+                <meta itemProp="unitCode" content="KMT" />
+                ₹{currentBreakdown.extraKmRate || (isLocalPkg ? 15 : 14)}/km
+              </span>
+              {isLocalPkg && (
+                <>
+                  {' • '}
+                  <span itemProp="priceSpecification" itemScope itemType="https://schema.org/UnitPriceSpecification">
+                    <meta itemProp="name" content="Over-limit Extra Time Rate" />
+                    <meta itemProp="priceCurrency" content="INR" />
+                    <meta itemProp="price" content={String(currentBreakdown.extraHrRate || 150)} />
+                    <meta itemProp="unitCode" content="HUR" />
+                    ₹{currentBreakdown.extraHrRate || 150}/hr
+                  </span>
+                </>
+              )}
+            </span>
+          </div>
+        )}
+
+        <div
+          className="flex justify-between items-baseline gap-2"
+          itemProp="priceSpecification"
+          itemScope
+          itemType="https://schema.org/UnitPriceSpecification"
+        >
+          <meta itemProp="name" content="Booking Confirmation Advance" />
+          <meta itemProp="priceCurrency" content="INR" />
+          <meta itemProp="price" content={String(advanceAmt)} />
+          <meta itemProp="priceType" content="https://schema.org/DownPayment" />
+          <span>Advance to confirm</span>
+          <span className="font-semibold text-slate-800 dark:text-gray-100 text-right" itemProp="description">
+            ₹{advanceAmt.toLocaleString('en-IN')}{' '}
+            <span className="font-normal text-slate-500 dark:text-gray-400">(refundable 6h prior)</span>
+          </span>
         </div>
-        <div>• {currentBreakdown.advance} INR advance after you confirm.</div>
-        <div>• Balance at end of trip (UPI, Card, EMI, Cash).</div>
+
+        <div className="flex justify-between items-baseline gap-2">
+          <span>Balance at trip end</span>
+          <span className="font-semibold text-slate-800 dark:text-gray-100 text-right">
+            All payments &amp; EMI accepted
+          </span>
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   const callFallbackLink = (
-    <div className="text-center pt-0.5">
+    <div className="text-center">
       <a
         href={`tel:${WHATSAPP_CONFIG.phone}`}
         onClick={() => logCalculationEvent(selectedVehicle.fullName, currentBreakdown.totalFare, null, 'Call Clicked')}
-        className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400 transition-colors py-1 cursor-pointer"
+        className="inline-flex items-center justify-center text-xs font-semibold text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400 transition-colors py-1 cursor-pointer"
       >
-        <Phone className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-        <span>Need help? Call +91 89395 39211</span>
+        Need help? Call +91 89395 39211
       </a>
     </div>
   );
@@ -4829,57 +4847,24 @@ Ref: ${cleanRef}`;
                       </span>
                     </div>
                   </div>
+
+                  {/* Transparent Extra Usage, Refundable Advance & Razorpay EMI (above CTA) */}
+                  {renderReceiptTermsRows({
+                    showExtraUsage: activeTab === 'local' || (activeTab === 'airport' && Boolean(currentBreakdown.ratePerKm)),
+                    isLocalPkg: activeTab === 'local',
+                  })}
                 </div>
               </div>
 
-              {/* STEP 3A: Standalone Over-limit Rates Card (Local Hourly & Highway Airport only — hidden on fixed City Airport Pickups) */}
-              {(activeTab === 'local' || (activeTab === 'airport' && Boolean(currentBreakdown.ratePerKm))) && (
-                <div className="p-3 rounded-m3-lg bg-slate-50 dark:bg-m3-surface-container-low border border-m3-outline-variant/70 dark:border-m3-outline-variant/50 text-[11px] sm:text-xs space-y-1">
-                  <div className="font-bold text-slate-800 dark:text-gray-200 uppercase tracking-wider text-[10px]">
-                    Over-limit Rates (Only if you exceed package)
-                  </div>
-                  <div className="space-y-0.5 text-slate-700 dark:text-gray-300">
-                    <div itemProp="priceSpecification" itemScope itemType="https://schema.org/UnitPriceSpecification">
-                      <meta itemProp="name" content="Over-limit Extra Distance Rate" />
-                      <meta itemProp="priceCurrency" content="INR" />
-                      <meta itemProp="price" content={String(currentBreakdown.extraKmRate || 15)} />
-                      <meta itemProp="unitCode" content="KMT" />
-                      • Extra Distance: ₹{currentBreakdown.extraKmRate || 15} / km
-                    </div>
-                    {activeTab === 'local' && (
-                      <div itemProp="priceSpecification" itemScope itemType="https://schema.org/UnitPriceSpecification">
-                        <meta itemProp="name" content="Over-limit Extra Time Rate" />
-                        <meta itemProp="priceCurrency" content="INR" />
-                        <meta itemProp="price" content={String(currentBreakdown.extraHrRate || 150)} />
-                        <meta itemProp="unitCode" content="HUR" />
-                        • Extra Time: ₹{currentBreakdown.extraHrRate || 150} / hr
-                      </div>
-                    )}
-                    <div itemProp="priceSpecification" itemScope itemType="https://schema.org/UnitPriceSpecification">
-                      <meta itemProp="name" content="Over-limit Night Driving Rate" />
-                      <meta itemProp="priceCurrency" content="INR" />
-                      <meta itemProp="price" content={String(tariffConfig.policies?.night_driving_charge ?? 150)} />
-                      <meta itemProp="unitCode" content="DAY" />
-                      • Night Driving ({(tariffConfig.policies?.night_window || '10:00 PM to 5:00 AM').replace(/\s+to\s+/i, ' – ')}): ₹{tariffConfig.policies?.night_driving_charge ?? 150} / night (only if driven)
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* STEP 3B: Standalone Booking & Payment Rules */}
-              {paymentRulesBox}
-
-              {/* Trust Strip + Dynamic Direct Booking CTA */}
-              <div className="pt-1 space-y-2">
-                {trustStrip}
-
+              {/* Primary Action CTA + Single Clean Secondary Link */}
+              <div className="pt-0.5 space-y-1.5">
                 <a
                   href={waHref}
                   target="_blank"
                   rel="noopener noreferrer nofollow"
                   data-direct-whatsapp="true"
                   onClick={(e) => handleWhatsAppBookClick(e, selectedVehicle.fullName, currentBreakdown.totalFare)}
-                  className="w-full min-h-[48px] sm:min-h-[50px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-m3-full bg-[#25D366] hover:bg-[#20bd5a] active:bg-[#1da851] text-white font-bold text-sm shadow-m3-1 hover:shadow-m3-2 hover:-translate-y-0.5 transition-all active:scale-[0.98] cursor-pointer border border-[#20bd5a]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#25D366]"
+                  className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-m3-full bg-[#25D366] hover:bg-[#20bd5a] active:bg-[#1da851] text-white font-bold text-sm shadow-m3-1 hover:shadow-m3-2 hover:-translate-y-0.5 transition-all active:scale-[0.98] cursor-pointer border border-[#20bd5a]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#25D366]"
                 >
                   <WhatsAppIcon variant="white" className="w-5 h-5 shrink-0" />
                   <span>Confirm on WhatsApp</span>
@@ -5000,8 +4985,8 @@ Ref: ${cleanRef}`;
               </div>
 
               {/* STEP 2: Bill Receipt (Outstation multi-day / per-km math) */}
-              <div className="p-3.5 rounded-m3-lg border border-m3-outline-variant/80 dark:border-m3-outline-variant/60 space-y-2 bg-white dark:bg-m3-surface-container-low shadow-m3-0">
-                <div className="space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-gray-300">
+              <div className="p-3 rounded-m3-lg border border-m3-outline-variant/80 dark:border-m3-outline-variant/60 space-y-1.5 bg-white dark:bg-m3-surface-container-low shadow-m3-0">
+                <div className="space-y-1 text-xs sm:text-sm text-slate-700 dark:text-gray-300">
                   {currentBreakdown.minPackageKm ? (
                     <div
                       className="flex justify-between items-center py-0.5"
@@ -5068,7 +5053,7 @@ Ref: ${cleanRef}`;
 
                   {renderStatePermitRow()}
 
-                  {(currentBreakdown.routeLabel || currentBreakdown.entryCheckpost) && (
+                  {(currentBreakdown.routeLabel || currentBreakdown.entryCheckpost) && (showTollBreakdown || (Array.isArray(currentBreakdown.routeAlternatives) && currentBreakdown.routeAlternatives.length > 1) || !(currentBreakdown.tollResult?.verified && (currentBreakdown.includedToll > 0 || (currentBreakdown.tollIsExtraEstimate && currentBreakdown.tollResult?.exactToll > 0)))) && (
                     <div className="text-[11px] text-slate-600 dark:text-gray-300 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60 rounded-lg px-2.5 py-1.5 mt-1 space-y-1">
                       <div className="flex flex-wrap items-center justify-between gap-1">
                         {currentBreakdown.routeLabel && (
@@ -5212,46 +5197,24 @@ Ref: ${cleanRef}`;
                       </span>
                     </div>
                   </div>
+
+                  {/* Transparent Extra Usage, Refundable Advance & Razorpay EMI (above CTA) */}
+                  {renderReceiptTermsRows({
+                    showExtraUsage: true,
+                    isLocalPkg: false,
+                  })}
                 </div>
               </div>
 
-              {/* STEP 3A: Standalone Over-limit Rates Card */}
-              <div className="p-3 rounded-m3-lg bg-slate-50 dark:bg-m3-surface-container-low border border-m3-outline-variant/70 dark:border-m3-outline-variant/50 text-[11px] sm:text-xs space-y-1">
-                <div className="font-bold text-slate-800 dark:text-gray-200 uppercase tracking-wider text-[10px]">
-                  If total usage exceeds {currentBreakdown.billedKm ? `${Math.round(currentBreakdown.billedKm)} km` : 'package'}
-                </div>
-                <div className="space-y-0.5 text-slate-700 dark:text-gray-300">
-                  <div itemProp="priceSpecification" itemScope itemType="https://schema.org/UnitPriceSpecification">
-                    <meta itemProp="name" content="Over-limit Extra Distance Rate" />
-                    <meta itemProp="priceCurrency" content="INR" />
-                    <meta itemProp="price" content={String(currentBreakdown.extraKmRate || 14)} />
-                    <meta itemProp="unitCode" content="KMT" />
-                    • Extra km: ₹{currentBreakdown.extraKmRate || 14}/km
-                  </div>
-                  <div itemProp="priceSpecification" itemScope itemType="https://schema.org/UnitPriceSpecification">
-                    <meta itemProp="name" content="Over-limit Night Driving Rate" />
-                    <meta itemProp="priceCurrency" content="INR" />
-                    <meta itemProp="price" content={String(tariffConfig.policies?.night_driving_charge ?? 150)} />
-                    <meta itemProp="unitCode" content="DAY" />
-                    • Night Driving ({(tariffConfig.policies?.night_window || '10:00 PM to 5:00 AM').replace(/\s+to\s+/i, ' – ')}): ₹{tariffConfig.policies?.night_driving_charge ?? 150} / night (only if driven)
-                  </div>
-                </div>
-              </div>
-
-              {/* STEP 3B: Standalone Booking & Payment Rules */}
-              {paymentRulesBox}
-
-              {/* STEP 4: Trust Strip & Action CTAs */}
-              <div className="pt-0.5 space-y-2">
-                {trustStrip}
-
+              {/* STEP 3: Primary Action CTA + Single Clean Secondary Link */}
+              <div className="pt-0.5 space-y-1.5">
                 <a
                   href={waHref}
                   target="_blank"
                   rel="noopener noreferrer nofollow"
                   data-direct-whatsapp="true"
                   onClick={(e) => handleWhatsAppBookClick(e, selectedVehicle.fullName, currentBreakdown.totalFare)}
-                  className="w-full min-h-[48px] sm:min-h-[50px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-m3-full bg-[#25D366] hover:bg-[#20bd5a] active:bg-[#1da851] text-white font-bold text-xs sm:text-sm shadow-m3-1 hover:shadow-m3-2 hover:-translate-y-0.5 transition-all active:scale-[0.98] cursor-pointer border border-[#20bd5a]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#25D366]"
+                  className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-m3-full bg-[#25D366] hover:bg-[#20bd5a] active:bg-[#1da851] text-white font-bold text-xs sm:text-sm shadow-m3-1 hover:shadow-m3-2 hover:-translate-y-0.5 transition-all active:scale-[0.98] cursor-pointer border border-[#20bd5a]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#25D366]"
                 >
                   <WhatsAppIcon variant="white" className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
                   <span>Confirm on WhatsApp</span>

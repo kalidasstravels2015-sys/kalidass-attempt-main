@@ -197,7 +197,7 @@ const schema = {
   <!-- HERO SECTION: Clean Deep Navy Gradient + Centered Header + 50/50 Equal-Height Photo & Booking Card -->
   <section
     id="cargo-hero"
-    class="relative overflow-hidden bg-gradient-to-b from-[#041E49] via-[#062456] to-[#0B2D66] py-5 sm:py-7 lg:py-8"
+    class="relative overflow-x-clip bg-gradient-to-b from-[#041E49] via-[#062456] to-[#0B2D66] py-5 sm:py-7 lg:py-8"
   >
     <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
       <!-- Single Centered Top Header (Mobile + Desktop H1 + Google Maps Rating Badge) -->
@@ -213,18 +213,18 @@ const schema = {
         </p>
       </header>
 
-      <!-- Equal-Height 50/50 Split on Desktop; Compact Truck Strip + Booking Card on Mobile -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-stretch">
-        <!-- Left Column: Interactive Truck Photo Carousel Card (Horizontal Strip on Mobile, Full-Height Carousel + 3-Spec Bar on Desktop) -->
-        <div class="lg:col-span-6 flex flex-col">
-          <div class="flex flex-row lg:flex-col flex-1 rounded-2xl lg:rounded-3xl overflow-hidden border border-white/15 bg-white/10 lg:bg-white/5 shadow-m3-1 lg:shadow-m3-3">
+      <!-- 50/50 Split on Desktop (Sticky 4:3 Carousel + Booking Card); Compact Truck Strip + Booking Card on Mobile -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 lg:items-start">
+        <!-- Left Column: Interactive Truck Photo Carousel Card (Horizontal Strip on Mobile, Sticky 4:3 Carousel + 3-Spec Bar on Desktop) -->
+        <div class="lg:col-span-6 flex flex-col lg:sticky lg:top-20">
+          <div class="flex flex-row lg:flex-col rounded-2xl lg:rounded-3xl overflow-hidden border border-white/15 bg-white/10 lg:bg-white/5 shadow-m3-1 lg:shadow-m3-3">
             <!-- Scroll-Snap Photo Carousel (LCP first slide + lazy side profile slide) -->
             <div
               id="hero-carousel"
               role="region"
               aria-roledescription="carousel"
               aria-label="Bada Dost open-body mini truck photos"
-              class="relative w-36 sm:w-48 lg:w-full min-h-[112px] lg:flex-1 lg:min-h-[280px] shrink-0 bg-[#031636]"
+              class="relative w-36 sm:w-48 lg:w-full min-h-[112px] lg:aspect-[4/3] shrink-0 bg-[#031636]"
             >
               <!-- Previous / Next Controls (before track in DOM order) -->
               <div class="absolute inset-0 z-20 pointer-events-none flex items-center justify-between px-1.5 lg:px-3">

@@ -454,7 +454,7 @@ const faqSchema = {
   <!-- Hero Section: Centered-Header 50/50 Equal-Height Hero -->
   <section
     id="outstation-hero"
-    class="relative overflow-hidden bg-gradient-to-b from-[#041E49] via-[#062456] to-[#0B2D66] pt-2 pb-5 sm:pb-7 lg:pt-3 lg:pb-8 border-b border-white/10"
+    class="relative overflow-x-clip bg-gradient-to-b from-[#041E49] via-[#062456] to-[#0B2D66] pt-2 pb-5 sm:pb-7 lg:pt-3 lg:pb-8 border-b border-white/10"
   >
     <div class="relative z-20 max-w-6xl mx-auto px-3 sm:px-6 lg:px-8">
       <!-- Breadcrumbs -->
@@ -481,11 +481,11 @@ const faqSchema = {
         </p>
       </header>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-stretch">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 lg:items-start">
         <!-- Left Column: Single Highway Photo + 3 Honest Plain-English Points -->
-        <div class="lg:col-span-6 flex flex-col">
-          <div class="flex flex-row lg:flex-col flex-1 rounded-2xl overflow-hidden border border-white/15 bg-white/10 lg:bg-white/5 shadow-m3-1 lg:shadow-m3-3">
-            <div class="relative w-32 sm:w-44 lg:w-full min-h-[112px] lg:flex-1 lg:min-h-[300px] shrink-0 bg-[#031636]">
+        <div class="lg:col-span-6 flex flex-col lg:sticky lg:top-20">
+          <div class="flex flex-row lg:flex-col rounded-2xl overflow-hidden border border-white/15 bg-white/10 lg:bg-white/5 shadow-m3-1 lg:shadow-m3-3">
+            <div class="relative w-32 sm:w-44 lg:w-full min-h-[112px] lg:aspect-[4/3] shrink-0 bg-[#031636]">
               <img
                 src="/images/hero/outstation-highway.webp"
                 alt="Kalidass Travels Outstation Cab — Commercial Yellow Board AC cab on highway"

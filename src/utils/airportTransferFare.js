@@ -32,19 +32,19 @@ export const CHENNAI_AIRPORT_TERMINALS = {
     code: 'T1',
     shortLabel: 'T1 Domestic',
     fullLabel: 'Terminal 1 (Domestic)',
-    pickupCue: 'Call/WhatsApp driver after bags — meets you at your T1 exit, helps with luggage + free shuttle to MLCP cab parking',
+    pickupCue: 'Call/WhatsApp driver after bags — walk straight out to the T1 Cab Pick-Up Plaza (opposite Gate A2, ~30m from exit; no MLCP shuttle needed)',
   },
   T4: {
     code: 'T4',
     shortLabel: 'T4 Domestic',
     fullLabel: 'Terminal 4 (Domestic)',
-    pickupCue: 'Call/WhatsApp driver after bags — meets you at your T4 exit, helps with luggage + free shuttle to MLCP cab parking',
+    pickupCue: 'Call/WhatsApp driver after bags — meets you at your T4 exit, helps with luggage + free shuttle to West MLCP cab parking',
   },
   T2: {
     code: 'T2',
     shortLabel: 'T2 Intl',
     fullLabel: 'Terminal 2 (International)',
-    pickupCue: 'Call/WhatsApp driver after bags — meets you at your T2 exit, helps with luggage + free shuttle to MLCP cab parking',
+    pickupCue: 'Call/WhatsApp driver after bags — meets you at your T2 exit, helps with luggage + free shuttle to West MLCP cab parking',
   },
 };
 

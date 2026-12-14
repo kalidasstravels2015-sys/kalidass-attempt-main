@@ -121,8 +121,9 @@
     - **Calm Honest Totals (No Scary Caveats):** Never append scary surcharge disclaimers like `"toll diff. at actuals"` under `Estimated Total`. Never label a section `"100% Included In Total Fare"` when parking, tickets, or extra km are excluded—use `"Included In Estimated Total"` instead.
 
 12. **Chennai Airport (MAA) Arrival Pickup SOP (Zero-Confusion Flow & Official AAI MLCP Parking)**:
-    - **Never confuse the passenger with arrival gate numbers**: Always state the exact zero-confusion pickup cue:
-      - `Pickup: Call/WhatsApp driver after bags — meets you at your T1/T4/T2 exit, helps with luggage + free shuttle to MLCP cab parking`
+    - **Never confuse the passenger with arrival gate numbers** — use the exact terminal-specific flow:
+      - **T1 Domestic (IndiGo, Akasa, SpiceJet):** `Pickup: Call/WhatsApp driver after bags — walk straight out to the T1 Cab Pick-Up Plaza (opposite Gate A2, ~30m from exit; no MLCP shuttle needed)`
+      - **T4 Domestic (Air India) & T2 International:** `Pickup: Call/WhatsApp driver after bags — meets you at your T4/T2 exit, helps with luggage + free shuttle to West MLCP cab parking`
     - **Official AAI MLCP Parking Pass-Through (Zero Markup — Source: `chennaiinternationalairport.com/mlcp`)**:
       - Never mark up airport parking or charge 5% GST on the AAI parking receipt.
       - Default 1-hr MLCP estimate in Rate Summaries: **Cars (Sedan/Ertiga/Carens/Innova/Crysta) = ₹115** (≤30m: ₹90 | 30m–1h: ₹115 | 1–2h: ₹175), **Tempo <16 Seater (12S/14S) = ₹345**, **Coach >16 Seater (17S/20S/26S/Urbania) = ₹695** — always settled strictly at the exact printed AAI MLCP receipt.

@@ -333,7 +333,7 @@ const faqs = [
   },
   {
     q: "Where does the chauffeur meet me for Chennai airport arrival pick up?",
-    a: "For Terminal 1 (Domestic) and Terminals 2 & 4 (International), your chauffeur is stationed inside the airport perimeter and waits outside the passenger arrival exit gate holding a personalized name-board placard with your name. They assist with heavy luggage and escort you directly to your chilled AC cab parked in the terminal pickup bay."
+    a: "Pickup depends on your arrival terminal at Chennai Airport (MAA): For Terminal 1 (Domestic — IndiGo, Akasa, SpiceJet), walk straight out to the dedicated T1 Cab Pick-Up Plaza opposite Gate A2 (~30m from exit — no MLCP shuttle needed). For Terminal 4 (Domestic — Air India) and Terminal 2 (International), call or WhatsApp your driver after collecting bags — he meets you right outside your terminal exit, helps with luggage, and takes the free airport shuttle with you to the cab parked in West MLCP (Aerohub)."
   },
   {
     q: "When do I receive my driver and cab details for an airport arrival pickup?",
@@ -631,7 +631,7 @@ const tripListSchema = {
   <!-- Hero Section: Centered-Header 50/50 Equal-Height Hero -->
   <section
     id="airport-hero"
-    class="relative overflow-hidden bg-gradient-to-b from-[#041E49] via-[#062456] to-[#0B2D66] pt-2 pb-5 sm:pb-7 lg:pt-3 lg:pb-8 border-b border-white/10"
+    class="relative overflow-x-clip bg-gradient-to-b from-[#041E49] via-[#062456] to-[#0B2D66] pt-2 pb-5 sm:pb-7 lg:pt-3 lg:pb-8 border-b border-white/10"
   >
     <div class="relative z-20 max-w-6xl mx-auto px-3 sm:px-6 lg:px-8">
       <!-- Breadcrumbs -->
@@ -658,11 +658,11 @@ const tripListSchema = {
         </p>
       </header>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-stretch">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 lg:items-start">
         <!-- Left Column: Single Airport Photo + 3 Honest Plain-English Points -->
-        <div class="lg:col-span-6 flex flex-col">
-          <div class="flex flex-row lg:flex-col flex-1 rounded-2xl overflow-hidden border border-white/15 bg-white/10 lg:bg-white/5 shadow-m3-1 lg:shadow-m3-3">
-            <div class="relative w-32 sm:w-44 lg:w-full min-h-[112px] lg:flex-1 lg:min-h-[300px] shrink-0 bg-[#031636]">
+        <div class="lg:col-span-6 flex flex-col lg:sticky lg:top-20">
+          <div class="flex flex-row lg:flex-col rounded-2xl overflow-hidden border border-white/15 bg-white/10 lg:bg-white/5 shadow-m3-1 lg:shadow-m3-3">
+            <div class="relative w-32 sm:w-44 lg:w-full min-h-[112px] lg:aspect-[4/3] shrink-0 bg-[#031636]">
               <img
                 src="/images/services/airport-transfer.webp"
                 alt="Kalidass Travels Chennai Airport Taxi — Arrival Terminal pickup at MAA"
@@ -769,19 +769,19 @@ const tripListSchema = {
             <ul class="space-y-2 text-m3-on-surface text-xs sm:text-sm font-medium">
               <li class="flex items-start gap-2">
                 <span class="w-4 h-4 rounded-full bg-m3-primary/10 text-m3-primary font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
-                <span><strong>Automated Flight Tracking:</strong> Free waiting if domestic or foreign flight is delayed</span>
+                <span><strong>Terminal 1 (Domestic):</strong> Direct pickup at the T1 Cab Pick-Up Plaza opposite Gate A2 (~30m from exit — no MLCP shuttle needed)</span>
               </li>
               <li class="flex items-start gap-2">
                 <span class="w-4 h-4 rounded-full bg-m3-primary/10 text-m3-primary font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
-                <span><strong>Terminal Exit Meet &amp; Greet:</strong> Chauffeur meets you at T1, T2 &amp; T4 arrival exits with name placard</span>
+                <span><strong>Terminal 4 (Domestic) &amp; Terminal 2 (Intl):</strong> Driver meets you at your arrival exit, helps with luggage &amp; takes the free shuttle with you to West MLCP cab parking</span>
               </li>
               <li class="flex items-start gap-2">
                 <span class="w-4 h-4 rounded-full bg-m3-primary/10 text-m3-primary font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
-                <span><strong>Driver Allotted Before Take-Off:</strong> Chauffeur name, phone &amp; car details sent to WhatsApp before you take off</span>
+                <span><strong>Driver Allotted Before Take-Off:</strong> Chauffeur name, phone &amp; car details sent on WhatsApp before you board</span>
               </li>
               <li class="flex items-start gap-2">
                 <span class="w-4 h-4 rounded-full bg-m3-primary/10 text-m3-primary font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">4</span>
-                <span><strong>Curbside AC Cab Pickup:</strong> Direct ride with balance settlement at destination</span>
+                <span><strong>Flight Delay Protection:</strong> Dispatch tracks your flight — ₹0 waiting charges if delayed</span>
               </li>
             </ul>
           </div>
