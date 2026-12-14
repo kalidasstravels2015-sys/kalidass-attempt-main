@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { computeOutstationRoundTripEstimate } from '../src/utils/outstationFareHelper.js';
 import { calculateAirportTransferFare } from '../src/utils/airportTransferFare.js';
+import { calculateExactRouteToll, KNOWN_DESTINATIONS } from '../src/utils/routeDistanceAndToll.js';
 import { VINTAGE_EVENT_FLEET, VINTAGE_BOOKING_TERMS } from '../src/data/vintageFleet.js';
 
 const root = process.cwd();
@@ -345,6 +346,7 @@ if (fs.existsSync(csvPath)) {
   let tourUpdated = 0;
   let svcUpdated = 0;
   let routeUpdated = 0;
+  let airportCatalogUpdated = 0;
   const nonAppendedLines = csvLines.filter(
     (l) =>
       !l.startsWith('KT-WEDDING-') &&
@@ -512,12 +514,116 @@ if (fs.existsSync(csvPath)) {
       return serializeCsvLine(fields);
     }
 
+    // 2e. Sync KT-HUB-MEDAVAKKAM-*, KT-MAA-ZONE-*, and KT-MAA-DROP-* using canonical calculateAirportTransferFare()
+    const resolveAirportVehicleName = (skuStr) => {
+      if (/TEMPO/i.test(skuStr)) return 'Tempo Traveller';
+      if (/CRYSTA/i.test(skuStr)) return 'Innova Crysta';
+      if (/INNOVA/i.test(skuStr)) return 'Innova';
+      if (/ERTIGA/i.test(skuStr)) return 'Maruti Ertiga';
+      return 'Swift Dzire';
+    };
+
+    if (sku.startsWith('KT-HUB-MEDAVAKKAM-')) {
+      const vName = resolveAirportVehicleName(sku);
+      const res = calculateAirportTransferFare({ vehicleKey: vName, destText: 'medavakkam', tariffConfig });
+      const sedanRes = calculateAirportTransferFare({ vehicleKey: 'Swift Dzire', destText: 'medavakkam', tariffConfig });
+      const rtRate =
+        vName === 'Tempo Traveller' ? 24 :
+        vName === 'Innova Crysta' ? 22 :
+        vName === 'Innova' ? 20 :
+        vName === 'Maruti Ertiga' ? 17 : 14;
+      fields[2] = fields[2].replace(/₹\d+\/km Outstation/i, `₹${rtRate}/km Outstation`);
+      fields[3] = fields[3]
+        .replace(/Fixed Medavakkam to Chennai Airport Fare ₹[\d,]+/i, `Fixed Medavakkam to Chennai Airport Fare ${fmt(res.totalFare)} (incl. official AAI MLCP parking)`)
+        .replace(/Outstation Round Trip ₹\d+\/km/i, `Outstation Round Trip ₹${rtRate}/km`)
+        .replace(/Airport drops from ₹[\d,]+/i, `Airport transfers from ${fmt(sedanRes.totalFare)} (incl. ₹115 AAI MLCP parking)`);
+      fields[7] = `${res.totalFare}.00 INR`;
+      airportCatalogUpdated++;
+      return serializeCsvLine(fields);
+    }
+
+    if (sku.startsWith('KT-MAA-ZONE-')) {
+      const zoneMap = {
+        SOUTH: { destText: 'Sithalapakkam', passengerKm: 18, totalGarageLoopKm: 40 },
+        CENTRAL: { destText: 'T. Nagar', passengerKm: 16, totalGarageLoopKm: 52 },
+        'NORTH-WEST': { destText: 'Ambattur', passengerKm: 28, totalGarageLoopKm: 80 },
+        OMR: { destText: 'Sholinganallur', passengerKm: 22, totalGarageLoopKm: 52 },
+        ECR: { destText: 'Akkarai', passengerKm: 28, totalGarageLoopKm: 68 },
+      };
+      const zoneKey = Object.keys(zoneMap).find((k) => sku.includes(`KT-MAA-ZONE-${k}-`));
+      if (zoneKey) {
+        const vName = resolveAirportVehicleName(sku);
+        const zCfg = zoneMap[zoneKey];
+        const res = calculateAirportTransferFare({
+          vehicleKey: vName,
+          destText: zCfg.destText,
+          passengerKm: zCfg.passengerKm,
+          totalGarageLoopKm: zCfg.totalGarageLoopKm,
+          tariffConfig,
+        });
+        fields[3] = fields[3]
+          .replace(/Flat Fare: ₹[\d,]+/i, `All-Inclusive Fare: ${fmt(res.totalFare)}`)
+          .replace(/includes fuel & chauffeur, zero surge pricing, live flight tracking/i, `includes fuel, chauffeur, official AAI MLCP parking (${fmt(res.airportParking || 115)}), zero surge pricing & flight arrival monitoring`);
+        fields[7] = `${res.totalFare}.00 INR`;
+        airportCatalogUpdated++;
+      }
+      return serializeCsvLine(fields);
+    }
+
+    if (sku.startsWith('KT-MAA-DROP-')) {
+      const dropMap = {
+        PONDICHERRY: { destText: 'Pondicherry', knownKey: 'pondicherry' },
+        AUROVILLE: { destText: 'Auroville', knownKey: 'pondicherry' },
+        TIRUPATI: { destText: 'Tirupati', knownKey: 'tirupati' },
+        TIRUMALA: { destText: 'Tirumala', knownKey: 'tirupati' },
+        VELLORE: { destText: 'Vellore', knownKey: 'vellore' },
+        MAHABALIPURAM: { destText: 'Mahabalipuram', knownKey: 'mahabalipuram' },
+        KANCHIPURAM: { destText: 'Kanchipuram', knownKey: 'kanchipuram' },
+        SRIPERUMBUDUR: { destText: 'Sriperumbudur', passengerKm: 36, totalGarageLoopKm: 94 },
+        TIRUVANNAMALAI: { destText: 'Thiruvannamalai', knownKey: 'thiruvannamalai' },
+      };
+      const dropKey = Object.keys(dropMap).find((k) => sku.includes(`KT-MAA-DROP-${k}-`));
+      if (dropKey) {
+        const vName = resolveAirportVehicleName(sku);
+        const dCfg = dropMap[dropKey];
+        const known = dCfg.knownKey ? KNOWN_DESTINATIONS[dCfg.knownKey] : null;
+        const pKm = dCfg.passengerKm ?? known?.oneWayKm;
+        const stateCode = known?.stateCode ?? 'TN';
+        const tollResult =
+          pKm && pKm > 50
+            ? calculateExactRouteToll({
+                destinationText: dCfg.knownKey || dCfg.destText,
+                originText: 'Chennai',
+                vehicleNameOrId: vName,
+                tripType: 'round',
+                durationHours: 12,
+                days: 1,
+              })
+            : null;
+        const res = calculateAirportTransferFare({
+          vehicleKey: vName,
+          destText: dCfg.destText,
+          passengerKm: pKm,
+          totalGarageLoopKm: dCfg.totalGarageLoopKm,
+          tollResult,
+          stateCode,
+          tariffConfig,
+        });
+        fields[3] = fields[3]
+          .replace(/Fixed (?:One-Way )?Drop Fare: ₹[\d,]+/i, `All-Inclusive Airport Transfer Fare: ${fmt(res.totalFare)} (incl. official AAI MLCP parking)`)
+          .replace(/Flat Fare: ₹[\d,]+/i, `All-Inclusive Airport Transfer Fare: ${fmt(res.totalFare)}`);
+        fields[7] = `${res.totalFare}.00 INR`;
+        airportCatalogUpdated++;
+      }
+      return serializeCsvLine(fields);
+    }
+
     return serializeCsvLine(fields);
   });
   newCsvLines.push(...VINTAGE_WEDDING_CSV_ROWS, ...CARGO_BADA_DOST_CSV_ROWS);
   fs.writeFileSync(csvPath, newCsvLines.join('\n') + '\n', 'utf8');
   console.log(
-    `Synced serviceDetails.json (${sdUpdated} services) & chatgpt-product-catalog.csv (${tourUpdated} tour + ${svcUpdated} svc + ${routeUpdated} route + ${VINTAGE_WEDDING_CSV_ROWS.length} wedding + ${CARGO_BADA_DOST_CSV_ROWS.length} cargo rows).`
+    `Synced serviceDetails.json (${sdUpdated} services) & chatgpt-product-catalog.csv (${tourUpdated} tour + ${svcUpdated} svc + ${routeUpdated} route + ${airportCatalogUpdated} airport/hub + ${VINTAGE_WEDDING_CSV_ROWS.length} wedding + ${CARGO_BADA_DOST_CSV_ROWS.length} cargo rows).`
   );
 }
 
