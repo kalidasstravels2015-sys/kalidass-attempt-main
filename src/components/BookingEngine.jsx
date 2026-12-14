@@ -2859,10 +2859,6 @@ export default function BookingEngine({
       : '';
 
     // Clean, line-by-line WhatsApp format matching Rate Summary
-    const nightDrivingCharge = Number(tariffConfig.policies?.night_driving_charge) || 150;
-    const nightDrivingWindow = (tariffConfig.policies?.night_window || '10:00 PM to 5:00 AM').replace(/\s+to\s+/i, ' – ');
-    const nightDrivingLine = `• Night Driving (${nightDrivingWindow}): ₹${nightDrivingCharge} / night (only if driven)`;
-
     const cleanPickupText = (outstationPickup || '').trim();
     const isGenericChennaiOnly = /^chennai(?:\s*,\s*tamil\s*nadu(?:\s*,\s*india)?)?$/i.test(cleanPickupText);
     const pickupMapUrl =
@@ -2882,27 +2878,31 @@ export default function BookingEngine({
       const pkgKm = currentBreakdown.billedKm || 80;
       const pickupTime = formattedPickupDate || 'As requested';
 
-      return `Hi Kalidass Travels, please check cab availability:
+      return `*KALIDASS TRAVELS — QUOTATION*
+Ref: ${cleanRef}
 
-*Chennai Local (${pkgHours} Hr / ${pkgKm} Km)*
-• Pickup: ${pickupTime}${pickupLocationLines}
-• Cab: ${selectedVehicle.name} AC
+Trip: Chennai Local (${pkgHours}h / ${pkgKm} km)
+Pickup: ${pickupTime}${pickupLocationLines}
+Vehicle: ${selectedVehicle.name} AC
 
-*Rate Summary*
-• Package Fare: ₹${(currentBreakdown.kmCost || totalFareNum).toLocaleString('en-IN')}${gstLine}${gstinLine}
+*FARE DETAILS*
+Package (${pkgHours}h / ${pkgKm} km): ₹${(currentBreakdown.kmCost || totalFareNum).toLocaleString('en-IN')}${gstLine}${gstinLine}
+*Total Fare: ${fareFormatted}*
 
-*Estimated Total: ${fareFormatted}*
-+ Toll & Parking as per actual
+*IMPORTANT INFO*
+Included: ${pkgHours} hrs / ${pkgKm} km (Pickup to Drop)
+Extra km: ₹${currentBreakdown.extraKmRate || 15}/km (ODO reading)
+Extra hr: ₹${currentBreakdown.extraHrRate || 150}/hr
+AC: Full trip ON
+Tolls & Parking: Actual slip only
 
-*Over-limit (if exceeded):*
-• Extra Distance: ₹${currentBreakdown.extraKmRate || 15}/km
-• Extra Time: ₹${currentBreakdown.extraHrRate || 150}/hr
-${nightDrivingLine}
+*PAYMENT*
+Advance: ${advanceAmount} (refundable 6h prior)
+UPI: saravn.appu@okhdfcbank
+*Balance: ${balanceAmount} + Toll & Parking*
+Mode: All payments & EMI
 
-• Advance: ${advanceAmount} (UPI: saravn.appu@okhdfcbank)
-• Balance: ${balanceAmount} + Toll & Parking (at trip end)
-
-Ref: ${cleanRef}`;
+Helpline: +91 89395 39211`;
     }
 
     if (isAirport) {
@@ -2913,34 +2913,34 @@ Ref: ${cleanRef}`;
       const airportParkingAmt = Number(currentBreakdown.airportParking) || 0;
       const airportParkingLabel = currentBreakdown.airportParkingLabel || '1 hr MLCP';
       const airportParkingLine = airportParkingAmt > 0
-        ? `• Est. Airport Parking (AAI ${airportParkingLabel}) = ₹${airportParkingAmt.toLocaleString('en-IN')} (actual slip)`
+        ? `Airport Parking (${airportParkingLabel}): (approx) ₹${airportParkingAmt.toLocaleString('en-IN')}`
         : '';
       const airportFareLines = isOutstationAirport
         ? [
             currentBreakdown.remainingKm > 0
-              ? `• Base Fare: ${Math.round(currentBreakdown.billedKm)} km × ₹${currentBreakdown.ratePerKm}/km = ₹${(currentBreakdown.kmCost ?? 0).toLocaleString('en-IN')}`
-              : `• Min Drop: ${Math.round(currentBreakdown.minPackageKm || currentBreakdown.billedKm)} km included\n• Base Fare: ${Math.round(currentBreakdown.minPackageKm || currentBreakdown.billedKm)} km × ₹${currentBreakdown.ratePerKm}/km = ₹${(currentBreakdown.minPackageCost ?? currentBreakdown.kmCost ?? 0).toLocaleString('en-IN')}`,
-            ...(currentBreakdown.driverBata > 0 ? [`• Driver Bata (1 Day) = ₹${currentBreakdown.driverBata.toLocaleString('en-IN')}`] : []),
-            ...(hasVerifiedToll ? [`• Tolls (${currentBreakdown.tollResult.plazaCount} Plazas) = ₹${currentBreakdown.includedToll.toLocaleString('en-IN')}`] : []),
-            ...(currentBreakdown.isInterstate && currentBreakdown.statePermit > 0 ? [`• State Entry Permit (${currentBreakdown.stateCode}) = ₹${currentBreakdown.statePermit.toLocaleString('en-IN')}`] : []),
+              ? `Base (${Math.round(currentBreakdown.billedKm)} km × ₹${currentBreakdown.ratePerKm}): ₹${(currentBreakdown.kmCost ?? 0).toLocaleString('en-IN')}`
+              : `Base (${Math.round(currentBreakdown.minPackageKm || currentBreakdown.billedKm)} km × ₹${currentBreakdown.ratePerKm}): ₹${(currentBreakdown.minPackageCost ?? currentBreakdown.kmCost ?? 0).toLocaleString('en-IN')}`,
+            ...(currentBreakdown.driverBata > 0 ? [`Driver Bata (1 Day): ₹${currentBreakdown.driverBata.toLocaleString('en-IN')}`] : []),
+            ...(hasVerifiedToll ? [`Tolls (${currentBreakdown.tollResult.plazaCount} Plazas): (approx) ₹${currentBreakdown.includedToll.toLocaleString('en-IN')}`] : []),
+            ...(currentBreakdown.isInterstate && currentBreakdown.statePermit > 0 ? [`State Permit (${currentBreakdown.stateCode}): ₹${currentBreakdown.statePermit.toLocaleString('en-IN')}`] : []),
             ...(airportParkingLine ? [airportParkingLine] : []),
           ].join('\n')
         : [
-            `• Cab Fare = ₹${(currentBreakdown.kmCost || totalFareNum).toLocaleString('en-IN')}`,
+            `Cab Fare: ₹${(currentBreakdown.kmCost || totalFareNum).toLocaleString('en-IN')}`,
             ...(airportParkingLine ? [airportParkingLine] : []),
           ].join('\n');
 
       const needsExtraHighwayTolls = isOutstationAirport && !hasVerifiedToll;
-      const airportExtrasLine = airportParkingAmt > 0
+      const airportExtraRule = airportParkingAmt > 0
         ? needsExtraHighwayTolls
-          ? '+ Highway Tolls as per actual (est. AAI parking included)'
-          : '(Incl. est. AAI MLCP parking — settled at exact printed slip)'
-        : `+ ${hasVerifiedToll ? 'Airport Parking' : 'Toll & Airport Parking'} as per actual`;
+          ? 'Tolls: Actual slip • Parking: Included'
+          : 'Airport Parking: Actual AAI slip'
+        : `${hasVerifiedToll ? 'Parking' : 'Tolls & Parking'}: Actual slip only`;
       const airportBalanceSuffix = airportParkingAmt > 0
         ? needsExtraHighwayTolls
-          ? ' + Highway Tolls (at trip end)'
-          : ' (at trip end)'
-        : ` + ${hasVerifiedToll ? 'Airport Parking' : 'Toll & Airport Parking'} (at trip end)`;
+          ? ' + Highway Tolls'
+          : ''
+        : ` + ${hasVerifiedToll ? 'Parking' : 'Toll & Parking'}`;
 
       const cleanAirportAddr = (airportDropAddress || '').trim();
       const airportMapUrl =
@@ -2950,32 +2950,42 @@ Ref: ${cleanRef}`;
             ? `https://maps.google.com/?q=${encodeURIComponent(cleanAirportAddr)}`
             : '';
       const airportMapLine = airportMapUrl
-        ? `\n• ${airportDirection === 'from_airport' || airportDirection === 'from' ? 'Drop' : 'Pickup'} Map: ${airportMapUrl}`
+        ? `\nMap: ${airportMapUrl}`
         : '';
       const cleanFlightCode = (flightNumber || '').trim().toUpperCase();
       const flightLine = cleanFlightCode
-        ? `\n• Flight: ${cleanFlightCode}${activeAirportTerminal ? ` (${activeAirportTerminal.fullLabel})` : ''}`
+        ? `\nFlight: ${cleanFlightCode}${activeAirportTerminal ? ` (${activeAirportTerminal.fullLabel})` : ''}`
         : '';
       const pickupCueLine = activeAirportTerminal
-        ? `\n• Pickup Point: ${activeAirportTerminal.pickupCue}`
+        ? `\nPickup Point: ${activeAirportTerminal.pickupCue}`
         : '';
 
-      return `Hi Kalidass Travels, please check cab availability:
+      const extraKmInfoLine = isOutstationAirport
+        ? `Included: ${Math.round(currentBreakdown.billedKm || 0)} km (Pickup to Drop)\nExtra km: ₹${currentBreakdown.extraKmRate || currentBreakdown.ratePerKm || 14}/km (ODO reading)\n`
+        : '';
 
-*${routeText}*
-• Pickup: ${pickupTime}${flightLine}${airportMapLine}${pickupCueLine}
-• Cab: ${selectedVehicle.name} AC
+      return `*KALIDASS TRAVELS — QUOTATION*
+Ref: ${cleanRef}
 
-*Rate Summary*
+Route: ${routeText}
+Pickup: ${pickupTime}${flightLine}${airportMapLine}${pickupCueLine}
+Vehicle: ${selectedVehicle.name} AC
+
+*FARE DETAILS*
 ${airportFareLines}${gstLine}${gstinLine}
+*Total Fare: ${fareFormatted}*
 
-*Estimated Total: ${fareFormatted}*
-${airportExtrasLine}${isOutstationAirport ? `\n\n*Over-limit (if applicable):*\n${nightDrivingLine}` : ''}
+*IMPORTANT INFO*
+${extraKmInfoLine}AC: Full trip ON
+${airportExtraRule}
 
-• Advance: ${advanceAmount} (UPI: saravn.appu@okhdfcbank)
-• Balance: ${balanceAmount}${airportBalanceSuffix}
+*PAYMENT*
+Advance: ${advanceAmount} (refundable 6h prior)
+UPI: saravn.appu@okhdfcbank
+*Balance: ${balanceAmount}${airportBalanceSuffix}*
+Mode: All payments & EMI
 
-Ref: ${cleanRef}`;
+Helpline: +91 89395 39211`;
     }
 
     // Outstation Trips (Round Trip or One-Way Drop)
@@ -2985,79 +2995,74 @@ Ref: ${cleanRef}`;
     const kmCost = currentBreakdown.kmCost || (billedKm * ratePerKm);
     const driverBata = currentBreakdown.driverBata || 500;
     const tripModeStr = isRound
-      ? `Round Trip • ${outstationDays} Day${outstationDays > 1 ? 's' : ''}`
+      ? `Round Trip (${outstationDays} Day${outstationDays > 1 ? 's' : ''})`
       : 'One-Way Drop';
 
     const returnLine = isRound && formattedReturnDate
-      ? `\n• Return: ${formattedReturnDate}`
+      ? `\nReturn: ${formattedReturnDate}`
       : '';
 
     const pyWaNote = currentBreakdown.permitBreakdown?.proratedNote
       ? ` (${currentBreakdown.permitBreakdown.proratedNote})`
       : '';
     const permitLine = currentBreakdown.isInterstate && currentBreakdown.statePermit > 0
-      ? `\n• State Entry Tax (${currentBreakdown.stateCode}): ₹${currentBreakdown.statePermit.toLocaleString('en-IN')}${pyWaNote}`
+      ? `\nState Permit (${currentBreakdown.stateCode}): ₹${currentBreakdown.statePermit.toLocaleString('en-IN')}${pyWaNote}`
       : '';
 
     const hillLine = currentBreakdown.hillCharge > 0
-      ? `\n• Hill / Ghat Charges: ₹${currentBreakdown.hillCharge.toLocaleString('en-IN')}`
+      ? `\nHill Charges: ₹${currentBreakdown.hillCharge.toLocaleString('en-IN')}`
       : '';
 
-    const hillNote = currentBreakdown.isHillStation
-      ? `\n_(Note: AC off during steep uphill ghat climbs)_`
-      : '';
+    const acRuleLine = currentBreakdown.isHillStation
+      ? 'AC: ON (off on steep climbs)'
+      : 'AC: Full trip ON';
 
     const tollIsExtra = Boolean(currentBreakdown.tollIsExtraEstimate && currentBreakdown.tollResult?.verified && currentBreakdown.tollResult?.exactToll > 0);
     const tollVerified = Boolean(!tollIsExtra && currentBreakdown.tollResult?.verified && currentBreakdown.includedToll > 0);
     const tollUnit = currentBreakdown.tollResult?.isMultiStop ? 'Crossings' : 'Plazas';
     const tollBillingLine = tollVerified
-      ? `\n• Tolls (${currentBreakdown.tollResult.plazaCount} ${tollUnit}): ₹${currentBreakdown.includedToll.toLocaleString('en-IN')}`
+      ? `\nTolls (${currentBreakdown.tollResult.plazaCount} ${tollUnit}): (approx) ₹${currentBreakdown.includedToll.toLocaleString('en-IN')}`
       : tollIsExtra
-        ? `\n• Est. FASTag Tolls (${currentBreakdown.tollResult.plazaCount} ${tollUnit} • Actuals): ~₹${currentBreakdown.tollResult.exactToll.toLocaleString('en-IN')}`
+        ? `\nTolls (${currentBreakdown.tollResult.plazaCount} ${tollUnit}): (approx) ₹${currentBreakdown.tollResult.exactToll.toLocaleString('en-IN')}`
         : '';
     const extraLabel = (tollVerified || tollIsExtra)
       ? 'Parking'
-      : 'Toll & Parking';
+      : 'Tolls & Parking';
 
     const minPackageKm = currentBreakdown.minPackageKm || billedKm;
     const remainingKm = currentBreakdown.remainingKm || 0;
     const minPackageCost = currentBreakdown.minPackageCost ?? kmCost;
-    const minDailyKm = currentBreakdown.minDailyKm || 250;
-    const roundDays = currentBreakdown.tripDays || outstationDays || 1;
-    const dailyRuleLabel = roundDays > 1
-      ? `${minDailyKm} km/day × ${roundDays} days`
-      : `${minDailyKm} km/day`;
+    const displayKm = Math.round(remainingKm > 0 ? billedKm : minPackageKm);
+    const displayBaseCost = remainingKm > 0 ? kmCost : minPackageCost;
+    const baseFareLines = `Base (${displayKm} km × ₹${ratePerKm}): ₹${displayBaseCost.toLocaleString('en-IN')}`;
+    const dayLimitLine = isRound ? `\nDay limit: Till 11:59 PM` : '';
 
-    const baseFareLines = isRound
-      ? (remainingKm > 0
-          ? `• ${dailyRuleLabel} = ${Math.round(minPackageKm)} km min (Est. trip: ${Math.round(billedKm)} km)\n• Base Fare: ${Math.round(billedKm)} km × ₹${ratePerKm}/km = ₹${kmCost.toLocaleString('en-IN')}`
-          : `• ${dailyRuleLabel} = ${Math.round(minPackageKm)} km included\n• Base Fare: ${Math.round(minPackageKm)} km × ₹${ratePerKm}/km = ₹${minPackageCost.toLocaleString('en-IN')}`)
-      : (remainingKm > 0
-          ? `• Base Fare: ${Math.round(billedKm)} km × ₹${ratePerKm}/km = ₹${kmCost.toLocaleString('en-IN')}`
-          : `• Min Drop: ${Math.round(minPackageKm)} km included\n• Base Fare: ${Math.round(minPackageKm)} km × ₹${ratePerKm}/km = ₹${minPackageCost.toLocaleString('en-IN')}`);
+    return `*KALIDASS TRAVELS — QUOTATION*
+Ref: ${cleanRef}
 
-    return `Hi Kalidass Travels, please check cab availability:
+Route: ${currentBreakdown.routeSummary || 'Outstation Trip'}
+Trip: ${tripModeStr}
+Pickup: ${formattedPickupDate || 'As requested'}${returnLine}${pickupLocationLines}
+Vehicle: ${selectedVehicle.name} AC
 
-*${currentBreakdown.routeSummary || 'Outstation Trip'}*
-${tripModeStr}
-• Pickup: ${formattedPickupDate || 'As requested'}${returnLine}${pickupLocationLines}
-• Cab: ${selectedVehicle.name} AC
-
-*Rate Summary*
+*FARE DETAILS*
 ${baseFareLines}
-• Driver Bata (${isRound ? `${outstationDays} Day${outstationDays > 1 ? 's' : ''}` : '1 Day'}): ₹${driverBata.toLocaleString('en-IN')}${tollBillingLine}${permitLine}${hillLine}${gstLine}${gstinLine}
+Driver Bata (${isRound ? `${outstationDays} Day${outstationDays > 1 ? 's' : ''}` : '1 Day'}): ₹${driverBata.toLocaleString('en-IN')}${tollBillingLine}${permitLine}${hillLine}${gstLine}${gstinLine}
+*Total Fare: ${fareFormatted}*
 
-*Estimated Total: ${fareFormatted}*
-+ ${extraLabel} as per actual${hillNote}
+*IMPORTANT INFO*
+Included: ${displayKm} km (Pickup to Drop)
+Extra km: ₹${currentBreakdown.extraKmRate || ratePerKm}/km (ODO reading)${dayLimitLine}
+${acRuleLine}
+${extraLabel}: Actual slip only
 
-If total usage exceeds ${Math.round(billedKm)} km:
-• Extra km: ₹${currentBreakdown.extraKmRate || ratePerKm}/km
-${nightDrivingLine}
+*PAYMENT*
+Advance: ${advanceAmount} (refundable 6h prior)
+UPI: saravn.appu@okhdfcbank
+*Balance: ${balanceAmount} + ${extraLabel}*
+Mode: All payments & EMI
 
-• Advance: ${advanceAmount} (UPI: saravn.appu@okhdfcbank)
-• Balance: ${balanceAmount} + ${extraLabel} (at trip end)
-
-Ref: ${cleanRef}`;
+Helpline: +91 89395 39211`;
   };
 
   const handleCalculateClick = async () => {

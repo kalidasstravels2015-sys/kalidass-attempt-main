@@ -61,7 +61,10 @@ function isForeignPhone(phone: string): boolean {
 
 export function buildDriverDutySlipMessage(params: {
   bookingId?: string;
+  route?: string;
+  tripType?: string;
   travelDateTime: string;
+  returnDateTime?: string;
   pickupAddress: string;
   dropAddress?: string;
   guestName: string;
@@ -69,17 +72,31 @@ export function buildDriverDutySlipMessage(params: {
   driverName: string;
   vehicleName: string;
   vehiclePlate: string;
+  totalFare?: number;
+  advancePaid?: number;
   collectionAmount: number;
+  includedKm?: number;
+  extraKmRate?: number;
+  extraLabel?: string;
+  isHillStation?: boolean;
+  isRoundTrip?: boolean;
+  fareLines?: string[];
   flightNumber?: string;
   terminal?: string;
   note?: string;
 }): string {
   const { pickupText, mapUrl } = splitPickupAndMapTS(params.pickupAddress);
   const safePickupTime = sanitizeWhatsAppDate(params.travelDateTime);
+  const safeReturnTime = params.returnDateTime ? sanitizeWhatsAppDate(params.returnDateTime) : '';
   const guestPhone = params.guestPhone.startsWith('+') ? params.guestPhone : `+91 ${params.guestPhone}`;
+  const extraLabel = params.extraLabel || 'Tolls & Parking';
+  const totalFare = typeof params.totalFare === 'number' && params.totalFare > 0
+    ? params.totalFare
+    : (params.collectionAmount || 0) + (params.advancePaid || 0);
+  const advancePaid = typeof params.advancePaid === 'number' ? params.advancePaid : 0;
   const collectLine = params.collectionAmount > 0
-    ? `Collect: *₹${params.collectionAmount.toLocaleString('en-IN')} + Toll & Parking*`
-    : `Collect: *₹0 (Prepaid) + Toll & Parking*`;
+    ? `*Collect: ₹${params.collectionAmount.toLocaleString('en-IN')} + ${extraLabel}*`
+    : `*Collect: ₹0 (Prepaid) + ${extraLabel}*`;
 
   const autoNotes: string[] = [];
   if (params.note) {
@@ -95,28 +112,45 @@ export function buildDriverDutySlipMessage(params: {
   }
   if (isForeignPhone(params.guestPhone) && !/whatsapp/i.test(params.note || '')) {
     const exitLabel = params.terminal ? `${params.terminal} Arrival Exit` : 'Arrival Exit';
-    autoNotes.push(`Foreign number (${guestPhone}). Contact on WhatsApp only. Meet at ${exitLabel} with name board ${params.guestName.toUpperCase()}.`);
+    autoNotes.push(`Foreign guest (${guestPhone}) — WhatsApp only`);
+    autoNotes.push(`Meet at ${exitLabel} with board: ${params.guestName.toUpperCase()}`);
   }
 
   const lines = [
     `*KALIDASS TRAVELS — DUTY SLIP*`,
     ...(params.bookingId ? [`Ref: ${params.bookingId}`] : []),
     ``,
-    `*TRIP DETAILS*`,
-    `Date & Time: ${safePickupTime}`,
+    ...(params.route ? [`Route: ${params.route}`] : []),
+    ...(params.tripType ? [`Trip: ${params.tripType}`] : []),
+    `Pickup: ${safePickupTime}`,
+    ...(safeReturnTime ? [`Return: ${safeReturnTime}`] : []),
     ...(params.flightNumber ? [`Flight: ${params.flightNumber}${params.terminal ? ` (${params.terminal})` : ''}`] : []),
-    `Pickup: ${pickupText}`,
+    `Address: ${pickupText}`,
     ...(mapUrl ? [`Map: ${mapUrl}`] : []),
-    ...(params.dropAddress ? [`Destination: ${params.dropAddress}`] : []),
-    `Vehicle: ${params.vehicleName}${params.vehiclePlate ? ` (${params.vehiclePlate})` : ''}`,
+    ...(params.dropAddress && !params.route ? [`Drop: ${params.dropAddress}`] : []),
+    `Vehicle: ${params.vehicleName}`,
+    ...(params.vehiclePlate ? [`Car No: ${params.vehiclePlate}`] : []),
     ...(params.driverName ? [`Driver: ${params.driverName}`] : []),
+    `Guest: ${params.guestName}`,
+    `Phone: ${guestPhone}`,
     ``,
-    `*GUEST CONTACT*`,
-    `Guest: ${params.guestName} (${guestPhone})`,
+    `*FARE DETAILS*`,
+    ...(Array.isArray(params.fareLines) && params.fareLines.length > 0 ? params.fareLines : []),
+    ...(totalFare > 0 ? [`*Total Fare: ₹${totalFare.toLocaleString('en-IN')}*`] : []),
     ``,
-    `*COLLECTION*`,
+    `*IMPORTANT INFO*`,
+    ...(params.includedKm ? [`Included: ${params.includedKm} km (Pickup to Drop)`] : []),
+    ...(params.extraKmRate ? [`Extra km: ₹${params.extraKmRate}/km (show ODO photo)`] : []),
+    ...(params.isRoundTrip ? [`Day limit: Till 11:59 PM`] : []),
+    params.isHillStation ? `AC: ON (off on steep climbs)` : `AC: Full trip ON`,
+    `${extraLabel}: Show actual slip`,
+    ...(autoNotes.length > 0 ? autoNotes : []),
+    ``,
+    `*PAYMENT*`,
+    ...(advancePaid > 0 ? [`Advance Paid: ₹${advancePaid.toLocaleString('en-IN')}`] : []),
     collectLine,
-    ...(autoNotes.length > 0 ? [``, `*NOTES*`, ...autoNotes] : []),
+    `Mode: All payments & EMI`,
+    `Card / EMI: Ask Dispatch for link`,
     ``,
     `Dispatch: +91 89395 39211`,
   ];
@@ -126,47 +160,83 @@ export function buildDriverDutySlipMessage(params: {
 
 export function buildCustomerCabDetailsMessage(params: {
   bookingId?: string;
+  route?: string;
+  tripType?: string;
+  travelDateTime?: string;
+  returnDateTime?: string;
   driverName: string;
   driverPhone: string;
   vehicleName: string;
   vehiclePlate: string;
+  totalFare?: number;
+  advancePaid?: number;
   collectionAmount: number;
+  includedKm?: number;
+  extraKmRate?: number;
+  extraLabel?: string;
+  isHillStation?: boolean;
+  isRoundTrip?: boolean;
+  fareLines?: string[];
   flightNumber?: string;
   terminal?: string;
   pickupCue?: string;
 }): string {
   const driverPhone = `+91 ${String(params.driverPhone || '').replace(/^\+?91\s*/, '')}`;
+  const extraLabel = params.extraLabel || 'Tolls & Parking';
+  const totalFare = typeof params.totalFare === 'number' && params.totalFare > 0
+    ? params.totalFare
+    : (params.collectionAmount || 0) + (params.advancePaid || 0);
+  const advancePaid = typeof params.advancePaid === 'number' ? params.advancePaid : 0;
   const balLine = params.collectionAmount > 0
-    ? `Balance: *₹${params.collectionAmount.toLocaleString('en-IN')} + Toll & Parking*`
-    : `Balance: *₹0 (Prepaid) + Toll & Parking*`;
+    ? `*Balance: ₹${params.collectionAmount.toLocaleString('en-IN')} + ${extraLabel}*`
+    : `*Balance: ₹0 (Prepaid) + ${extraLabel}*`;
+
+  const safePickupTime = params.travelDateTime ? sanitizeWhatsAppDate(params.travelDateTime) : '';
+  const safeReturnTime = params.returnDateTime ? sanitizeWhatsAppDate(params.returnDateTime) : '';
 
   const exitLabel = params.terminal ? `${params.terminal} Arrival Gate` : 'Arrival Gate';
   const isT2Intl = /t2|intl|international/i.test(params.terminal || '');
   const airportCueLines = params.pickupCue
-    ? [``, `*HOW PICKUP WORKS*`, params.pickupCue]
+    ? [`Pickup Point: ${params.pickupCue}`]
     : params.flightNumber
       ? [
-          ``,
-          `*HOW PICKUP WORKS*`,
-          `1. Message the driver on WhatsApp once you collect your bags.`,
+          `1. WhatsApp driver after collecting bags`,
           isT2Intl
-            ? `2. Meet him right outside ${exitLabel}—he will help with your luggage and take the free airport shuttle with you to the cab in MLCP parking.`
-            : `2. Meet him right outside ${exitLabel}—he will help with your luggage and guide you to the cab.`,
+            ? `2. Meet at ${exitLabel} (free shuttle to MLCP)`
+            : `2. Meet at ${exitLabel} (driver guides to cab)`,
         ]
       : [];
 
   const lines = [
-    `*KALIDASS TRAVELS — CAB DETAILS*`,
+    `*KALIDASS TRAVELS — CONFIRMED*`,
     ...(params.bookingId ? [`Ref: ${params.bookingId}`] : []),
-    ...(params.flightNumber ? [`Flight: ${params.flightNumber}${params.terminal ? ` (${params.terminal})` : ''}`] : []),
     ``,
-    `*CAB & DRIVER*`,
-    `Vehicle: ${params.vehicleName}${params.vehiclePlate ? ` (${params.vehiclePlate})` : ''}`,
-    `Driver: ${params.driverName} (${driverPhone})`,
+    ...(params.route ? [`Route: ${params.route}`] : []),
+    ...(params.tripType ? [`Trip: ${params.tripType}`] : []),
+    ...(safePickupTime ? [`Pickup: ${safePickupTime}`] : []),
+    ...(safeReturnTime ? [`Return: ${safeReturnTime}`] : []),
+    ...(params.flightNumber ? [`Flight: ${params.flightNumber}${params.terminal ? ` (${params.terminal})` : ''}`] : []),
+    `Vehicle: ${params.vehicleName}`,
+    ...(params.vehiclePlate ? [`Car No: ${params.vehiclePlate}`] : []),
+    `Driver: ${params.driverName}`,
+    `Phone: ${driverPhone}`,
+    ``,
+    `*FARE DETAILS*`,
+    ...(Array.isArray(params.fareLines) && params.fareLines.length > 0 ? params.fareLines : []),
+    ...(totalFare > 0 ? [`*Total Fare: ₹${totalFare.toLocaleString('en-IN')}*`] : []),
+    ``,
+    `*IMPORTANT INFO*`,
+    ...(params.includedKm ? [`Included: ${params.includedKm} km (Pickup to Drop)`] : []),
+    ...(params.extraKmRate ? [`Extra km: ₹${params.extraKmRate}/km (ODO reading)`] : []),
+    ...(params.isRoundTrip ? [`Day limit: Till 11:59 PM`] : []),
+    params.isHillStation ? `AC: ON (off on steep climbs)` : `AC: Full trip ON`,
+    `${extraLabel}: Actual slip only`,
     ...airportCueLines,
     ``,
-    `*PAYMENT SUMMARY*`,
+    `*PAYMENT*`,
+    ...(advancePaid > 0 ? [`Advance Paid: ₹${advancePaid.toLocaleString('en-IN')}`] : []),
     balLine,
+    `Mode: All payments & EMI`,
     ``,
     `Helpline: +91 89395 39211`,
   ];

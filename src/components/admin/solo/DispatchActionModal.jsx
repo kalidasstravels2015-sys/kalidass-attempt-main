@@ -75,9 +75,10 @@ export default function DispatchActionModal({
 
   const collectionAmount = Math.max(0, fareNum - advancePaid);
 
-  // Generate WhatsApp messages
+  // Generate WhatsApp messages (100% synced with Quotation layout)
   const dutySlipText = buildDriverDutySlipMessage({
     bookingId: booking.bookingId,
+    route: booking.route || booking.destination || '',
     travelDateTime: booking.travelDateTime || 'Tomorrow Morning',
     pickupAddress: booking.pickupAddress || 'Chennai',
     guestName,
@@ -85,15 +86,21 @@ export default function DispatchActionModal({
     driverName: driverName || '',
     vehicleName: vehicleName || 'Cab',
     vehiclePlate: vehiclePlate || '',
+    totalFare: fareNum,
+    advancePaid,
     collectionAmount
   });
 
   const guestCabText = buildCustomerCabDetailsMessage({
     bookingId: booking.bookingId,
+    route: booking.route || booking.destination || '',
+    travelDateTime: booking.travelDateTime || '',
     driverName: driverName || '',
     driverPhone: driverPhone || '8939539211',
     vehicleName: vehicleName || 'Cab',
     vehiclePlate: vehiclePlate || '',
+    totalFare: fareNum,
+    advancePaid,
     collectionAmount
   });
 

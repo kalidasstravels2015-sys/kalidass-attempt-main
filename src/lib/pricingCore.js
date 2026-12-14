@@ -382,91 +382,98 @@ function rs(n) {
 }
 
 /**
- * Crisp, cut-and-dried receipt-style WhatsApp quotation (zero AI fluff).
- * 100% compliant with RULES.md #11, #13, #14, #19, #20.
+ * Crisp, unified short-line WhatsApp quotation (mirrors Confirmation & Duty Slip).
+ * 100% compliant with RULES.md #11, #13, #14, #19, #20 and communication-tone.md.
  */
 export function formatCleanWhatsAppQuote(q, { customerName = '', travelDates = '', pickupTime = '', quoteRef = '' } = {}) {
   if (!q) return '';
   const lines = [];
 
-  lines.push('KALIDASS TRAVELS — QUOTATION');
+  lines.push('*KALIDASS TRAVELS — QUOTATION*');
   if (quoteRef) lines.push(`Ref: ${quoteRef}`);
-  lines.push('--------------------------------');
+  lines.push('');
+
   if (customerName && customerName.toLowerCase() !== 'guest') lines.push(`Guest: ${customerName}`);
   lines.push(`Route: ${q.routeText}`);
   if (q.mode === 'local') {
-    lines.push(`Package: ${q.localHours} Hours / ${q.includedKm} km (Chennai Local)`);
+    lines.push(`Trip: Chennai Local (${q.localHours}h / ${q.includedKm} km)`);
   } else {
     const tripLabel = q.tripType === 'oneway' ? 'One-Way Drop' : `Round Trip (${q.days} ${q.days === 1 ? 'Day' : 'Days'})`;
     lines.push(`Trip: ${tripLabel}`);
   }
-  if (travelDates) lines.push(`Date: ${travelDates}${pickupTime ? ` | Pickup: ${pickupTime}` : ''}`);
-  else if (pickupTime) lines.push(`Pickup Time: ${pickupTime}`);
+  if (travelDates) lines.push(`Date: ${travelDates}`);
+  if (pickupTime) lines.push(`Pickup: ${pickupTime}`);
   lines.push(`Vehicle: ${q.vehicle.displayName}`);
   if (q.oneWayForcedToRound) {
-    lines.push('Note: Tempo Traveller / Urbania / Mini Bus is available for Round Trip only.');
+    lines.push('Note: Round Trip only for Tempo / Bus');
   }
-  lines.push('--------------------------------');
 
+  lines.push('');
+  lines.push('*FARE DETAILS*');
   if (q.mode === 'local') {
-    lines.push(`Base Package (${q.localHours}h / ${q.includedKm} km): ${rs(q.baseFare)}`);
+    lines.push(`Package (${q.localHours}h / ${q.includedKm} km): ${rs(q.baseFare)}`);
   } else {
-    if (q.legs && q.legs.length >= 2) {
-      const legSummary = q.legs.map((l) => `${l.fromText.split(',')[0]}→${l.toText.split(',')[0]} ${l.km}km`).join(' | ');
-      lines.push(`Google Route: ${q.actualKm.toLocaleString('en-IN')} km (${legSummary})`);
-    } else {
-      lines.push(`Google Route Distance: ${q.actualKm.toLocaleString('en-IN')} km`);
+    const kmStr = `${q.billedKm.toLocaleString('en-IN')} km`;
+    lines.push(`Base (${kmStr} × ${rs(q.ratePerKm)}): ${rs(q.baseFare)}`);
+    lines.push(`Driver Bata (${q.days} ${q.days === 1 ? 'Day' : 'Days'}): ${rs(q.driverBata)}`);
+    if (q.estimatedToll > 0) {
+      lines.push(`Tolls (${q.plazaCount} Plazas): (approx) ${rs(q.estimatedToll)}`);
     }
-    const kmLabel = q.minKmApplied
-      ? `${q.billedKm.toLocaleString('en-IN')} km min (${q.days}d × ${q.vehicle.minKmPerDay} km)`
-      : `${q.billedKm.toLocaleString('en-IN')} km`;
-    lines.push(`Base Fare (${kmLabel} × ${rs(q.ratePerKm)}/km): ${rs(q.baseFare)}`);
-    lines.push(`Driver Bata (${q.days} ${q.days === 1 ? 'Day' : 'Days'} × ${rs(q.vehicle.driverBata)}): ${rs(q.driverBata)}`);
+    if (q.permitTotal > 0) {
+      const permitNames = (q.permitBreakdown || []).map((p) => p.stateCode || p.stateName).join('/');
+      lines.push(`State Permit (${permitNames}): (approx) ${rs(q.permitTotal)}`);
+    }
     if (q.hillCharge > 0) {
-      lines.push(`Ghat / Hill Charge (${q.hillDestination || 'Hill Route'}): ${rs(q.hillCharge)}`);
+      lines.push(`Hill Charges: ${rs(q.hillCharge)}`);
     }
   }
-
   if (q.discount > 0) {
-    lines.push(`Owner Discount: -${rs(q.discount)}`);
+    lines.push(`Discount: -${rs(q.discount)}`);
   }
   if (q.gstIncluded && q.gstAmount > 0) {
     lines.push(`GST (5%): ${rs(q.gstAmount)}`);
   }
 
-  lines.push('--------------------------------');
-  lines.push(`Cab + Driver Total: ${rs(q.totalFare)}`);
-  if (q.mode !== 'local') {
-    if (q.estimatedToll > 0) {
-      lines.push(`Est. FASTag Tolls (${q.plazaCount} plazas): ~${rs(q.estimatedToll)} (actuals)`);
-    }
-    if (q.permitTotal > 0) {
-      const permitNames = (q.permitBreakdown || []).map((p) => `${p.stateName} ${rs(p.amount)}`).join(', ');
-      lines.push(`Est. State Entry Permit (${permitNames}): ~${rs(q.permitTotal)} (actuals)`);
-    }
-    if (q.estimatedToll > 0 || q.permitTotal > 0) {
-      lines.push(`Estimated All-In Trip Cost: ~${rs(q.allInEstimatedTotal)} (incl. est. tolls/permit)`);
-    }
-  }
-  lines.push(`Advance Now (100% deducted): ${rs(q.advance)}`);
-  lines.push(`Balance to Chauffeur: ${rs(q.balance)} + actual tolls/parking/permit`);
-  lines.push('--------------------------------');
+  const displayTotal = q.mode !== 'local' && (q.estimatedToll > 0 || q.permitTotal > 0)
+    ? q.allInEstimatedTotal
+    : q.totalFare;
+  const displayBalance = Math.max(0, displayTotal - q.advance);
+  const extraLabel = q.mode === 'local'
+    ? 'Tolls & Parking'
+    : (q.estimatedToll > 0 ? 'Parking' : 'Tolls & Parking');
 
+  lines.push(`*Total Fare: ${rs(displayTotal)}*`);
+
+  lines.push('');
+  lines.push('*IMPORTANT INFO*');
   if (q.mode === 'local') {
-    lines.push(`Extra KM: ${rs(q.vehicle.extraKmRate)}/km | Extra Hour: ${rs(q.vehicle.extraHrRate)}/hr`);
-    lines.push('Parking & Tolls: Extra as per actual receipts');
+    lines.push(`Included: ${q.localHours} hrs / ${q.includedKm} km (Pickup to Drop)`);
+    lines.push(`Extra km: ${rs(q.vehicle.extraKmRate)}/km (ODO reading)`);
+    lines.push(`Extra hr: ${rs(q.vehicle.extraHrRate)}/hr`);
+    lines.push('AC: Full trip ON');
+    lines.push('Tolls & Parking: Actual slip only');
   } else {
-    lines.push('Tolls & Parking: Paid at actuals per FASTag / Parivahan receipts (shown upfront above — zero surprises)');
-    lines.push(`Extra KM (local sightseeing / detours): ${rs(q.vehicle.extraKmRate)}/km per odometer`);
-    lines.push('Calendar Day: 00:00 to 23:59 (Driver stay included in Bata)');
+    lines.push(`Included: ${q.billedKm.toLocaleString('en-IN')} km (Pickup to Drop)`);
+    lines.push(`Extra km: ${rs(q.vehicle.extraKmRate)}/km (ODO reading)`);
+    if (q.tripType !== 'oneway') {
+      lines.push('Day limit: Till 11:59 PM');
+    }
+    lines.push(q.hillCharge > 0 ? 'AC: ON (off on steep climbs)' : 'AC: Full trip ON');
+    lines.push(`${extraLabel}: Actual slip only`);
     if (q.googleMapsUrl) {
-      lines.push(`Route Map: ${q.googleMapsUrl}`);
+      lines.push(`Map: ${q.googleMapsUrl}`);
     }
   }
 
-  lines.push(`UPI for Advance: ${q.policies.upiId}`);
-  lines.push(`Share screenshot on WhatsApp ${q.policies.helpline} to confirm.`);
-  lines.push(`Free cancellation up to ${q.policies.freeCancelHours} hours prior.`);
+  lines.push('');
+  lines.push('*PAYMENT*');
+  lines.push(`Advance: ${rs(q.advance)} (refundable ${q.policies.freeCancelHours}h prior)`);
+  lines.push(`UPI: ${q.policies.upiId}`);
+  lines.push(`*Balance: ${rs(displayBalance)} + ${extraLabel}*`);
+  lines.push('Mode: All payments & EMI');
+
+  lines.push('');
+  lines.push(`Helpline: ${q.policies.helpline}`);
 
   return lines.join('\n');
 }
