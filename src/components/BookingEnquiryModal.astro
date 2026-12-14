@@ -90,7 +90,7 @@ import WhatsAppIcon from "./react/WhatsAppIcon.jsx";
 
         <div class="mt-2 pt-2 border-t border-m3-outline-variant/40">
           <p id="sheetInclusionsText" class="text-[10px] sm:text-[11px] text-m3-on-surface-variant font-medium leading-relaxed">
-            Fuel &amp; Chauffeur Duty Included • Tolls &amp; Airport Parking Extra (Actuals)
+            100% All-Inclusive • Fuel, Chauffeur Bata, Verified FASTag Tolls &amp; AAI Airport Parking Included
           </p>
         </div>
       </div>
@@ -326,7 +326,7 @@ import WhatsAppIcon from "./react/WhatsAppIcon.jsx";
       price: '₹950',
       duration: 'Direct Airport Transfer',
       days: 1,
-      inclusions: 'Fuel & Chauffeur Duty Included • Tolls & Airport Parking Extra',
+      inclusions: '100% All-Inclusive • Fuel, Chauffeur Bata, Verified FASTag Tolls & AAI Airport Parking Included',
       slug: 'chennai-airport-taxi',
       isAirport: false,
       direction: 'pickup',
@@ -1089,7 +1089,7 @@ Ref: ${quickBookingContext.bookingId}`;
         btn.getAttribute('data-inclusions') ||
         (card !== document ? card.getAttribute('data-inclusions') : null) ||
         (card !== document ? card.querySelector('.tariff-inclusions-text')?.textContent?.trim() : null) ||
-        (isAirportPage ? 'Fuel & Chauffeur Duty Included • Tolls & Airport Parking Extra' : 'Fuel, Highway Tolls & Driver Bata Included');
+        (isAirportPage ? '100% All-Inclusive • Fuel, Chauffeur Bata, Verified FASTag Tolls & AAI Airport Parking Included' : 'Fuel, Highway Tolls & Driver Bata Included');
 
       var slug = 
         btn.getAttribute('data-slug') ||

@@ -484,9 +484,10 @@ export function calculateAirportTransferFare({
     const extraLoopKm = Math.max(0, loop.totalGarageLoopKm - baseLoopKm);
     const rawFare = Number(slab.base_fare) + extraLoopKm * Number(slab.extra_loop_km_rate);
     const fare = roundToNearest50(rawFare);
+    const includedToll = tollResult?.verified ? Number(tollResult.exactToll) || 0 : 0;
     // Airport MLCP parking is an official AAI zero-markup pass-through (excluded from 5% GST taxableAmount)
-    const baseSubtotal = fare + airportParking;
-    const taxableAmount = fare;
+    const baseSubtotal = fare + includedToll + airportParking;
+    const taxableAmount = fare + includedToll;
     const gstAmount = needGst ? Math.round(taxableAmount * 0.05) : 0;
     const totalFare = baseSubtotal + gstAmount;
 
@@ -508,8 +509,8 @@ export function calculateAirportTransferFare({
       ratePerKm: null,
       extraKmRate: Number(slab.extra_loop_km_rate),
       driverBata: 0,
-      includedToll: 0,
-      tollResult: null,
+      includedToll,
+      tollResult: includedToll > 0 ? tollResult : null,
       airportParking,
       airportParkingLabel: parkingInfo.slabLabel,
       airportParkingSourceUrl: parkingInfo.sourceUrl,

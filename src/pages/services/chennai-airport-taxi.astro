@@ -373,7 +373,7 @@ const faqs = [
   },
   {
     q: "Are Chennai airport transfer rates fixed or subject to rain/traffic surge pricing?",
-    a: "Our airport transfer fares are fixed with zero rain, peak-hour, or midnight surge pricing. Official airport parking slips and highway FASTag tolls are billed at exact actual cost with zero hidden markups."
+    a: "Our airport transfer fares are 100% all-inclusive with zero rain, peak-hour, or midnight surge pricing. Official AAI airport parking, verified NHAI FASTag tolls, driver bata, and interstate permits (where applicable) are calculated and included upfront — zero hidden extras."
   },
   {
     q: "Do you provide corporate GST invoices for company travel reimbursement?",
@@ -850,7 +850,7 @@ const tripListSchema = {
                   seats={seats}
                   baggage={luggageShort}
                   priceLabel="Airport Transfer"
-                  priceSubtext="Tolls & Airport Parking Extra"
+                  priceSubtext="100% All-Inclusive • Zero Extras"
                   price={vehicle.price}
                   actionText={`Book ${vehicle.shortName}`}
                   actionClass="spec-book-vehicle-btn"
@@ -885,7 +885,7 @@ const tripListSchema = {
         </div>
 
         <p class="mt-4 text-xs text-m3-on-surface-variant text-center">
-          Fixed base cab rates for terminal arrival pickups • Free flight delay waiting • Official <a href="https://chennaiinternationalairport.com/mlcp" target="_blank" rel="noopener noreferrer" class="underline font-semibold text-blue-700 hover:text-blue-900">AAI MLCP parking</a> at exact printed slip (Cars: ₹90 ≤30m, ₹115 1 hr est., ₹175 1–2h; Tempo &lt;16S: ₹345; Coach &gt;16S: ₹695) • GST invoices available.
+          100% all-inclusive arrival pickup rates • Free flight delay waiting • Official <a href="https://chennaiinternationalairport.com/mlcp" target="_blank" rel="noopener noreferrer" class="underline font-semibold text-blue-700 hover:text-blue-900">AAI MLCP parking</a> (Cars: ₹115, Tempo: ₹345, Coach: ₹695) &amp; verified FASTag tolls included upfront • GST invoices available.
         </p>
 
         <!-- SEO/AEO: Visually-hidden fare summary for Google mobile-first index -->
@@ -916,7 +916,7 @@ const tripListSchema = {
                 Chennai Airport (MAA) Transfer Fare Chart
               </h2>
               <p class="text-xs sm:text-sm text-m3-on-surface-variant mt-0.5">
-                Fixed base cab fares from Chennai Airport (MAA) to Chennai city zones &amp; highway drops · Excl. official <a href="https://chennaiinternationalairport.com/mlcp" target="_blank" rel="noopener noreferrer" class="underline font-semibold text-blue-700 hover:text-blue-900">AAI MLCP parking</a> (₹115 1 hr est. shown in live rate summary, settled at exact printed slip).
+                100% all-inclusive fares from Chennai Airport (MAA) to Chennai city zones &amp; highway drops · Includes official <a href="https://chennaiinternationalairport.com/mlcp" target="_blank" rel="noopener noreferrer" class="underline font-semibold text-blue-700 hover:text-blue-900">AAI MLCP parking</a>, verified FASTag tolls, driver bata &amp; state permits (zero hidden extras).
               </p>
             </div>
             <span class="text-xs font-bold text-m3-on-surface bg-m3-surface-container-low px-3 py-1.5 rounded-full border border-m3-outline-variant shrink-0 hidden sm:inline-block">

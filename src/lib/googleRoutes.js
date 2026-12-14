@@ -11,6 +11,7 @@
 import {
   matchPlazasAlongRoute,
   detectRouteStateAndCheckpost,
+  inferRouteLabel,
   sampleClientTailApproach,
   buildGoogleMapsMultiStopUrl,
 } from '../utils/routeDistanceAndToll.js';
@@ -273,6 +274,7 @@ export async function computeGoogleRoute({
     travelMode: 'DRIVE',
     routingPreference: 'TRAFFIC_UNAWARE',
     polylineQuality: 'HIGH_QUALITY',
+    languageCode: 'en-US',
     units: 'METRIC',
   };
   if (intermediates.length > 0) {
@@ -399,6 +401,9 @@ export async function computeGoogleRoute({
 /**
  * Computes the 3-leg Chennai Airport (MAA) transfer loop via Google Routes API:
  * Garage (Medavakkam) -> MAA Airport -> Destination -> Garage (Medavakkam)
+ *
+ * Decodes all 3 leg polylines to extract verified NHAI FASTag toll plazas,
+ * interstate border crossings / checkposts, and a clean highway route label.
  */
 export async function computeGoogleAirportLoop({
   garageCoords,
@@ -408,12 +413,28 @@ export async function computeGoogleAirportLoop({
   env = null,
 }) {
   const key = apiKey || getGoogleRoutesApiKey(env);
+  const destText = typeof dest === 'string' ? dest.trim() : String(dest?.text || dest?.address || '').trim();
+  const destLat = Number(dest?.lat);
+  const destLng = Number(dest?.lng);
+  const hasDestCoords = Number.isFinite(destLat) && Number.isFinite(destLng) && Math.abs(destLat) > 0.1 && Math.abs(destLng) > 0.1;
+
+  const cacheKey = JSON.stringify({
+    t: 'airport_loop_v2',
+    d: hasDestCoords ? `${destLat.toFixed(3)},${destLng.toFixed(3)}` : destText.toLowerCase(),
+  });
+  const cached = memCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < MEM_CACHE_TTL_MS) {
+    return cached.value;
+  }
+
   const payload = {
     origin: toGoogleWaypoint(garageCoords),
     destination: toGoogleWaypoint(garageCoords),
     intermediates: [toGoogleWaypoint(airportCoords), toGoogleWaypoint(dest)],
     travelMode: 'DRIVE',
     routingPreference: 'TRAFFIC_UNAWARE',
+    polylineQuality: 'HIGH_QUALITY',
+    languageCode: 'en-US',
     units: 'METRIC',
   };
 
@@ -424,14 +445,75 @@ export async function computeGoogleAirportLoop({
   const leg3Km = Math.max(1, Math.round(Number(legs[2]?.distanceMeters || 0) / 1000));
   const totalLoopKm = leg1Km + leg2Km + leg3Km;
 
-  return {
+  const leg1Coords = decodeGooglePolyline(legs[0]?.polyline?.encodedPolyline || '');
+  const leg2Coords = decodeGooglePolyline(legs[1]?.polyline?.encodedPolyline || '');
+  const leg3Coords = decodeGooglePolyline(legs[2]?.polyline?.encodedPolyline || '');
+  const allCoords = [...leg1Coords, ...leg2Coords, ...leg3Coords];
+
+  // Match plazas per leg so asymmetric loops (e.g. GST outbound, ECR return) charge
+  // single-way FASTag for 1-way plazas and 24h return FASTag for 2-way plazas.
+  const leg1Plazas = leg1Coords.length >= 2 ? matchPlazasAlongRoute(leg1Coords) : [];
+  const leg2Plazas = leg2Coords.length >= 2 ? matchPlazasAlongRoute(leg2Coords) : [];
+  const leg3Plazas = leg3Coords.length >= 2 ? matchPlazasAlongRoute(leg3Coords) : [];
+  const plazaMap = new Map();
+  for (const legPlazas of [leg1Plazas, leg2Plazas, leg3Plazas]) {
+    for (const p of legPlazas) {
+      const existing = plazaMap.get(p.id);
+      if (existing) {
+        existing.crossingCount += 1;
+      } else {
+        plazaMap.set(p.id, { ...p, crossingCount: 1 });
+      }
+    }
+  }
+  const plazas = Array.from(plazaMap.values());
+  const border = allCoords.length >= 2
+    ? detectRouteStateAndCheckpost(allCoords)
+    : { crossesStates: [], entryCheckpost: null };
+  const textStates = leg2Km > 50 ? detectStatesFromText([destText]) : [];
+  const crossesStates = Array.from(new Set([...(border.crossesStates || []), ...textStates]));
+  const entryCheckpost = border.entryCheckpost || null;
+  const hillMeta = detectHillFromText([destText]);
+
+  const leg2End = legs[1]?.endLocation?.latLng;
+  const resolvedDestCoords = leg2End
+    ? { lat: Number(leg2End.latitude), lng: Number(leg2End.longitude) }
+    : hasDestCoords
+      ? { lat: destLat, lng: destLng }
+      : null;
+
+  const inferredLabel = inferRouteLabel(leg2Plazas.length > 0 ? leg2Plazas : plazas, entryCheckpost, null);
+  const routeLabel =
+    inferredLabel && inferredLabel !== 'Direct Highway Route'
+      ? inferredLabel
+      : route.description
+        ? `Via ${route.description}`
+        : inferredLabel || 'Google Fastest Route';
+
+  const result = {
+    ok: true,
+    resolved: true,
     leg1Km,
     leg2Km,
     leg3Km,
     totalLoopKm,
+    leg1GarageToAirportKm: leg1Km,
+    leg2PassengerKm: leg2Km,
+    leg3DropToGarageKm: leg3Km,
+    totalGarageLoopKm: totalLoopKm,
     oneWayKm: leg2Km,
     durationMinutes: parseGoogleDurationMinutes(legs[1]?.duration || route.duration),
-    verified: true,
+    destCoords: resolvedDestCoords,
+    plazas,
+    plazaCount: plazas.length,
+    crossesStates,
+    entryCheckpost,
+    routeLabel,
+    ...hillMeta,
+    verified: allCoords.length >= 2,
     source: 'google_routes',
   };
+
+  memCache.set(cacheKey, { ts: Date.now(), value: result });
+  return result;
 }

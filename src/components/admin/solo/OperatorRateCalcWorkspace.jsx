@@ -127,10 +127,27 @@ export default function OperatorRateCalcWorkspace({
     if (!currentCalc || !totalFare) {
       return '';
     }
+    const isAirportTrip =
+      String(currentCalc.tripType || '').toLowerCase() === 'airport' ||
+      /airport/i.test(String(currentCalc.serviceTitle || ''));
     const isMultiDay = Number(currentCalc.days || 1) > 1;
     const extraLabel = isMultiDay ? 'Toll & Parking (actuals as per slip)' : 'Parking (actuals as per slip)';
 
     if (quoteLang === 'ta') {
+      if (isAirportTrip) {
+        return (
+          `*காளிதாஸ் டிராவல்ஸ்*\n` +
+          `${currentCalc.pickup || 'சென்னை விமான நிலையம் (MAA)'} ➔ ${currentCalc.destination || 'இடம்'}\n` +
+          `வாகனம்: ${currentCalc.vehicleName || 'AC கார்'} (${currentCalc.serviceTitle || 'விமான நிலைய பயணம்'})\n\n` +
+          `*மொத்த கட்டணம்: ₹${totalFare.toLocaleString('en-IN')}*\n` +
+          `(கூடுதல் கட்டணம் இல்லை)\n\n` +
+          `*முன்பதிவு செய்ய:*\n` +
+          `• முன்பணம்: ₹${advanceRequired.toLocaleString('en-IN')} (UPI: saravn.appu@okhdfcbank)\n` +
+          `• மீதித் தொகை (ஓட்டுநரிடம்): ₹${balanceDue.toLocaleString('en-IN')}\n` +
+          `Call: +91 89395 39211\n` +
+          `Ref: ${quoteId}`
+        );
+      }
       return (
         `*காளிதாஸ் டிராவல்ஸ்*\n` +
         `${currentCalc.pickup || 'சென்னை'} ➔ ${currentCalc.destination || 'இடம்'}\n` +
@@ -140,6 +157,21 @@ export default function OperatorRateCalcWorkspace({
         `*முன்பதிவு செய்ய:*\n` +
         `• முன்பணம்: ₹${advanceRequired.toLocaleString('en-IN')} (UPI: saravn.appu@okhdfcbank)\n` +
         `• மீதித் தொகை (ஓட்டுநரிடம்): ₹${balanceDue.toLocaleString('en-IN')} + Extra\n` +
+        `Call: +91 89395 39211\n` +
+        `Ref: ${quoteId}`
+      );
+    }
+
+    if (isAirportTrip) {
+      return (
+        `*KALIDASS TRAVELS*\n` +
+        `${currentCalc.pickup || 'Chennai Airport (MAA)'} ➔ ${currentCalc.destination || 'Destination'}\n` +
+        `Vehicle: ${currentCalc.vehicleName || 'AC Cab'} (${currentCalc.serviceTitle || 'Airport Transfer'})\n\n` +
+        `*Total Fare: ₹${totalFare.toLocaleString('en-IN')}*\n` +
+        `• All-inclusive • No extras\n\n` +
+        `*To Confirm:*\n` +
+        `• Advance now: ₹${advanceRequired.toLocaleString('en-IN')} (UPI: saravn.appu@okhdfcbank)\n` +
+        `• Balance to driver: ₹${balanceDue.toLocaleString('en-IN')}\n` +
         `Call: +91 89395 39211\n` +
         `Ref: ${quoteId}`
       );

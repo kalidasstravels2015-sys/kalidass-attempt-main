@@ -19,7 +19,9 @@ const STATE_CHECKPOST_ANCHORS = [
   { state: 'PY', name: 'Kanniyakoil / Mullodai (Cuddalore Rd)', lat: 11.8165, lng: 79.787, radiusMeters: 2500 },
   { state: 'PY', name: 'Puducherry (Kalapet / Gorimedu)', lat: 11.935, lng: 79.83, radiusMeters: 5000 },
   { state: 'PY', name: 'Karaikal Border', lat: 10.9254, lng: 79.838, radiusMeters: 4500 },
-  { state: 'AP', name: 'Tada / Sullurpeta Border (NH 16)', lat: 13.536, lng: 80.025, radiusMeters: 4000 },
+  { state: 'AP', name: 'Tada / Sullurpeta Border (NH 16)', lat: 13.536, lng: 80.025, radiusMeters: 6000 },
+  { state: 'AP', name: 'Satyavedu / Uthukottai Border (AP)', lat: 13.435, lng: 79.92, radiusMeters: 7000 },
+  { state: 'AP', name: 'Srikalahasti / Pitchatur Corridor (AP)', lat: 13.7498, lng: 79.6984, radiusMeters: 6000 },
   { state: 'AP', name: 'Chittoor / Palamaner Border', lat: 13.217, lng: 79.1, radiusMeters: 6000 },
   { state: 'AP', name: 'V. Kota / NE-7 Border (AP)', lat: 12.9896, lng: 78.5007, radiusMeters: 8000 },
   { state: 'AP', name: 'Renigunta / Tirupati Border', lat: 13.38, lng: 79.58, radiusMeters: 5000 },
@@ -110,7 +112,7 @@ export function detectRouteStateAndCheckpost(coordinates) {
   return { crossesStates, entryCheckpost: namedHit?.name || null };
 }
 
-function inferRouteLabel(plazas, entryCheckpost, candidate = null) {
+export function inferRouteLabel(plazas, entryCheckpost, candidate = null) {
   const ids = new Set(plazas.map((p) => p.id));
   if (ids.has('akkarai-ecr') || entryCheckpost?.includes('ECR')) return 'Via ECR (East Coast Road)';
   if (ids.has('nangilikondan') || ids.has('kariyamangalam')) return 'Via NH 32 / NH 77 (GST–Tindivanam)';
@@ -1250,7 +1252,7 @@ export async function resolveAirportLoopDistance({ destText = '', destCoords = n
     };
   }
 
-  const cacheKey = `airport_loop|${
+  const cacheKey = `airport_loop_v2|${
     hasCoords
       ? `${Number(destCoords.lat).toFixed(3)},${Number(destCoords.lng).toFixed(3)}`
       : cleanDest.toLowerCase()
@@ -1267,7 +1269,8 @@ export async function resolveAirportLoopDistance({ destText = '', destCoords = n
       if (hasCoords) {
         params.set('destLat', String(destCoords.lat));
         params.set('destLng', String(destCoords.lng));
-      } else {
+      }
+      if (cleanDest) {
         params.set('destText', cleanDest);
       }
 
@@ -1280,19 +1283,20 @@ export async function resolveAirportLoopDistance({ destText = '', destCoords = n
 
       if (res.ok) {
         const data = await res.json();
-        if (data && Number(data.oneWayKm) > 0 && Number(data.totalGarageLoopKm) > 0) {
+        const resolvedLoopKm = Number(data?.totalGarageLoopKm || data?.totalLoopKm || 0);
+        if (data && Number(data.oneWayKm) > 0 && resolvedLoopKm > 0) {
           const result = {
             resolved: true,
             oneWayKm: Math.round(Number(data.oneWayKm)),
-            leg1GarageToAirportKm: Math.round(Number(data.leg1GarageToAirportKm || DEFAULT_LEG1_GARAGE_TO_MAA_KM)),
-            leg2PassengerKm: Math.round(Number(data.leg2PassengerKm || data.oneWayKm)),
-            leg3DropToGarageKm: Math.round(Number(data.leg3DropToGarageKm || 0)),
-            totalGarageLoopKm: Math.round(Number(data.totalGarageLoopKm)),
+            leg1GarageToAirportKm: Math.round(Number(data.leg1GarageToAirportKm || data.leg1Km || DEFAULT_LEG1_GARAGE_TO_MAA_KM)),
+            leg2PassengerKm: Math.round(Number(data.leg2PassengerKm || data.leg2Km || data.oneWayKm)),
+            leg3DropToGarageKm: Math.round(Number(data.leg3DropToGarageKm || data.leg3Km || 0)),
+            totalGarageLoopKm: Math.round(resolvedLoopKm),
             durationMinutes: data.durationMinutes || null,
             destCoords: data.destCoords || (hasCoords ? destCoords : null),
             plazas: Array.isArray(data.plazas) ? data.plazas : [],
             verified: Boolean(data.verified),
-            source: data.source || 'osrm-loop',
+            source: data.source || 'google_routes',
             routeLabel: data.routeLabel || null,
             crossesStates: Array.isArray(data.crossesStates) ? data.crossesStates : [],
             entryCheckpost: data.entryCheckpost || null,
@@ -1552,7 +1556,15 @@ export function calculateExactRouteToll({
     if (!rateObj) continue;
     const s = Number(rateObj.single) || 0;
     const r24 = Number(rateObj.return24h) || Math.round((s * 1.5) / 5) * 5;
-    const applied = !isRound ? s : within24h ? r24 : s * 2;
+    const explicitCrossings = Number(plaza?.crossingCount);
+    const applied =
+      explicitCrossings === 1
+        ? s
+        : !isRound
+          ? s
+          : within24h
+            ? r24
+            : s * 2;
     singleWayToll += s;
     exactToll += applied;
     plazaBreakdown.push({
@@ -1561,6 +1573,7 @@ export function calculateExactRouteToll({
       highway: plaza.highway || '',
       single: s,
       return24h: r24,
+      crossingCount: Number.isFinite(explicitCrossings) && explicitCrossings > 0 ? explicitCrossings : undefined,
       applied,
     });
   }

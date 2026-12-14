@@ -15,7 +15,7 @@ import { MEDAVAKKAM_GARAGE_COORDS, MAA_AIRPORT_COORDS } from '../../src/utils/ai
  */
 
 const MAX_MULTI_STOPS = 10;
-const EDGE_CACHE_VERSION = 'gr-v1';
+const EDGE_CACHE_VERSION = 'gr-v2';
 
 function json(body, status = 200, cacheSeconds = 0) {
   const headers = {

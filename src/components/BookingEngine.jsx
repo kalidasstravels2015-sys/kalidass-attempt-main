@@ -2591,7 +2591,12 @@ export default function BookingEngine({
       const baseStateCode = matchedOutstation?.stateCode || detectDestinationStateCode(airportDropAddress || '', tariffConfig);
       const stateCode = resolveEffectivePermitState(baseStateCode, effectiveAirportDistance);
 
-      const tollResult = effectivePassengerKm > 50
+      const hasVerifiedCityPlazas = Boolean(
+        effectiveAirportDistance?.verified &&
+        Array.isArray(effectiveAirportDistance?.plazas) &&
+        effectiveAirportDistance.plazas.length > 0
+      );
+      const tollResult = (effectivePassengerKm > 50 || hasVerifiedCityPlazas)
         ? calculateExactRouteToll({
             plazas: effectiveAirportDistance?.plazas,
             verified: effectiveAirportDistance?.verified,
@@ -2700,6 +2705,8 @@ export default function BookingEngine({
         drivingTimeMinutes: airportDrivingTime?.minutes || null,
         totalGarageLoopKm: airportFare.totalGarageLoopKm,
         kmCost: airportFare.kmCost || 0,
+        includedToll: airportFare.includedToll || 0,
+        tollResult: airportFare.tollResult || null,
         airportParking: airportFare.airportParking || 0,
         airportParkingLabel: airportFare.airportParkingLabel || '1 hr MLCP',
         airportParkingSourceUrl: airportFare.airportParkingSourceUrl || OFFICIAL_MAA_MLCP_URL,
@@ -2913,11 +2920,12 @@ Helpline: +91 89395 39211`;
       const pickupTime = formattedPickupDate || 'As requested';
       const routeText = currentBreakdown.routeSummary || 'Airport Transfer';
       const isOutstationAirport = Boolean(currentBreakdown.ratePerKm);
-      const hasVerifiedToll = Boolean(currentBreakdown.tollResult?.verified && currentBreakdown.includedToll > 0);
+      const isTollVerified = Boolean(currentBreakdown.tollResult?.verified);
+      const hasVerifiedToll = Boolean(isTollVerified && currentBreakdown.includedToll > 0);
       const airportParkingAmt = Number(currentBreakdown.airportParking) || 0;
       const airportParkingLabel = currentBreakdown.airportParkingLabel || '1 hr MLCP';
       const airportParkingLine = airportParkingAmt > 0
-        ? `Airport Parking (${airportParkingLabel}): (approx) ₹${airportParkingAmt.toLocaleString('en-IN')}`
+        ? `Airport Parking (AAI ${airportParkingLabel}): ₹${airportParkingAmt.toLocaleString('en-IN')}`
         : '';
       const airportFareLines = isOutstationAirport
         ? [
@@ -2925,26 +2933,25 @@ Helpline: +91 89395 39211`;
               ? `Base (${Math.round(currentBreakdown.billedKm)} km × ₹${currentBreakdown.ratePerKm}): ₹${(currentBreakdown.kmCost ?? 0).toLocaleString('en-IN')}`
               : `Base (${Math.round(currentBreakdown.minPackageKm || currentBreakdown.billedKm)} km × ₹${currentBreakdown.ratePerKm}): ₹${(currentBreakdown.minPackageCost ?? currentBreakdown.kmCost ?? 0).toLocaleString('en-IN')}`,
             ...(currentBreakdown.driverBata > 0 ? [`Driver Bata (1 Day): ₹${currentBreakdown.driverBata.toLocaleString('en-IN')}`] : []),
-            ...(hasVerifiedToll ? [`Tolls (${currentBreakdown.tollResult.plazaCount} Plazas): (approx) ₹${currentBreakdown.includedToll.toLocaleString('en-IN')}`] : []),
+            ...(hasVerifiedToll ? [`Tolls (${currentBreakdown.tollResult.plazaCount} Plazas): ₹${currentBreakdown.includedToll.toLocaleString('en-IN')}`] : []),
             ...(currentBreakdown.isInterstate && currentBreakdown.statePermit > 0 ? [`State Permit (${currentBreakdown.stateCode}): ₹${currentBreakdown.statePermit.toLocaleString('en-IN')}`] : []),
             ...(airportParkingLine ? [airportParkingLine] : []),
           ].join('\n')
         : [
             `Cab Fare: ₹${(currentBreakdown.kmCost || totalFareNum).toLocaleString('en-IN')}`,
+            ...(hasVerifiedToll ? [`Tolls (${currentBreakdown.tollResult.plazaCount} Plazas): ₹${currentBreakdown.includedToll.toLocaleString('en-IN')}`] : []),
             ...(airportParkingLine ? [airportParkingLine] : []),
           ].join('\n');
 
-      const needsExtraHighwayTolls = isOutstationAirport && !hasVerifiedToll;
-      const airportExtraRule = airportParkingAmt > 0
-        ? needsExtraHighwayTolls
-          ? 'Tolls: Actual slip • Parking: Included'
-          : 'Airport Parking: Actual AAI slip'
-        : `${hasVerifiedToll ? 'Parking' : 'Tolls & Parking'}: Actual slip only`;
-      const airportBalanceSuffix = airportParkingAmt > 0
-        ? needsExtraHighwayTolls
-          ? ' + Highway Tolls'
-          : ''
-        : ` + ${hasVerifiedToll ? 'Parking' : 'Toll & Parking'}`;
+      const needsExtraHighwayTolls = isOutstationAirport && !isTollVerified;
+      const airportExtraRule = needsExtraHighwayTolls
+        ? airportParkingAmt > 0
+          ? 'Highway tolls as per actual'
+          : 'Free departure ramp drop • Highway tolls as per actual'
+        : airportParkingAmt > 0
+          ? 'All-inclusive • No extras'
+          : 'All-inclusive • Free departure ramp drop';
+      const airportBalanceSuffix = needsExtraHighwayTolls ? ' + Highway Tolls' : '';
 
       const cleanAirportAddr = (airportDropAddress || '').trim();
       const airportMapUrl =
@@ -4795,7 +4802,7 @@ Helpline: +91 89395 39211`;
                       <link itemProp="url" href={currentBreakdown.airportParkingSourceUrl || OFFICIAL_MAA_MLCP_URL} />
                       <span className="inline-flex items-center gap-1.5 flex-wrap">
                         <span itemProp="name">
-                          Est. Airport Parking (AAI {currentBreakdown.airportParkingLabel || '1 hr MLCP'})
+                          Airport Parking (AAI {currentBreakdown.airportParkingLabel || '1 hr MLCP'})
                         </span>
                         <a
                           href={currentBreakdown.airportParkingSourceUrl || OFFICIAL_MAA_MLCP_URL}
@@ -4816,13 +4823,13 @@ Helpline: +91 89395 39211`;
 
                   {currentBreakdown.ratePerKm && (
                     <>
-                      {!(currentBreakdown.tollResult?.verified && currentBreakdown.includedToll > 0) && (
+                      {!currentBreakdown.tollResult?.verified && (
                         <div className="flex justify-between items-center py-0.5 text-slate-600 dark:text-gray-400">
                           <span>Tolls</span>
                           <span className="font-semibold">Extra</span>
                         </div>
                       )}
-                      {!(activeTab === 'airport' && currentBreakdown.airportParking > 0) && (
+                      {activeTab !== 'airport' && (
                         <div className="flex justify-between items-center py-0.5 text-slate-600 dark:text-gray-400">
                           <span>Parking</span>
                           <span className="font-semibold">Extra</span>
@@ -4879,7 +4886,9 @@ Helpline: +91 89395 39211`;
                   <div className="pt-2.5 border-t border-m3-outline-variant/80 dark:border-m3-outline-variant/60 flex justify-between items-baseline">
                     <div>
                       <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white block">
-                        Estimated Total
+                        {activeTab === 'airport' && (!currentBreakdown.ratePerKm || currentBreakdown.tollResult?.verified)
+                          ? 'Total Fare'
+                          : 'Estimated Total'}
                       </span>
                       {needGst && (
                         <span className="text-[10px] text-slate-500 dark:text-gray-400">
@@ -4892,12 +4901,14 @@ Helpline: +91 89395 39211`;
                         ₹{currentBreakdown.totalFare.toLocaleString('en-IN')}
                       </span>
                       <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-0.5 block">
-                        {activeTab === 'airport' && currentBreakdown.airportParking > 0
-                          ? !currentBreakdown.ratePerKm
-                            ? 'Incl. est. AAI parking (settled at actual slip)'
-                            : currentBreakdown.tollResult?.verified
-                              ? 'Incl. est. tolls & AAI parking (at actual slip)'
-                              : 'Incl. est. AAI parking • Highway tolls as per actual'
+                        {activeTab === 'airport'
+                          ? currentBreakdown.ratePerKm && !currentBreakdown.tollResult?.verified
+                            ? currentBreakdown.airportParking > 0
+                              ? 'Highway tolls as per actual'
+                              : 'Highway tolls as per actual • Free departure drop'
+                            : currentBreakdown.airportParking > 0
+                              ? 'All-inclusive • No extras'
+                              : 'All-inclusive • Free departure drop'
                           : currentBreakdown.tollResult?.verified
                             ? '+ Parking as per actual'
                             : '+ Toll & Parking as per actual slip'}
@@ -5099,6 +5110,13 @@ Helpline: +91 89395 39211`;
 
                   {currentBreakdown.tollResult?.verified && (currentBreakdown.includedToll > 0 || (currentBreakdown.tollIsExtraEstimate && currentBreakdown.tollResult?.exactToll > 0)) ? (
                     renderVerifiedTollRow(true)
+                  ) : currentBreakdown.tollResult?.verified && currentBreakdown.tollResult?.plazaCount === 0 ? (
+                    <div className="flex justify-between items-center py-0.5">
+                      <span>Tolls (FASTag)</span>
+                      <span className="font-semibold text-slate-700 dark:text-slate-300">
+                        ₹0 (No toll plazas)
+                      </span>
+                    </div>
                   ) : (activeTab === 'outstation' || Boolean(currentBreakdown.ratePerKm)) && (
                     <div className="flex justify-between items-center py-0.5">
                       <span>Tolls (FASTag)</span>
@@ -5109,6 +5127,37 @@ Helpline: +91 89395 39211`;
                   )}
 
                   {renderStatePermitRow()}
+
+                  {activeTab === 'airport' && currentBreakdown.airportParking > 0 && (
+                    <div
+                      className="flex justify-between items-center py-0.5"
+                      itemProp="priceSpecification"
+                      itemScope
+                      itemType="https://schema.org/UnitPriceSpecification"
+                    >
+                      <meta itemProp="priceCurrency" content="INR" />
+                      <meta itemProp="price" content={String(currentBreakdown.airportParking)} />
+                      <link itemProp="url" href={currentBreakdown.airportParkingSourceUrl || OFFICIAL_MAA_MLCP_URL} />
+                      <span className="inline-flex items-center gap-1.5 flex-wrap">
+                        <span itemProp="name">
+                          Airport Parking (AAI {currentBreakdown.airportParkingLabel || '1 hr MLCP'})
+                        </span>
+                        <a
+                          href={currentBreakdown.airportParkingSourceUrl || OFFICIAL_MAA_MLCP_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+                          title="Verify official AAI Chennai Airport MLCP parking rates"
+                        >
+                          <span>AAI Tariff</span>
+                          <ExternalLink className="w-2.5 h-2.5" />
+                        </a>
+                      </span>
+                      <span className="font-bold text-slate-900 dark:text-white">
+                        ₹{currentBreakdown.airportParking?.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  )}
 
                   {(currentBreakdown.routeLabel || currentBreakdown.entryCheckpost) && (showTollBreakdown || (Array.isArray(currentBreakdown.routeAlternatives) && currentBreakdown.routeAlternatives.length > 1) || !(currentBreakdown.tollResult?.verified && (currentBreakdown.includedToll > 0 || (currentBreakdown.tollIsExtraEstimate && currentBreakdown.tollResult?.exactToll > 0)))) && (
                     <div className="text-[11px] text-slate-600 dark:text-gray-300 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60 rounded-lg px-2.5 py-1.5 mt-1 space-y-1">
@@ -5229,7 +5278,9 @@ Helpline: +91 89395 39211`;
                   <div className="pt-2.5 border-t border-m3-outline-variant/80 dark:border-m3-outline-variant/60 flex justify-between items-baseline">
                     <div>
                       <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white block">
-                        Estimated Total
+                        {activeTab === 'airport' && (!currentBreakdown.ratePerKm || currentBreakdown.tollResult?.verified)
+                          ? 'Total Fare'
+                          : 'Estimated Total'}
                       </span>
                       {needGst && (
                         <span className="text-[10px] text-slate-500 dark:text-gray-400">
@@ -5242,12 +5293,14 @@ Helpline: +91 89395 39211`;
                         ₹{currentBreakdown.totalFare.toLocaleString('en-IN')}
                       </span>
                       <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-0.5 block">
-                        {activeTab === 'airport' && currentBreakdown.airportParking > 0
-                          ? !currentBreakdown.ratePerKm
-                            ? 'Incl. est. AAI parking (settled at actual slip)'
-                            : currentBreakdown.tollResult?.verified
-                              ? 'Incl. est. tolls & AAI parking (at actual slip)'
-                              : 'Incl. est. AAI parking • Highway tolls as per actual'
+                        {activeTab === 'airport'
+                          ? currentBreakdown.ratePerKm && !currentBreakdown.tollResult?.verified
+                            ? currentBreakdown.airportParking > 0
+                              ? 'Highway tolls as per actual'
+                              : 'Highway tolls as per actual • Free departure drop'
+                            : currentBreakdown.airportParking > 0
+                              ? 'All-inclusive • No extras'
+                              : 'All-inclusive • Free departure drop'
                           : currentBreakdown.tollResult?.verified
                             ? '+ Parking as per actual'
                             : '+ Toll & Parking as per actual slip'}
