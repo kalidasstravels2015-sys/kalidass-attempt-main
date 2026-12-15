@@ -1,7 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { X, CheckCircle2, Trash2, Unlock } from 'lucide-react';
 import { formatIndianPlateNumber } from '../../../data/chennaiFleetStandards.js';
-import { normalizeManifestStatus, normalizePhoneNumber, computeTripDays } from '../../../utils/adminBookingHelper.js';
+import {
+  normalizeManifestStatus,
+  normalizePhoneNumber,
+  computeTripDays,
+  parseTripPickupTimestampIST
+} from '../../../utils/adminBookingHelper.js';
 import { computeTripClosingMath } from './dispatchStore.js';
 
 export default function EditTripModal({ trip, onClose, onSave, onDelete }) {
@@ -43,10 +48,18 @@ export default function EditTripModal({ trip, onClose, onSave, onDelete }) {
       form.returnDate && form.pickupDate ? computeTripDays(form.pickupDate, form.returnDate) : Number(form.days) || 1;
     const pickupLoc = String(form.pickupLocation || '').trim();
     const dropLoc = String(form.dropLocation || '').trim();
+    const pickupMs = parseTripPickupTimestampIST(form.pickupDate, form.pickupTime);
+    const isPastPickup = pickupMs !== null && Date.now() >= pickupMs;
+    const prevStatus = normalizeManifestStatus(trip?.manifestStatus);
+    const movedBackToConfirmed = status === 'Confirmed' && (prevStatus === 'On Trip' || isPastPickup);
+    const nextDisableAutoStart =
+      status === 'Confirmed' ? (isPastPickup || movedBackToConfirmed ? true : false) : false;
 
     onSave({
       ...form,
       manifestStatus: status,
+      disableAutoStart: nextDisableAutoStart,
+      ...(status === 'Confirmed' && prevStatus === 'On Trip' ? { startedAt: '' } : {}),
       customerName: String(form.customerName || '').trim() || 'Customer',
       phone: normalizePhoneNumber(form.phone) || String(form.phone || '').trim(),
       pickupLocation: pickupLoc,

@@ -72,14 +72,43 @@ export function normalizeUnifiedTripId(rawId = '') {
 }
 
 export function normalizePhoneNumber(raw) {
-  const s = String(raw || '').trim();
+  const s = String(raw || '')
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
+    .replace(/[\u00A0\u202F]/g, ' ')
+    .trim();
   if (!s) return '';
   if (s.startsWith('+')) {
-    return '+' + s.slice(1).replace(/[^\d\s-]/g, '').replace(/\s+/g, ' ').trim();
+    const cleaned = '+' + s.slice(1).replace(/[^\d\s-]/g, '').replace(/\s+/g, ' ').trim();
+    const digits = cleaned.replace(/\D/g, '');
+    if (digits.length === 11 && /^0[6-9]\d{9}$/.test(digits)) {
+      return `+91 ${digits.slice(1)}`;
+    }
+    if (digits.length === 12 && /^91[6-9]\d{9}$/.test(digits)) {
+      return `+91 ${digits.slice(2)}`;
+    }
+    return cleaned;
   }
   const digits = s.replace(/\D/g, '');
+  if (!digits) return s;
+  // International dialing prefix "00..." -> "+..."
+  if (digits.startsWith('00') && digits.length >= 9) {
+    const intl = digits.slice(2);
+    if (intl.length === 12 && /^91[6-9]\d{9}$/.test(intl)) {
+      return `+91 ${intl.slice(2)}`;
+    }
+    return '+' + intl;
+  }
+  // Indian mobile with leading 0 (e.g. 098408 16784)
+  if (digits.length === 11 && /^0[6-9]\d{9}$/.test(digits)) {
+    return `+91 ${digits.slice(1)}`;
+  }
+  // Bare 10-digit Indian mobile -> always include +91 country code
   if (digits.length === 10 && /^[6-9]/.test(digits)) {
-    return digits;
+    return `+91 ${digits}`;
+  }
+  // Indian mobile with 91 prefix without '+'
+  if (digits.length === 12 && /^91[6-9]\d{9}$/.test(digits)) {
+    return `+91 ${digits.slice(2)}`;
   }
   if (digits.length > 10) {
     return '+' + digits;
@@ -119,12 +148,29 @@ export function buildWhatsAppUrl(phone, text = '') {
 }
 
 export function formatPhoneForDisplay(rawPhone) {
-  const s = String(rawPhone || '').trim();
+  const s = String(rawPhone || '')
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
+    .trim();
   if (!s || s.includes('#ERROR') || s.includes('ERROR')) return '';
-  if (s.startsWith('+')) return s;
+  if (s.startsWith('+')) {
+    const digits = s.replace(/\D/g, '');
+    if (digits.length === 11 && /^0[6-9]\d{9}$/.test(digits)) {
+      return `+91 ${digits.slice(1)}`;
+    }
+    return s;
+  }
   const digits = s.replace(/\D/g, '');
   if (digits.length === 10 && /^[6-9]/.test(digits)) {
     return `+91 ${digits}`;
+  }
+  if (digits.length === 11 && /^0[6-9]\d{9}$/.test(digits)) {
+    return `+91 ${digits.slice(1)}`;
+  }
+  if (digits.length === 12 && /^91[6-9]\d{9}$/.test(digits)) {
+    return `+91 ${digits.slice(2)}`;
+  }
+  if (digits.length > 10) {
+    return `+${digits}`;
   }
   return s;
 }
@@ -336,11 +382,16 @@ export function compareTripsByUpcomingNext(a, b) {
 
 export function shouldAutoMoveToOnTrip(trip, nowMs = Date.now()) {
   if (!trip) return false;
+  if (trip.disableAutoStart) return false;
   if (normalizeManifestStatus(trip.manifestStatus) !== 'Confirmed') return false;
   const hasDriver = Boolean(String(trip.driverName || '').trim());
   if (!hasDriver) return false;
   const pickupMs = parseTripPickupTimestampIST(trip.pickupDate, trip.pickupTime);
   if (pickupMs === null) return false;
+  // Never auto-promote a trip that was created after its listed pickup time had already passed
+  // (e.g. entering "15 Dec @ 03:00 AM" at 10:30 AM on 15 Dec when pickup is actually early morning next day).
+  const createdMs = Date.parse(trip.createdAt || '');
+  if (!Number.isNaN(createdMs) && createdMs > pickupMs) return false;
   return nowMs >= pickupMs;
 }
 
@@ -492,6 +543,7 @@ export function encodeTripForSheet(trip) {
   if (trip.reviewSentAt) meta.reviewSentAt = String(trip.reviewSentAt);
   if (trip.startedAt) meta.startedAt = String(trip.startedAt);
   if (trip.completedAt) meta.completedAt = String(trip.completedAt);
+  if (trip.disableAutoStart) meta.disableAutoStart = true;
   if (Array.isArray(trip.dayPlan) && trip.dayPlan.length > 0) {
     meta.dayPlan = trip.dayPlan.map((d, i) => ({
       day: d.day || i + 1,
@@ -592,6 +644,7 @@ export function decodeTripFromSheet(row) {
     reviewSentAt: String(meta.reviewSentAt || row.reviewSentAt || ''),
     startedAt: String(meta.startedAt || row.startedAt || ''),
     completedAt: String(meta.completedAt || row.completedAt || ''),
+    disableAutoStart: Boolean(meta.disableAutoStart || row.disableAutoStart),
     manifestStatus: status,
     dayPlan,
     notes: getCleanNotes(row.notes)

@@ -391,9 +391,7 @@ export default function CleanOperationsDesk() {
   const handleAssignDriver = ({ driverName, driverPhone, vehicleNumber, officeFuelAdvance }) => {
     if (!assigningTrip) return;
     const fuelAdv = Math.max(0, Number(officeFuelAdvance) || 0);
-    const pickupMs = parseTripPickupTimestampIST(assigningTrip.pickupDate, assigningTrip.pickupTime);
     const alreadyOnTrip = normalizeManifestStatus(assigningTrip.manifestStatus) === 'On Trip';
-    const shouldStart = alreadyOnTrip || (pickupMs !== null && Date.now() >= pickupMs);
 
     const updated = {
       ...assigningTrip,
@@ -402,8 +400,8 @@ export default function CleanOperationsDesk() {
       vehicleNumber,
       officeFuelAdvance: fuelAdv,
       closeToken: assigningTrip.closeToken || generateCloseToken(),
-      manifestStatus: shouldStart ? 'On Trip' : 'Confirmed',
-      ...(shouldStart && !assigningTrip.startedAt ? { startedAt: new Date().toISOString() } : {}),
+      manifestStatus: alreadyOnTrip ? 'On Trip' : 'Confirmed',
+      ...(alreadyOnTrip && !assigningTrip.startedAt ? { startedAt: new Date().toISOString() } : {}),
       updatedAt: new Date().toISOString()
     };
     saveTrip(updated);

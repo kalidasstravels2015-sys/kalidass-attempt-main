@@ -72,7 +72,7 @@ export default function TripCard({
           </div>
           {trip.phone && (
             <a
-              href={`tel:${trip.phone}`}
+              href={`tel:${formatPhoneForDisplay(trip.phone).replace(/[^\d+]/g, '') || trip.phone}`}
               className="inline-flex items-center gap-1 text-xs font-mono text-blue-600 mt-0.5 hover:underline"
             >
               <Phone className="w-3 h-3" />

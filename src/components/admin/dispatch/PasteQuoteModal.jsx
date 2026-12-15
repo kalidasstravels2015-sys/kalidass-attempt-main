@@ -231,7 +231,7 @@ export default function PasteQuoteModal({
                   compact
                   onSelect={({ name, phone: p }) => {
                     if (name) setCustomerName(name);
-                    if (p) setPhone(String(p).replace(/\D/g, '').slice(-10));
+                    if (p) setPhone(normalizePhoneNumber(p));
                   }}
                 />
               </div>
@@ -251,7 +251,7 @@ export default function PasteQuoteModal({
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="10-digit mobile"
+                placeholder="+91 / International mobile"
                 className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-medium"
               />
             </div>
