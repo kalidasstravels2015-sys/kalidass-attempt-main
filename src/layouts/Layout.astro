@@ -1545,16 +1545,16 @@ const unifiedSchemaGraph = {
         'ad_storage': 'granted',
         'analytics_storage': 'granted',
         'ad_user_data': 'granted',
-        'ad_personalization': 'denied'
+        'ad_personalization': 'granted'
       });
       gtag('config', gaId, {
-        allow_google_signals: false,
-        allow_ad_personalization_signals: false,
-        restricted_data_processing: true
+        transport_type: 'beacon',
+        allow_google_signals: true,
+        allow_ad_personalization_signals: true
       });
       gtag('config', googleAdsId, {
-        allow_ad_personalization_signals: false,
-        restricted_data_processing: true
+        transport_type: 'beacon',
+        allow_ad_personalization_signals: true
       });
 
       // Google Ads configuration & conversion labels
@@ -1644,12 +1644,13 @@ const unifiedSchemaGraph = {
         var label = labels[type] || (type === 'qualified_booking' ? (labels.booking || labels.whatsapp || '') : '');
         var numericValue = Number(params.value || params.fare || 1.0);
 
-        // Standard Google Ads conversion event with send_to (official format)
+        // Standard Google Ads conversion event with send_to (official format + beacon for mobile tel:/wa.me survival)
         if (label && typeof gtag === 'function') {
           gtag('event', 'conversion', {
             'send_to': adsId + '/' + label,
             'value': numericValue,
             'currency': 'INR',
+            'transport_type': 'beacon',
             'transaction_id': params.quoteId || params.transaction_id || undefined
           });
         }
@@ -1662,11 +1663,12 @@ const unifiedSchemaGraph = {
             'lead_type': type,
             'value': numericValue,
             'currency': 'INR',
+            'transport_type': 'beacon',
             'is_qualified': type === 'qualified_booking'
           });
 
           // Granular GA4 custom event
-          gtag('event', 'lead_' + type, params);
+          gtag('event', 'lead_' + type, Object.assign({ transport_type: 'beacon' }, params));
         }
       };
 
@@ -1716,19 +1718,22 @@ const unifiedSchemaGraph = {
           var leadType = isCall ? 'call' : 'whatsapp';
           var label = isCall ? 'Phone Call' : 'WhatsApp Lead';
 
-          // Asynchronous reporting decoupled from click frame to guarantee 0ms input delay
+          // Fire Google Ads conversion synchronously via beacon BEFORE mobile switches to Phone Dialer or WhatsApp
+          if (typeof window.reportGoogleAdsConversion === 'function') {
+            window.reportGoogleAdsConversion(leadType, {
+              event_label: label,
+              source_page: window.location.pathname || '/'
+            });
+          } else if (typeof gtag === 'function') {
+            gtag('event', 'ads_conversion_Request_quote_1', {
+              event_category: 'Lead',
+              event_label: label,
+              transport_type: 'beacon'
+            });
+          }
+
+          // Asynchronous internal lead logging decoupled from click frame
           setTimeout(function () {
-            if (typeof window.reportGoogleAdsConversion === 'function') {
-              window.reportGoogleAdsConversion(leadType, {
-                event_label: label,
-                source_page: window.location.pathname || '/'
-              });
-            } else if (typeof gtag === 'function') {
-              gtag('event', 'ads_conversion_Request_quote_1', {
-                event_category: 'Lead',
-                event_label: label
-              });
-            }
 
             // Anti-Leakage Automated Lead Capture to Admin Control Tower
             var now = Date.now();
@@ -1794,7 +1799,7 @@ const unifiedSchemaGraph = {
         var search = (window.location && window.location.search) || '';
         var userAgent = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
         var isGoogleInspection = /Google-InspectionTool|AdsBot-Google|Mediapartners-Google/i.test(userAgent);
-        var isGoogleAuditOrAd = search.includes('gclid') || search.includes('gtm_debug') || search.includes('_gl') || (document.referrer && document.referrer.includes('tagassistant.google.com')) || isGoogleInspection;
+        var isGoogleAuditOrAd = search.includes('gclid') || search.includes('gbraid') || search.includes('wbraid') || search.includes('gtm_debug') || search.includes('_gl') || (document.referrer && document.referrer.includes('tagassistant.google.com')) || isGoogleInspection;
         var isAutomatedBot = typeof navigator !== 'undefined' && (
           navigator.webdriver ||
           /bot|crawler|spider|lighthouse|inspect|headless/i.test(userAgent) ||

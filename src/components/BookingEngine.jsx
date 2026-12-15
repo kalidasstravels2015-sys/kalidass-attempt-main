@@ -3357,7 +3357,17 @@ Helpline: +91 89395 39211`;
     <div className="text-center">
       <a
         href={`tel:${WHATSAPP_CONFIG.phone}`}
-        onClick={() => logCalculationEvent(selectedVehicle.fullName, currentBreakdown.totalFare, null, 'Call Clicked')}
+        onClick={() => {
+          const finalFare = Number(currentBreakdown.totalFare || 1.0);
+          if (typeof window !== 'undefined' && typeof window.reportGoogleAdsConversion === 'function') {
+            window.reportGoogleAdsConversion('call', {
+              value: finalFare,
+              fare: finalFare,
+              event_label: `Booking Engine Call - ${selectedVehicle?.fullName || 'Cab'}`
+            });
+          }
+          logCalculationEvent(selectedVehicle.fullName, currentBreakdown.totalFare, null, 'Call Clicked');
+        }}
         className="inline-flex items-center justify-center text-xs font-semibold text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400 transition-colors py-1 cursor-pointer"
       >
         Need help? Call +91 89395 39211

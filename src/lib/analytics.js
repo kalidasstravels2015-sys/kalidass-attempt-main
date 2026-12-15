@@ -133,6 +133,7 @@ export const reportAdsConversion = (params = {}, type = 'quote') => {
                 send_to: `${adsId}/${label}`,
                 value: numericValue,
                 currency: 'INR',
+                transport_type: 'beacon',
                 transaction_id: params.quoteId || params.transaction_id || undefined
             });
         }
