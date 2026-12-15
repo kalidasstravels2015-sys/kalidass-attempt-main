@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
-import { parseWhatsAppBookingText, detectVehicleFromText } from '../src/utils/adminBookingHelper.js';
+import {
+  parseWhatsAppBookingText,
+  detectVehicleFromText,
+  buildCustomerConfirmationWA,
+  buildEnhancedDriverDutySlipWA
+} from '../src/utils/adminBookingHelper.js';
 import { isVehicleEligibleForOneWay } from '../src/utils/vehicleEligibility.js';
 import { normalizeVehicleCategory } from '../src/data/chennaiFleetStandards.js';
 
@@ -154,6 +159,165 @@ Estimated Total: ₹18,000`;
   assert.equal(parsed.tripCategory, 'Outstation Round Trip');
   assert.equal(parsed.pickupLocation, 'Chennai');
   assert.equal(parsed.dropLocation, 'Bangalore');
+});
+
+// 9. Exact Thiruvannamalai Girivalam Quotation regression (approx tolls, Included km, 2-day return)
+test('Thiruvannamalai Girivalam quotation: parses approx tolls, Included km, advance, and pickup time cleanly', () => {
+  const quote = `*KALIDASS TRAVELS — QUOTATION*
+Ref: KT/15DEC/01
+
+Route: Mylapore, Chennai ⇄ Thiruvannamalai Girivalam
+Trip: Round Trip (1 Day)
+Pickup: Tue, 15 Dec, 03:00 AM
+Return: Wed, 16 Dec, 08:00 AM
+ • Pickup Location: Mylapore, Chennai
+Vehicle: Sedan AC
+
+*FARE DETAILS*
+Base (390 km × ₹14): ₹5,460
+Driver Bata (2 Day): ₹1000
+Tolls (3 Plazas): (approx) ₹320
+*Total Fare: ₹6,280*
+
+*IMPORTANT INFO*
+Included: 390 km (Pickup to Drop)
+Extra km: ₹14/km (ODO reading)
+Day limit: Till 11:59 PM
+AC: Full trip ON
+Parking: Actual slip only
+
+*PAYMENT*
+Advance: ₹500 (refundable)
+UPI: saravn.appu@okhdfcbank
+*Balance: ₹5,780 + Parking*
+Mode: UPI, Cash, Card, Pay Later & EMI
+
+Helpline: +91 89395 39211`;
+
+  const { parsed } = parseWhatsAppBookingText(quote);
+  assert.equal(parsed.quoteRef, 'KT/15DEC/01');
+  assert.equal(parsed.pickupTime, '03:00 AM');
+  assert.equal(parsed.includedKm, 390);
+  assert.equal(parsed.extraKmRate, 14);
+  assert.equal(parsed.agreedRate, 6280);
+  assert.equal(parsed.suggestedAdvance, 500);
+  assert.equal(parsed.tollPolicy, 'Toll Included, Parking Extra');
+  assert.equal(parsed.days, 2);
+
+  // Verify Duty Slip & Customer Confirmation preserve Included km, + Parking only, and omit 11:59 PM on 2-day trips
+  const trip = {
+    id: parsed.quoteRef,
+    customerName: 'Ms Gomathy Kannan',
+    phone: '+91 9840011223',
+    pickupDate: parsed.pickupDate,
+    returnDate: parsed.returnDate,
+    days: parsed.days,
+    pickupTime: parsed.pickupTime,
+    pickupLocation: parsed.pickupLocation,
+    dropLocation: parsed.dropLocation,
+    route: `${parsed.pickupLocation} -> ${parsed.dropLocation}`,
+    tripCategory: parsed.tripCategory,
+    vehicle: parsed.vehicle,
+    vehicleNumber: 'TN 14 AM 6796',
+    driverName: 'Hari Ko',
+    driverPhone: '+91 9597705482',
+    agreedRate: parsed.agreedRate,
+    advance: 500,
+    includedKm: parsed.includedKm,
+    extraKmRate: parsed.extraKmRate,
+    tollPolicy: parsed.tollPolicy
+  };
+
+  const custMsg = buildCustomerConfirmationWA(trip);
+  assert.match(custMsg, /^Included: 390 km \(Pickup to Drop\)$/m);
+  assert.match(custMsg, /^Parking: Actual slip only$/m);
+  assert.doesNotMatch(custMsg, /Tolls & Parking/);
+  assert.match(custMsg, /^Balance: \*₹5,780 \+ Parking\*$/m);
+  assert.doesNotMatch(custMsg, /^\*Balance:/m);
+  assert.doesNotMatch(custMsg, /Day limit: Till 11:59 PM/);
+
+  const dutyMsg = buildEnhancedDriverDutySlipWA(trip);
+  assert.match(dutyMsg, /^Included: 390 km \(Pickup to Drop\)$/m);
+  assert.match(dutyMsg, /^Parking: Show actual slip$/m);
+  assert.doesNotMatch(dutyMsg, /Tolls & Parking/);
+  assert.match(dutyMsg, /^Collect: \*₹5,780 \+ Parking\*$/m);
+  assert.doesNotMatch(dutyMsg, /^\*Collect:/m);
+  assert.doesNotMatch(dutyMsg, /Day limit: Till 11:59 PM/);
+});
+
+// 10. Exact Thiruvannamalai Confirmation paste (spaced time, Advance Paid, driver phone isolation, 1-day cutoff)
+test('Thiruvannamalai confirmation paste: spaced time, Advance Paid, Included km, driver phone not saved as customer phone', () => {
+  const confirmed = `*KALIDASS TRAVELS — CONFIRMED*
+Ref: KT/15DEC/01
+
+Guest: Ms Gomathy Kannan
+Route: Mylapore, Chennai -> Thiruvannamalai Girivalam
+Trip: Outstation Round Trip
+Pickup: Wed, 16 Dec 2026 @ 02: 00 PM
+Address: Mylapore, Chennai
+Vehicle: Swift Dzire
+Car No: TN 14 AM 6796
+Driver: Hari Ko
+Phone: +91 9597705482
+
+*FARE DETAILS*
+*Total Fare: ₹6,280*
+
+*IMPORTANT INFO*
+Included: 390 km (Pickup to Drop)
+Extra km: ₹14/km (ODO reading)
+Day limit: Till 11:59 PM
+AC: Full trip ON
+Parking: Actual slip only
+
+*PAYMENT*
+Advance Paid: ₹500
+*Balance: ₹5,780 + Parking*
+Mode: UPI, Cash, Card, Pay Later & EMI
+
+Helpline: +91 89395 39211`;
+
+  const { parsed } = parseWhatsAppBookingText(confirmed);
+  assert.equal(parsed.pickupTime, '02:00 PM');
+  assert.equal(parsed.includedKm, 390);
+  assert.equal(parsed.extraKmRate, 14);
+  assert.equal(parsed.advance, 500);
+  assert.equal(parsed.suggestedAdvance, 500);
+  assert.equal(parsed.tollPolicy, 'Toll Included, Parking Extra');
+  assert.equal(parsed.driverName, 'Hari Ko');
+  assert.equal(parsed.driverPhone, '+91 9597705482');
+  assert.equal(parsed.phone, undefined);
+
+  // 1-day trip keeps Day limit: Till 11:59 PM
+  const oneDayMsg = buildCustomerConfirmationWA({
+    id: parsed.quoteRef,
+    customerName: parsed.customerName,
+    pickupDate: parsed.pickupDate,
+    pickupTime: parsed.pickupTime,
+    pickupLocation: parsed.pickupLocation,
+    dropLocation: parsed.dropLocation,
+    route: `${parsed.pickupLocation} -> ${parsed.dropLocation}`,
+    tripCategory: parsed.tripCategory,
+    vehicle: parsed.vehicle,
+    agreedRate: parsed.agreedRate,
+    advance: parsed.advance,
+    includedKm: parsed.includedKm,
+    extraKmRate: parsed.extraKmRate,
+    tollPolicy: parsed.tollPolicy
+  });
+  assert.match(oneDayMsg, /^Day limit: Till 11:59 PM$/m);
+  assert.match(oneDayMsg, /^Balance: \*₹5,780 \+ Parking\*$/m);
+});
+
+// 11. Fallback pickup time must never grab 11:59 PM from Day limit or time from Return line
+test('Missing pickup time never falls back to Day limit (11:59 PM) or Return time', () => {
+  const text = `Route: Chennai -> Vellore
+Pickup: Wed, 16 Dec 2026
+Return: Thu, 17 Dec 2026, 09:00 PM
+Day limit: Till 11:59 PM
+Total Fare: ₹4,500`;
+  const { parsed } = parseWhatsAppBookingText(text);
+  assert.equal(parsed.pickupTime, undefined);
 });
 
 console.log(`\n${passed} checks passed.`);

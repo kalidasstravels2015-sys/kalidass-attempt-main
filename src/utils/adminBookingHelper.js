@@ -778,7 +778,42 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
     highlights.push(`Ref: ${parsed.quoteRef}`);
   }
 
-  // 2. Phone numbers & WhatsApp copy-paste chat headers (preserve international & alternate contacts)
+  // 2. Driver info & Phone numbers (separate driver phone from customer phone)
+  const driverLineMatch = text.match(/^(?:[-•*]\s*)?Driver\s*:\s*([^\n\r]+)/im);
+  let driverPhoneNormalized = '';
+  if (driverLineMatch) {
+    const dVal = driverLineMatch[1].trim();
+    if (!/^shared\s+before\s+pickup/i.test(dVal)) {
+      const inlineDriverPhone = dVal.match(/(?:\+\d{1,3}[\s-]?\d[\d\s-]{7,13}|\b[6-9]\d{9}\b)/);
+      if (inlineDriverPhone) {
+        driverPhoneNormalized = normalizePhoneNumber(inlineDriverPhone[0]);
+        parsed.driverPhone = driverPhoneNormalized;
+        parsed.driverName = dVal
+          .replace(inlineDriverPhone[0], '')
+          .replace(/[()\-–,]+$/g, '')
+          .replace(/\(\s*\)/g, '')
+          .trim();
+      } else {
+        parsed.driverName = dVal;
+      }
+    }
+  }
+  const driverFollowingPhoneMatch = text.match(
+    /^(?:[-•*]\s*)?Driver\s*:\s*[^\n\r]+\r?\n(?:[-•*]\s*)?(?:Driver\s*)?Phone\s*:\s*(\+?\d[\d\s-]{7,15})/im
+  );
+  if (driverFollowingPhoneMatch) {
+    driverPhoneNormalized = normalizePhoneNumber(driverFollowingPhoneMatch[1]);
+    parsed.driverPhone = driverPhoneNormalized;
+  }
+  const explicitDriverPhoneMatch = text.match(
+    /^(?:[-•*]\s*)?Driver\s*Phone\s*:\s*(\+?\d[\d\s-]{7,15})/im
+  );
+  if (explicitDriverPhoneMatch) {
+    driverPhoneNormalized = normalizePhoneNumber(explicitDriverPhoneMatch[1]);
+    parsed.driverPhone = driverPhoneNormalized;
+  }
+
+  // WhatsApp copy-paste chat headers (preserve international & alternate contacts)
   // e.g. "[12:26 pm, 22/11/2026] +91 98765 43210:" or "[22/11/26, 12:26:00 PM] Customer Name:"
   const waHeaderMatches = [...text.matchAll(/^\[[^\]]+\]\s*([^:\n\r]{2,50}):/gm)];
   for (const hm of waHeaderMatches) {
@@ -797,10 +832,12 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
 
   const phoneMatches = [...text.matchAll(/(?:\+\d{1,3}[\s-]?\d[\d\s-]{7,13}|\b[6-9]\d{9}\b)/g)]
     .map(m => m[0].trim())
-    // Filter out our own office numbers
+    // Filter out our own office numbers and the driver's phone number
     .filter(p => {
       const d = p.replace(/\D/g, '');
-      return !d.endsWith('8939539211') && !d.endsWith('9092303060');
+      if (d.endsWith('8939539211') || d.endsWith('9092303060')) return false;
+      if (driverPhoneNormalized && normalizePhoneNumber(p) === driverPhoneNormalized) return false;
+      return true;
     });
   if (phoneMatches.length > 0) {
     const uniquePhones = [...new Set(phoneMatches.map(normalizePhoneNumber))];
@@ -897,6 +934,12 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
     highlights.push(`Multi-Day Custom (${dayRows.length} Days)`);
   }
 
+  const normalizeExtractedTime = (rawTime) => {
+    const m = String(rawTime || '').match(/(\d{1,2})\s*:\s*(\d{2})\s*(AM|PM)/i);
+    if (!m) return '';
+    return `${String(Number(m[1])).padStart(2, '0')}:${m[2]} ${m[3].toUpperCase()}`;
+  };
+
   // 6. Dates & Times (if not already populated by Day-by-Day)
   if (!parsed.pickupDate) {
     // Pattern 0: Explicit "Pickup: Thu, 26 Nov, 06:00 AM" and "Return: Sat, 28 Nov, 09:00 PM" lines
@@ -906,8 +949,8 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
     if (pickupLineMatch) {
       const pDate = parseNaturalDate(pickupLineMatch[1], defaultYear);
       if (pDate) parsed.pickupDate = pDate;
-      const pTime = pickupLineMatch[1].match(/(\d{1,2}:\d{2}\s*(?:AM|PM))/i);
-      if (pTime) parsed.pickupTime = pTime[1].toUpperCase();
+      const pTime = pickupLineMatch[1].match(/(\d{1,2}\s*:\s*\d{2}\s*(?:AM|PM))/i);
+      if (pTime) parsed.pickupTime = normalizeExtractedTime(pTime[1]);
     }
     if (returnLineMatch) {
       const rDate = parseNaturalDate(returnLineMatch[1], defaultYear);
@@ -916,11 +959,11 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
 
     if (!parsed.pickupDate) {
       // Pattern A: "21-11-2026 06:00 AM – 23-11-2026 09:00 AM"
-      const rangeDmy = text.match(/(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})(?:\s+(\d{1,2}:\d{2}\s*(?:AM|PM)))?\s*[–—\-to]+\s*(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})/i);
+      const rangeDmy = text.match(/(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})(?:\s+(\d{1,2}\s*:\s*\d{2}\s*(?:AM|PM)))?\s*[–—\-to]+\s*(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})/i);
       if (rangeDmy) {
         parsed.pickupDate = parseNaturalDate(rangeDmy[1], defaultYear);
         parsed.returnDate = parseNaturalDate(rangeDmy[3], defaultYear);
-        if (rangeDmy[2]) parsed.pickupTime = rangeDmy[2].toUpperCase();
+        if (rangeDmy[2]) parsed.pickupTime = normalizeExtractedTime(rangeDmy[2]);
       } else {
         // Pattern B: "23 Nov - 25 Nov 2026" or "26th to 29th Nov"
         const rangeNat1 = text.match(/(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})\s*(?:[-–—]|to)\s*(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})(?:\s+(\d{4}))?/i);
@@ -942,8 +985,18 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
     }
   }
   if (!parsed.pickupTime) {
-    const timeMatch = text.match(/(\d{1,2}:\d{2}\s*(?:AM|PM))/i);
-    if (timeMatch) parsed.pickupTime = timeMatch[1].toUpperCase();
+    // Exclude Day limit / Return / Night cutoff lines so "Till 11:59 PM" never becomes pickupTime
+    const safeTimeText = text
+      .split(/\r?\n/)
+      .filter((line) => !/^\s*(?:[-•*]\s*)?(?:Day\s*limit|Return|Drop[\s-]?off|Drop\s*Date|End|Night\s*(?:Driving|Stay)|Cutoff)\b/i.test(line))
+      .join('\n');
+    const timeMatch = safeTimeText.match(/(\d{1,2}\s*:\s*\d{2}\s*(?:AM|PM))/i);
+    if (timeMatch) {
+      const normalized = normalizeExtractedTime(timeMatch[1]);
+      if (normalized && normalized !== '11:59 PM') {
+        parsed.pickupTime = normalized;
+      }
+    }
   }
   if (parsed.pickupDate && parsed.returnDate) {
     parsed.days = computeTripDays(parsed.pickupDate, parsed.returnDate);
@@ -1034,7 +1087,7 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
   }
   if (!parsed.includedKm) {
     const kmIncMatch =
-      text.match(/(?:Includes|covers\s*up\s*to|minimum\s*billed[^=\n\r]*=|BILLING\s*\()\s*[^0-9\n\r]{0,15}([\d,]+)\s*km/i) ||
+      text.match(/(?:Included|Includes|covers\s*up\s*to|minimum\s*billed[^=\n\r]*=|BILLING\s*\()\s*[^0-9\n\r]{0,15}([\d,]+)\s*km/i) ||
       text.match(/\b([\d,]+)\s*km\s*[×x*@]\s*₹/i) ||
       text.match(/(?:after|beyond|if\s*>)\s*([\d,]+)\s*km/i);
     if (kmIncMatch) parsed.includedKm = Number(kmIncMatch[1].replace(/,/g, ''));
@@ -1074,12 +1127,15 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
     }
   }
 
-  // Advance amount (e.g. "advance ( 500 INR )", "₹2,000 advance", "Advance now: ₹500", "Advance Now (100% deducted): ₹1,000")
+  // Advance amount (e.g. "advance ( 500 INR )", "₹2,000 advance", "Advance now: ₹500", "Advance Paid: ₹500")
   const advMatch =
-    text.match(/(?:Booking\s*)?Advance(?:\s*now)?(?:\s*\([^)\n\r]*\))?\s*[:(]\s*₹?\s*([\d,]+)/i) ||
+    text.match(/(?:Booking\s*)?Advance(?:\s*(?:now|paid|received))?(?:\s*\([^)\n\r]*\))?\s*[:(]\s*₹?\s*([\d,]+)/i) ||
     text.match(/₹\s*([\d,]+)\s*advance/i);
   if (advMatch) {
     parsed.suggestedAdvance = Number(advMatch[1].replace(/,/g, ''));
+    if (/Advance\s*(?:paid|received)\b/i.test(advMatch[0])) {
+      parsed.advance = parsed.suggestedAdvance;
+    }
   }
 
   // Over-limit rates
@@ -1097,14 +1153,22 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
   if (nightMatch) parsed.nightStayCharge = Number(nightMatch[1].replace(/,/g, ''));
 
   const hasBilledTollLine =
-    /(?:^|\n)\s*(?:[-•*]\s*)?Tolls?\b[^\n\r]*[:=]\s*₹\s*[\d,]+/i.test(text) ||
+    /(?:^|\n)\s*(?:[-•*]\s*)?(?:Est\.?\s*FASTag\s*)?Tolls?\b[^\n\r]*[:=]\s*(?:\(?\s*approx\.?\s*\)?\s*|~\s*)?₹\s*[\d,]+/i.test(text) ||
     /toll[s]?\s*(?:included|incl\.?)/i.test(lower);
-  const hasParkingExtra = /\+?\s*parking\s*(?:as\s*per\s*actual|extra)/i.test(lower);
+  const hasParkingOnlyExtra =
+    /(?:^|\n)\s*(?:[-•*]\s*)?Parking\s*:\s*(?:Actual|Extra|Pay)/i.test(text) ||
+    /(?:Balance|Collect)[^\n\r]*(?:\+|&)\s*Parking\b/i.test(text) ||
+    /\+?\s*parking\s*(?:as\s*per\s*actual|extra)/i.test(lower);
+  const hasTollsAndParkingExtra =
+    /tolls?\s*(?:&|and)\s*parking\s*:\s*(?:actual|show\s*actual|extra)/i.test(lower) ||
+    /(?:Balance|Collect)[^\n\r]*(?:\+|&)\s*Tolls?\s*(?:&|and)\s*Parking/i.test(text);
 
   if (/all[-\s]?inclusive/i.test(lower)) {
     parsed.tollPolicy = 'All-Inclusive';
   } else if (hasBilledTollLine) {
-    parsed.tollPolicy = hasParkingExtra ? 'Toll Included, Parking Extra' : 'All-Inclusive';
+    parsed.tollPolicy = hasParkingOnlyExtra ? 'Toll Included, Parking Extra' : 'All-Inclusive';
+  } else if (hasParkingOnlyExtra && !hasTollsAndParkingExtra) {
+    parsed.tollPolicy = 'Toll Included, Parking Extra';
   } else if (/toll|parking/i.test(lower)) {
     parsed.tollPolicy = 'Extra at Actuals';
   }
@@ -1203,8 +1267,13 @@ export function buildReadableTermsLines(trip, { isDriver = false } = {}) {
     items.push(`Extra hr: ₹${trip.extraHrRate}/hr`);
   }
 
+  const pickupIso = toIsoDate(trip?.pickupDate) || trip?.pickupDate || '';
+  const returnIso = toIsoDate(trip?.returnDate) || trip?.returnDate || '';
+  const isMultiDay =
+    (Boolean(returnIso) && Boolean(pickupIso) && returnIso !== pickupIso) ||
+    Number(trip?.days) > 1;
   const tripCat = String(trip.tripCategory || '').toLowerCase();
-  if (tripCat.includes('round') || tripCat.includes('outstation') || tripCat.includes('multi')) {
+  if (!isMultiDay && (tripCat.includes('round') || tripCat.includes('outstation'))) {
     items.push('Day limit: Till 11:59 PM');
   }
 
@@ -1364,7 +1433,7 @@ export function buildCustomerConfirmationWA(trip) {
   if (Number(trip.agreedRate) > 0) {
     lines.push(``);
     lines.push(`*FARE DETAILS*`);
-    lines.push(`*Total Fare: ₹${Number(trip.agreedRate).toLocaleString('en-IN')}*`);
+    lines.push(`Total Fare: *₹${Number(trip.agreedRate).toLocaleString('en-IN')}*`);
   }
 
   const termLines = buildReadableTermsLines(trip, { isDriver: false });
@@ -1383,7 +1452,7 @@ export function buildCustomerConfirmationWA(trip) {
     if (Number(trip.advance) > 0) {
       lines.push(`Advance Paid: ₹${Number(trip.advance).toLocaleString('en-IN')}`);
     }
-    lines.push(`*Balance: ${formatAmountWithPolicy(bal, trip.tollPolicy, trip.paymentCollector)}*`);
+    lines.push(`Balance: *${formatAmountWithPolicy(bal, trip.tollPolicy, trip.paymentCollector)}*`);
     lines.push(`Mode: UPI, Cash, Card, Pay Later & EMI`);
   }
 
@@ -1437,7 +1506,7 @@ export function buildCustomerBookingSummaryWA(trip) {
   const bal = Math.max(0, (Number(trip.agreedRate) || 0) - (Number(trip.advance) || 0));
   lines.push(``);
   lines.push(`*FARE DETAILS*`);
-  lines.push(`*Total Fare: ₹${Number(trip.agreedRate || 0).toLocaleString('en-IN')}*`);
+  lines.push(`Total Fare: *₹${Number(trip.agreedRate || 0).toLocaleString('en-IN')}*`);
 
   const termLines = buildReadableTermsLines(trip, { isDriver: false });
   const noteLines = formatStructuredNoteLines(trip.notes);
@@ -1451,7 +1520,7 @@ export function buildCustomerBookingSummaryWA(trip) {
   lines.push(``);
   lines.push(`*PAYMENT*`);
   lines.push(`Advance Paid: ₹${Number(trip.advance || 0).toLocaleString('en-IN')}`);
-  lines.push(`*Balance: ${formatAmountWithPolicy(bal, trip.tollPolicy, trip.paymentCollector)}*`);
+  lines.push(`Balance: *${formatAmountWithPolicy(bal, trip.tollPolicy, trip.paymentCollector)}*`);
   lines.push(`Mode: UPI, Cash, Card, Pay Later & EMI`);
 
   lines.push(``);
@@ -1522,7 +1591,7 @@ export function buildEnhancedDriverDutySlipWA(trip, math = null) {
   if (Number(trip.agreedRate) > 0) {
     lines.push(``);
     lines.push(`*FARE DETAILS*`);
-    lines.push(`*Total Fare: ₹${Number(trip.agreedRate).toLocaleString('en-IN')}*`);
+    lines.push(`Total Fare: *₹${Number(trip.agreedRate).toLocaleString('en-IN')}*`);
   }
 
   const termLines = buildReadableTermsLines(trip, { isDriver: true });
@@ -1553,7 +1622,7 @@ export function buildEnhancedDriverDutySlipWA(trip, math = null) {
   if (Number(trip.advance) > 0) {
     lines.push(`Advance Paid: ₹${Number(trip.advance).toLocaleString('en-IN')}`);
   }
-  lines.push(`*Collect: ${formatAmountWithPolicy(bal, trip.tollPolicy, collector)}*`);
+  lines.push(`Collect: *${formatAmountWithPolicy(bal, trip.tollPolicy, collector)}*`);
   lines.push(`Mode: UPI, Cash, Card, Pay Later & EMI`);
   lines.push(`Card / EMI: Ask Dispatch for link`);
 

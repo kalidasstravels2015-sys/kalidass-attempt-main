@@ -29,6 +29,9 @@ export default function PasteQuoteModal({
   const [dropLocation, setDropLocation] = useState('');
   const [agreedRate, setAgreedRate] = useState('');
   const [advance, setAdvance] = useState('');
+  const [includedKm, setIncludedKm] = useState('');
+  const [extraKmRate, setExtraKmRate] = useState('');
+  const [tollPolicy, setTollPolicy] = useState('Extra at Actuals');
   const [manifestStatus, setManifestStatus] = useState('Confirmed');
   const [notes, setNotes] = useState('');
   const [quoteRef, setQuoteRef] = useState('');
@@ -50,6 +53,9 @@ export default function PasteQuoteModal({
     setDropLocation('');
     setAgreedRate('');
     setAdvance('');
+    setIncludedKm('');
+    setExtraKmRate('');
+    setTollPolicy('Extra at Actuals');
     setManifestStatus('Confirmed');
     setNotes('');
     setQuoteRef('');
@@ -72,6 +78,9 @@ export default function PasteQuoteModal({
       setDropLocation('');
       setAgreedRate('');
       setAdvance('');
+      setIncludedKm('');
+      setExtraKmRate('');
+      setTollPolicy('Extra at Actuals');
       setQuoteRef('');
       setExtraTerms({});
       return;
@@ -90,15 +99,18 @@ export default function PasteQuoteModal({
     setAgreedRate(p.agreedRate ? String(p.agreedRate) : '');
     const advVal = p.advance ?? p.suggestedAdvance;
     setAdvance(advVal !== undefined && advVal !== '' ? String(advVal) : '');
+    setIncludedKm(p.includedKm ? String(p.includedKm) : '');
+    setExtraKmRate(p.extraKmRate ? String(p.extraKmRate) : '');
+    setTollPolicy(p.tollPolicy || 'Extra at Actuals');
     setQuoteRef(p.quoteRef || '');
     if (p.customerName) setCustomerName(p.customerName);
     if (p.phone) setPhone(p.phone);
     if (p.notes) setNotes(p.notes);
     setExtraTerms({
-      ...(p.includedKm ? { includedKm: p.includedKm } : {}),
-      ...(p.extraKmRate ? { extraKmRate: p.extraKmRate } : {}),
-      ...(p.tollPolicy ? { tollPolicy: p.tollPolicy } : {}),
       ...(p.driverBata ? { driverBata: p.driverBata } : {}),
+      ...(p.statePermit ? { statePermit: p.statePermit } : {}),
+      ...(p.driverName ? { driverName: p.driverName } : {}),
+      ...(p.driverPhone ? { driverPhone: p.driverPhone } : {}),
       ...(p.dayPlan ? { dayPlan: p.dayPlan } : {})
     });
   };
@@ -155,6 +167,9 @@ export default function PasteQuoteModal({
       agreedRate: fareNum,
       advance: advNum,
       balance: Math.max(0, fareNum - advNum),
+      includedKm: Number(includedKm) || 0,
+      extraKmRate: Number(extraKmRate) || 0,
+      tollPolicy: tollPolicy || 'Extra at Actuals',
       manifestStatus,
       commissionPct: '',
       ...extraTerms,
@@ -361,6 +376,43 @@ export default function PasteQuoteModal({
                 placeholder="0"
                 className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold"
               />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Included KM</label>
+              <input
+                type="number"
+                min="0"
+                value={includedKm}
+                onChange={(e) => setIncludedKm(e.target.value)}
+                placeholder="e.g. 390"
+                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-medium"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Extra KM (₹/km)</label>
+              <input
+                type="number"
+                min="0"
+                value={extraKmRate}
+                onChange={(e) => setExtraKmRate(e.target.value)}
+                placeholder="e.g. 14"
+                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-medium"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Toll Policy</label>
+              <select
+                value={tollPolicy}
+                onChange={(e) => setTollPolicy(e.target.value)}
+                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-800"
+              >
+                <option value="Extra at Actuals">Toll &amp; Parking Extra</option>
+                <option value="Toll Included, Parking Extra">Toll Included, Parking Extra</option>
+                <option value="All-Inclusive">All-Inclusive</option>
+              </select>
             </div>
           </div>
 

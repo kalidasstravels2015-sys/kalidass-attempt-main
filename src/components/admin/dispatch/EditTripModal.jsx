@@ -69,6 +69,10 @@ export default function EditTripModal({ trip, onClose, onSave, onDelete }) {
       vehicleNumber: formatIndianPlateNumber(form.vehicleNumber || '') || String(form.vehicleNumber || '').toUpperCase(),
       agreedRate: agreed,
       advance: adv,
+      includedKm: Number(form.includedKm) || 0,
+      extraKmRate: Number(form.extraKmRate) || 0,
+      tollPolicy: form.tollPolicy || 'Extra at Actuals',
+      returnDate: form.returnDate || '',
       tollCharges,
       parkingCharges,
       otherExtras,
@@ -167,6 +171,51 @@ export default function EditTripModal({ trip, onClose, onSave, onDelete }) {
                 value={form.pickupTime || ''}
                 onChange={(e) => setForm({ ...form, pickupTime: e.target.value })}
                 className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Return Date (if multi-day)</label>
+              <input
+                type="date"
+                value={form.returnDate || ''}
+                onChange={(e) => setForm({ ...form, returnDate: e.target.value })}
+                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Toll Policy</label>
+              <select
+                value={form.tollPolicy || 'Extra at Actuals'}
+                onChange={(e) => setForm({ ...form, tollPolicy: e.target.value })}
+                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-800"
+              >
+                <option value="Extra at Actuals">Toll &amp; Parking Extra</option>
+                <option value="Toll Included, Parking Extra">Toll Included, Parking Extra</option>
+                <option value="All-Inclusive">All-Inclusive</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Included KM</label>
+              <input
+                type="number"
+                min="0"
+                placeholder="e.g. 390"
+                value={form.includedKm || ''}
+                onChange={(e) => setForm({ ...form, includedKm: e.target.value })}
+                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Extra KM (₹/km)</label>
+              <input
+                type="number"
+                min="0"
+                placeholder="e.g. 14"
+                value={form.extraKmRate || ''}
+                onChange={(e) => setForm({ ...form, extraKmRate: e.target.value })}
+                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono"
               />
             </div>
 
