@@ -44,13 +44,26 @@ export async function onRequestPost({ request, env }) {
       data.timestamp ||
       new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
 
+    let resolvedSourcePage = String(data.sourcePage || '').trim();
+    if (!resolvedSourcePage) {
+      try {
+        const referer = request.headers.get('referer') || request.headers.get('referrer') || '';
+        if (referer) {
+          resolvedSourcePage = new URL(referer).pathname || '/';
+        }
+      } catch (_) {}
+    }
+    if (!resolvedSourcePage) {
+      resolvedSourcePage = '/';
+    }
+
     // Store in edge worker memory buffer
     addQuoteToBuffer({
       quoteId,
       timestamp,
       isoDate: metaObj.isoDate,
       createdAt: new Date().toISOString(),
-      sourcePage: data.sourcePage || '/services/outstation-cabs/',
+      sourcePage: resolvedSourcePage,
       calculatorEngine: data.calculatorEngine || 'Booking Engine',
       tripType: data.tripType || 'Round Trip',
       pickup: data.pickup || 'Chennai',
@@ -69,7 +82,7 @@ export async function onRequestPost({ request, env }) {
       prefer: 'return=minimal',
       body: {
         quote_id: quoteId,
-        source_page: String(data.sourcePage || '/services/outstation-cabs/'),
+        source_page: resolvedSourcePage,
         calculator_engine: String(data.calculatorEngine || 'Booking Engine'),
         trip_type: String(data.tripType || 'Round Trip'),
         pickup: String(data.pickup || 'Chennai'),

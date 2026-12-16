@@ -30,7 +30,6 @@ import {
 } from 'lucide-react';
 import WhatsAppIcon from './react/WhatsAppIcon.jsx';
 import GeminiIcon from './react/GeminiIcon.jsx';
-import QuoteCallbackStrip from './QuoteCallbackStrip.jsx';
 import { buildWhatsAppUrl, WHATSAPP_CONFIG } from '../utils/whatsapp';
 import tariffConfig from '../data/tariff_config.json';
 import { peekNextQuotationId, getNextQuotationId, getFormattedDateCode, formatWhatsAppRefId } from '../utils/sequenceGenerator';
@@ -2920,7 +2919,11 @@ export default function BookingEngine({
       const multiDropLabel = isMultiStopActive
         ? activeMultiStops.map((s) => shortenPlaceName(s.text, s.text)).join(' ➔ ')
         : outstationDrop;
+      const currentPath = typeof window !== 'undefined' ? (window.location.pathname || '/') : '/';
+      const currentTitle = typeof document !== 'undefined' ? String(document.title || '').split(/\s+[|\u2014\u2013-]\s+/)[0].trim() : '';
+      const rateSummaryText = typeof getWhatsAppMessage === 'function' ? getWhatsAppMessage(activeQuoteId) : '';
       const payload = {
+        sourcePage: currentPath,
         calculatorEngine: 'Kalidass Unified Booking Engine',
         tripType: activeTab === 'outstation'
           ? (isMultiStopActive
@@ -2936,10 +2939,12 @@ export default function BookingEngine({
         meta: {
           quoteRefId: activeQuoteId,
           tab: activeTab,
+          pageTitle: currentTitle,
           days: outstationDays,
           pickupDate: formattedPickupDate,
           returnDate: (activeTab === 'outstation' && outstationTripType === 'round') ? formattedReturnDate : '',
           needGst,
+          ...(rateSummaryText ? { rateSummaryText } : {}),
           ...(isMultiStopActive ? { stops: activeMultiStops.map((s) => s.text.trim()) } : {}),
         }
       };
@@ -3441,7 +3446,8 @@ Helpline: +91 89395 39211`;
     }, 60);
   };
 
-  const waHref = buildWhatsAppUrl(getWhatsAppMessage());
+  const waMessageText = getWhatsAppMessage();
+  const waHref = buildWhatsAppUrl(waMessageText);
 
   const renderReceiptTermsRows = ({ showExtraUsage = false, isLocalPkg = false } = {}) => {
     const advanceAmt = Number(currentBreakdown.advance || 0);
@@ -3507,47 +3513,6 @@ Helpline: +91 89395 39211`;
     );
   };
 
-  const callbackTripType = activeTab === 'outstation'
-    ? (isMultiStopActive
-        ? (outstationTripType === 'round' ? 'Multi-Stop Round Trip' : 'Multi-Stop One-Way')
-        : (outstationTripType === 'round' ? 'Outstation Round Trip' : 'One-Way Drop'))
-    : activeTab === 'airport'
-      ? (airportDirection === 'to-airport' ? 'Airport Drop' : 'Airport Pickup')
-      : 'Local Hourly';
-
-  const callbackPickup = activeTab === 'airport'
-    ? (airportDirection === 'to-airport' ? (airportDropAddress || outstationPickup || 'Chennai') : 'Chennai Airport (MAA)')
-    : (outstationPickup || 'Chennai');
-
-  const callbackDrop = activeTab === 'outstation'
-    ? (isMultiStopActive
-        ? activeMultiStops.map((s) => shortenPlaceName(s.text, s.text)).join(' ➔ ')
-        : (outstationDrop || 'Outstation'))
-    : activeTab === 'airport'
-      ? (airportDirection === 'to-airport' ? 'Chennai Airport (MAA)' : (airportDropAddress || 'Chennai'))
-      : 'Chennai Local';
-
-  const quoteCallbackStrip = (
-    <QuoteCallbackStrip
-      quoteRefId={quoteRefId}
-      tripType={callbackTripType}
-      pickup={callbackPickup}
-      drop={callbackDrop}
-      vehicle={selectedVehicle?.fullName || 'Cab'}
-      distanceKm={currentBreakdown?.billedKm || 'N/A'}
-      estimatedFare={currentBreakdown?.totalFare || 0}
-      meta={{
-        quoteRefId,
-        tab: activeTab,
-        days: outstationDays,
-        pickupDate: formattedPickupDate,
-        returnDate: (activeTab === 'outstation' && outstationTripType === 'round') ? formattedReturnDate : '',
-        needGst,
-        ...(isMultiStopActive ? { stops: activeMultiStops.map((s) => s.text.trim()) } : {}),
-      }}
-    />
-  );
-
   const callFallbackLink = (
     <div className="text-center">
       <a
@@ -3565,7 +3530,7 @@ Helpline: +91 89395 39211`;
         }}
         className="inline-flex items-center justify-center text-xs font-semibold text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400 transition-colors py-1 cursor-pointer"
       >
-        Need help? Call +91 89395 39211
+        Need help? Call&nbsp;<span className="underline underline-offset-2">+91 89395 39211</span>
       </a>
     </div>
   );
@@ -4641,38 +4606,34 @@ Helpline: +91 89395 39211`;
                   )}
                   <span className="line-clamp-2 leading-snug">{currentBreakdown.routeSummary}</span>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-m3-on-surface-variant dark:text-gray-400 font-medium">
-                  <span>Pickup: {formattedPickupDate}</span>
-                  {activeTab === 'airport' && flightNumber.trim() ? (
-                    <>
-                      <span>•</span>
+                <div className="space-y-0.5 text-[11px] text-m3-on-surface-variant dark:text-gray-400 font-medium">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                    <span>Pickup: {formattedPickupDate}</span>
+                    {activeTab === 'airport' && flightNumber.trim() ? (
                       <span className="text-slate-800 dark:text-slate-200 font-semibold">
                         Flight: {flightNumber.trim().toUpperCase()}
                       </span>
-                    </>
-                  ) : null}
-                  {activeTab === 'outstation' && outstationTripType === 'round' && formattedReturnDate ? (
-                    <>
-                      <span>•</span>
+                    ) : null}
+                    {activeTab === 'outstation' && outstationTripType === 'round' && formattedReturnDate ? (
                       <span className="text-emerald-700 dark:text-emerald-400 font-semibold">Return: {formattedReturnDate}</span>
-                    </>
-                  ) : null}
-                  <span>•</span>
-                  <span className="text-blue-700 dark:text-blue-400 font-semibold">{currentBreakdown.tripTypeTag || (activeTab === 'airport' ? 'Airport Transfer' : 'Outstation')}</span>
-                  {currentBreakdown.billedKm ? (
-                    <>
-                      <span>•</span>
-                      <span>~{Math.round(currentBreakdown.billedKm)} km</span>
-                    </>
-                  ) : null}
-                  {currentBreakdown.drivingTimeLabel ? (
-                    <>
-                      <span>•</span>
-                      <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300 font-semibold">
-                        <Clock className="w-3 h-3 shrink-0" />
-                        <span>{currentBreakdown.drivingTimeLabel}</span>
-                      </span>
-                    </>
+                    ) : null}
+                    <span className="text-blue-700 dark:text-blue-400 font-semibold">{currentBreakdown.tripTypeTag || (activeTab === 'airport' ? 'Airport Transfer' : 'Outstation')}</span>
+                  </div>
+                  {(currentBreakdown.billedKm || currentBreakdown.drivingTimeLabel) ? (
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      {currentBreakdown.billedKm ? (
+                        <span>~{Math.round(currentBreakdown.billedKm)} km</span>
+                      ) : null}
+                      {currentBreakdown.billedKm && currentBreakdown.drivingTimeLabel ? (
+                        <span aria-hidden="true">•</span>
+                      ) : null}
+                      {currentBreakdown.drivingTimeLabel ? (
+                        <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300 font-semibold">
+                          <Clock className="w-3 h-3 shrink-0" />
+                          <span>{currentBreakdown.drivingTimeLabel}</span>
+                        </span>
+                      ) : null}
+                    </div>
                   ) : null}
                 </div>
               </div>
@@ -5149,8 +5110,6 @@ Helpline: +91 89395 39211`;
                   <span>Confirm on WhatsApp</span>
                 </a>
 
-                {quoteCallbackStrip}
-
                 {callFallbackLink}
               </div>
             </>
@@ -5542,8 +5501,6 @@ Helpline: +91 89395 39211`;
                   <WhatsAppIcon variant="white" className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
                   <span>Confirm on WhatsApp</span>
                 </a>
-
-                {quoteCallbackStrip}
 
                 {callFallbackLink}
               </div>

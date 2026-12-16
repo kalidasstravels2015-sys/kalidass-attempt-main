@@ -289,6 +289,14 @@ const localBusinessSchema = {
     },
     {
       "@type": "AdministrativeArea",
+      name: "Kerala",
+    },
+    {
+      "@type": "AdministrativeArea",
+      name: "Karnataka",
+    },
+    {
+      "@type": "AdministrativeArea",
       name: "Andhra Pradesh",
     },
     {
@@ -1618,16 +1626,20 @@ const unifiedSchemaGraph = {
       window.trackSiteActivity = function (payload) {
         try {
           var attr = typeof window.getKtAttribution === 'function' ? window.getKtAttribution() : {};
+          var rawTitle = (typeof document !== 'undefined' && document.title) ? document.title : '';
+          var cleanPageTitle = rawTitle.split(/\s+[|\u2014\u2013-]\s+/)[0].trim();
+          var currentPath = (typeof window !== 'undefined' && window.location && window.location.pathname) ? window.location.pathname : '/';
           var meta = Object.assign({}, (payload && payload.meta) || {}, {
             utm_source: attr.utm_source || '',
             utm_medium: attr.utm_medium || '',
             utm_campaign: attr.utm_campaign || '',
             utm_term: attr.utm_term || '',
             has_gclid: Boolean(attr.gclid || attr.wbraid || attr.gbraid),
-            landingPage: attr.landingPage || window.location.pathname || '/'
+            landingPage: attr.landingPage || currentPath,
+            pageTitle: (payload && payload.meta && payload.meta.pageTitle) || cleanPageTitle
           });
           var body = Object.assign({
-            sourcePage: window.location.pathname || '/',
+            sourcePage: currentPath,
             timestamp: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })
           }, payload || {}, { meta: meta });
           if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
@@ -2579,7 +2591,7 @@ const unifiedSchemaGraph = {
     <meta itemprop="url" content="https://kalidasstravels.in/" />
     <meta itemprop="priceRange" content="₹₹" />
     <meta itemprop="openingHours" content="Mo-Su 00:00-23:59" />
-    <meta itemprop="areaServed" content="Chennai, Tamil Nadu, Andhra Pradesh, Puducherry" />
+    <meta itemprop="areaServed" content="Chennai, Tamil Nadu, Kerala, Karnataka, Andhra Pradesh, Puducherry" />
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <p class="sr-only">Kalidass Travels — 24/7 Chennai Taxi, Airport Transfers &amp; South India Temple Tours</p>

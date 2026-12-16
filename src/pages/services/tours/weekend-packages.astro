@@ -19,8 +19,8 @@ const estFare = (dest: string, vehicle = 'sedan') => {
 };
 
 const title = `Weekend & Outstation Tour Packages from Chennai (From ${estFare('mahabalipuram') || '₹3,375'})`;
-const description = "Explore all weekend getaways & outstation road trips from Chennai: Pondicherry, Mahabalipuram, Yelagiri, Yercaud, Ooty, Kodaikanal, Munnar, Coorg, Wayanad, Kanyakumari & more. Verified AC cabs & transparent billing.";
-const keywords = "weekend tour packages from chennai, outstation tour packages from chennai, holiday packages from chennai, chennai to ooty cab, chennai to munnar taxi, chennai to coorg cab, chennai to kanyakumari taxi, outstation holiday cabs chennai";
+const description = "Explore weekend getaways, 3-day Kerala tour packages (Munnar, Alappuzha, Wayanad, Thekkady, Kochi) & outstation road trips from Chennai: Pondicherry, Mahabalipuram, Yelagiri, Yercaud, Ooty, Kodaikanal, Coorg & more. Verified AC cabs & Tempo Travellers.";
+const keywords = "weekend tour packages from chennai, kerala tour packages from chennai, 3 day kerala trip from chennai, chennai to kerala tempo traveller, outstation tour packages from chennai, holiday packages from chennai, chennai to ooty cab, chennai to munnar taxi, chennai to wayanad cab, chennai to alleppey taxi, chennai to coorg cab, chennai to kanyakumari taxi";
 
 const breadcrumbItems = [
   { name: "Home", item: "/" },
@@ -650,8 +650,12 @@ const faqs = [
     a: "For weekend peak dates (Friday evening to Sunday), we recommend booking at least 24 to 48 hours in advance to guarantee your preferred vehicle model (especially Innova Crysta and 12-Seater Tempo Travellers which sell out fast)."
   },
   {
+    q: "Do you arrange 3-day or 4-day Kerala tour packages from Chennai for friends groups and families?",
+    a: "Yes. Kalidass Travels operates 3-day and 4-day private Kerala road trips from Chennai to Munnar, Wayanad, Thekkady, Alleppey (Alappuzha), and Kochi in AC Sedans, Maruti Ertiga, Toyota Innova / Crysta, and 12–17 Seater Tempo Travellers or Force Urbania. All multi-day Kerala quotes clearly show vehicle hire, driver bata, Kerala interstate tourist permit, hill fee, and estimated FASTag tolls upfront, with ₹500 advance for cars or ₹1,000 for Tempo Travellers (100% deducted from the final bill)."
+  },
+  {
     q: "What is your cancellation and rescheduling policy?",
-    a: "We offer zero-penalty rescheduling up to 6 hours before your scheduled pickup. Your ₹500 advance lock token is fully credited towards your revised travel date or refundable if cancelled in advance."
+    a: "We offer zero-penalty rescheduling up to 6 hours before your scheduled pickup. Your ₹500 advance lock token (₹1,000 for Tempo Traveller / Urbania) is fully credited towards your revised travel date or refundable if cancelled in advance."
   }
 ];
 
@@ -673,8 +677,10 @@ const schema = {
   "areaServed": [
     { "@type": "City", "name": "Chennai" },
     { "@type": "AdministrativeArea", "name": "Tamil Nadu" },
+    { "@type": "AdministrativeArea", "name": "Kerala" },
     { "@type": "AdministrativeArea", "name": "Puducherry" },
-    { "@type": "AdministrativeArea", "name": "Karnataka" }
+    { "@type": "AdministrativeArea", "name": "Karnataka" },
+    { "@type": "AdministrativeArea", "name": "Andhra Pradesh" }
   ]
 };
 
@@ -793,8 +799,11 @@ const itemListSchema = {
           <a href="#how-it-works" data-active="true" aria-current="true" class="px-3.5 py-2 rounded-m3-full bg-m3-primary text-white font-bold shadow-xs transition-all shrink-0 hover:bg-m3-primary hover:text-white">
             How It Works
           </a>
+          <a href="#kerala-tour-packages" class="px-3.5 py-2 rounded-m3-full bg-m3-surface-container text-m3-on-surface hover:bg-m3-surface-container-high transition-colors shrink-0 font-medium">
+            Kerala Tour Packages
+          </a>
           <a href="#weekend-packages" class="px-3.5 py-2 rounded-m3-full bg-m3-surface-container text-m3-on-surface hover:bg-m3-surface-container-high transition-colors shrink-0 font-medium">
-            Holiday Packages &amp; Rates
+            All Holiday Packages
           </a>
           <a href="#holiday-fleet" class="px-3.5 py-2 rounded-m3-full bg-m3-surface-container text-m3-on-surface hover:bg-m3-surface-container-high transition-colors shrink-0 font-medium">
             Fleet &amp; Capacity
@@ -816,6 +825,50 @@ const itemListSchema = {
           steps={explainerSteps}
         />
       </div>
+
+      <!-- 2B. KERALA 3-DAY & 4-DAY TOUR PACKAGES SPOTLIGHT -->
+      <section id="kerala-tour-packages" class="my-10 md:my-12 bg-m3-surface-container-low rounded-m3-2xl p-5 sm:p-7 border border-m3-outline-variant scroll-mt-40">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-5">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-m3-full bg-m3-surface-container text-m3-on-surface text-xs font-bold uppercase tracking-wider mb-2 border border-m3-outline-variant">
+              <span>Chennai to Kerala • Cars, Innova &amp; Tempo Traveller</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-m3-on-surface tracking-tight font-heading">
+              3-Day &amp; 4-Day <span class="text-m3-primary">Kerala Tour Packages</span> from Chennai
+            </h2>
+            <p class="text-xs sm:text-sm text-m3-on-surface-variant mt-1">
+              Private AC cabs &amp; 12–17 seater Tempo Travellers for friends groups and families — Kerala interstate permit, driver bata &amp; hill fees handled cleanly.
+            </p>
+          </div>
+          <a href="/services/tempo-traveller-rental-chennai/" class="text-xs font-bold text-m3-primary hover:underline shrink-0">
+            Group Tempo Traveller Rates &rarr;
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+          {weekendPackages
+            .filter((pkg) => ['munnar', 'wayanad', 'thekkady', 'alleppey', 'kochi'].includes(pkg.id))
+            .map((pkg) => (
+              <a
+                href={`/services/${pkg.slug}/`}
+                class="bg-m3-surface-container-lowest rounded-m3-xl p-4 border border-m3-outline-variant hover:border-m3-primary/50 hover:shadow-m3-1 transition-all flex flex-col justify-between group"
+              >
+                <div>
+                  <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-m3-full bg-m3-surface-container text-m3-on-surface-variant mb-2">
+                    {pkg.duration.split('(')[0].trim()}
+                  </span>
+                  <h3 class="text-sm font-bold text-m3-on-surface group-hover:text-m3-primary transition-colors font-heading leading-snug">
+                    {pkg.name.replace('Chennai to ', '')}
+                  </h3>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-m3-outline-variant/60 flex items-center justify-between text-xs">
+                  <span class="text-m3-on-surface-variant font-medium">Sedan from</span>
+                  <strong class="text-m3-on-surface font-heading font-extrabold">{pkg.rates[0]?.price}</strong>
+                </div>
+              </a>
+            ))}
+        </div>
+      </section>
 
       <!-- 3. UPFRONT PACKAGES MATRIX -->
       <section id="weekend-packages" class="my-10 md:my-14 scroll-mt-40">

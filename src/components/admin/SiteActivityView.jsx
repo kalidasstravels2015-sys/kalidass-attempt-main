@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { RefreshCw, Search, Calculator, Bot, MessageCircle, AlertCircle, PhoneCall, Phone } from 'lucide-react';
+import { RefreshCw, Search, Calculator, Bot, MessageCircle, AlertCircle, PhoneCall, Phone, ExternalLink, Globe } from 'lucide-react';
 
 function normalizePhoneDigits(raw) {
   const digits = String(raw || '').replace(/\D/g, '');
@@ -30,15 +30,55 @@ function classifyStatus(statusRaw) {
 function buildDispatchFollowUpWaUrl(row, phoneRaw) {
   const waDigits = normalizePhoneDigits(phoneRaw);
   if (!waDigits) return '';
-  const routeText = `${row.pickup || 'Chennai'} to ${row.drop || 'Outstation'}`;
-  const fareText = row.estimatedFare > 0 ? ` (Est. ₹${Number(row.estimatedFare).toLocaleString('en-IN')})` : '';
-  const vehicleText = row.vehicle ? `${row.vehicle} for ` : '';
-  const msg = [
-    'Hi, Kalidass Travels Dispatch here.',
-    `You requested a quote for ${vehicleText}${routeText}${fareText}.`,
-    'Please share your travel date & pickup time to confirm.'
-  ].join('\n');
-  return `https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`;
+
+  // Primary: send the exact Rate Summary captured from BookingEngine when the customer calculated
+  const exactRateSummary = String(row.meta?.rateSummaryText || '').trim();
+  if (exactRateSummary) {
+    return `https://wa.me/${waDigits}?text=${encodeURIComponent(exactRateSummary)}`;
+  }
+
+  // Fallback for legacy rows recorded before rateSummaryText was captured
+  const refId = String(row.meta?.quoteRefId || row.quoteId || '').trim();
+  const routeText = `${row.pickup || 'Chennai'} ➔ ${row.drop || 'Outstation'}`;
+  const daysNum = Number(row.meta?.days || 0);
+  const tripRaw = String(row.tripType || 'Outstation').trim();
+  const tripLine =
+    daysNum > 0 && /round/i.test(tripRaw) && !/\bday/i.test(tripRaw)
+      ? `${tripRaw} (${daysNum} Day${daysNum > 1 ? 's' : ''})`
+      : tripRaw;
+  const pickupDate = String(row.meta?.pickupDate || '').trim() || 'As requested';
+  const returnDate = String(row.meta?.returnDate || '').trim();
+  const vehicleRaw = String(row.vehicle || 'Cab').trim();
+  const vehicleLine = /\bac\b/i.test(vehicleRaw) ? vehicleRaw : `${vehicleRaw} AC`;
+  const totalFare = Number(row.estimatedFare || 0);
+  const isLargeVehicle = /tempo|urbania|bus|traveller|12|14|17|20|26/i.test(vehicleRaw);
+  const advanceNum = isLargeVehicle ? 1000 : 500;
+  const balanceNum = Math.max(0, totalFare - advanceNum);
+  const distNum = Number(String(row.distanceKm || '').replace(/[^0-9.]/g, ''));
+
+  const lines = [
+    '*KALIDASS TRAVELS — QUOTATION*',
+    ...(refId ? [`Ref: ${refId}`] : []),
+    '',
+    `Route: ${routeText}`,
+    `Trip: ${tripLine}`,
+    `Pickup: ${pickupDate}`,
+    ...(returnDate ? [`Return: ${returnDate}`] : []),
+    `Vehicle: ${vehicleLine}`,
+    '',
+    '*FARE DETAILS*',
+    ...(distNum > 0 ? [`Included: ${Math.round(distNum)} km (Pickup to Drop)`] : []),
+    ...(totalFare > 0 ? [`*Total Fare: ₹${totalFare.toLocaleString('en-IN')}*`] : []),
+    '',
+    '*PAYMENT*',
+    `Advance: ₹${advanceNum.toLocaleString('en-IN')} (refundable)`,
+    'UPI: saravn.appu@okhdfcbank',
+    ...(totalFare > 0 ? [`*Balance: ₹${balanceNum.toLocaleString('en-IN')} + Toll & Parking*`] : []),
+    'Mode: UPI, Cash, Card, Pay Later & EMI',
+    '',
+    'Helpline: +91 89395 39211'
+  ];
+  return `https://wa.me/${waDigits}?text=${encodeURIComponent(lines.join('\n'))}`;
 }
 
 function getIstDateStr(offsetDays = 0) {
@@ -54,12 +94,55 @@ function parseMeta(raw) {
   return {};
 }
 
+function normalizePagePath(raw) {
+  const s = String(raw || '').trim();
+  if (!s || s === 'None') return '/';
+  try {
+    const u = s.startsWith('http') ? new URL(s) : new URL(s, 'https://kalidasstravels.in');
+    const p = u.pathname || '/';
+    return p === '/' ? '/' : (p.endsWith('/') ? p : `${p}/`);
+  } catch (_) {
+    const clean = s.split(/[?#]/)[0] || '/';
+    if (clean === '/') return '/';
+    const withLead = clean.startsWith('/') ? clean : `/${clean}`;
+    return withLead.endsWith('/') ? withLead : `${withLead}/`;
+  }
+}
+
+function formatPageLabel(rawPath, pageTitle = '') {
+  const path = normalizePagePath(rawPath);
+  if (path === '/') return 'Homepage';
+
+  const trimmedTitle = String(pageTitle || '').trim();
+  if (trimmedTitle && trimmedTitle.length <= 42 && !/^kalidass travels$/i.test(trimmedTitle)) {
+    return trimmedTitle;
+  }
+
+  const clean = path.replace(/^\/|\/$/g, '');
+  const lastSegment = clean.split('/').pop() || clean;
+  return lastSegment
+    .split('-')
+    .filter(Boolean)
+    .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+}
+
+function formatTabLabel(tabRaw) {
+  const t = String(tabRaw || '').trim().toLowerCase();
+  if (!t) return '';
+  if (t === 'outstation') return 'Outstation';
+  if (t === 'local') return 'Local Hourly';
+  if (t === 'airport') return 'Airport Taxi';
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 export default function SiteActivityView({ googleSheetUrl = '' }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [datePreset, setDatePreset] = useState('today'); // 'today' | 'yesterday' | '7d' | 'all' | 'custom'
   const [customDate, setCustomDate] = useState(getIstDateStr(0));
   const [typeFilter, setTypeFilter] = useState('all'); // 'all' | 'callback' | 'abandoned' | 'search' | 'ai' | 'converted'
+  const [pageFilter, setPageFilter] = useState('all');
 
   const fetchActivity = async () => {
     setLoading(true);
@@ -144,12 +227,31 @@ export default function SiteActivityView({ googleSheetUrl = '' }) {
     return { callback, abandoned, search, ai, converted, fromAds, total: dateFiltered.length };
   }, [dateFiltered]);
 
+  const pageOptions = useMemo(() => {
+    const map = new Map();
+    dateFiltered.forEach(r => {
+      const p = normalizePagePath(r.sourcePage);
+      const prev = map.get(p);
+      if (prev) {
+        prev.count += 1;
+      } else {
+        map.set(p, {
+          path: p,
+          label: formatPageLabel(p, r.meta?.pageTitle),
+          count: 1
+        });
+      }
+    });
+    return Array.from(map.values()).sort((a, b) => b.count - a.count || a.path.localeCompare(b.path));
+  }, [dateFiltered]);
+
   const displayed = useMemo(() => {
     return dateFiltered.filter(r => {
-      if (typeFilter === 'all') return true;
-      return classifyStatus(r.status) === typeFilter;
+      if (typeFilter !== 'all' && classifyStatus(r.status) !== typeFilter) return false;
+      if (pageFilter !== 'all' && normalizePagePath(r.sourcePage) !== pageFilter) return false;
+      return true;
     });
-  }, [dateFiltered, typeFilter]);
+  }, [dateFiltered, typeFilter, pageFilter]);
 
   return (
     <div className="space-y-4 animate-fadeIn">
@@ -240,29 +342,48 @@ export default function SiteActivityView({ googleSheetUrl = '' }) {
         </div>
       </div>
 
-      {/* Type Filter Pills */}
-      <div className="flex flex-wrap gap-2">
-        {[
-          { id: 'all', label: `All (${counts.total})` },
-          { id: 'callback', label: `Callback Requested (${counts.callback})` },
-          { id: 'abandoned', label: `Calculated (No WhatsApp) (${counts.abandoned})` },
-          { id: 'search', label: `Site Searches (${counts.search})` },
-          { id: 'ai', label: `AI Queries (${counts.ai})` },
-          { id: 'converted', label: `WhatsApp / Calls (${counts.converted})` }
-        ].map(f => (
-          <button
-            key={f.id}
-            type="button"
-            onClick={() => setTypeFilter(f.id)}
-            className={`px-3 py-1.5 rounded-full text-xs font-bold border transition ${
-              typeFilter === f.id
-                ? 'bg-slate-900 text-white border-slate-900'
-                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-            }`}
+      {/* Type & Page Filters */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-2">
+          {[
+            { id: 'all', label: `All (${counts.total})` },
+            { id: 'callback', label: `Callback Requested (${counts.callback})` },
+            { id: 'abandoned', label: `Calculated (No WhatsApp) (${counts.abandoned})` },
+            { id: 'search', label: `Site Searches (${counts.search})` },
+            { id: 'ai', label: `AI Queries (${counts.ai})` },
+            { id: 'converted', label: `WhatsApp / Calls (${counts.converted})` }
+          ].map(f => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setTypeFilter(f.id)}
+              className={`px-3 py-1.5 rounded-full text-xs font-bold border transition ${
+                typeFilter === f.id
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <Globe className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+          <select
+            aria-label="Filter by calculated page"
+            value={pageFilter}
+            onChange={(e) => setPageFilter(e.target.value)}
+            className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 max-w-[240px]"
           >
-            {f.label}
-          </button>
-        ))}
+            <option value="all">All Pages ({counts.total})</option>
+            {pageOptions.map(opt => (
+              <option key={opt.path} value={opt.path}>
+                {opt.label} ({opt.path}) — {opt.count}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {/* Activity Table */}
@@ -276,7 +397,7 @@ export default function SiteActivityView({ googleSheetUrl = '' }) {
                 <th className="py-3 px-3">Customer Contact</th>
                 <th className="py-3 px-3">Route / Search / Query</th>
                 <th className="py-3 px-3">Vehicle &amp; Fare</th>
-                <th className="py-3 px-3">Source Page</th>
+                <th className="py-3 px-3">Calculated On (Page)</th>
                 <th className="py-3 px-3">Ad / Keyword</th>
               </tr>
             </thead>
@@ -361,8 +482,47 @@ export default function SiteActivityView({ googleSheetUrl = '' }) {
                           <span className="text-slate-400">-</span>
                         )}
                       </td>
-                      <td className="py-2.5 px-3 text-slate-600 max-w-[160px] truncate" title={r.sourcePage}>
-                        {r.sourcePage || '/'}
+                      <td className="py-2.5 px-3 text-slate-700 max-w-[220px]">
+                        {(() => {
+                          const pagePath = normalizePagePath(r.sourcePage);
+                          const pageLabel = formatPageLabel(pagePath, r.meta?.pageTitle);
+                          const tabLabel = formatTabLabel(r.meta?.tab);
+                          const landingPath = r.meta?.landingPage ? normalizePagePath(r.meta.landingPage) : '';
+                          const showLanded = landingPath && landingPath !== pagePath;
+
+                          return (
+                            <div className="space-y-0.5 min-w-0">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="font-bold text-slate-900 truncate" title={pageLabel}>
+                                  {pageLabel}
+                                </span>
+                                {tabLabel && (
+                                  <span className="shrink-0 px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">
+                                    {tabLabel}
+                                  </span>
+                                )}
+                              </div>
+                              <a
+                                href={pagePath}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={`Open ${pagePath}`}
+                                className="inline-flex items-center gap-1 text-[11px] font-mono text-blue-700 hover:text-blue-900 hover:underline max-w-full truncate"
+                              >
+                                <span className="truncate">{pagePath}</span>
+                                <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                              </a>
+                              {showLanded && (
+                                <div
+                                  className="text-[10px] text-slate-500 truncate"
+                                  title={`First landed on ${landingPath}`}
+                                >
+                                  Landed: {formatPageLabel(landingPath)} ({landingPath})
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap text-[11px]">
                         {r.meta?.utm_campaign || r.meta?.utm_term || r.meta?.has_gclid ? (

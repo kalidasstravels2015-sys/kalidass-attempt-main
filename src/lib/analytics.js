@@ -206,7 +206,20 @@ export const trackCalculatorQuote = (payload = {}) => {
     const distanceKm = payload.distanceKm || payload.distance || '';
     const estimatedFare = Number(payload.estimatedFare || payload.estimate || 0);
     const status = payload.status || 'Rate Locked';
-    const meta = payload.meta || {};
+    const attr = typeof window.getKtAttribution === 'function' ? window.getKtAttribution() : {};
+    const pageTitle = typeof document !== 'undefined'
+        ? String(document.title || '').split(/\s+[|\u2014\u2013-]\s+/)[0].trim()
+        : '';
+    const meta = {
+        ...(payload.meta || {}),
+        utm_source: payload.meta?.utm_source || attr.utm_source || '',
+        utm_medium: payload.meta?.utm_medium || attr.utm_medium || '',
+        utm_campaign: payload.meta?.utm_campaign || attr.utm_campaign || '',
+        utm_term: payload.meta?.utm_term || attr.utm_term || '',
+        has_gclid: Boolean(payload.meta?.has_gclid || attr.gclid || attr.wbraid || attr.gbraid),
+        landingPage: payload.meta?.landingPage || attr.landingPage || sourcePage,
+        pageTitle: payload.meta?.pageTitle || pageTitle,
+    };
 
     // Deduplication / Debounce: Ignore duplicate calls within 2.5 seconds with exact same payload
     const signature = `${calculatorId}:${pickup}:${drop}:${vehicle}:${estimatedFare}:${tripType}`;
