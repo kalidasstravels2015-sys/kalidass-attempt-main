@@ -79,6 +79,7 @@ Hill / Ghat Surcharge (one-time per trip for Ooty, Kodaikanal, Yercaud, Yelagiri
 - 1-Day Toll Invariant: Verified NHAI FASTag tolls & interstate permits are pre-included upfront on 1-Day fixed tour packages ONLY (Tirupati, Thiruvannamalai, Kanchipuram, Pondicherry, Vellore, Chidambaram, Mahabalipuram). Multi-day tours & open outstation trips include approx. FASTag tolls in the estimate and settle tolls/parking at actuals per FASTag receipts.
 - Airport Arrivals: Chauffeur details sent via WhatsApp before flight takeoff; flight arrival schedule monitoring with zero delay waiting penalty.
 - Satvik Drivers: Teetotaler, non-smoking vegetarian chauffeurs for all temple pilgrimages.
+- Sabarimala Pamba & Nilakkal Entry Rule: All vehicles must park at Nilakkal base camp (no parking at Pamba). Cars, SUVs & 12-Seaters can drop passengers at Pamba if Kerala Police allows on that day, then immediately return to park at Nilakkal. On heavy rush days and for 17-Seater+ vehicles, everyone stops at Nilakkal and takes the official non-stop KSRTC shuttle bus to Pamba (~18 km).
 - GST Invoice: Optional +5% GST tax invoice available (GSTIN: 33COVPM0531D1Z4).
 
 6. Mandatory Quote Format:

@@ -113,6 +113,7 @@ VERIFIED RATE CARD:
    - Sabarimala Pilgrimage (Ghat Road Expert Chauffeur):
      3 Days (1,344 km): Sedan ₹22,071 | Ertiga ₹27,708 | Innova ₹32,390
      4 Days: Add 1-day bata (KL permit & approx. tolls included; Nilakkal parking extra)
+     Pamba / Nilakkal Drop Rule: All vehicles must park at Nilakkal base camp (no parking at Pamba). Cars, SUVs & 12-Seaters can drop at Pamba if Kerala Police allows on that day, then return to park at Nilakkal. On heavy rush days and for 17-Seater & larger vehicles, all vehicles stop at Nilakkal and devotees take official KSRTC non-stop shuttle buses to Pamba (~18 km).
    - Vellore Sripuram Golden Temple:
      1 Day (280 km): Sedan ₹4,575 | Ertiga ₹5,615 | Innova ₹6,455
    - Pondicherry & Auroville:
@@ -534,18 +535,21 @@ function deterministicFallback(userText, pageContext) {
     };
   }
 
-  if (query.includes('sabarimala') || query.includes('pamba')) {
+  if (query.includes('sabarimala') || query.includes('pamba') || query.includes('nilakkal') || query.includes('nilackal')) {
     return {
-      reply: `Here are our **Chennai ⇄ Sabarimala Mandala Pooja Tour Package** rates:\n\n` +
+      reply: `Here are our **Chennai ⇄ Sabarimala Mandala Pooja Tour Package** rates & Pamba entry rules:\n\n` +
         `• **3-Day Package (1,344 km):** AC Sedan: ₹22,071 | Maruti Ertiga: ₹27,708 | Toyota Innova: ₹32,390\n` +
         `• *(Covers Kerala Permit ₹595+ & Approx. FASTag Tolls ~₹1,160; Nilakkal parking extra at actuals)*\n\n` +
-        `✅ Specialized ghat-road senior chauffeurs, Nilakkal / Pamba transit coordination.\n` +
-        `🛡️ ₹500 advance to lock cab (deducted from bill); balance paid post-trip!\n\n` +
+        `🚌 **Will the cab go to Pamba?**\n` +
+        `• All vehicles must park at **Nilakkal base camp** (no parking is allowed at Pamba).\n` +
+        `• **Cars, SUVs & 12-Seaters:** Driver can drop you at Pamba if Kerala Police allows on that day, then immediately returns to park at Nilakkal.\n` +
+        `• **Heavy rush days / 17-Seater & above:** Vehicle stops at Nilakkal; official KSRTC shuttle buses run non-stop from Nilakkal to Pamba (~18 km).\n\n` +
+        `🛡️ ₹500 advance for cars (₹1,000 for Tempo) deducted from bill; balance paid post-trip!\n\n` +
         `[👉 Open Sabarimala Calculator](/services/sabarimala-trip/)`,
       actionSuggestion: {
         type: 'tour_quote',
         label: 'Book Sabarimala on WhatsApp',
-        whatsappText: 'Hi Kalidass Travels, I want to book Sabarimala package.'
+        whatsappText: 'Hi Kalidass Travels, I want to book Chennai to Sabarimala package.'
       }
     };
   }

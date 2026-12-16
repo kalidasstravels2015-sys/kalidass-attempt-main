@@ -25,9 +25,49 @@ const fleet = limit ? rawFleet.slice(0, limit) : rawFleet;
 const labels = siteContent.ui_labels || {};
 const heading = labels.our_premium_fleet || "Our Vehicle Fleet";
 
-const tariffVehicleSlugs = Object.keys(tariffConfig.vehicles || {}).map((name) =>
+const tariffVehicles = (tariffConfig.vehicles || {}) as Record<string, {
+  round_trip_rate?: number;
+  min_km_per_day?: number;
+  driver_bata?: number;
+}>;
+
+const tariffVehicleSlugs = Object.keys(tariffVehicles).map((name) =>
   name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
 );
+
+const getTariffSpec = (vehicleName: string) => {
+  if (tariffVehicles[vehicleName]) return tariffVehicles[vehicleName];
+  const lower = (vehicleName || '').toLowerCase();
+  if (lower.includes('urbania')) return tariffVehicles['Force Urbania'];
+  if (lower.includes('crysta')) return tariffVehicles['Innova Crysta'];
+  if (lower.includes('innova')) return tariffVehicles['Innova'];
+  if (lower.includes('ertiga') || lower.includes('xl6')) return tariffVehicles['Maruti Ertiga'];
+  if (lower.includes('etios')) return tariffVehicles['Toyota Etios'];
+  if (lower.includes('dzire')) return tariffVehicles['Swift Dzire'];
+  if (lower.includes('26-seater') || lower.includes('mini bus')) {
+    return tariffVehicles['26-Seater Force Mini Bus Coach'] || { min_km_per_day: 350, driver_bata: 1000 };
+  }
+  if (lower.includes('tempo') || lower.includes('traveller')) return tariffVehicles['Tempo Traveller'];
+  return { min_km_per_day: 250, driver_bata: 500 };
+};
+
+const getSubtitle = (vehicle: { name?: string; details?: string[] }) => {
+  const v = (vehicle.name || '').toLowerCase();
+  if (v.includes('urbania')) return 'Aircraft-Style Recliners • Monocoque Suspension';
+  if (v.includes('26-seater') || v.includes('mini bus')) return '2x2 Pushback Recliners • 1,600L Luggage Hold';
+  if (v.includes('20-seater')) return 'High-Roof Coach • 1,100L Luggage Hold';
+  if (v.includes('17-seater')) return 'Long Wheelbase • 950L Rear Luggage Trunk';
+  if (v.includes('14-seater')) return 'Extended 750L Trunk • 33-Inch Legroom';
+  if (v.includes('12-seater') || v.includes('tempo') || v.includes('traveller')) {
+    return '135° Pushback Seats • High-Roof Cabin';
+  }
+  if (v.includes('crysta')) return 'Plush Reclining Captain Seats & Armrests';
+  if (v.includes('innova')) return 'Highway Comfort & Reliability • Dual AC';
+  if (v.includes('ertiga') || v.includes('xl6')) return 'Spacious 6-Seater • Extra Legroom';
+  if (v.includes('etios')) return 'Spacious Sedan • Large 592L Boot';
+  if (v.includes('dzire')) return 'Compact & Economical • Dedicated Boot';
+  return vehicle.details?.[0] || '';
+};
 
 const getTariffLink = (vehicleName: string) => {
   const slug = (vehicleName || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -114,24 +154,31 @@ const gridColsClass = fleet.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3';
         role="region"
         aria-label="Fleet Gallery"
       >
-        {fleet.map((vehicle: any) => (
-          <VehicleCard
-            className="shrink-0 w-[275px] sm:w-[290px] md:w-auto snap-start"
-            name={vehicle.name}
-            image={vehicle.image}
-            badge={getBadge(vehicle.name)}
-            seats={formatSeats(vehicle.caps)}
-            baggage={vehicle.bags || '2 Bags'}
-            priceLabel="Starting From"
-            priceSubtext="Fixed Per-KM Rates"
-            price={vehicle.rate}
-            actionText="Reserve"
-            actionHref={`/?vehicle=${encodeURIComponent(vehicle.name)}#booking-panel`}
-            dataAttributes={{ 'data-fleet-select': vehicle.name }}
-            secondaryActionText="View Rates & Tariff"
-            secondaryActionHref={getTariffLink(vehicle.name)}
-          />
-        ))}
+        {fleet.map((vehicle: any) => {
+          const spec = getTariffSpec(vehicle.name);
+          const minKm = spec?.min_km_per_day ?? 250;
+          const bata = spec?.driver_bata ?? 500;
+          const displayRate = spec?.round_trip_rate ? `₹${spec.round_trip_rate}/km` : vehicle.rate;
+          return (
+            <VehicleCard
+              className="shrink-0 w-[275px] sm:w-[290px] md:w-auto snap-start"
+              name={vehicle.name}
+              subtitle={getSubtitle(vehicle)}
+              image={vehicle.image}
+              badge={getBadge(vehicle.name)}
+              seats={formatSeats(vehicle.caps)}
+              baggage={vehicle.bags || '2 Bags'}
+              priceLabel="Outstation Round Trip"
+              priceSubtext={`Min ${minKm} km/day • ₹${bata}/day Bata`}
+              price={displayRate}
+              actionText="Reserve"
+              actionHref={`/?vehicle=${encodeURIComponent(vehicle.name)}#booking-panel`}
+              dataAttributes={{ 'data-fleet-select': vehicle.name }}
+              secondaryActionText="View Rates & Tariff"
+              secondaryActionHref={getTariffLink(vehicle.name)}
+            />
+          );
+        })}
       </div>
 
       <!-- Mobile Scroll Indicator Dots -->
@@ -148,6 +195,10 @@ const gridColsClass = fleet.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3';
       <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant md:hidden mt-1">
         <span>👉 Swipe horizontally to compare all vehicle tariffs</span>
       </div>
+
+      <p class="mt-4 text-xs text-m3-on-surface-variant text-center">
+        Standard minimum 250 km/day (300 km for Tempo) • Garage-to-garage distance • Fuel &amp; AC included • FASTag highway tolls &amp; permits at actuals.
+      </p>
 
       {/* View All Fleet Link Button (M3 Outlined Button) */}
       {limit && (

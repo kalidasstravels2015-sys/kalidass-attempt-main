@@ -671,6 +671,9 @@ A: Outstation round trips start at ₹24/km for 12-Seater, ₹26/km for 14-Seate
 **Q: Are temple tour chauffeurs accustomed to pilgrimage traditions?**
 A: Yes. For all pilgrimage packages (Tirupati, Navagraha, Thiruvannamalai, Sabarimala, Rameswaram, Madurai, Tiruchendur), we assign satvik chauffeurs who are strictly non-smoking, non-drinking, and vegetarian. They know temple darshan schedules, traditional devotee dress codes, and local pradasikshanam customs.
 
+**Q: For the Sabarimala trip, can the vehicle go up to Pamba directly?**
+A: All vehicles must park at Nilakkal base camp, as parking is strictly prohibited at Pamba. Cars, SUVs, and 12-seater vehicles can drop passengers at Pamba when Kerala Police allows on that day, then immediately return to park at Nilakkal. On heavy rush days and for 17-seater or larger vehicles, everyone stops at Nilakkal and takes the official non-stop KSRTC shuttle bus to Pamba (approx. 18 km).
+
 **Q: Can I hire an acting driver for my luxury automatic German vehicle?**
 A: Yes. Our acting drivers are experienced with luxury transmissions including Mercedes-Benz, BMW, Audi, Volvo, Jaguar, and high-performance EVs. They possess valid driving licenses with 5+ years of verified clean driving records.
 

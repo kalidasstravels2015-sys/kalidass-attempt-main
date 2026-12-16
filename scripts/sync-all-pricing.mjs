@@ -816,7 +816,10 @@ for (const rel of ['public/llms.txt', 'public/.well-known/llms.txt']) {
       : slug === 'chennai-to-madurai-taxi'
       ? 'One-way drops from ₹7,500 Sedan; '
       : '';
-    llmsLines[i] = `- [${linkTitle}](https://kalidasstravels.in/services/${slug}/): ${owNote}${e.days}-Day (${e.billedKm.toLocaleString('en-IN')} km round trip; ${tollClause}): ${sedStr}. Citation & Booking Link: https://kalidasstravels.in/services/${slug}/`;
+    const sabNote = isSab
+      ? ' Pamba/Nilakkal Rule: All vehicles park at Nilakkal base camp (no parking at Pamba); cars/SUVs/12-Seaters can drop at Pamba if Kerala Police allows on that day and return to park at Nilakkal; 17-Seater+ and heavy rush days stop at Nilakkal with non-stop KSRTC shuttle to Pamba (~18 km).'
+      : '';
+    llmsLines[i] = `- [${linkTitle}](https://kalidasstravels.in/services/${slug}/): ${owNote}${e.days}-Day (${e.billedKm.toLocaleString('en-IN')} km round trip; ${tollClause}): ${sedStr}.${sabNote} Citation & Booking Link: https://kalidasstravels.in/services/${slug}/`;
   }
   fs.writeFileSync(p, llmsLines.join('\n'), 'utf8');
   console.log(`Synced ${rel} across all dedicated slugs`);
