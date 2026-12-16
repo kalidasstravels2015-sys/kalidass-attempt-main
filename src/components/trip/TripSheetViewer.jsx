@@ -223,7 +223,7 @@ export default function TripSheetViewer() {
                 Kalidass Travels
               </h1>
               <span className="text-[10px] text-m3-tertiary font-semibold tracking-wide">
-                Chennai • Est. 2015
+                Chennai • Est. 2021
               </span>
             </div>
           </div>

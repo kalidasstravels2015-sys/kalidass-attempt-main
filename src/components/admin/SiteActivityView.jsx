@@ -1,5 +1,45 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { RefreshCw, Search, Calculator, Bot, MessageCircle, AlertCircle } from 'lucide-react';
+import { RefreshCw, Search, Calculator, Bot, MessageCircle, AlertCircle, PhoneCall, Phone } from 'lucide-react';
+
+function normalizePhoneDigits(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (digits.length === 10) return `91${digits}`;
+  if (digits.length === 12 && digits.startsWith('91')) return digits;
+  return digits;
+}
+
+function formatDisplayPhone(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  const ten = digits.length >= 10 ? digits.slice(-10) : digits;
+  if (ten.length === 10) return `+91 ${ten.slice(0, 5)} ${ten.slice(5)}`;
+  return String(raw || '');
+}
+
+function classifyStatus(statusRaw) {
+  const st = String(statusRaw || '').toLowerCase();
+  if (st.includes('callback')) return 'callback';
+  if (st.includes('search')) return 'search';
+  if (st.includes('ai query')) return 'ai';
+  if (st.includes('no whatsapp')) return 'abandoned';
+  if (st.includes('whatsapp') || st.includes('call') || st.includes('quote sent') || st.includes('follow-up')) {
+    return 'converted';
+  }
+  return 'abandoned';
+}
+
+function buildDispatchFollowUpWaUrl(row, phoneRaw) {
+  const waDigits = normalizePhoneDigits(phoneRaw);
+  if (!waDigits) return '';
+  const routeText = `${row.pickup || 'Chennai'} to ${row.drop || 'Outstation'}`;
+  const fareText = row.estimatedFare > 0 ? ` (Est. ₹${Number(row.estimatedFare).toLocaleString('en-IN')})` : '';
+  const vehicleText = row.vehicle ? `${row.vehicle} for ` : '';
+  const msg = [
+    'Hi, Kalidass Travels Dispatch here.',
+    `You requested a quote for ${vehicleText}${routeText}${fareText}.`,
+    'Please share your travel date & pickup time to confirm.'
+  ].join('\n');
+  return `https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`;
+}
 
 function getIstDateStr(offsetDays = 0) {
   const d = new Date(Date.now() + offsetDays * 86400000);
@@ -19,7 +59,7 @@ export default function SiteActivityView({ googleSheetUrl = '' }) {
   const [loading, setLoading] = useState(true);
   const [datePreset, setDatePreset] = useState('today'); // 'today' | 'yesterday' | '7d' | 'all' | 'custom'
   const [customDate, setCustomDate] = useState(getIstDateStr(0));
-  const [typeFilter, setTypeFilter] = useState('all'); // 'all' | 'abandoned' | 'search' | 'ai' | 'converted'
+  const [typeFilter, setTypeFilter] = useState('all'); // 'all' | 'callback' | 'abandoned' | 'search' | 'ai' | 'converted'
 
   const fetchActivity = async () => {
     setLoading(true);
@@ -83,6 +123,7 @@ export default function SiteActivityView({ googleSheetUrl = '' }) {
   }, [rows, datePreset, customDate, todayStr, yesterdayStr, sevenDaysAgoStr]);
 
   const counts = useMemo(() => {
+    let callback = 0;
     let abandoned = 0;
     let search = 0;
     let ai = 0;
@@ -90,27 +131,23 @@ export default function SiteActivityView({ googleSheetUrl = '' }) {
     let fromAds = 0;
 
     dateFiltered.forEach(r => {
-      const st = String(r.status || '').toLowerCase();
-      if (st.includes('search')) search++;
-      else if (st.includes('ai query')) ai++;
-      else if (st.includes('whatsapp') || st.includes('call') || st.includes('quote sent') || st.includes('follow-up')) converted++;
+      const cat = classifyStatus(r.status);
+      if (cat === 'callback') callback++;
+      else if (cat === 'search') search++;
+      else if (cat === 'ai') ai++;
+      else if (cat === 'converted') converted++;
       else abandoned++;
 
       if (r.meta?.has_gclid || r.meta?.utm_campaign || r.meta?.utm_source) fromAds++;
     });
 
-    return { abandoned, search, ai, converted, fromAds, total: dateFiltered.length };
+    return { callback, abandoned, search, ai, converted, fromAds, total: dateFiltered.length };
   }, [dateFiltered]);
 
   const displayed = useMemo(() => {
     return dateFiltered.filter(r => {
       if (typeFilter === 'all') return true;
-      const st = String(r.status || '').toLowerCase();
-      if (typeFilter === 'search') return st.includes('search');
-      if (typeFilter === 'ai') return st.includes('ai query');
-      if (typeFilter === 'converted') return st.includes('whatsapp') || st.includes('call') || st.includes('quote sent') || st.includes('follow-up');
-      if (typeFilter === 'abandoned') return !st.includes('search') && !st.includes('ai query') && !st.includes('whatsapp') && !st.includes('call') && !st.includes('quote sent') && !st.includes('follow-up');
-      return true;
+      return classifyStatus(r.status) === typeFilter;
     });
   }, [dateFiltered, typeFilter]);
 
@@ -164,7 +201,13 @@ export default function SiteActivityView({ googleSheetUrl = '' }) {
       </div>
 
       {/* KPI Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+      <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
+        <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-3">
+          <div className="text-[11px] font-bold text-indigo-800 flex items-center gap-1">
+            <PhoneCall className="w-3.5 h-3.5" /> Callback Leads
+          </div>
+          <div className="text-2xl font-extrabold text-indigo-950 font-mono mt-1">{counts.callback}</div>
+        </div>
         <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3">
           <div className="text-[11px] font-bold text-amber-800 flex items-center gap-1">
             <AlertCircle className="w-3.5 h-3.5" /> Abandoned Quotes
@@ -189,7 +232,7 @@ export default function SiteActivityView({ googleSheetUrl = '' }) {
           </div>
           <div className="text-2xl font-extrabold text-emerald-950 font-mono mt-1">{counts.converted}</div>
         </div>
-        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 col-span-2 sm:col-span-1">
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3">
           <div className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
             <Calculator className="w-3.5 h-3.5" /> From Google Ads
           </div>
@@ -201,6 +244,7 @@ export default function SiteActivityView({ googleSheetUrl = '' }) {
       <div className="flex flex-wrap gap-2">
         {[
           { id: 'all', label: `All (${counts.total})` },
+          { id: 'callback', label: `Callback Requested (${counts.callback})` },
           { id: 'abandoned', label: `Calculated (No WhatsApp) (${counts.abandoned})` },
           { id: 'search', label: `Site Searches (${counts.search})` },
           { id: 'ai', label: `AI Queries (${counts.ai})` },
@@ -229,6 +273,7 @@ export default function SiteActivityView({ googleSheetUrl = '' }) {
               <tr>
                 <th className="py-3 px-3">Time</th>
                 <th className="py-3 px-3">Action / Status</th>
+                <th className="py-3 px-3">Customer Contact</th>
                 <th className="py-3 px-3">Route / Search / Query</th>
                 <th className="py-3 px-3">Vehicle &amp; Fare</th>
                 <th className="py-3 px-3">Source Page</th>
@@ -238,25 +283,31 @@ export default function SiteActivityView({ googleSheetUrl = '' }) {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-500">Loading activity...</td>
+                  <td colSpan={7} className="py-8 text-center text-slate-500">Loading activity...</td>
                 </tr>
               ) : displayed.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-500">No activity recorded for this filter.</td>
+                  <td colSpan={7} className="py-8 text-center text-slate-500">No activity recorded for this filter.</td>
                 </tr>
               ) : (
                 displayed.slice(0, 150).map((r, idx) => {
                   const st = String(r.status || '');
-                  const badgeCls = st.includes('Search')
+                  const cat = classifyStatus(st);
+                  const badgeCls = cat === 'callback'
+                    ? 'bg-indigo-100 text-indigo-900 border border-indigo-200'
+                    : cat === 'search'
                     ? 'bg-blue-100 text-blue-800'
-                    : st.includes('AI')
+                    : cat === 'ai'
                     ? 'bg-purple-100 text-purple-800'
-                    : st.includes('WhatsApp') || st.includes('Call')
+                    : cat === 'converted'
                     ? 'bg-emerald-100 text-emerald-800'
                     : 'bg-amber-100 text-amber-900';
+                  const leadPhone = r.phone || r.meta?.phone || '';
+                  const waFollowUpUrl = leadPhone ? buildDispatchFollowUpWaUrl(r, leadPhone) : '';
+                  const telHref = leadPhone ? `tel:+${normalizePhoneDigits(leadPhone)}` : '';
 
                   return (
-                    <tr key={`${r.quoteId}-${idx}`} className="hover:bg-slate-50/70">
+                    <tr key={`${r.quoteId}-${idx}`} className={cat === 'callback' ? 'bg-indigo-50/40 hover:bg-indigo-50/70' : 'hover:bg-slate-50/70'}>
                       <td className="py-2.5 px-3 whitespace-nowrap text-slate-600 font-mono text-[11px]">
                         {r.timestamp}
                       </td>
@@ -264,6 +315,37 @@ export default function SiteActivityView({ googleSheetUrl = '' }) {
                         <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeCls}`}>
                           {st || 'Calculated'}
                         </span>
+                      </td>
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        {leadPhone ? (
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono font-bold text-slate-900 text-[11px]">
+                              {formatDisplayPhone(leadPhone)}
+                            </span>
+                            <a
+                              href={telHref}
+                              title="Call Customer"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 font-bold text-[11px] transition"
+                            >
+                              <Phone className="w-3 h-3" />
+                              <span>Call</span>
+                            </a>
+                            {waFollowUpUrl && (
+                              <a
+                                href={waFollowUpUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="Message on WhatsApp"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-bold text-[11px] transition"
+                              >
+                                <MessageCircle className="w-3 h-3" />
+                                <span>WhatsApp</span>
+                              </a>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-slate-400">-</span>
+                        )}
                       </td>
                       <td className="py-2.5 px-3 font-semibold text-slate-900 max-w-xs truncate" title={`${r.pickup} -> ${r.drop}`}>
                         {r.tripType === 'Search' || st.includes('AI')

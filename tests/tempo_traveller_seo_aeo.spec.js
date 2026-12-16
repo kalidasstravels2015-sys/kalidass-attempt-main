@@ -172,7 +172,8 @@ test.describe('Tempo Traveller Rental in Chennai Passenger-First Flow & SEO', ()
     expect(autoRental).toBeDefined();
     expect(autoRental.telephone).toBe('+918939539211');
     expect(autoRental.aggregateRating).toBeDefined();
-    expect(autoRental.aggregateRating.ratingValue).toBe('4.9');
+    expect(autoRental.aggregateRating.ratingValue).toBe('4.8');
+    expect(autoRental.aggregateRating.reviewCount).toBe('20');
 
     // 2. Service with OfferCatalog containing Vehicles & TouristTrips
     const service = graph.find(item => item['@type'] === 'Service' && item['@id'] && item['@id'].includes('tempo-traveller'));

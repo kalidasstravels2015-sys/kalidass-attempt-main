@@ -69,14 +69,14 @@ async function generateFinalizedQuotationExcel() {
   // Row 2: Subtitle
   ws.mergeCells('A2:I2');
   const r2 = ws.getCell('A2');
-  r2.value = 'Airport Drops | Destination Tours | Corporate Mobility (Est. 2015)';
+  r2.value = 'Airport Drops | Destination Tours | Corporate Mobility (Est. 2021)';
   r2.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF475569' } };
   r2.alignment = { horizontal: 'center', vertical: 'middle' };
 
   // Row 3: Operating Hubs
   ws.mergeCells('A3:I3');
   const r3 = ws.getCell('A3');
-  r3.value = 'No. 4/220, E88, Ponniamman Koil Street, Annamalai Nagar, Medavakkam, Chennai - 600 100';
+  r3.value = 'United Colony, BHEL Nagar, Medavakkam, Chennai - 600 100';
   r3.font = { name: 'Calibri', size: 9.5, color: { argb: 'FF475569' } };
   r3.alignment = { horizontal: 'center', vertical: 'middle' };
 

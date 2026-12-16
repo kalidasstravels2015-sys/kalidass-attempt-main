@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import WhatsAppIcon from './react/WhatsAppIcon.jsx';
 import GeminiIcon from './react/GeminiIcon.jsx';
+import QuoteCallbackStrip from './QuoteCallbackStrip.jsx';
 import { buildWhatsAppUrl, WHATSAPP_CONFIG } from '../utils/whatsapp';
 import tariffConfig from '../data/tariff_config.json';
 import { peekNextQuotationId, getNextQuotationId, getFormattedDateCode, formatWhatsAppRefId } from '../utils/sequenceGenerator';
@@ -1066,11 +1067,107 @@ export default function BookingEngine({
   const vehicleScrollerRef = useRef(null);
   const [validationError, setValidationError] = useState('');
   const [locatingPickup, setLocatingPickup] = useState(false);
+  const [guidedFocusField, setGuidedFocusField] = useState(null);
+  const guidedFocusTimerRef = useRef(null);
+  const latestFormRef = useRef({
+    outstationPickup: '',
+    outstationDrop: '',
+    activeTab: 'outstation',
+    hideDestination: false,
+    effectiveLockDestination: false,
+  });
+  latestFormRef.current = {
+    outstationPickup,
+    outstationDrop,
+    activeTab,
+    hideDestination,
+    effectiveLockDestination,
+  };
   const [mapPickerState, setMapPickerState] = useState({
     open: false,
     target: null,
     initialAddress: '',
   });
+
+  useEffect(() => {
+    return () => {
+      if (guidedFocusTimerRef.current) clearTimeout(guidedFocusTimerRef.current);
+    };
+  }, []);
+
+  const triggerGuidedFieldHighlight = useCallback((fieldKey) => {
+    if (!fieldKey) return;
+    if (guidedFocusTimerRef.current) clearTimeout(guidedFocusTimerRef.current);
+    setGuidedFocusField(fieldKey);
+    guidedFocusTimerRef.current = setTimeout(() => {
+      setGuidedFocusField((prev) => (prev === fieldKey ? null : prev));
+    }, 1800);
+  }, []);
+
+  /**
+   * Google UX / Material Design 3 / WCAG 2.2 Contextual Focus Manager:
+   * - Never runs on page load.
+   * - Uses focus({ preventScroll: true }) when visible; otherwise scrolls smoothly
+   *   with sticky-header clearance (WCAG 2.4.11) and prefers-reduced-motion respect.
+   * - On desktop (pointer: fine): focuses immediately.
+   * - On touch (pointer: coarse): focuses immediately only when allowTouchKeyboard is true
+   *   (+ Add stop, Clear ×, Submit validation); otherwise scrolls + applies subtle M3 pulse
+   *   so the soft keyboard doesn't cover newly revealed banners (e.g. Return auto-selected).
+   */
+  const focusFieldSafely = useCallback((refOrEl, { allowTouchKeyboard = false, announce = '', fieldKey = null } = {}) => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    if (announce) {
+      setStopStatusAnnouncement(announce);
+    }
+
+    const resolveElement = () => {
+      if (!refOrEl) return null;
+      return 'current' in refOrEl ? refOrEl.current : refOrEl;
+    };
+
+    const runFocus = () => {
+      const el = resolveElement();
+      if (!el || el.disabled) return;
+
+      const isFinePointer =
+        typeof window.matchMedia === 'function' && window.matchMedia('(pointer: fine)').matches;
+      const prefersReducedMotion =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const rect = el.getBoundingClientRect();
+      const topSafe = 88;
+      const bottomSafe = window.innerHeight - 24;
+      const isVisible = rect.top >= topSafe && rect.bottom <= bottomSafe;
+
+      if (!isVisible && typeof el.scrollIntoView === 'function') {
+        try {
+          el.scrollIntoView({
+            behavior: prefersReducedMotion ? 'auto' : 'smooth',
+            block: 'center',
+          });
+        } catch (_) {}
+      }
+
+      if (isFinePointer || allowTouchKeyboard) {
+        try {
+          el.focus({ preventScroll: true });
+        } catch (_) {
+          try { el.focus(); } catch (__) {}
+        }
+      }
+
+      if (fieldKey) {
+        triggerGuidedFieldHighlight(fieldKey);
+      }
+    };
+
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(runFocus);
+    } else {
+      runFocus();
+    }
+  }, [triggerGuidedFieldHighlight]);
 
   const handleUseCurrentLocation = useCallback(() => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -1105,6 +1202,21 @@ export default function BookingEngine({
         } catch (_) {}
         setOutstationPickup(resolvedLabel);
         setLocatingPickup(false);
+        const latest = latestFormRef.current;
+        if (
+          latest.activeTab === 'outstation' &&
+          !latest.hideDestination &&
+          !latest.effectiveLockDestination &&
+          !(latest.outstationDrop || '').trim()
+        ) {
+          focusFieldSafely(dropInputRef, {
+            allowTouchKeyboard: false,
+            fieldKey: 'drop',
+            announce: 'Pickup location detected. Enter your destination.',
+          });
+        } else {
+          setStopStatusAnnouncement('Pickup location detected.');
+        }
       },
       (err) => {
         setLocatingPickup(false);
@@ -1116,7 +1228,7 @@ export default function BookingEngine({
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
     );
-  }, []);
+  }, [focusFieldSafely]);
 
   const openMapPicker = useCallback((target, initialAddress = '') => {
     loadGoogleMaps().catch(() => {});
@@ -1176,12 +1288,33 @@ export default function BookingEngine({
       setOutstationPickup(addr);
       setOriginCoords(coords);
       setValidationError('');
+      const latest = latestFormRef.current;
+      if (
+        latest.activeTab === 'outstation' &&
+        !latest.hideDestination &&
+        !latest.effectiveLockDestination &&
+        !(latest.outstationDrop || '').trim()
+      ) {
+        focusFieldSafely(dropInputRef, {
+          allowTouchKeyboard: false,
+          fieldKey: 'drop',
+          announce: 'Pickup location set. Enter your destination.',
+        });
+      }
     });
     attach(dropInputRef, (addr, coords) => {
       hasUserModifiedFormRef.current = true;
       setOutstationDrop(addr);
       setDestCoords(coords);
       setValidationError('');
+      const latest = latestFormRef.current;
+      if (!(latest.outstationPickup || '').trim()) {
+        focusFieldSafely(pickupInputRef, {
+          allowTouchKeyboard: false,
+          fieldKey: 'pickup',
+          announce: 'Destination set. Enter your pickup location.',
+        });
+      }
     });
     // Attach autocomplete to any dynamically added multi-stop inputs
     Object.entries(extraStopInputRefs.current || {}).forEach(([stopId, el]) => {
@@ -1204,7 +1337,7 @@ export default function BookingEngine({
       setAirportCoords(coords);
       setValidationError('');
     });
-  }, []);
+  }, [focusFieldSafely]);
 
   const handleInputFocus = useCallback((e) => {
     const el = e?.target;
@@ -1637,13 +1770,18 @@ export default function BookingEngine({
     setExtraStops((prev) => [...prev, { id: nextId, text: '', coords: null }]);
     setValidationError('');
     setStopStatusAnnouncement(`Stop ${nextTotal} added. ${nextTotal} of 5 stops.`);
-    setTimeout(() => {
+    const scheduleFocus = () => {
       if (isStop1Empty && dropInputRef.current) {
-        dropInputRef.current.focus();
-      } else {
-        extraStopInputRefs.current[nextId]?.focus();
+        focusFieldSafely(dropInputRef, { allowTouchKeyboard: true, fieldKey: 'drop' });
+      } else if (extraStopInputRefs.current[nextId]) {
+        focusFieldSafely(extraStopInputRefs.current[nextId], { allowTouchKeyboard: true });
       }
-    }, 60);
+    };
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => requestAnimationFrame(scheduleFocus));
+    } else {
+      setTimeout(scheduleFocus, 60);
+    }
   };
 
   const handleRemoveStop = (index) => {
@@ -1700,20 +1838,39 @@ export default function BookingEngine({
   const handlePopularChipClick = (city) => {
     hasUserModifiedFormRef.current = true;
     dismissPlacesDropdown();
+    const isPickupEmpty = !(outstationPickup || '').trim();
     if (hasPrimaryDestination && extraStops.length > 0) {
       const emptyStopIdx = extraStops.findIndex((s) => !(s.text || '').trim());
       if (emptyStopIdx !== -1) {
         const targetStop = extraStops[emptyStopIdx];
+        const hasOtherEmptyStop = extraStops.some((s, i) => i !== emptyStopIdx && !(s.text || '').trim());
         setExtraStops((prev) =>
           prev.map((s) => (s.id === targetStop.id ? { ...s, text: city, coords: null } : s))
         );
         setValidationError('');
-        setStopStatusAnnouncement(`Stop ${emptyStopIdx + 2} set to ${city}.`);
+        if (isPickupEmpty && !hasOtherEmptyStop) {
+          focusFieldSafely(pickupInputRef, {
+            allowTouchKeyboard: false,
+            fieldKey: 'pickup',
+            announce: `Stop ${emptyStopIdx + 2} set to ${city}. Enter your pickup location.`,
+          });
+        } else {
+          setStopStatusAnnouncement(`Stop ${emptyStopIdx + 2} set to ${city}.`);
+        }
         return;
       }
     }
     setDestCoords(null);
     handleDestinationSelect(city);
+    if (isPickupEmpty) {
+      focusFieldSafely(pickupInputRef, {
+        allowTouchKeyboard: false,
+        fieldKey: 'pickup',
+        announce: `Destination set to ${city}. Enter your pickup location.`,
+      });
+    } else {
+      setStopStatusAnnouncement(`Destination set to ${city}.`);
+    }
   };
 
   const handleApplyOptimalOrder = () => {
@@ -3082,21 +3239,24 @@ Helpline: +91 89395 39211`;
     // Validate required fields before proceeding
     if (activeTab === 'outstation') {
       if (!outstationPickup || !outstationPickup.trim()) {
-        setValidationError('Please enter your pickup area / address or tap "Use current location"');
-        pickupInputRef.current?.focus();
+        const msg = 'Please enter your pickup area / address or tap "Use current location"';
+        setValidationError(msg);
+        focusFieldSafely(pickupInputRef, { allowTouchKeyboard: true, fieldKey: 'pickup', announce: msg });
         return;
       }
       if (!hideDestination && (!outstationDrop || !outstationDrop.trim())) {
-        setValidationError('Please enter your destination city / drop location');
-        dropInputRef.current?.focus();
+        const msg = 'Please enter your destination city / drop location';
+        setValidationError(msg);
+        focusFieldSafely(dropInputRef, { allowTouchKeyboard: true, fieldKey: 'drop', announce: msg });
         return;
       }
       if (canAddMultiStops && extraStops.length > 0) {
         for (let idx = 0; idx < extraStops.length; idx++) {
           const st = extraStops[idx];
           if (!st.text || !st.text.trim()) {
-            setValidationError(`Please enter Stop ${idx + 2} or remove the empty stop`);
-            extraStopInputRefs.current[st.id]?.focus();
+            const msg = `Please enter Stop ${idx + 2} or remove the empty stop`;
+            setValidationError(msg);
+            focusFieldSafely(extraStopInputRefs.current[st.id], { allowTouchKeyboard: true, announce: msg });
             return;
           }
         }
@@ -3116,8 +3276,9 @@ Helpline: +91 89395 39211`;
       const normPickupCity = (outstationPickup || '').split(',')[0].trim().toLowerCase();
       const normDropCity = (outstationDrop || '').split(',')[0].trim().toLowerCase();
       if (!hideDestination && extraStops.length === 0 && normPickupCity && normDropCity && normPickupCity === normDropCity) {
-        setValidationError('Pickup and destination cities cannot be the same for an outstation trip. Please enter a different destination or switch to Local Package.');
-        dropInputRef.current?.focus();
+        const msg = 'Pickup and destination cities cannot be the same for an outstation trip. Please enter a different destination or switch to Local Package.';
+        setValidationError(msg);
+        focusFieldSafely(dropInputRef, { allowTouchKeyboard: true, fieldKey: 'drop', announce: msg });
         return;
       }
       if (outstationTripType === 'round') {
@@ -3160,13 +3321,9 @@ Helpline: +91 89395 39211`;
       }
     } else if (activeTab === 'local') {
       if (!outstationPickup || !outstationPickup.trim()) {
-        setValidationError('Please enter your pickup area in Chennai');
-        if (localPickupInputRef.current) {
-          localPickupInputRef.current.focus();
-          try {
-            localPickupInputRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          } catch (_) {}
-        }
+        const msg = 'Please enter your pickup area in Chennai';
+        setValidationError(msg);
+        focusFieldSafely(localPickupInputRef, { allowTouchKeyboard: true, fieldKey: 'local-pickup', announce: msg });
         return;
       }
       if (!pickupDateTime) {
@@ -3179,13 +3336,9 @@ Helpline: +91 89395 39211`;
       }
     } else if (activeTab === 'airport') {
       if (!airportDropAddress || !airportDropAddress.trim()) {
-        setValidationError('Please enter your destination / hotel / area in Chennai');
-        if (airportLocationInputRef.current) {
-          airportLocationInputRef.current.focus();
-          try {
-            airportLocationInputRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          } catch (_) {}
-        }
+        const msg = 'Please enter your destination / hotel / area in Chennai';
+        setValidationError(msg);
+        focusFieldSafely(airportLocationInputRef, { allowTouchKeyboard: true, fieldKey: 'airport-dest', announce: msg });
         return;
       }
       if (!pickupDateTime) {
@@ -3208,8 +3361,9 @@ Helpline: +91 89395 39211`;
             destCoords: airportCoords,
           });
           if (!res || !res.resolved || !res.totalGarageLoopKm) {
-            setValidationError('Could not locate this address. Please select a location from the suggestions list or message us on WhatsApp for an instant fare.');
-            airportLocationInputRef.current?.focus();
+            const msg = 'Could not locate this address. Please select a location from the suggestions list or message us on WhatsApp for an instant fare.';
+            setValidationError(msg);
+            focusFieldSafely(airportLocationInputRef, { allowTouchKeyboard: true, fieldKey: 'airport-dest', announce: msg });
             return;
           }
           setResolvedAirportDistance(res);
@@ -3353,6 +3507,47 @@ Helpline: +91 89395 39211`;
     );
   };
 
+  const callbackTripType = activeTab === 'outstation'
+    ? (isMultiStopActive
+        ? (outstationTripType === 'round' ? 'Multi-Stop Round Trip' : 'Multi-Stop One-Way')
+        : (outstationTripType === 'round' ? 'Outstation Round Trip' : 'One-Way Drop'))
+    : activeTab === 'airport'
+      ? (airportDirection === 'to-airport' ? 'Airport Drop' : 'Airport Pickup')
+      : 'Local Hourly';
+
+  const callbackPickup = activeTab === 'airport'
+    ? (airportDirection === 'to-airport' ? (airportDropAddress || outstationPickup || 'Chennai') : 'Chennai Airport (MAA)')
+    : (outstationPickup || 'Chennai');
+
+  const callbackDrop = activeTab === 'outstation'
+    ? (isMultiStopActive
+        ? activeMultiStops.map((s) => shortenPlaceName(s.text, s.text)).join(' ➔ ')
+        : (outstationDrop || 'Outstation'))
+    : activeTab === 'airport'
+      ? (airportDirection === 'to-airport' ? 'Chennai Airport (MAA)' : (airportDropAddress || 'Chennai'))
+      : 'Chennai Local';
+
+  const quoteCallbackStrip = (
+    <QuoteCallbackStrip
+      quoteRefId={quoteRefId}
+      tripType={callbackTripType}
+      pickup={callbackPickup}
+      drop={callbackDrop}
+      vehicle={selectedVehicle?.fullName || 'Cab'}
+      distanceKm={currentBreakdown?.billedKm || 'N/A'}
+      estimatedFare={currentBreakdown?.totalFare || 0}
+      meta={{
+        quoteRefId,
+        tab: activeTab,
+        days: outstationDays,
+        pickupDate: formattedPickupDate,
+        returnDate: (activeTab === 'outstation' && outstationTripType === 'round') ? formattedReturnDate : '',
+        needGst,
+        ...(isMultiStopActive ? { stops: activeMultiStops.map((s) => s.text.trim()) } : {}),
+      }}
+    />
+  );
+
   const callFallbackLink = (
     <div className="text-center">
       <a
@@ -3390,6 +3585,11 @@ Helpline: +91 89395 39211`;
             </h2>
           </div>
 
+          {/* Screen-reader live region for contextual focus & stop status announcements */}
+          <div role="status" aria-live="polite" className="sr-only">
+            {stopStatusAnnouncement}
+          </div>
+
           {/* 1. M3 Segmented Button */}
           {shouldRenderTabs && (
             activeTab !== 'airport' ? (
@@ -3403,7 +3603,7 @@ Helpline: +91 89395 39211`;
                   role="tab"
                   aria-selected={activeTab === 'outstation'}
                   onClick={() => setActiveTab('outstation')}
-                  className={`py-2 px-3 text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                  className={`py-2 px-3 text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400 ${
                     activeTab === 'outstation'
                       ? 'bg-blue-600 text-white font-semibold shadow-xs'
                       : 'bg-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white font-medium'
@@ -3416,7 +3616,7 @@ Helpline: +91 89395 39211`;
                   role="tab"
                   aria-selected={activeTab === 'local'}
                   onClick={() => setActiveTab('local')}
-                  className={`py-2 px-3 text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                  className={`py-2 px-3 text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400 ${
                     activeTab === 'local'
                       ? 'bg-blue-600 text-white font-semibold shadow-xs'
                       : 'bg-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white font-medium'
@@ -3473,9 +3673,11 @@ Helpline: +91 89395 39211`;
                       if (validationError) setValidationError('');
                     }}
                     placeholder={pickupPlaceholder || "Enter pickup area / address (e.g. Ashok Nagar, Velachery)"}
-                    className={`w-full pl-3.5 pr-20 min-h-[48px] sm:min-h-[50px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border rounded-m3-sm text-m3-on-surface dark:text-white placeholder-slate-400 focus:outline-none focus:border-2 transition-all ${
+                    className={`w-full pl-3.5 pr-20 min-h-[48px] sm:min-h-[50px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border rounded-m3-sm text-m3-on-surface dark:text-white placeholder-slate-400 focus:outline-none focus:border-2 focus:ring-2 focus:ring-blue-600/20 transition-all ${
                       validationError && !outstationPickup.trim()
-                        ? 'border-2 border-red-500 ring-2 ring-red-400/40 bg-red-50/40 dark:bg-red-950/30 focus:border-red-600'
+                        ? 'border-2 border-red-500 ring-2 ring-red-400/40 bg-red-50/40 dark:bg-red-950/30 focus:border-red-600 focus:ring-red-500/30'
+                        : guidedFocusField === 'pickup'
+                        ? 'border-2 border-blue-600 ring-2 ring-blue-500/30 bg-blue-50/30 dark:bg-blue-950/20 focus:bg-white dark:focus:bg-m3-surface'
                         : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/60 focus:border-blue-600 focus:bg-white dark:focus:bg-m3-surface'
                     }`}
                   />
@@ -3486,7 +3688,7 @@ Helpline: +91 89395 39211`;
                         onClick={() => {
                           setOriginCoords(null);
                           setOutstationPickup('');
-                          pickupInputRef.current?.focus();
+                          focusFieldSafely(pickupInputRef, { allowTouchKeyboard: true, announce: 'Pickup location cleared.' });
                         }}
                         className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white active:scale-90 transition-transform cursor-pointer text-xs"
                         aria-label="Clear pickup"
@@ -3510,10 +3712,6 @@ Helpline: +91 89395 39211`;
               {/* Drop Location(s) — Single Destination or Multi-Stop Chain (Google Maps Hybrid Progressive Rail, Up to 5 Stops) */}
               {!hideDestination && (
                 <div className="space-y-2">
-                  <div role="status" aria-live="polite" className="sr-only">
-                    {stopStatusAnnouncement}
-                  </div>
-
                   {/* Unified Route Rail Container when Multi-Stop is active */}
                   <div
                     className={
@@ -3572,11 +3770,13 @@ Helpline: +91 89395 39211`;
                             handleDestinationSelect(e.target.value);
                           }}
                           placeholder={dropPlaceholder || "e.g. Pondicherry, Tirupati, Hogenakkal, Yelagiri"}
-                          className={`w-full pl-3.5 pr-20 min-h-[48px] sm:min-h-[50px] text-xs sm:text-sm border rounded-m3-sm font-medium transition-all ${
+                          className={`w-full pl-3.5 pr-20 min-h-[48px] sm:min-h-[50px] text-xs sm:text-sm border rounded-m3-sm font-medium focus:outline-none focus:border-2 focus:ring-2 focus:ring-blue-600/20 transition-all ${
                             validationError && !outstationDrop.trim()
-                              ? 'border-2 border-red-500 ring-2 ring-red-400/40 bg-red-50/40 dark:bg-red-950/30 focus:border-red-600 bg-m3-surface-container-low'
+                              ? 'border-2 border-red-500 ring-2 ring-red-400/40 bg-red-50/40 dark:bg-red-950/30 focus:border-red-600 focus:ring-red-500/30 bg-m3-surface-container-low'
                               : isDropInChennai
-                              ? 'border-amber-500 focus:border-amber-600 focus:bg-amber-50/20 bg-m3-surface-container-low'
+                              ? 'border-amber-500 focus:border-amber-600 focus:ring-amber-500/25 focus:bg-amber-50/20 bg-m3-surface-container-low'
+                              : guidedFocusField === 'drop'
+                              ? 'border-2 border-blue-600 ring-2 ring-blue-500/30 bg-blue-50/30 dark:bg-blue-950/20 text-m3-on-surface dark:text-white placeholder-slate-400 focus:bg-white dark:focus:bg-m3-surface'
                               : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/60 focus:border-blue-600 focus:bg-white dark:focus:bg-m3-surface bg-m3-surface-container-low dark:bg-m3-surface-container-low text-m3-on-surface dark:text-white placeholder-slate-400'
                           }`}
                         />
@@ -3592,10 +3792,7 @@ Helpline: +91 89395 39211`;
                                 setDestCoords(null);
                                 setOutstationDrop('');
                                 setValidationError('');
-                                requestAnimationFrame(() => {
-                                  dismissPlacesDropdown();
-                                  dropInputRef.current?.focus();
-                                });
+                                focusFieldSafely(dropInputRef, { allowTouchKeyboard: true, announce: 'Destination cleared.' });
                               }}
                               className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white active:scale-90 transition-transform cursor-pointer text-xs"
                               aria-label="Clear drop location"
@@ -3712,9 +3909,9 @@ Helpline: +91 89395 39211`;
                                     setExtraStops((prev) =>
                                       prev.map((s) => (s.id === stop.id ? { ...s, text: '', coords: null } : s))
                                     );
-                                    requestAnimationFrame(() => {
-                                      dismissPlacesDropdown();
-                                      extraStopInputRefs.current[stop.id]?.focus();
+                                    focusFieldSafely(extraStopInputRefs.current[stop.id], {
+                                      allowTouchKeyboard: true,
+                                      announce: `Stop ${stopNum} cleared.`,
                                     });
                                   }}
                                   className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white active:scale-90 transition-transform cursor-pointer text-xs"
@@ -4028,9 +4225,11 @@ Helpline: +91 89395 39211`;
                       if (validationError) setValidationError('');
                     }}
                     placeholder="e.g. Medavakkam, T. Nagar, Velachery"
-                    className={`w-full pl-3.5 pr-20 min-h-[48px] sm:min-h-[50px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border rounded-m3-sm text-m3-on-surface dark:text-white placeholder-slate-400 focus:outline-none focus:border-2 transition-all ${
+                    className={`w-full pl-3.5 pr-20 min-h-[48px] sm:min-h-[50px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border rounded-m3-sm text-m3-on-surface dark:text-white placeholder-slate-400 focus:outline-none focus:border-2 focus:ring-2 focus:ring-blue-600/20 transition-all ${
                       validationError && !outstationPickup.trim()
-                        ? 'border-2 border-red-500 ring-2 ring-red-400/40 bg-red-50/40 dark:bg-red-950/30 focus:border-red-600'
+                        ? 'border-2 border-red-500 ring-2 ring-red-400/40 bg-red-50/40 dark:bg-red-950/30 focus:border-red-600 focus:ring-red-500/30'
+                        : guidedFocusField === 'local-pickup'
+                        ? 'border-2 border-blue-600 ring-2 ring-blue-500/30 bg-blue-50/30 dark:bg-blue-950/20 focus:bg-white dark:focus:bg-m3-surface'
                         : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/60 focus:border-blue-600 focus:bg-white dark:focus:bg-m3-surface'
                     }`}
                   />
@@ -4041,7 +4240,7 @@ Helpline: +91 89395 39211`;
                         onClick={() => {
                           setOriginCoords(null);
                           setOutstationPickup('');
-                          localPickupInputRef.current?.focus();
+                          focusFieldSafely(localPickupInputRef, { allowTouchKeyboard: true, announce: 'Pickup area cleared.' });
                         }}
                         className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white active:scale-90 transition-transform cursor-pointer text-xs"
                         aria-label="Clear pickup area"
@@ -4168,9 +4367,11 @@ Helpline: +91 89395 39211`;
                       if (validationError) setValidationError('');
                     }}
                     placeholder="Enter hotel / area / destination city"
-                    className={`w-full pl-3.5 pr-20 min-h-[48px] sm:min-h-[50px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border rounded-m3-sm text-m3-on-surface dark:text-white placeholder-slate-400 font-medium focus:outline-none focus:border-2 transition-all ${
+                    className={`w-full pl-3.5 pr-20 min-h-[48px] sm:min-h-[50px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border rounded-m3-sm text-m3-on-surface dark:text-white placeholder-slate-400 font-medium focus:outline-none focus:border-2 focus:ring-2 focus:ring-blue-600/20 transition-all ${
                       validationError && !airportDropAddress.trim()
-                        ? 'border-2 border-red-500 ring-2 ring-red-400/40 bg-red-50/40 dark:bg-red-950/30 focus:border-red-600'
+                        ? 'border-2 border-red-500 ring-2 ring-red-400/40 bg-red-50/40 dark:bg-red-950/30 focus:border-red-600 focus:ring-red-500/30'
+                        : guidedFocusField === 'airport-dest'
+                        ? 'border-2 border-blue-600 ring-2 ring-blue-500/30 bg-blue-50/30 dark:bg-blue-950/20 focus:bg-white dark:focus:bg-m3-surface'
                         : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/60 focus:border-blue-600 focus:bg-white dark:focus:bg-m3-surface'
                     }`}
                   />
@@ -4182,7 +4383,7 @@ Helpline: +91 89395 39211`;
                           setAirportDropAddress('');
                           setAirportCoords(null);
                           setResolvedAirportDistance({ resolved: false, oneWayKm: null, totalGarageLoopKm: null, plazas: [], verified: false, source: 'none' });
-                          airportLocationInputRef.current?.focus();
+                          focusFieldSafely(airportLocationInputRef, { allowTouchKeyboard: true, announce: 'Destination cleared.' });
                         }}
                         className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white active:scale-90 transition-transform cursor-pointer text-xs"
                         aria-label="Clear destination"
@@ -4948,6 +5149,8 @@ Helpline: +91 89395 39211`;
                   <span>Confirm on WhatsApp</span>
                 </a>
 
+                {quoteCallbackStrip}
+
                 {callFallbackLink}
               </div>
             </>
@@ -5340,6 +5543,8 @@ Helpline: +91 89395 39211`;
                   <span>Confirm on WhatsApp</span>
                 </a>
 
+                {quoteCallbackStrip}
+
                 {callFallbackLink}
               </div>
             </>
@@ -5361,9 +5566,29 @@ Helpline: +91 89395 39211`;
                 setOutstationPickup(clean);
                 setOriginCoords(pickedCoords || null);
                 setValidationError('');
+                if (
+                  target === 'pickup' &&
+                  activeTab === 'outstation' &&
+                  !hideDestination &&
+                  !effectiveLockDestination &&
+                  !(outstationDrop || '').trim()
+                ) {
+                  focusFieldSafely(dropInputRef, {
+                    allowTouchKeyboard: false,
+                    fieldKey: 'drop',
+                    announce: 'Pickup location set. Enter your destination.',
+                  });
+                }
               } else if (target === 'drop') {
                 setDestCoords(pickedCoords || null);
                 handleDestinationSelect(clean);
+                if (!(outstationPickup || '').trim()) {
+                  focusFieldSafely(pickupInputRef, {
+                    allowTouchKeyboard: false,
+                    fieldKey: 'pickup',
+                    announce: 'Destination set. Enter your pickup location.',
+                  });
+                }
               } else if (target && typeof target === 'object' && target.type === 'stop') {
                 hasUserModifiedFormRef.current = true;
                 setExtraStops((prev) =>

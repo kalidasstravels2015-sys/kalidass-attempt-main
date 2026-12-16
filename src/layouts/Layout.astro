@@ -9,6 +9,7 @@ interface Props {
   schema?: object;
   keywords?: string;
   showFloatingActions?: boolean;
+  hideFloatingWhatsApp?: boolean;
   preloadHero?: { href: string; srcset?: string; sizes?: string; media?: string };
   whatsappMsg?: string;
   robots?: string;
@@ -107,6 +108,7 @@ const {
   schema,
   keywords = defaultKeywords,
   showFloatingActions = true,
+  hideFloatingWhatsApp = false,
   preloadHero,
   whatsappMsg,
   robots = "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
@@ -193,7 +195,7 @@ const organizationSchema = {
   ],
   url: "https://kalidasstravels.in/",
   taxID: "33COVPM0531D1Z4",
-  foundingDate: "2015",
+  foundingDate: "2021-04-09",
   logo: {
     "@type": "ImageObject",
     "@id": "https://kalidasstravels.in/#logo",
@@ -237,25 +239,26 @@ const localBusinessSchema = {
   telephone: "+918939539211",
   email: "kalidasstravels2015@gmail.com",
   taxID: "33COVPM0531D1Z4",
-  foundingDate: "2015",
+  foundingDate: "2021-04-09",
   url: "https://kalidasstravels.in/",
   hasMap: externalProfiles.googleMaps?.url || "https://maps.app.goo.gl/i2LdJhWMi2ZgAiCa8",
   sameAs: externalSameAs,
   priceRange: "₹₹",
   currenciesAccepted: "INR",
   paymentAccepted: [
-    "UPI",
+    "UPI (0% Fee)",
+    "Cash (0% Fee)",
     "Credit Card",
     "Debit Card",
-    "Pay Later (Simpl, LazyPay)",
-    "EMI",
-    "Net Banking",
-    "Cash"
+    "Credit & Debit Card EMI (Razorpay)",
+    "Cardless EMI (Bajaj Finserv)",
+    "Pay Later (Amazon Pay Later, Simpl, LazyPay)",
+    "Net Banking"
   ],
   aggregateRating: {
     "@type": "AggregateRating",
     ratingValue: "4.8",
-    reviewCount: "16",
+    reviewCount: "20",
     bestRating: "5",
     worstRating: "1",
   },
@@ -264,7 +267,7 @@ const localBusinessSchema = {
   },
   address: {
     "@type": "PostalAddress",
-    streetAddress: "No. 4/220, E88, Ponniamman Kovil Street, Annamalai Nagar, Medavakkam",
+    streetAddress: "United Colony, BHEL Nagar, Medavakkam",
     addressLocality: "Chennai",
     postalCode: "600100",
     addressRegion: "Tamil Nadu",
@@ -272,8 +275,8 @@ const localBusinessSchema = {
   },
   geo: {
     "@type": "GeoCoordinates",
-    latitude: 12.9171,
-    longitude: 80.1923,
+    latitude: 12.9230328,
+    longitude: 80.1840192,
   },
   areaServed: [
     {
@@ -927,8 +930,8 @@ const unifiedSchemaGraph = {
     <meta name="bingbot" content={robots} />
     <meta name="geo.region" content="IN-TN" />
     <meta name="geo.placename" content="Chennai" />
-    <meta name="geo.position" content="12.9171;80.1923" />
-    <meta name="ICBM" content="12.9171, 80.1923" />
+    <meta name="geo.position" content="12.9230328;80.1840192" />
+    <meta name="ICBM" content="12.9230328, 80.1840192" />
     <link rel="canonical" href={canonicalURL} />
     <!-- Machine-Readable LLM Discovery Files -->
     <link rel="alternate" type="text/markdown" href="/llms.txt" title="AI / LLM Context Summary (llms.txt)" />
@@ -1435,6 +1438,19 @@ const unifiedSchemaGraph = {
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
+      }
+
+      /* Hide floating WhatsApp FAB when inline WhatsApp CTAs are visible in viewport
+         to prevent CTA clutter while keeping the Call FAB accessible */
+      html[data-inline-whatsapp-visible="true"] #floating-whatsapp-btn {
+        opacity: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+        transform: scale(0.75) translateY(0.5rem) !important;
+        height: 0 !important;
+        max-height: 0 !important;
+        margin-top: -0.75rem !important;
+        overflow: hidden !important;
       }
 
       /* Quick-Navigation Sticky M3 Filter Chips - Authentic M3 Tonal Container & Elevation */
@@ -2593,7 +2609,7 @@ const unifiedSchemaGraph = {
             <GoogleRatingBadge variant="dark" compact />
           </div>
 
-          <meta itemprop="description" content="Reliable 24/7 airport transfers, outstation cabs and South India temple tours from Chennai since 2015." />
+          <meta itemprop="description" content="Reliable 24/7 airport transfers, outstation cabs and South India temple tours from Chennai since 2021." />
           <link itemprop="hasMap" href="https://maps.app.goo.gl/i2LdJhWMi2ZgAiCa8" />
 
           <address
@@ -2602,7 +2618,7 @@ const unifiedSchemaGraph = {
             itemtype="https://schema.org/PostalAddress"
             class="not-italic text-xs text-slate-300 leading-relaxed"
           >
-            <span itemprop="streetAddress">No. 4/220, E88, Ponniamman Kovil Street, Annamalai Nagar, Medavakkam</span>,<br class="sm:hidden" />
+            <span itemprop="streetAddress">United Colony, BHEL Nagar, Medavakkam</span>,<br class="sm:hidden" />
             <span itemprop="addressLocality">Chennai</span> - <span itemprop="postalCode">600100</span>,
             <span itemprop="addressRegion">Tamil Nadu</span>
             <meta itemprop="addressCountry" content="IN" />
@@ -2725,7 +2741,7 @@ const unifiedSchemaGraph = {
   <ExitIntentModal />
 
   <!-- Floating Quick Actions (Call & WhatsApp / AI Plan) -->
-  {showFloatingActions && <FloatingActions whatsappMsg={resolvedWhatsAppMsg} />}
+  {showFloatingActions && <FloatingActions whatsappMsg={resolvedWhatsAppMsg} hideWhatsApp={hideFloatingWhatsApp} />}
   </body>
 
   <!-- Mobile Menu Toggle Script -->

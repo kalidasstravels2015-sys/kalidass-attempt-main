@@ -34,7 +34,7 @@ const ReviewsCarousel = ({ currentLang }) => {
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/95 dark:bg-slate-900/90 hover:bg-white dark:hover:bg-slate-900 text-slate-800 dark:text-slate-100 border border-slate-200/90 dark:border-slate-800/90 shadow-2xs hover:shadow-sm hover:border-slate-300 dark:hover:border-slate-700 text-xs transition-all duration-200 group cursor-pointer mb-3.5 hover:scale-[1.02] active:scale-[0.98] select-none"
-                        title="View 5.0 Star Verified Google Reviews for Kalidass Travels"
+                        title="View 4.8 Star Verified Google Reviews for Kalidass Travels"
                     >
                         <span className="inline-flex items-center justify-center w-4 h-4 shrink-0" aria-label="Google">
                             <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
@@ -44,15 +44,15 @@ const ReviewsCarousel = ({ currentLang }) => {
                                 <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
                             </svg>
                         </span>
-                        <span className="font-extrabold tracking-tight text-[13px] leading-none">5.0</span>
-                        <span className="inline-flex items-center gap-0.5 text-[#FBBC05] leading-none shrink-0" aria-label="5 out of 5 stars">
+                        <span className="font-extrabold tracking-tight text-[13px] leading-none">4.8</span>
+                        <span className="inline-flex items-center gap-0.5 text-[#FBBC05] leading-none shrink-0" aria-label="4.8 out of 5 stars">
                             {[...Array(5)].map((_, i) => (
                                 <svg key={i} className="w-3.5 h-3.5 fill-current" viewBox="0 0 20 20" aria-hidden="true"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
                             ))}
                         </span>
                         <span className="h-3 w-px bg-slate-300 dark:bg-slate-700"></span>
                         <span className="font-semibold text-[11px] sm:text-xs text-slate-700 dark:text-slate-200 tracking-tight group-hover:underline">
-                            <span className="hidden min-[420px]:inline">100% 5-Star • </span>12 Reviews
+                            <span className="hidden min-[420px]:inline">4.8★ Rated • </span>20 Reviews
                         </span>
                         <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200/80 dark:border-emerald-800/60 px-1.5 py-0.5 rounded-full leading-none shrink-0">
                             <svg className="w-2.5 h-2.5 fill-current" viewBox="0 0 20 20">
@@ -117,7 +117,7 @@ const ReviewsCarousel = ({ currentLang }) => {
                         aria-label="See More Reviews on Google (opens in a new tab)"
                     >
                         <MapPin className="w-4 h-4 text-white shrink-0" />
-                        <span>Read 12 Verified Reviews on Google Maps (5.0 ★)</span>
+                        <span>Read 20 Verified Reviews on Google Maps (4.8 ★)</span>
                         <ExternalLink className="w-4 h-4 text-white transform group-hover:translate-x-0.5 transition-transform shrink-0" />
                     </a>
                 </div>

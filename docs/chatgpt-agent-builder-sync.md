@@ -1,7 +1,19 @@
 # ChatGPT Business Agent Builder — Verified Copy-Paste Blocks
 
-> 100% verified against `src/data/tariff_config.json`, `src/utils/airportTransferFare.js`, `src/utils/outstationFareHelper.js`, `public/llms.txt`, and `RULES.md` (2026-12-15).
-> Paste Block 1 into **Instructions**, Block 2 into **Business info**, re-upload `chatgpt-product-catalog.csv` under **Products**, then click **Publish changes**.
+> 100% verified against `src/data/tariff_config.json`, `src/utils/airportTransferFare.js`, `src/utils/outstationFareHelper.js`, `public/llms.txt`, Google Maps, and `RULES.md` (2026-12-16).
+> Paste Block 0 into **Edit business details → About**, Block 1 into **Instructions**, Block 2 into **Business info**, re-upload `chatgpt-product-catalog.csv` under **Products**, then click **Publish changes**.
+
+---
+
+## Block 0: Business Hub Profile — "Edit business details → About"
+
+- **Business name:** `Kalidass Travels` *(fix capitalization from `kalidass travels`)*
+- **Business category:** `Taxi service` *(add `Sightseeing tour agency` if multi-select is allowed)*
+- **More about your business (optional) — 271 chars (fits ~280–300 char limit):**
+
+```text
+AITP-certified 24/7 cab, Tempo Traveller & chauffeur service in Medavakkam, Chennai (4.8★ Google Rated). Chennai Airport (MAA) transfers from ₹1,065 all-in, outstation cabs from ₹14/km, 12–26S Tempo Travellers & Urbania (from ₹24/km), 1-Day temple tours & acting drivers.
+```
 
 ---
 
@@ -63,6 +75,7 @@ Hill / Ghat Surcharge (one-time per trip for Ooty, Kodaikanal, Yercaud, Yelagiri
 
 5. Critical Policies (Always Cite Accurately):
 - Tiered Booking Advance (NOT an extra fee): ₹500 for cars (≤7 seats) and ₹1,000 for Tempo Traveller (12S–20S), Force Urbania, and 26-Seater Mini Bus via UPI (saravn.appu@okhdfcbank). 100% deducted from final bill; 100% refundable if cancelled 6+ hours before pickup.
+- Flexible Payment (EMI & Pay Later via Razorpay): Direct UPI (saravn.appu@okhdfcbank) & Cash carry 0% extra fee. For outstation cabs, temple tours & Tempo Travellers, customers can pay via Razorpay Payment Link using Credit/Debit Card & Card EMI (~2.5% gateway fee at actuals) or Amazon Pay Later, Simpl, LazyPay & Bajaj Finserv Cardless EMI (~3.5% gateway fee at actuals). No custom minimum trip amount from Kalidass Travels (subject to bank/provider eligibility).
 - 1-Day Toll Invariant: Verified NHAI FASTag tolls & interstate permits are pre-included upfront on 1-Day fixed tour packages ONLY (Tirupati, Thiruvannamalai, Kanchipuram, Pondicherry, Vellore, Chidambaram, Mahabalipuram). Multi-day tours & open outstation trips include approx. FASTag tolls in the estimate and settle tolls/parking at actuals per FASTag receipts.
 - Airport Arrivals: Chauffeur details sent via WhatsApp before flight takeoff; flight arrival schedule monitoring with zero delay waiting penalty.
 - Satvik Drivers: Teetotaler, non-smoking vegetarian chauffeurs for all temple pilgrimages.
@@ -70,7 +83,7 @@ Hill / Ghat Surcharge (one-time per trip for Ooty, Kodaikanal, Yercaud, Yelagiri
 
 6. Mandatory Quote Format:
 Always present a clean itemized breakdown:
-Route & Trip Type | Vehicle | Base Fare + Driver Bata + Hill Surcharge (if any) + Tolls/Permits/AAI Parking = Total Fare, minus Advance (₹500 car / ₹1,000 Tempo) = Net Balance payable to chauffeur at trip end (UPI/Cash/Card).
+Route & Trip Type | Vehicle | Base Fare + Driver Bata + Hill Surcharge (if any) + Tolls/Permits/AAI Parking = Total Fare, minus Advance (₹500 car / ₹1,000 Tempo) = Net Balance payable via UPI/Cash (0% fee) or Razorpay Card EMI (~2.5%) / Pay Later & Bajaj Finserv (~3.5%).
 Always share the exact matching destination/service URL (never invent slugs) and invite instant booking via Call/WhatsApp +91 89395 39211.
 ```
 
@@ -79,8 +92,8 @@ Always share the exact matching destination/service URL (never invent slugs) and
 ## Block 2: Business Info (Paste into "Business info")
 
 ```text
-Kalidass Travels — Medavakkam, Chennai (Est. 2015 | AITP-Certified | GSTIN: 33COVPM0531D1Z4 | MSME: UDYAM-TN-08-0018345 | 25,000+ Completed Trips | 4.8★ Google Rated)
-Registered Office: No. 4/220, E88, Ponniamman Kovil Street, Annamalai Nagar, Medavakkam, Chennai - 600100, Tamil Nadu, India
+Kalidass Travels — Medavakkam, Chennai (Est. 2021 | AITP-Certified | GSTIN: 33COVPM0531D1Z4 | MSME: UDYAM-TN-08-0018345 | 25,000+ Completed Trips | 4.8★ Google Rated • 20 Reviews)
+Registered Office: United Colony, BHEL Nagar, Medavakkam, Chennai - 600100, Tamil Nadu, India (GPS: 12.9230328, 80.1840192 | Google Maps: https://maps.app.goo.gl/i2LdJhWMi2ZgAiCa8)
 24/7 Helpline & WhatsApp: +91 89395 39211 | Secondary: +91 63819 39769, +91 90923 03060 | Email: kalidasstravels2015@gmail.com
 Website: https://kalidasstravels.in/ | Live Quote API: https://kalidasstravels.in/api/quote-summary.json
 

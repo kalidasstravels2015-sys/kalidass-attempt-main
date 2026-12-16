@@ -51,6 +51,7 @@ export const GET: APIRoute = async ({ url }) => {
             distanceKm: row[8] || '',
             estimatedFare: parseInt(row[9] || '0', 10) || 0,
             status: row[10] || 'Browsed',
+            phone: metaObj.phone || '',
             metadata: row[11] || '',
             meta: metaObj
           });

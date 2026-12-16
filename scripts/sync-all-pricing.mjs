@@ -353,6 +353,11 @@ if (fs.existsSync(csvPath)) {
       !l.startsWith('KT-CARGO-') &&
       !/^KT-(?:ROUTE-[A-Z0-9-]+-OW|MAA-DROP)-[A-Z0-9-]*(?:TEMPO|URBANIA|MINI-BUS)/i.test(l)
   );
+  const EMI_PAYLATER_TAG =
+    ' Flexible payment: 0% fee on Direct UPI/Cash; Razorpay Card EMI (~2.5%) & Pay Later (Amazon Pay Later, Simpl, LazyPay, Bajaj Finserv ~3.5%) available.';
+  const withEmiTag = (text) =>
+    /Amazon Pay Later|Bajaj Finserv/i.test(text) ? text : `${text.trim()}${EMI_PAYLATER_TAG}`;
+
   const newCsvLines = nonAppendedLines.map((line, lineIdx) => {
     if (lineIdx === 0) return line;
     const fields = parseCsvLine(line);
@@ -384,6 +389,7 @@ if (fs.existsSync(csvPath)) {
             /Package Fare: ₹[\d,]+ \((?:Vehicle & Fuel|Base & Tolls\/Permit): ₹[\d,]+ \+ Driver Bata: ₹[\d,]+\)/,
             `Package Fare: ${fmt(est.totalFare)} (Base & Tolls/Permit: ${fmt(est.totalFare - est.driverBata)} + Driver Bata: ${fmt(est.driverBata)})`
           );
+          fields[3] = withEmiTag(fields[3]);
           tourUpdated++;
         }
       }
@@ -406,6 +412,7 @@ if (fs.existsSync(csvPath)) {
           /Official Tariff Breakdown:[^.]+\./,
           `Official Tariff Breakdown: Vehicle: ${vehLabel} • Rate/km: ₹${est.ratePerKm}/km • Driver Bata (2 Days): ${fmt(est.driverBata)} • Est. Toll & Hill Fee: ${fmt(tollHill)} • Total Cost: ${fmt(est.totalFare)} (${est.billedKm} km, est. tolls & bata inc.).`
         );
+        fields[3] = withEmiTag(fields[3]);
         svcUpdated++;
       }
       return serializeCsvLine(fields);
@@ -469,7 +476,8 @@ if (fs.existsSync(csvPath)) {
                   .replace(/\bDevotees\b/g, 'Passengers')
                   .replace(/\bdevotees\b/g, 'passengers');
                 const overviewWithDot = overviewClean.endsWith('.') ? overviewClean : `${overviewClean}.`;
-                fields[3] = `${leadPrefix} ${breakdownStr}. ${overviewWithDot} Book instantly with ${advAmt} advance via Call/WhatsApp +91 89395 39211.`;
+                const emiSuffix = DEDICATED_SLUGS.has(slug) ? EMI_PAYLATER_TAG : '';
+                fields[3] = `${leadPrefix} ${breakdownStr}. ${overviewWithDot} Book instantly with ${advAmt} advance via Call/WhatsApp +91 89395 39211.${emiSuffix}`;
                 svcUpdated++;
               }
             }
@@ -508,6 +516,7 @@ if (fs.existsSync(csvPath)) {
               `Round-Trip Cost (2 Days / ${est.billedKm} km): ${fmt(est.totalFare)} (All-inclusive: ${est.billedKm} km × ₹${est.ratePerKm}/km + ${extras})`
             );
           }
+          fields[3] = withEmiTag(fields[3]);
           routeUpdated++;
         }
       }

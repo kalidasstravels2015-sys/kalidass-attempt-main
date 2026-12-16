@@ -3,9 +3,9 @@ import { getStatePermitBreakdown, detectDestinationStateCode } from './masterTar
 import { isVehicleEligibleForOneWay } from './vehicleEligibility.js';
 
 export const MEDAVAKKAM_GARAGE_COORDS = {
-  lat: 12.9171,
-  lng: 80.1923,
-  name: 'Medavakkam Registered Office, Chennai',
+  lat: 12.9230328,
+  lng: 80.1840192,
+  name: 'United Colony, BHEL Nagar, Medavakkam, Chennai',
 };
 
 export const MAA_AIRPORT_COORDS = {
@@ -116,7 +116,7 @@ export function detectChennaiAirportTerminal(flightInput = '') {
  */
 export const KNOWN_CHENNAI_AIRPORT_PLACES = {
   // South Chennai / Medavakkam belt
-  medavakkam: { label: 'Medavakkam', lat: 12.9171, lng: 80.1923, passengerKm: 16, returnToGarageKm: 2 },
+  medavakkam: { label: 'Medavakkam', lat: 12.9230328, lng: 80.1840192, passengerKm: 16, returnToGarageKm: 2 },
   sithalapakkam: { label: 'Sithalapakkam', lat: 12.8825, lng: 80.1846, passengerKm: 20, returnToGarageKm: 4 },
   pallikaranai: { label: 'Pallikaranai', lat: 12.9349, lng: 80.2137, passengerKm: 14, returnToGarageKm: 4 },
   madipakkam: { label: 'Madipakkam', lat: 12.9647, lng: 80.1961, passengerKm: 9, returnToGarageKm: 7 },

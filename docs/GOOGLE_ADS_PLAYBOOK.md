@@ -1,5 +1,5 @@
 # Google Ads Campaign Strategy & Architecture Playbook
-**Account ID:** `AW-18463679349` | **Business:** Kalidass Travels (Est. 2015, Medavakkam, Chennai)  
+**Account ID:** `AW-18463679349` | **Business:** Kalidass Travels (Est. 2021, Medavakkam, Chennai)  
 **Primary Contact Helpline:** `+91 89395 39211` | **Official Domain:** `https://kalidasstravels.in`
 
 ---
@@ -132,7 +132,7 @@ Split your monthly advertising budget into **3 tightly-themed Search Campaigns**
 - `Professional Chauffeurs` *(23 chars)*
 - `24/7 MAA Terminal Taxi Desk` *(27 chars)*
 - `Instant Cab Booking On WA` *(25 chars)*
-- `Trusted Since 2015 | 4.9★` *(24 chars)*
+- `Trusted Since 2021 | 4.8★` *(25 chars)*
 - `Swift Dzire, Ertiga & Innova` *(29 chars)*
 - `Zero Hidden Charges or Surge` *(28 chars)*
 - `Book MAA Airport Transfer Now` *(29 chars)*
@@ -469,7 +469,7 @@ Ad extensions boost Ad Rank and CTR by up to 25%:
 - `Clean Sanitized AC Fleet`
 - `Courteous Uniformed Drivers`
 - `Transparent Per-Km Billing`
-- `Trusted Since 2015`
+- `Trusted Since 2021`
 - `GPS Tracked Vehicles`
 - `Digital GST Invoices`
 

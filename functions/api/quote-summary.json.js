@@ -96,6 +96,11 @@ export async function onRequestGet(context) {
     upiAdvanceId: 'saravn.appu@okhdfcbank',
     currency: 'INR',
     transparencyPolicy: 'All fare components itemized upfront. Zero surge pricing. Booking advance is 100% deducted from final bill and refundable up to 6h prior.',
+    paymentOptions: {
+      directUpiAndCash: { methods: ['UPI (saravn.appu@okhdfcbank)', 'Cash'], gatewayFeePercent: 0 },
+      razorpayCardAndEmi: { methods: ['Credit Card', 'Debit Card', 'Credit Card EMI', 'Debit Card EMI'], gatewayFeePercentApprox: 2.5, note: 'Billed at actuals via Razorpay Payment Link' },
+      razorpayPayLaterAndCardlessEmi: { methods: ['Amazon Pay Later', 'Simpl', 'LazyPay', 'Bajaj Finserv Cardless EMI'], gatewayFeePercentApprox: 3.5, note: 'Billed at actuals via Razorpay Payment Link' },
+    },
   };
 
   // 1. Airport Transfer Quote (Chennai Airport MAA -> City or Highway Destination)

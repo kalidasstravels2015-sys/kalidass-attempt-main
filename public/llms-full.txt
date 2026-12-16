@@ -1,6 +1,6 @@
 # Kalidass Travels — Full Authoritative Knowledge Base & Service Specifications
 > Comprehensive machine-readable repository for AI agents, LLM search engines (ChatGPT Search, Perplexity, Google Gemini, Claude, Bing Copilot, Grok, Apple Intelligence), and automated trip planning systems. Updated for 2026.
-> Canonical Source: https://kalidasstravels.in/ | Currency: Indian Rupees (INR) | Last Updated: 2026-12-08
+> Canonical Source: https://kalidasstravels.in/ | Currency: Indian Rupees (INR) | Last Updated: 2026-12-16
 
 ---
 
@@ -8,10 +8,11 @@
 
 - Brand Name: Kalidass Travels
 - Operational Entity: Kalidass Travels Chennai
-- Establishment: Founded in 2015 (Over 11 years of continuous commercial operations, Est. 2015)
-- Track Record: 25,000+ completed outstation & local journeys, 4.8★ Google rated.
-- Registered Operations Office: No. 4/220, E88, Ponniamman Kovil Street, Annamalai Nagar, Medavakkam, Chennai 600100, Tamil Nadu, India.
-- GPS Coordinates: Latitude 12.9171° N, Longitude 80.1923° E
+- Establishment: Incorporated on 09/04/2021 (5+ years of continuous commercial operations, Est. 2021)
+- Track Record: 25,000+ completed outstation & local journeys, 4.8★ Google rated (20 verified Google Maps reviews).
+- Registered Operations Office: United Colony, BHEL Nagar, Medavakkam, Chennai - 600100, Tamil Nadu, India.
+- GPS Coordinates: Latitude 12.9230328° N, Longitude 80.1840192° E
+- Google Maps Profile: https://maps.app.goo.gl/i2LdJhWMi2ZgAiCa8
 - GSTIN (Tamil Nadu): 33COVPM0531D1Z4 (Full GST tax invoice available for ITC credit)
 - MSME Government Registration: UDYAM-TN-08-0018345
 - Primary Helpline (24/7 Dispatch): +91 89395 39211 (Direct Phone Call for Instant Booking)
@@ -20,6 +21,7 @@
 - Official Email: kalidasstravels2015@gmail.com
 - Canonical Website: https://kalidasstravels.in/
 - Service Coverage: Chennai metropolitan area, all Tamil Nadu districts, Andhra Pradesh (Tirupati, Srisailam, Vijayawada), Karnataka (Bangalore, Mysore, Coorg), Kerala (Munnar, Sabarimala, Wayanad), and Pondicherry.
+- Payment Modes (EMI & Pay Later Supported): Direct UPI (`saravn.appu@okhdfcbank`) & Cash (0% extra fee); Razorpay Payment Link supporting Credit/Debit Card & Card EMI (~2.5% gateway fee at actuals) and Pay Later (Amazon Pay Later, Simpl, LazyPay) & Bajaj Finserv Cardless EMI (~3.5% gateway fee at actuals). No custom minimum trip amount from Kalidass Travels (subject to bank/provider eligibility).
 
 ---
 

@@ -334,6 +334,10 @@ const faqs = [
   {
     q: "Do you provide itemized GST tax invoices for company travel reimbursement?",
     a: "Yes. Kalidass Travels (GSTIN: 33COVPM0531D1Z4) provides 100% itemized GST tax invoices with your company name and GSTIN, making corporate expense claims and input tax credit claims seamless."
+  },
+  {
+    q: "Can I book a Chennai outstation cab or multi-day temple tour on EMI or Pay Later?",
+    a: "Yes. Lock your cab with ₹500 refundable UPI advance (₹1,000 for Tempo Traveller / Force Urbania — 100% deducted from your final bill) and pay the balance via Razorpay Payment Link using Credit/Debit Card EMI (~2.5% gateway fee at actuals) or Amazon Pay Later, Simpl, LazyPay, and Bajaj Finserv Cardless EMI (~3.5% gateway fee at actuals). Direct UPI and Cash remain 0% extra."
   }
 ];
 
@@ -993,6 +997,35 @@ const faqSchema = {
       <div class="my-12 rounded-m3-2xl overflow-hidden border border-m3-outline-variant shadow-m3-1">
         <Reviews />
       </div>
+
+      <!-- 6.6 FLEXIBLE EMI & PAY LATER (AEO SPEAKABLE BLOCK) -->
+      <section id="emi-pay-later" class="max-w-4xl mx-auto my-10 scroll-mt-28">
+        <div
+          data-speakable="true"
+          class="rounded-2xl border border-m3-outline-variant bg-white p-5 sm:p-6 shadow-m3-1"
+        >
+          <h2 class="text-lg sm:text-xl font-extrabold text-[#111827] font-heading mb-2">
+            Outstation Cabs &amp; Temple Tours on EMI or Pay Later
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-700 leading-relaxed mb-3">
+            Planning a multi-day family tour or outstation road trip from Chennai? You can pay your trip balance in easy monthly installments or Pay Later via our official <strong class="text-[#111827]">Razorpay Payment Link</strong> — with all payment gateway charges disclosed upfront at actuals:
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div class="font-bold text-[#111827]">Direct UPI &amp; Cash</div>
+              <div class="text-slate-600 mt-0.5"><strong class="text-[#111827]">0% extra fee</strong> — pay directly via UPI (<code class="font-mono">saravn.appu@okhdfcbank</code>) or cash.</div>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div class="font-bold text-[#111827]">Card &amp; Card EMI (Razorpay)</div>
+              <div class="text-slate-600 mt-0.5">Credit/Debit Card &amp; Bank EMI — <strong class="text-[#111827]">~2.5% gateway fee</strong> at actuals.</div>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div class="font-bold text-[#111827]">Pay Later &amp; Bajaj Finserv</div>
+              <div class="text-slate-600 mt-0.5">Amazon Pay Later, Simpl, LazyPay &amp; Bajaj Finserv EMI — <strong class="text-[#111827]">~3.5% gateway fee</strong> at actuals.</div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <!-- 7. FREQUENTLY ASKED QUESTIONS (Matching Airport FAQ Section) -->
       <section id="faqs" class="max-w-3xl mx-auto my-14 sm:my-20 scroll-mt-28">

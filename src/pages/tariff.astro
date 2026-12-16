@@ -37,6 +37,10 @@ const tariffFaqs = [
   {
     q: "How much booking advance is required, and is it an extra fee?",
     a: "Booking advance is ₹500 for cars (Sedan, Ertiga, Carens, Innova, Innova Crysta) and ₹1,000 for Tempo Traveller (12S–20S), Force Urbania, or 26-Seater Mini Bus via UPI (saravn.appu@okhdfcbank). It is NOT an extra fee — it is 100% deducted from your final bill and 100% refundable if cancelled 6+ hours before pickup."
+  },
+  {
+    q: "Can I pay for Chennai outstation cabs, Tempo Travellers, or South India temple tours via EMI or Pay Later?",
+    a: "Yes. Kalidass Travels accepts Razorpay online payment links supporting Credit Card EMI, Debit Card EMI, Cardless EMI (Bajaj Finserv), and Pay Later (Amazon Pay Later, Simpl, LazyPay) with no custom minimum trip amount from our side (subject to standard bank/provider eligibility). Direct UPI (saravn.appu@okhdfcbank) and Cash carry 0% extra fee. If you choose Razorpay online payment, standard gateway convenience fees apply at actuals: ~2.5% for Credit/Debit Card & Card EMI, and ~3.5% for Pay Later (Amazon Pay Later, Simpl, LazyPay) & Bajaj Finserv Cardless EMI."
   }
 ];
 
@@ -206,20 +210,20 @@ const faqSchema = {
 
       <!-- Local Packages Section -->
       <div id="local-rates" class="mb-14 scroll-mt-40">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-6 pb-3 border-b border-m3-outline-variant gap-2">
-          <div>
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between mb-6 pb-3 border-b border-m3-outline-variant gap-3">
+          <div class="min-w-0 flex-1">
             <h2 class="text-xl sm:text-2xl font-bold text-m3-on-surface font-heading">
               Local city &amp; <span class="text-m3-primary">hourly packages</span>
             </h2>
             <p class="text-xs sm:text-sm md:text-base text-m3-on-surface-variant leading-relaxed font-sans mt-1">Standard hourly packages for city sightseeing, business meetings, and local errands.</p>
           </div>
-          <div class="flex items-center gap-3">
+          <div class="flex flex-wrap items-center gap-3 shrink-0">
             <!-- M3 Segmented Button for Local Packages -->
-            <div class="hidden md:inline-flex items-stretch rounded-m3-full border border-m3-outline divide-x divide-m3-outline overflow-hidden bg-m3-surface text-xs font-semibold select-none min-h-[36px]">
+            <div class="hidden md:inline-flex shrink-0 items-stretch rounded-m3-full border border-m3-outline divide-x divide-m3-outline overflow-hidden bg-m3-surface text-xs font-semibold select-none min-h-[36px]">
               <button
                 type="button"
                 id="local-btn-table"
-                class="px-3.5 py-1.5 transition-colors cursor-pointer font-semibold bg-m3-secondary-container text-m3-on-secondary-container"
+                class="px-3.5 py-1.5 whitespace-nowrap transition-colors cursor-pointer font-semibold bg-m3-secondary-container text-m3-on-secondary-container"
                 aria-pressed="true"
               >
                 Table View
@@ -227,43 +231,49 @@ const faqSchema = {
               <button
                 type="button"
                 id="local-btn-cards"
-                class="px-3.5 py-1.5 transition-colors cursor-pointer font-medium bg-transparent text-m3-on-surface-variant hover:bg-m3-surface-container-high"
+                class="px-3.5 py-1.5 whitespace-nowrap transition-colors cursor-pointer font-medium bg-transparent text-m3-on-surface-variant hover:bg-m3-surface-container-high"
                 aria-pressed="false"
               >
                 Cards View
               </button>
             </div>
-            <span class="inline-flex items-center text-xs font-semibold text-m3-primary bg-m3-primary-container px-3 py-1 rounded-m3-full border border-m3-primary/20 w-fit shrink-0">
+            <span class="inline-flex items-center text-xs font-semibold text-m3-primary bg-m3-primary-container px-3 py-1 rounded-m3-full border border-m3-primary/20 w-fit shrink-0 whitespace-nowrap">
               Fuel &amp; Driver Bata Included
             </span>
           </div>
         </div>
 
         {/* Table View (Default on desktop) */}
-        <div id="local-table-view" class="hidden md:block overflow-x-auto rounded-m3-xl shadow-m3-1 border border-m3-outline-variant bg-m3-surface">
-          <table class="w-full text-sm text-left font-sans">
-            <thead class="bg-m3-surface-container-high text-m3-on-surface text-xs font-bold uppercase tracking-wider border-b border-m3-outline-variant">
+        <div
+          id="local-table-view"
+          role="region"
+          aria-label="Local city and hourly packages tariff table"
+          class="hidden md:block md:overflow-x-auto lg:overflow-x-clip rounded-m3-xl shadow-m3-1 border border-m3-outline-variant bg-m3-surface tariff-table-wrap"
+        >
+          <table class="w-full text-sm text-left font-sans border-separate border-spacing-0 tariff-sticky-table">
+            <thead class="text-m3-on-surface text-xs font-bold uppercase tracking-wider">
               <tr>
-                <th class="px-5 py-4 sticky left-0 z-10 bg-m3-surface-container-high">Vehicle Type</th>
-                <th class="px-4 py-4 text-center">5 Hrs / 50 KM</th>
-                <th class="px-4 py-4 text-center">8 Hrs / 80 KM</th>
-                <th class="px-4 py-4 text-center">10 Hrs / 100 KM</th>
-                <th class="px-4 py-4 text-center">12 Hrs / 120 KM</th>
-                <th class="px-4 py-4 text-center">Extra KM</th>
-                <th class="px-4 py-4 text-center">Extra Hr</th>
-                <th class="px-4 py-4 text-right">Book</th>
+                <th scope="col" class="px-5 py-4 sticky left-0 z-30 lg:z-25 bg-m3-surface-container-high border-b border-m3-outline-variant rounded-tl-m3-xl tariff-sticky-th">Vehicle Type</th>
+                <th scope="col" class="px-4 py-4 text-center bg-m3-surface-container-high border-b border-m3-outline-variant tariff-sticky-th">5 Hrs / 50 KM</th>
+                <th scope="col" class="px-4 py-4 text-center bg-m3-surface-container-high border-b border-m3-outline-variant tariff-sticky-th">8 Hrs / 80 KM</th>
+                <th scope="col" class="px-4 py-4 text-center bg-m3-surface-container-high border-b border-m3-outline-variant tariff-sticky-th">10 Hrs / 100 KM</th>
+                <th scope="col" class="px-4 py-4 text-center bg-m3-surface-container-high border-b border-m3-outline-variant tariff-sticky-th">12 Hrs / 120 KM</th>
+                <th scope="col" class="px-4 py-4 text-center bg-m3-surface-container-high border-b border-m3-outline-variant tariff-sticky-th">Extra KM</th>
+                <th scope="col" class="px-4 py-4 text-center bg-m3-surface-container-high border-b border-m3-outline-variant tariff-sticky-th">Extra Hr</th>
+                <th scope="col" class="px-4 py-4 text-right bg-m3-surface-container-high border-b border-m3-outline-variant rounded-tr-m3-xl tariff-sticky-th">Book</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-m3-outline-variant/40">
+            <tbody class="tariff-tbody">
               {vehiclesList.map(([name, v, meta], i) => {
                 const aliases = getSlugAliases(name);
+                const isLast = i === vehiclesList.length - 1;
                 return (
                 <tr
                   id={`local-row-${getVehicleSlug(name)}`}
                   data-vehicle-slug={getVehicleSlug(name)}
-                  class={`scroll-mt-36 sm:scroll-mt-40 transition-colors ${i % 2 === 0 ? "bg-m3-surface hover:bg-m3-surface-container" : "bg-m3-surface-container-lowest hover:bg-m3-surface-container"}`}
+                  class={`scroll-mt-48 transition-colors ${i % 2 === 0 ? "bg-m3-surface hover:bg-m3-surface-container" : "bg-m3-surface-container-lowest hover:bg-m3-surface-container"}`}
                 >
-                  <td class={`px-5 py-3.5 font-bold text-m3-on-surface sticky left-0 z-10 font-heading ${i % 2 === 0 ? "bg-m3-surface" : "bg-m3-surface-container-lowest"}`}>
+                  <td class={`px-5 py-3.5 font-bold text-m3-on-surface sticky left-0 z-10 font-heading ${!isLast ? "border-b border-m3-outline-variant/40" : "rounded-bl-m3-xl"} ${i % 2 === 0 ? "bg-m3-surface" : "bg-m3-surface-container-lowest"}`}>
                     <div class="flex items-center gap-3.5">
                       <div class="w-28 h-20 sm:w-36 sm:h-24 shrink-0 flex items-center justify-center bg-white rounded-m3-md p-1.5 border border-m3-outline-variant/60 overflow-hidden">
                         <img
@@ -282,29 +292,30 @@ const faqSchema = {
                       </div>
                     </div>
                   </td>
-                  <td class="px-4 py-3.5 text-center font-bold text-m3-on-surface tabular-nums">
+                  <td class={`px-4 py-3.5 text-center font-bold text-m3-on-surface tabular-nums ${!isLast ? "border-b border-m3-outline-variant/40" : ""}`}>
                     ₹{v.local_5hr_pkg ? v.local_5hr_pkg.toLocaleString("en-IN") : "-"}
                   </td>
-                  <td class="px-4 py-3.5 text-center font-bold text-m3-on-surface tabular-nums">
+                  <td class={`px-4 py-3.5 text-center font-bold text-m3-on-surface tabular-nums ${!isLast ? "border-b border-m3-outline-variant/40" : ""}`}>
                     ₹{v.local_8hr_pkg ? v.local_8hr_pkg.toLocaleString("en-IN") : "-"}
                   </td>
-                  <td class="px-4 py-3.5 text-center font-bold text-m3-on-surface tabular-nums">
+                  <td class={`px-4 py-3.5 text-center font-bold text-m3-on-surface tabular-nums ${!isLast ? "border-b border-m3-outline-variant/40" : ""}`}>
                     ₹{v.local_10hr_pkg ? v.local_10hr_pkg.toLocaleString("en-IN") : "-"}
                   </td>
-                  <td class="px-4 py-3.5 text-center font-bold text-m3-on-surface tabular-nums">
+                  <td class={`px-4 py-3.5 text-center font-bold text-m3-on-surface tabular-nums ${!isLast ? "border-b border-m3-outline-variant/40" : ""}`}>
                     ₹{v.local_12hr_pkg ? v.local_12hr_pkg.toLocaleString("en-IN") : "-"}
                   </td>
-                  <td class="px-4 py-3.5 text-center font-bold text-m3-on-surface tabular-nums">
+                  <td class={`px-4 py-3.5 text-center font-bold text-m3-on-surface tabular-nums ${!isLast ? "border-b border-m3-outline-variant/40" : ""}`}>
                     ₹{v.extra_km_rate || 15}/km
                   </td>
-                  <td class="px-4 py-3.5 text-center font-bold text-m3-on-surface tabular-nums">
+                  <td class={`px-4 py-3.5 text-center font-bold text-m3-on-surface tabular-nums ${!isLast ? "border-b border-m3-outline-variant/40" : ""}`}>
                     ₹{v.extra_hr_rate || 150}/hr
                   </td>
-                  <td class="px-4 py-3.5 text-right whitespace-nowrap">
+                  <td class={`px-4 py-3.5 text-right whitespace-nowrap ${!isLast ? "border-b border-m3-outline-variant/40" : "rounded-br-m3-xl"}`}>
                     <div class="inline-flex items-center gap-1.5 justify-end">
                       <a
                         href={`/calculator/?tab=local&vehicle=${encodeURIComponent(name)}#booking`}
                         aria-label={`Book ${name} local package`}
+                        data-inline-whatsapp-cta="true"
                         class="min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 rounded-m3-full bg-[#25D366] hover:bg-[#20ba5a] active:bg-[#1da851] text-white text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-[0.98]"
                       >
                         <WhatsAppIcon variant="brand" className="w-3.5 h-3.5 shrink-0 brightness-0 invert" />
@@ -387,6 +398,7 @@ const faqSchema = {
                   <a
                     href={`/calculator/?tab=local&vehicle=${encodeURIComponent(name)}#booking`}
                     aria-label={`Book ${name} local package`}
+                    data-inline-whatsapp-cta="true"
                     class="min-h-[44px] h-11 inline-flex items-center justify-center gap-1.5 px-3 rounded-full bg-[#25D366] hover:bg-[#20ba5a] active:bg-[#1da851] text-white shadow-xs text-xs font-bold transition-all select-none cursor-pointer active:scale-[0.98]"
                   >
                     <WhatsAppIcon variant="brand" className="w-4 h-4 shrink-0 brightness-0 invert" />
@@ -405,20 +417,20 @@ const faqSchema = {
 
       <!-- Section 2: Outstation Rates -->
       <div id="outstation-rates" class="mb-14 scroll-mt-40">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-3 border-b border-m3-outline-variant">
-          <div>
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6 pb-3 border-b border-m3-outline-variant">
+          <div class="min-w-0 flex-1">
             <h2 class="text-xl sm:text-2xl md:text-3xl font-extrabold text-m3-on-surface tracking-tight font-heading">
               Outstation taxi tariff &amp; fare chart <span class="text-m3-primary">(per km from Chennai)</span>
             </h2>
             <p class="text-xs sm:text-sm md:text-base text-m3-on-surface-variant leading-relaxed font-sans mt-1">Round-trip and one-way per-km slabs for Pondicherry, Bangalore, and all South India routes. For all-inclusive pilgrimage trips, see our <a href="/services/tirupati-package/" class="text-m3-primary font-bold hover:underline">Chennai to Tirupati Cab Package</a> (₹6,000 flat with all tolls &amp; AP permit included).</p>
           </div>
-          <div class="flex items-center gap-3">
+          <div class="flex flex-wrap items-center gap-3 shrink-0">
             <!-- M3 Segmented Button for Outstation Packages -->
-            <div class="hidden md:inline-flex items-stretch rounded-m3-full border border-m3-outline divide-x divide-m3-outline overflow-hidden bg-m3-surface text-xs font-semibold select-none min-h-[36px]">
+            <div class="hidden md:inline-flex shrink-0 items-stretch rounded-m3-full border border-m3-outline divide-x divide-m3-outline overflow-hidden bg-m3-surface text-xs font-semibold select-none min-h-[36px]">
               <button
                 type="button"
                 id="outstation-btn-table"
-                class="px-3.5 py-1.5 transition-colors cursor-pointer font-semibold bg-m3-secondary-container text-m3-on-secondary-container"
+                class="px-3.5 py-1.5 whitespace-nowrap transition-colors cursor-pointer font-semibold bg-m3-secondary-container text-m3-on-secondary-container"
                 aria-pressed="true"
               >
                 Table View
@@ -426,41 +438,47 @@ const faqSchema = {
               <button
                 type="button"
                 id="outstation-btn-cards"
-                class="px-3.5 py-1.5 transition-colors cursor-pointer font-medium bg-transparent text-m3-on-surface-variant hover:bg-m3-surface-container-high"
+                class="px-3.5 py-1.5 whitespace-nowrap transition-colors cursor-pointer font-medium bg-transparent text-m3-on-surface-variant hover:bg-m3-surface-container-high"
                 aria-pressed="false"
               >
                 Cards View
               </button>
             </div>
-            <span class="inline-flex items-center text-xs font-semibold text-m3-on-surface bg-m3-surface-container-high border border-m3-outline-variant px-3 py-1 rounded-m3-full w-fit shrink-0">
+            <span class="inline-flex items-center text-xs font-semibold text-m3-on-surface bg-m3-surface-container-high border border-m3-outline-variant px-3 py-1 rounded-m3-full w-fit shrink-0 whitespace-nowrap">
               Transparent Distance Billing
             </span>
           </div>
         </div>
 
         <!-- Desktop Table View -->
-        <div id="outstation-table-view" class="hidden md:block overflow-x-auto rounded-m3-xl shadow-m3-1 border border-m3-outline-variant bg-m3-surface">
-          <table class="w-full text-sm text-left font-sans">
-            <thead class="bg-m3-surface-container-high text-m3-on-surface text-xs font-bold uppercase tracking-wider border-b border-m3-outline-variant">
+        <div
+          id="outstation-table-view"
+          role="region"
+          aria-label="Outstation per-kilometer taxi tariff table"
+          class="hidden md:block md:overflow-x-auto lg:overflow-x-clip rounded-m3-xl shadow-m3-1 border border-m3-outline-variant bg-m3-surface tariff-table-wrap"
+        >
+          <table class="w-full text-sm text-left font-sans border-separate border-spacing-0 tariff-sticky-table">
+            <thead class="text-m3-on-surface text-xs font-bold uppercase tracking-wider">
               <tr>
-                <th class="px-5 py-4 sticky left-0 z-10 bg-m3-surface-container-high">Vehicle</th>
-                <th class="px-5 py-4 text-center">One Way (₹/km)</th>
-                <th class="px-5 py-4 text-center">Round Trip (₹/km)</th>
-                <th class="px-5 py-4 text-center">Min KM / Day</th>
-                <th class="px-5 py-4 text-center">Driver Bata / Day</th>
-                <th class="px-5 py-4 text-right">Book</th>
+                <th scope="col" class="px-5 py-4 sticky left-0 z-30 lg:z-25 bg-m3-surface-container-high border-b border-m3-outline-variant rounded-tl-m3-xl tariff-sticky-th">Vehicle</th>
+                <th scope="col" class="px-5 py-4 text-center bg-m3-surface-container-high border-b border-m3-outline-variant tariff-sticky-th">One Way (₹/km)</th>
+                <th scope="col" class="px-5 py-4 text-center bg-m3-surface-container-high border-b border-m3-outline-variant tariff-sticky-th">Round Trip (₹/km)</th>
+                <th scope="col" class="px-5 py-4 text-center bg-m3-surface-container-high border-b border-m3-outline-variant tariff-sticky-th">Min KM / Day</th>
+                <th scope="col" class="px-5 py-4 text-center bg-m3-surface-container-high border-b border-m3-outline-variant tariff-sticky-th">Driver Bata / Day</th>
+                <th scope="col" class="px-5 py-4 text-right bg-m3-surface-container-high border-b border-m3-outline-variant rounded-tr-m3-xl tariff-sticky-th">Book</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-m3-outline-variant/40">
+            <tbody class="tariff-tbody">
               {vehiclesList.map(([name, v, meta], i) => {
                 const aliases = getSlugAliases(name);
+                const isLast = i === vehiclesList.length - 1;
                 return (
                 <tr
                   id={`outstation-row-${getVehicleSlug(name)}`}
                   data-vehicle-slug={getVehicleSlug(name)}
-                  class={`scroll-mt-36 sm:scroll-mt-40 transition-colors ${i % 2 === 0 ? "bg-m3-surface hover:bg-m3-surface-container" : "bg-m3-surface-container-lowest hover:bg-m3-surface-container"}`}
+                  class={`scroll-mt-48 transition-colors ${i % 2 === 0 ? "bg-m3-surface hover:bg-m3-surface-container" : "bg-m3-surface-container-lowest hover:bg-m3-surface-container"}`}
                 >
-                  <td class={`px-5 py-3.5 font-bold text-m3-on-surface sticky left-0 z-10 font-heading ${i % 2 === 0 ? "bg-m3-surface" : "bg-m3-surface-container-lowest"}`}>
+                  <td class={`px-5 py-3.5 font-bold text-m3-on-surface sticky left-0 z-10 font-heading ${!isLast ? "border-b border-m3-outline-variant/40" : "rounded-bl-m3-xl"} ${i % 2 === 0 ? "bg-m3-surface" : "bg-m3-surface-container-lowest"}`}>
                     <div class="flex items-center gap-3.5">
                       <div class="w-28 h-20 sm:w-36 sm:h-24 shrink-0 flex items-center justify-center bg-white rounded-m3-md p-1.5 border border-m3-outline-variant/60 overflow-hidden">
                         <img
@@ -479,15 +497,16 @@ const faqSchema = {
                       </div>
                     </div>
                   </td>
-                  <td class="px-5 py-3.5 text-center font-bold text-m3-on-surface tabular-nums">₹{v.one_way_rate}</td>
-                  <td class="px-5 py-3.5 text-center font-bold text-m3-on-surface tabular-nums">₹{v.round_trip_rate}</td>
-                  <td class="px-5 py-3.5 text-center text-m3-on-surface font-medium tabular-nums">{v.min_km_per_day} km</td>
-                  <td class="px-5 py-3.5 text-center text-m3-on-surface font-medium tabular-nums">₹{v.driver_bata} / day</td>
-                  <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                  <td class={`px-5 py-3.5 text-center font-bold text-m3-on-surface tabular-nums ${!isLast ? "border-b border-m3-outline-variant/40" : ""}`}>₹{v.one_way_rate}</td>
+                  <td class={`px-5 py-3.5 text-center font-bold text-m3-on-surface tabular-nums ${!isLast ? "border-b border-m3-outline-variant/40" : ""}`}>₹{v.round_trip_rate}</td>
+                  <td class={`px-5 py-3.5 text-center text-m3-on-surface font-medium tabular-nums ${!isLast ? "border-b border-m3-outline-variant/40" : ""}`}>{v.min_km_per_day} km</td>
+                  <td class={`px-5 py-3.5 text-center text-m3-on-surface font-medium tabular-nums ${!isLast ? "border-b border-m3-outline-variant/40" : ""}`}>₹{v.driver_bata} / day</td>
+                  <td class={`px-5 py-3.5 text-right whitespace-nowrap ${!isLast ? "border-b border-m3-outline-variant/40" : "rounded-br-m3-xl"}`}>
                     <div class="inline-flex items-center gap-1.5 justify-end">
                       <a
                         href={`/?vehicle=${encodeURIComponent(name)}#booking-panel`}
                         aria-label={`Book ${name} outstation cab`}
+                        data-inline-whatsapp-cta="true"
                         class="min-h-[44px] inline-flex items-center gap-1 px-3.5 py-2 rounded-m3-full bg-[#25D366] hover:bg-[#20ba5a] active:bg-[#1da851] text-white text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-[0.98]"
                       >
                         <WhatsAppIcon variant="brand" className="w-3.5 h-3.5 shrink-0 brightness-0 invert" />
@@ -562,6 +581,7 @@ const faqSchema = {
                   <a
                     href={`/?vehicle=${encodeURIComponent(name)}#booking-panel`}
                     aria-label={`Book ${name} outstation cab`}
+                    data-inline-whatsapp-cta="true"
                     class="min-h-[44px] h-11 inline-flex items-center justify-center gap-1.5 px-3 rounded-full bg-[#25D366] hover:bg-[#20ba5a] active:bg-[#1da851] text-white shadow-xs text-xs font-bold transition-all select-none cursor-pointer active:scale-[0.98]"
                   >
                     <WhatsAppIcon variant="brand" className="w-4 h-4 shrink-0 brightness-0 invert" />
@@ -683,8 +703,19 @@ const faqSchema = {
             setupSwitcher('outstation-btn-table', 'outstation-btn-cards', 'outstation-table-view', 'outstation-cards-view');
           }
 
+          function syncStickyTableOffset() {
+            const quickNav = document.querySelector('nav[data-quick-nav]');
+            if (!quickNav) return;
+            const navTop = parseFloat(window.getComputedStyle(quickNav).top) || 64;
+            const navHeight = quickNav.getBoundingClientRect().height || 62;
+            // Tuck 1px under the quick-nav bottom border to avoid subpixel gaps
+            const stickyTop = Math.max(64, Math.round(navTop + navHeight) - 1);
+            document.documentElement.style.setProperty('--tariff-sticky-top', `${stickyTop}px`);
+          }
+
           function init() {
             initSwitchers();
+            syncStickyTableOffset();
             setTimeout(scrollToHashTarget, 100);
             setTimeout(scrollToHashTarget, 400);
           }
@@ -695,6 +726,7 @@ const faqSchema = {
             init();
           }
 
+          window.addEventListener('resize', syncStickyTableOffset, { passive: true });
           window.addEventListener('hashchange', scrollToHashTarget);
           document.addEventListener('astro:page-load', init);
         })();
@@ -823,6 +855,16 @@ const faqSchema = {
               </tbody>
             </table>
           </div>
+
+          <!-- AEO Speakable EMI & Pay Later Strip -->
+          <div
+            id="emi-pay-later"
+            data-speakable="true"
+            class="mt-5 rounded-xl border border-blue-200/80 bg-blue-50/70 p-4 text-xs sm:text-sm text-slate-800 leading-relaxed"
+          >
+            <strong class="text-[#111827] block mb-1">Flexible Payment: EMI &amp; Pay Later Available for Outstation &amp; Temple Tours</strong>
+            Pay with <strong class="text-[#111827]">0% extra fee</strong> via Direct UPI (<code class="font-mono text-xs">saravn.appu@okhdfcbank</code>) or Cash. Prefer monthly installments or Pay Later? Request a <strong class="text-[#111827]">Razorpay Payment Link</strong> to pay via <strong class="text-[#111827]">Credit/Debit Card EMI</strong> (~2.5% gateway fee at actuals) or <strong class="text-[#111827]">Amazon Pay Later, Simpl, LazyPay &amp; Bajaj Finserv Cardless EMI</strong> (~3.5% gateway fee at actuals).
+          </div>
         </div>
       </section>
 
@@ -881,5 +923,31 @@ const faqSchema = {
     outline: 2.5px solid #0B57D0;
     outline-offset: 3px;
     box-shadow: 0 0 0 4px rgba(11, 87, 208, 0.22), 0 12px 28px -4px rgba(11, 87, 208, 0.25);
+  }
+
+  /* Sticky table headers: stay fixed right beneath the Quick Jump bar while scrolling through each table,
+     then unstick naturally once the full table has scrolled past. */
+  .tariff-sticky-th {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    box-shadow: 0 2px 6px -2px rgba(15, 23, 42, 0.08);
+  }
+
+  .tariff-sticky-th:first-child {
+    z-index: 25;
+  }
+
+  @media (min-width: 1024px) {
+    .tariff-sticky-th {
+      top: var(--tariff-sticky-top, 125px);
+    }
+  }
+
+  @media (min-width: 768px) and (max-width: 1023.98px) {
+    .tariff-table-wrap {
+      max-height: 75vh;
+      overflow-y: auto;
+    }
   }
 </style>

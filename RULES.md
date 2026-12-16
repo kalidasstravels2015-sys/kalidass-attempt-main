@@ -115,6 +115,9 @@
 22. **Google M3 Button Hierarchy, Progressive Form UX & Plain-English Labels:**
     - Strictly **1 high-emphasis solid primary CTA** per screen/card; all segmented toggles, chips, and vehicle class pills must use low-emphasis M3 Filled Tonal styling (`bg-blue-50 text-blue-900` + `Check`).
     - No trailing arrows (`→`) on primary CTA buttons; use plain-English seating labels (`Car / SUV 4–7 Seats`, `Tempo 12–17 Seats`, `Mini Bus 21–26 Seats` — never `LCV`).
-    - Apply progressive disclosure on calculator forms (single-row `Popular:` chips, conditional `Swap`, `hidden sm:flex` carousel arrows, and `IntersectionObserver` FAB clearance across both form and results views). See [.agents/rules/m3-button-hierarchy-and-form-ux.md](./.agents/rules/m3-button-hierarchy-and-form-ux.md).
+    - Apply progressive disclosure and Google/WCAG 2.2 smart contextual focus management universally across **all** interactive forms, modals, search bars, calculators, booking engines, and admin/dispatch tools (zero page-load autofocus, desktop-immediate / touch-safe next-empty-field progression, single-row `Popular:` chips, conditional `Swap`, `hidden sm:flex` carousel arrows, and `IntersectionObserver` FAB clearance across both form and results views). See [.agents/rules/m3-button-hierarchy-and-form-ux.md](./.agents/rules/m3-button-hierarchy-and-form-ux.md).
+23. **Sticky Data Table Headers on Scroll:**
+    - Multi-row desktop data tables (tariff charts, rate cards) MUST pin `thead th` beneath any sticky navbar/quick-nav while scrolling through the table, then unstick naturally once the full table scrolls past.
+    - Use `md:overflow-x-auto lg:overflow-x-clip` (never bare `overflow-x-auto` on desktop), `border-separate border-spacing-0`, dynamic sticky top offset calculation, `scroll-mt-48` row clearance, and `scope="col"` / `role="region"`. See [.agents/rules/sticky-table-headers.md](./.agents/rules/sticky-table-headers.md).
 
 See [docs/03_RULES.md](./docs/03_RULES.md) for full quality standards.

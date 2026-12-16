@@ -347,7 +347,7 @@ async function generateDocx() {
           spacing: { before: 80 },
           children: [
             new TextRun({ text: "GSTIN : 33COVPM0531D1Z4\n", bold: true, size: 13, font: 'Calibri' }),
-            new TextRun({ text: "NO.4/220, E88, Ponniamman Koil Street, Annamalai Nagar, Medavakkam, Chennai, Tamil Nadu, 600100", size: 12, color: "475569", font: 'Calibri' })
+            new TextRun({ text: "United Colony, BHEL Nagar, Medavakkam, Chennai, Tamil Nadu, 600100", size: 12, color: "475569", font: 'Calibri' })
           ]
         })
       ]

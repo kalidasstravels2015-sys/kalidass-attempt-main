@@ -55,6 +55,7 @@ export default function WhatsAppButton({
         className={commonClass}
         onClick={onClick}
         data-direct-whatsapp="true"
+        data-inline-whatsapp-cta="true"
       >
         <WhatsAppIcon variant={iconVariant} className={iconSize} />
         {size !== 'icon' && <span className="tracking-wide leading-none whitespace-nowrap">{label}</span>}
@@ -70,6 +71,7 @@ export default function WhatsAppButton({
       aria-label={computedAria}
       className={commonClass}
       data-direct-whatsapp="true"
+      data-inline-whatsapp-cta="true"
     >
       <WhatsAppIcon variant={iconVariant} className={iconSize} />
       {size !== 'icon' && <span className="tracking-wide leading-none whitespace-nowrap">{label}</span>}

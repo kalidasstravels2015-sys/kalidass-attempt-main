@@ -39,8 +39,9 @@ export const POST: APIRoute = async ({ request, url }) => {
     if (typeof metaObj === 'string') {
       try { metaObj = JSON.parse(metaObj); } catch (_) { metaObj = {}; }
     }
+    const rawPhone = String(data.phone || data.mobile || metaObj.phone || '').trim();
     if (data.guestName) metaObj.guestName = data.guestName;
-    if (data.phone) metaObj.phone = data.phone;
+    if (rawPhone) metaObj.phone = rawPhone;
     if (data.travelDate) metaObj.travelDate = data.travelDate;
     if (data.followUpTime) metaObj.followUpTime = data.followUpTime;
     if (data.notes) metaObj.notes = data.notes;
@@ -72,7 +73,9 @@ export const POST: APIRoute = async ({ request, url }) => {
 
       if (!quoteId || existingIds.has(String(quoteId).trim().toUpperCase())) {
         let prefix = '#QT-';
-        if (String(quoteId || '').toUpperCase().startsWith('#ENQ') || data.leadType === 'enquiry' || data.type === 'enquiry' || status.includes('Follow-Up') || status.includes('Quote Sent')) {
+        if (data.leadType === 'callback' || status.toLowerCase().includes('callback')) {
+          prefix = '#CB-';
+        } else if (String(quoteId || '').toUpperCase().startsWith('#ENQ') || data.leadType === 'enquiry' || data.type === 'enquiry' || status.includes('Follow-Up') || status.includes('Quote Sent')) {
           prefix = '#ENQ-';
         } else if (data.leadType === 'call' || status.includes('Call')) {
           prefix = '#CALL-';
@@ -103,7 +106,7 @@ export const POST: APIRoute = async ({ request, url }) => {
             quoteId,
             date: timestamp,
             guestName: data.guestName || data.name || '',
-            phone: data.phone || data.mobile || '',
+            phone: rawPhone,
             sourcePage,
             calculatorEngine,
             tripType,

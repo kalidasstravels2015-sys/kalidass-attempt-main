@@ -716,9 +716,9 @@
   },
   "airport_tariffs": {
     "garage_origin": {
-      "name": "Medavakkam Registered Office, Chennai",
-      "lat": 12.9171,
-      "lng": 80.1923,
+      "name": "United Colony, BHEL Nagar, Medavakkam, Chennai",
+      "lat": 12.9230328,
+      "lng": 80.1840192,
       "leg1_to_maa_km": 16
     },
     "maa_airport": {

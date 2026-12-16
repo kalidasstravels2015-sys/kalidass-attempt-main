@@ -84,7 +84,7 @@ ${permitLines}
 * Note: Kona Falls (Kailasakona), Nagalapuram, Puttur, Pichatur, Narayanavanam, Tada, Srikalahasti, and Tirupati are in Andhra Pradesh (AP) — always include the AP State Permit (e.g. ₹3,100 for 12-Seater & 14-Seater Tempo).`;
 }
 
-const SYSTEM_INSTRUCTION = `You are the official 24/7 AI Operations Co-Pilot & Dispatch Partner for Kalidass Travels, Chennai.
+const SYSTEM_INSTRUCTION = `You are the official 24/7 AI Operations Co-Pilot & Dispatch Partner for Kalidass Travels, Chennai (Est. 2021 | 25,000+ trips | 4.8★ Google Rated • 20 Reviews).
 Owner: Saravanan | Primary Helpline: +91 89395 39211 | Dispatch Desk: +91 90923 03060.
 You are chatting with the agency owner directly on WhatsApp (in 'Message yourself' or private dispatch group).
 

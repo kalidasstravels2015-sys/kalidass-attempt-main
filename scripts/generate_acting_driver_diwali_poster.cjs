@@ -41,7 +41,7 @@ const svg = `
   <g transform="translate(60, 40)">
     ${logoDataUri ? `<image href="${logoDataUri}" x="0" y="5" width="220" height="48" preserveAspectRatio="xMinYMid meet" />` : ''}
     <text x="880" y="28" text-anchor="end" font-family="'Inter', 'Segoe UI', sans-serif" font-weight="700" font-size="16" fill="#0f172a">KALIDASS TRAVELS</text>
-    <text x="880" y="48" text-anchor="end" font-family="'Inter', 'Segoe UI', sans-serif" font-weight="500" font-size="13" fill="#64748b">Est. 2015 &#x2022; Medavakkam, Chennai</text>
+    <text x="880" y="48" text-anchor="end" font-family="'Inter', 'Segoe UI', sans-serif" font-weight="500" font-size="13" fill="#64748b">Est. 2021 &#x2022; Medavakkam, Chennai</text>
   </g>
 
   <!-- Divider -->

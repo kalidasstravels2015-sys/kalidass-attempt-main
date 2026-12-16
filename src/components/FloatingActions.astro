@@ -7,11 +7,13 @@ interface Props {
   phone?: string;
   displayPhone?: string;
   whatsappMsg?: string;
+  hideWhatsApp?: boolean;
 }
 
 const {
   displayPhone = WHATSAPP_CONFIG.formattedPhone,
   whatsappMsg,
+  hideWhatsApp = false,
 } = Astro.props;
 
 const currentPath = Astro.url.pathname;
@@ -48,45 +50,207 @@ const whatsappUrl = `https://wa.me/${rawPhone}?text=${encodeURIComponent(resolve
   </a>
 
   <!-- 2. WhatsApp Button (M3 Round Circular FAB in Official Brand Green #25D366) -->
-  <a
-    href={whatsappUrl}
-    id="floating-whatsapp-btn"
-    target="_blank"
-    rel="noopener noreferrer"
-    class="flex pointer-events-auto group relative items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#25D366] hover:bg-[#20bd5a] active:bg-[#1da851] text-white shadow-m3-3 hover:shadow-m3-4 active:shadow-m3-1 active:scale-95 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366] cursor-pointer opacity-100 scale-100 translate-y-0 z-10"
-    aria-label={`Chat on WhatsApp (${displayPhone})`}
-    title={`Chat on WhatsApp: ${displayPhone}`}
-  >
-    <WhatsAppIcon variant="white" className="w-6 h-6 sm:w-7 sm:h-7 text-white shrink-0 fill-current" />
-    
-    <!-- M3 Tooltip on Hover -->
-    <span 
-      class="hidden md:group-hover:inline-flex md:group-focus-visible:inline-flex absolute right-full mr-2.5 top-1/2 -translate-y-1/2 whitespace-nowrap px-2.5 py-1 rounded-md bg-slate-900/95 text-white text-xs font-medium shadow-m3-2 pointer-events-none transition-opacity duration-150 z-20"
-      role="tooltip"
+  {!hideWhatsApp && (
+    <a
+      href={whatsappUrl}
+      id="floating-whatsapp-btn"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="flex pointer-events-auto group relative items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#25D366] hover:bg-[#20bd5a] active:bg-[#1da851] text-white shadow-m3-3 hover:shadow-m3-4 active:shadow-m3-1 active:scale-95 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366] cursor-pointer opacity-100 scale-100 translate-y-0 z-10"
+      aria-label={`Chat on WhatsApp (${displayPhone})`}
+      title={`Chat on WhatsApp: ${displayPhone}`}
     >
-      WhatsApp Us
-    </span>
-  </a>
+      <WhatsAppIcon variant="white" className="w-6 h-6 sm:w-7 sm:h-7 text-white shrink-0 fill-current" />
+      
+      <!-- M3 Tooltip on Hover -->
+      <span 
+        class="hidden md:group-hover:inline-flex md:group-focus-visible:inline-flex absolute right-full mr-2.5 top-1/2 -translate-y-1/2 whitespace-nowrap px-2.5 py-1 rounded-md bg-slate-900/95 text-white text-xs font-medium shadow-m3-2 pointer-events-none transition-opacity duration-150 z-20"
+        role="tooltip"
+      >
+        WhatsApp Us
+      </span>
+    </a>
+  )}
 </div>
 
 <script is:inline>
   (function () {
+    var INLINE_WA_SELECTOR = [
+      '[data-inline-whatsapp-cta]',
+      '[data-direct-whatsapp="true"]',
+      'a[href*="wa.me"]',
+      'a[href*="api.whatsapp.com"]',
+      'a[class*="bg-[#25D366]"]',
+      'button[class*="bg-[#25D366]"]'
+    ].join(', ');
+
+    var EXCLUDED_ANCESTOR_SELECTOR = '#floating-actions-container, header, nav, footer, dialog, [data-hide-contact-dock], #mobile-menu-drawer';
+
+    function isTrackableInlineCta(el) {
+      if (!el || el.nodeType !== 1) return false;
+      if (el.id === 'floating-whatsapp-btn') return false;
+      if (el.closest(EXCLUDED_ANCESTOR_SELECTOR)) return false;
+      return true;
+    }
+
+    function isElementInViewport(el) {
+      if (!el || el.getClientRects().length === 0) return false;
+      var rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return false;
+      var vh = window.innerHeight || document.documentElement.clientHeight;
+      var vw = window.innerWidth || document.documentElement.clientWidth;
+      return rect.bottom > 0 && rect.top < vh && rect.right > 0 && rect.left < vw;
+    }
+
+    function initInlineWhatsAppDeduper() {
+      if (typeof window.__ktInlineWaCleanup === 'function') {
+        window.__ktInlineWaCleanup();
+        window.__ktInlineWaCleanup = null;
+      }
+
+      var root = document.documentElement;
+      var waFab = document.getElementById('floating-whatsapp-btn');
+      if (!waFab) {
+        root.removeAttribute('data-inline-whatsapp-visible');
+        return;
+      }
+
+      var visibleCtas = new Set();
+      var observedCtas = new Set();
+
+      function syncVisibility() {
+        var shouldHide = visibleCtas.size > 0;
+        if (shouldHide) {
+          root.setAttribute('data-inline-whatsapp-visible', 'true');
+          waFab.setAttribute('aria-hidden', 'true');
+          waFab.setAttribute('tabindex', '-1');
+        } else {
+          root.removeAttribute('data-inline-whatsapp-visible');
+          waFab.removeAttribute('aria-hidden');
+          waFab.removeAttribute('tabindex');
+        }
+      }
+
+      var io = typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(function (entries) {
+            for (var i = 0; i < entries.length; i++) {
+              var entry = entries[i];
+              if (entry.isIntersecting && entry.intersectionRect.width > 0 && entry.intersectionRect.height > 0) {
+                visibleCtas.add(entry.target);
+              } else {
+                visibleCtas.delete(entry.target);
+              }
+            }
+            syncVisibility();
+          }, { threshold: 0.05 })
+        : null;
+
+      function observeElement(el) {
+        if (!isTrackableInlineCta(el) || observedCtas.has(el)) return;
+        observedCtas.add(el);
+        if (isElementInViewport(el)) {
+          visibleCtas.add(el);
+        }
+        if (io) io.observe(el);
+      }
+
+      function unobserveTree(node) {
+        if (!node || node.nodeType !== 1) return;
+        if (observedCtas.has(node)) {
+          observedCtas.delete(node);
+          visibleCtas.delete(node);
+          if (io) io.unobserve(node);
+        }
+        if (node.querySelectorAll) {
+          var nested = node.querySelectorAll(INLINE_WA_SELECTOR);
+          for (var i = 0; i < nested.length; i++) {
+            if (observedCtas.has(nested[i])) {
+              observedCtas.delete(nested[i]);
+              visibleCtas.delete(nested[i]);
+              if (io) io.unobserve(nested[i]);
+            }
+          }
+        }
+      }
+
+      function scanRoot(rootNode) {
+        if (!rootNode || !rootNode.querySelectorAll) return;
+        if (rootNode.nodeType === 1 && rootNode.matches && rootNode.matches(INLINE_WA_SELECTOR)) {
+          observeElement(rootNode);
+        }
+        var nodes = rootNode.querySelectorAll(INLINE_WA_SELECTOR);
+        for (var i = 0; i < nodes.length; i++) {
+          observeElement(nodes[i]);
+        }
+      }
+
+      // Initial synchronous scan prevents first-paint flash on CTA-heavy pages
+      scanRoot(document.body);
+      syncVisibility();
+
+      var mo = typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(function (mutations) {
+            var changed = false;
+            for (var i = 0; i < mutations.length; i++) {
+              var m = mutations[i];
+              if (m.target && m.target.nodeType === 1 && m.target.closest && m.target.closest('#floating-actions-container')) {
+                continue;
+              }
+              for (var j = 0; j < m.addedNodes.length; j++) {
+                if (m.addedNodes[j].nodeType === 1) {
+                  scanRoot(m.addedNodes[j]);
+                  changed = true;
+                }
+              }
+              for (var k = 0; k < m.removedNodes.length; k++) {
+                if (m.removedNodes[k].nodeType === 1) {
+                  unobserveTree(m.removedNodes[k]);
+                  changed = true;
+                }
+              }
+            }
+            if (changed) syncVisibility();
+          })
+        : null;
+
+      if (mo && document.body) {
+        mo.observe(document.body, { childList: true, subtree: true });
+      }
+
+      window.__ktInlineWaCleanup = function () {
+        if (io) io.disconnect();
+        if (mo) mo.disconnect();
+        visibleCtas.clear();
+        observedCtas.clear();
+        root.removeAttribute('data-inline-whatsapp-visible');
+      };
+    }
+
     function initFloatingActionsController() {
       var container = document.getElementById('floating-actions-container');
       if (!container) return;
 
+      initInlineWhatsAppDeduper();
+
+      if (window.__ktFloatingTypingBound) return;
+      window.__ktFloatingTypingBound = true;
+
       var restoreTimer = null;
 
       function hideActions() {
+        var el = document.getElementById('floating-actions-container');
+        if (!el) return;
         if (restoreTimer) {
           clearTimeout(restoreTimer);
           restoreTimer = null;
         }
-        container.classList.add('is-hidden-typing', 'pointer-events-none', 'opacity-0');
+        el.classList.add('is-hidden-typing', 'pointer-events-none', 'opacity-0');
         document.documentElement.setAttribute('data-keyboard-open', 'true');
       }
 
       function restoreActions() {
+        var el = document.getElementById('floating-actions-container');
+        if (!el) return;
         var activeEl = document.activeElement;
         var isEditing = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'SELECT' || activeEl.tagName === 'TEXTAREA');
         if (isEditing) return;
@@ -95,7 +259,7 @@ const whatsappUrl = `https://wa.me/${rawPhone}?text=${encodeURIComponent(resolve
           return;
         }
 
-        container.classList.remove('is-hidden-typing', 'pointer-events-none', 'opacity-0');
+        el.classList.remove('is-hidden-typing', 'pointer-events-none', 'opacity-0');
         document.documentElement.removeAttribute('data-keyboard-open');
       }
 
