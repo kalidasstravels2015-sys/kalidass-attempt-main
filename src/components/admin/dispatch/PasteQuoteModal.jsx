@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { X, ClipboardPaste, CheckCircle2 } from 'lucide-react';
 import ContactPickerControl from '../ContactPickerControl.jsx';
+import CustomerOfferControl from './CustomerOfferControl.jsx';
 import {
   parseWhatsAppBookingText,
   getTodayIsoIST,
   normalizePhoneNumber,
-  computeTripDays
+  computeTripDays,
+  computeCustomerDiscount,
+  findLastCustomerOffer
 } from '../../../utils/adminBookingHelper.js';
 import { ALL_STANDARDIZED_MODELS } from '../../../data/chennaiFleetStandards.js';
 
@@ -14,6 +17,7 @@ export default function PasteQuoteModal({
   onClose,
   onSaveTrip,
   savedContacts,
+  trips = [],
   onImportedContactsChange,
   showToast
 }) {
@@ -28,6 +32,14 @@ export default function PasteQuoteModal({
   const [pickupLocation, setPickupLocation] = useState('Chennai');
   const [dropLocation, setDropLocation] = useState('');
   const [agreedRate, setAgreedRate] = useState('');
+  const [quotedFare, setQuotedFare] = useState('');
+  const [offer, setOffer] = useState({
+    discountType: 'none',
+    discountValue: 0,
+    discountKm: 0,
+    discountAmount: 0,
+    discountLabel: ''
+  });
   const [advance, setAdvance] = useState('');
   const [includedKm, setIncludedKm] = useState('');
   const [extraKmRate, setExtraKmRate] = useState('');
@@ -52,6 +64,14 @@ export default function PasteQuoteModal({
     setPickupLocation('Chennai');
     setDropLocation('');
     setAgreedRate('');
+    setQuotedFare('');
+    setOffer({
+      discountType: 'none',
+      discountValue: 0,
+      discountKm: 0,
+      discountAmount: 0,
+      discountLabel: ''
+    });
     setAdvance('');
     setIncludedKm('');
     setExtraKmRate('');
@@ -77,6 +97,14 @@ export default function PasteQuoteModal({
       setPickupLocation('Chennai');
       setDropLocation('');
       setAgreedRate('');
+      setQuotedFare('');
+      setOffer({
+        discountType: 'none',
+        discountValue: 0,
+        discountKm: 0,
+        discountAmount: 0,
+        discountLabel: ''
+      });
       setAdvance('');
       setIncludedKm('');
       setExtraKmRate('');
@@ -97,6 +125,14 @@ export default function PasteQuoteModal({
     setPickupLocation(p.pickupLocation || 'Chennai');
     setDropLocation(p.dropLocation || '');
     setAgreedRate(p.agreedRate ? String(p.agreedRate) : '');
+    setQuotedFare(p.agreedRate ? String(p.agreedRate) : '');
+    setOffer({
+      discountType: 'none',
+      discountValue: 0,
+      discountKm: 0,
+      discountAmount: 0,
+      discountLabel: ''
+    });
     const advVal = p.advance ?? p.suggestedAdvance;
     setAdvance(advVal !== undefined && advVal !== '' ? String(advVal) : '');
     setIncludedKm(p.includedKm ? String(p.includedKm) : '');
@@ -165,6 +201,12 @@ export default function PasteQuoteModal({
       dropLocation: finalDrop,
       route: `${pickupLocation.trim() || 'Chennai'} -> ${finalDrop}`,
       agreedRate: fareNum,
+      quotedFare: offer.discountAmount > 0 ? Number(quotedFare) || fareNum + offer.discountAmount : 0,
+      discountType: offer.discountAmount > 0 ? offer.discountType : 'none',
+      discountValue: offer.discountAmount > 0 ? Number(offer.discountValue) || 0 : 0,
+      discountKm: offer.discountAmount > 0 ? Number(offer.discountKm) || 0 : 0,
+      discountAmount: offer.discountAmount > 0 ? Number(offer.discountAmount) || 0 : 0,
+      discountLabel: offer.discountAmount > 0 ? offer.discountLabel || '' : '',
       advance: advNum,
       balance: Math.max(0, fareNum - advNum),
       includedKm: Number(includedKm) || 0,
@@ -360,7 +402,19 @@ export default function PasteQuoteModal({
                 required
                 min="0"
                 value={agreedRate}
-                onChange={(e) => setAgreedRate(e.target.value)}
+                onChange={(e) => {
+                  setAgreedRate(e.target.value);
+                  setQuotedFare(e.target.value);
+                  if (offer.discountType !== 'none') {
+                    setOffer({
+                      discountType: 'none',
+                      discountValue: 0,
+                      discountKm: 0,
+                      discountAmount: 0,
+                      discountLabel: ''
+                    });
+                  }
+                }}
                 placeholder="e.g. 5500"
                 className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold"
               />
@@ -378,6 +432,22 @@ export default function PasteQuoteModal({
               />
             </div>
           </div>
+
+          <CustomerOfferControl
+            baseFare={Number(quotedFare) || Number(agreedRate) || 0}
+            includedKm={Number(includedKm) || 0}
+            discountType={offer.discountType}
+            discountValue={offer.discountValue}
+            discountKm={offer.discountKm}
+            suggestedOffer={findLastCustomerOffer(trips, phone, customerName)}
+            onChange={(calc) => {
+              if (!quotedFare && agreedRate) setQuotedFare(agreedRate);
+              setOffer(calc);
+              if (calc.finalFare > 0 || calc.quotedFare > 0) {
+                setAgreedRate(String(calc.finalFare));
+              }
+            }}
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div>

@@ -1,4 +1,4 @@
 ---
-// Redirect /driver-join to /attach-cab/
-return Astro.redirect('/attach-cab/', 301);
+// Redirect /driver-join to /attach-cab/?type=driver so Driver Only toggle is pre-selected
+return Astro.redirect('/attach-cab/?type=driver', 301);
 ---

@@ -133,6 +133,80 @@ function getPermitEstimate(crossesStates = [], category = 'sedan', days = 1, sto
   };
 }
 
+function formatShortPlaceLabel(place = '') {
+  const raw = String(place || '').trim();
+  if (!raw || !raw.includes(',')) return raw;
+  const parts = raw.split(',').map((x) => x.trim()).filter(Boolean);
+  if (parts.length <= 2) return raw;
+  const meaningful = parts.filter(
+    (x) => !/^(?:india|tamil\s*nadu|andhra\s*pradesh|karnataka|kerala|puducherry|telangana|pondicherry)(?:\s+\d{6})?$/i.test(x) && !/^\d{6}$/.test(x)
+  );
+  if (meaningful.length >= 2) {
+    const landmark = meaningful[0];
+    const city = meaningful[meaningful.length - 1];
+    if (landmark.toLowerCase().includes(city.toLowerCase())) return landmark;
+    return `${landmark} (${city})`;
+  }
+  return meaningful[0] || parts[0];
+}
+
+/**
+ * Deterministically parses structured booking messages containing From / Via (Stops) / To
+ * so multi-stop temple/hotel itineraries never lose intermediate stops or full addresses.
+ */
+function parseStructuredRouteMessage(text = '') {
+  const raw = String(text || '').trim();
+  if (!raw) return null;
+
+  const hasFrom = /(?:^|[\n\r]|🏁|📍|\s)\*?From\*?\s*:\*?\s*/i.test(raw);
+  const hasTo = /(?:^|[\n\r]|🏁|📍|\s)\*?To\*?\s*:\*?\s*/i.test(raw);
+  const hasVia = /\*?Via\s*(?:\(Stops\))?\*?\s*:\*?\s*/i.test(raw);
+  if (!hasFrom || (!hasTo && !hasVia)) return null;
+
+  const cleanField = (val) =>
+    String(val || '')
+      .replace(/^[\s*🏁📍🚕•\-:]+/, '')
+      .replace(/[\s*🏁📍]+$/, '')
+      .trim();
+
+  // Extract From: up to Via (Stops): or To: or newline
+  const fromMatch = raw.match(/(?:^|[\n\r]|🏁|📍|\s)\*?From\*?\s*:\*?\s*([\s\S]+?)(?=(?:\r?\n|\s+(?:🏁\s*)?\*?Via\s*(?:\(Stops\))?\*?\s*:|\s+(?:🏁\s*)?\*?To\*?\s*:|$))/i);
+  const origin = cleanField(fromMatch?.[1] || '');
+
+  // Extract Via (Stops): up to To: or newline
+  const viaMatch = raw.match(/\*?Via\s*(?:\(Stops\))?\*?\s*:\*?\s*([\s\S]+?)(?=(?:\r?\n\s*(?:🏁\s*)?\*?To\*?\s*:|\s+(?:🏁\s*)?\*?To\*?\s*:|\r?\n\s*\*?(?:Date|Pickup|Vehicle|Trip|Passengers|Pax)\*?\s*:|$))/i);
+  const viaStops = viaMatch?.[1]
+    ? viaMatch[1]
+        .split(/\s*(?:>|➔|→|->|\|)\s*/)
+        .map(cleanField)
+        .filter((s) => s.length >= 2)
+    : [];
+
+  // Extract To: up to next labeled line or end
+  const toMatch = raw.match(/(?:^|[\n\r]|🏁|📍|\s)\*?To\*?\s*:\*?\s*([\s\S]+?)(?=(?:\r?\n\s*\*?(?:Date|Pickup|Vehicle|Trip|Passengers|Pax|Via|Return)\*?\s*:|$))/i);
+  let rawTo = cleanField(toMatch?.[1] || '');
+  // Strip trailing natural-language notes after a sentence boundary (e.g. ". leave at 5:30 am, arrive around 5 pm")
+  if (rawTo) {
+    const trailingNoteIdx = rawTo.search(/\.\s+(?:leave|leaving|start|starting|depart|departing|pickup|pick\s*up|arrive|arriving|reach|reaching|need|want|looking|we\s+|please|pls|date|on\s+\d|for\s+\d|in\s+(?:a|an|sedan|ertiga|innova|crysta|tempo))/i);
+    if (trailingNoteIdx > 4) {
+      rawTo = rawTo.slice(0, trailingNoteIdx).trim();
+    } else {
+      rawTo = rawTo.split(/\r?\n/)[0].replace(/\.\s*$/, '').trim();
+    }
+  }
+
+  const stops = [...viaStops];
+  if (rawTo && rawTo.length >= 2) {
+    const lastStop = stops[stops.length - 1] || '';
+    if (lastStop.toLowerCase() !== rawTo.toLowerCase()) {
+      stops.push(rawTo);
+    }
+  }
+
+  if (!origin || stops.length === 0) return null;
+  return { origin, stops };
+}
+
 /**
  * Pure deterministic fare calculation from verified distance (km) + trip parameters.
  */
@@ -245,14 +319,19 @@ export function calculateQuoteFromDistance({
   const allInEstimatedTotal = totalFare + estimatedToll + permitInfo.total;
   const advance = v.isLargeVehicle ? policies.tempoAdvance : policies.carAdvance;
 
+  const shortOrigin = formatShortPlaceLabel(cleanOrigin);
+  const shortStops = cleanStops.map(formatShortPlaceLabel);
+  const compactMapOrigin = shortOrigin.replace(/\s*\(([^)]+)\)$/, ', $1');
+  const compactMapStops = shortStops.map((s) => s.replace(/\s*\(([^)]+)\)$/, ', $1'));
   const mapsUrl =
-    googleMapsUrl ||
-    (cleanStops.length > 0 ? buildGoogleMapsMultiStopUrl(cleanOrigin, cleanStops, effectiveTripType) : '');
+    cleanStops.length > 0
+      ? buildGoogleMapsMultiStopUrl(compactMapOrigin, compactMapStops, effectiveTripType)
+      : (googleMapsUrl || '');
 
   const routeChain =
     effectiveTripType === 'round'
-      ? [cleanOrigin, ...cleanStops, cleanOrigin].join(' → ')
-      : [cleanOrigin, ...cleanStops].join(' → ');
+      ? [shortOrigin, ...shortStops, shortOrigin].join(' → ')
+      : [shortOrigin, ...shortStops].join(' → ');
 
   return {
     mode: 'outstation',
@@ -385,7 +464,7 @@ function rs(n) {
  * Crisp, unified short-line WhatsApp quotation (mirrors Confirmation & Duty Slip).
  * 100% compliant with RULES.md #11, #13, #14, #19, #20 and communication-tone.md.
  */
-export function formatCleanWhatsAppQuote(q, { customerName = '', travelDates = '', pickupTime = '', quoteRef = '' } = {}) {
+export function formatCleanWhatsAppQuote(q, { customerName = '', travelDates = '', pickupTime = '', quoteRef = '', otherOptions = [] } = {}) {
   if (!q) return '';
   const lines = [];
 
@@ -443,22 +522,35 @@ export function formatCleanWhatsAppQuote(q, { customerName = '', travelDates = '
     : (q.estimatedToll > 0 ? 'Parking' : 'Tolls & Parking');
 
   lines.push(`*Total Fare: ${rs(displayTotal)}*`);
+  if (Array.isArray(otherOptions) && otherOptions.length > 0) {
+    const optText = otherOptions
+      .map((opt) => {
+        const optTotal = opt.mode !== 'local' && (opt.estimatedToll > 0 || opt.permitTotal > 0)
+          ? opt.allInEstimatedTotal
+          : opt.totalFare;
+        const shortName = String(opt.vehicle?.displayName || opt.vehicle?.key || '')
+          .replace(/^Maruti\s+/i, '')
+          .replace(/^Toyota\s+/i, '')
+          .replace(/\s+AC\b/i, '');
+        return `${shortName}: ${rs(optTotal)}`;
+      })
+      .join(' | ');
+    lines.push(`Other Options: ${optText}`);
+  }
 
   lines.push('');
   lines.push('*IMPORTANT INFO*');
   if (q.mode === 'local') {
-    lines.push(`Included: ${q.localHours} hrs / ${q.includedKm} km (Pickup to Drop)`);
-    lines.push(`Extra km: ${rs(q.vehicle.extraKmRate)}/km (ODO reading)`);
+    lines.push(`Included: ${q.localHours} hrs / ${q.includedKm} km`);
+    lines.push(`Extra km: ${rs(q.vehicle.extraKmRate)}/km`);
     lines.push(`Extra hr: ${rs(q.vehicle.extraHrRate)}/hr`);
-    lines.push('AC: Full trip ON');
     lines.push('Tolls & Parking: Actual slip only');
   } else {
-    lines.push(`Included: ${q.billedKm.toLocaleString('en-IN')} km (Pickup to Drop)`);
-    lines.push(`Extra km: ${rs(q.vehicle.extraKmRate)}/km (ODO reading)`);
-    if (q.tripType !== 'oneway') {
-      lines.push('Day limit: Till 11:59 PM');
+    lines.push(`Included: ${q.billedKm.toLocaleString('en-IN')} km`);
+    lines.push(`Extra km: ${rs(q.ratePerKm)}/km`);
+    if (q.hillCharge > 0) {
+      lines.push('AC: ON (off on steep climbs)');
     }
-    lines.push(q.hillCharge > 0 ? 'AC: ON (off on steep climbs)' : 'AC: Full trip ON');
     lines.push(`${extraLabel}: Actual slip only`);
     if (q.googleMapsUrl) {
       lines.push(`Map: ${q.googleMapsUrl}`);
@@ -478,6 +570,11 @@ export function formatCleanWhatsAppQuote(q, { customerName = '', travelDates = '
   return lines.join('\n');
 }
 
+function hasExplicitVehicleMention(text = '') {
+  const low = String(text || '').toLowerCase();
+  return /\b(dzire|etios|sedan|ertiga|xl6|carens|innova|crysta|tempo|traveller|traveler|urbania|mini\s*bus|minibus|bus|suv|muv|\d{1,2}\s*-?\s*seater|\d{1,2}\s*(?:pax|people|persons|passengers|members|adults))\b/i.test(low);
+}
+
 /**
  * Lightweight Gemini JSON-only intent extractor for AI Chat & Admin Copilot.
  * Extracts ONLY structured fields; NEVER calculates fares or distances.
@@ -495,6 +592,92 @@ export async function extractTripIntent(message = '', history = [], geminiApiKey
     /^(?:show|open|share|give|send)\s+(?:me\s+)?(?:the\s+)?[a-z0-9\s-]+\s+(?:page|link|url)\b/.test(lowGuard)
   ) {
     return { isQuoteRequest: false, stops: [] };
+  }
+
+  // Priority 0A: Follow-up vehicle / number / pax selection after a vehicle-picker prompt
+  const VEHICLE_OPTION_INDEX_MAP = {
+    '1': 'Swift Dzire',
+    '2': 'Maruti Ertiga',
+    '3': 'Innova',
+    '4': 'Innova Crysta',
+    '5': 'Tempo Traveller',
+  };
+  const trimmedNum = text.replace(/^[#\s.()]+|[#\s.()]+$/g, '');
+  const isFollowupVehiclePick =
+    Array.isArray(history) &&
+    history.length > 0 &&
+    !parseStructuredRouteMessage(text) &&
+    (Boolean(VEHICLE_OPTION_INDEX_MAP[trimmedNum]) || (hasExplicitVehicleMention(text) && text.length <= 80));
+
+  if (isFollowupVehiclePick) {
+    const priorUserMsgs = history
+      .filter((m) => m && m.role === 'user')
+      .map((m) => String(m.content || m.text || '').trim())
+      .filter(Boolean)
+      .reverse();
+    const prevStructuredMsg = priorUserMsgs.find((m) => Boolean(parseStructuredRouteMessage(m)));
+    if (prevStructuredMsg) {
+      const prevStructured = parseStructuredRouteMessage(prevStructuredMsg);
+      const prevLocal = parseInquiryTextLocally(prevStructuredMsg);
+      const curLocal = parseInquiryTextLocally(text);
+      const pickedKey = VEHICLE_OPTION_INDEX_MAP[trimmedNum] || curLocal.vehicleKeys?.[0] || text;
+      const v = resolveVehicle(pickedKey, curLocal.paxCount || prevLocal.paxCount);
+      const pickupTimeMatch = prevStructuredMsg.match(/\b(?:leave|leaving|start|starting|depart|pickup|pick\s*up)\s*(?:at|by|around)?\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm))\b/i);
+      const pickupTime = prevLocal.pickupTime || (pickupTimeMatch ? pickupTimeMatch[1].toUpperCase().replace(/\s+/g, ' ') : '');
+      const prevLow = prevStructuredMsg.toLowerCase();
+      const explicitOneWay =
+        prevStructured.stops.length === 1 &&
+        /\b(?:one\s*way|one-way|drop\s*only|single\s*drop)\b/i.test(prevLow) &&
+        !/\b(?:round\s*trip|return)\b/i.test(prevLow);
+
+      return {
+        isQuoteRequest: true,
+        origin: prevStructured.origin,
+        stops: prevStructured.stops,
+        days: Math.max(1, Number(curLocal.days || prevLocal.days) || 1),
+        vehicle: v.key,
+        vehicleMentioned: true,
+        paxCount: curLocal.paxCount || prevLocal.paxCount || null,
+        tripType: explicitOneWay ? 'oneway' : 'round',
+        localHours: 0,
+        gst: Boolean(curLocal.needGst || prevLocal.needGst),
+        discount: 0,
+        travelDates: curLocal.travelDates || prevLocal.travelDates || '',
+        pickupTime,
+      };
+    }
+  }
+
+  // Priority 0B: Lossless deterministic extraction for structured From / Via (Stops) / To messages
+  const structuredRoute = parseStructuredRouteMessage(text);
+  if (structuredRoute) {
+    const localParsed = parseInquiryTextLocally(text);
+    const low = text.toLowerCase();
+    const discMatch = low.match(/(?:discount|off)\s*(?:of\s*)?(?:rs\.?|₹)?\s*(\d{2,5})|(?:rs\.?|₹)?\s*(\d{2,5})\s*(?:discount|off)/);
+    const discount = discMatch ? parseInt(discMatch[1] || discMatch[2], 10) : 0;
+    const v = resolveVehicle(localParsed.vehicleKeys?.[0] || text, localParsed.paxCount);
+    const pickupTimeMatch = text.match(/\b(?:leave|leaving|start|starting|depart|pickup|pick\s*up)\s*(?:at|by|around)?\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm))\b/i);
+    const pickupTime = localParsed.pickupTime || (pickupTimeMatch ? pickupTimeMatch[1].toUpperCase().replace(/\s+/g, ' ') : '');
+    const explicitOneWay =
+      structuredRoute.stops.length === 1 &&
+      /\b(?:one\s*way|one-way|drop\s*only|single\s*drop)\b/i.test(low) &&
+      !/\b(?:round\s*trip|return)\b/i.test(low);
+
+    return {
+      isQuoteRequest: true,
+      origin: structuredRoute.origin,
+      stops: structuredRoute.stops,
+      days: Math.max(1, Number(localParsed.days) || 1),
+      vehicle: v.key,
+      vehicleMentioned: hasExplicitVehicleMention(text),
+      paxCount: localParsed.paxCount || null,
+      tripType: explicitOneWay ? 'oneway' : 'round',
+      localHours: 0,
+      gst: Boolean(localParsed.needGst),
+      discount,
+      travelDates: localParsed.travelDates || '',
+      pickupTime,
+    };
   }
 
   const recentContext = (Array.isArray(history) ? history.slice(-4) : [])
@@ -522,7 +705,8 @@ Return ONLY valid JSON with these exact keys:
 
 Rules:
 - Set isQuoteRequest=true whenever the user asks for a fare, quote, package rate, or route price with at least 1 destination or local hours.
-- Preserve exact stop order! Example: "chennai - rameshwaram - madurai - pondicherry - chennai 3 days tempo 12 seater" => origin: "Chennai", stops: ["Rameswaram", "Madurai", "Pondicherry"], days: 3, vehicle: "Tempo Traveller", tripType: "round".
+- Preserve EVERY stop, temple, hotel, and town in exact order! NEVER drop intermediate stops (e.g., Sriperumbudur, Kanchipuram temples, Thiruttani) or collapse multiple temples into one city name.
+- Example: "chennai - rameshwaram - madurai - pondicherry - chennai 3 days tempo 12 seater" => origin: "Chennai", stops: ["Rameswaram", "Madurai", "Pondicherry"], days: 3, vehicle: "Tempo Traveller", tripType: "round".
 - Never confuse "12 seater" with paxCount; map "tempo 12 seater" to vehicle: "Tempo Traveller".
 - If this is a follow-up (e.g. "make it 4 days" or "what about crysta?"), merge with Recent Conversation.
 
@@ -556,6 +740,8 @@ ${text}`;
         const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
         const parsed = JSON.parse(rawJson);
         if (parsed && typeof parsed === 'object') {
+          const combinedForVehicle = `${recentContext}\n${text}`;
+          parsed.vehicleMentioned = hasExplicitVehicleMention(combinedForVehicle) || Boolean(parsed.paxCount);
           return parsed;
         }
       }
@@ -620,6 +806,7 @@ ${text}`;
     stops,
     days: Math.max(1, Number(localParsed.days) || 1),
     vehicle: v.key,
+    vehicleMentioned: hasExplicitVehicleMention(text),
     paxCount: localParsed.paxCount || null,
     tripType: localHours > 0 ? 'local' : (localParsed.tripType === 'oneway' ? 'oneway' : 'round'),
     localHours,
@@ -627,5 +814,235 @@ ${text}`;
     discount,
     travelDates: localParsed.travelDates || '',
     pickupTime: localParsed.pickupTime || '',
+  };
+}
+
+/**
+ * Mandatory Pre-Delivery Validation Gate.
+ * Verifies stop preservation, Google Routes source & leg count, interstate permits,
+ * arithmetic integrity, and one-way vehicle guardrails BEFORE any quote is delivered.
+ */
+export function validateQuoteBeforeDelivery({ rawMessage = '', intent = null, quote = null } = {}) {
+  const errors = [];
+  const warnings = [];
+
+  if (!quote || typeof quote !== 'object') {
+    return { passed: false, errors: ['EMPTY_QUOTE'], warnings };
+  }
+
+  // 1. Stop preservation check against structured raw input
+  const structured = parseStructuredRouteMessage(rawMessage);
+  if (structured && structured.stops.length > 0) {
+    const actualStops = Array.isArray(quote.stops) ? quote.stops : [];
+    if (actualStops.length < structured.stops.length) {
+      errors.push(`STOP_COUNT_MISMATCH: expected ${structured.stops.length} stops from input, got ${actualStops.length}`);
+    }
+  }
+
+  // 2. Outstation Google Routes & leg count check
+  if (quote.mode !== 'local') {
+    if (quote.routeSource !== 'google_routes' && quote.routeSource !== 'manual_km') {
+      errors.push(`NON_GOOGLE_ROUTE_SOURCE: got "${quote.routeSource}" instead of "google_routes"`);
+    }
+    if (!Number.isFinite(Number(quote.actualKm)) || Number(quote.actualKm) <= 0) {
+      errors.push('INVALID_ROUTE_KM');
+    }
+    const stopCount = Array.isArray(quote.stops) ? quote.stops.length : 0;
+    const expectedMinLegs = quote.tripType === 'round' ? stopCount + 1 : stopCount;
+    if (quote.routeSource === 'google_routes' && (!Array.isArray(quote.legs) || quote.legs.length < expectedMinLegs)) {
+      errors.push(`LEG_COUNT_MISMATCH: expected >= ${expectedMinLegs} legs, got ${Array.isArray(quote.legs) ? quote.legs.length : 0}`);
+    }
+
+    // 3. Interstate permit check
+    const nonTnStates = (Array.isArray(quote.crossesStates) ? quote.crossesStates : []).filter((s) => s && s !== 'TN');
+    if (nonTnStates.length > 0 && Number(quote.permitTotal || 0) <= 0) {
+      errors.push(`MISSING_STATE_PERMIT: crosses ${nonTnStates.join(',')} but permitTotal is 0`);
+    }
+
+    // 4. Arithmetic integrity check
+    const expectedBase = quote.billedKm * quote.ratePerKm;
+    if (quote.baseFare !== expectedBase) {
+      errors.push(`BASE_FARE_MISMATCH: ${quote.baseFare} !== ${quote.billedKm} * ${quote.ratePerKm}`);
+    }
+    const expectedBata = quote.days * quote.vehicle.driverBata;
+    if (quote.driverBata !== expectedBata) {
+      errors.push(`BATA_MISMATCH: ${quote.driverBata} !== ${quote.days} * ${quote.vehicle.driverBata}`);
+    }
+    const expectedSubtotal = Math.max(0, quote.baseFare + quote.driverBata + quote.hillCharge - quote.discount);
+    if (quote.subtotal !== expectedSubtotal) {
+      errors.push(`SUBTOTAL_MISMATCH: ${quote.subtotal} !== ${expectedSubtotal}`);
+    }
+    const expectedAllIn = quote.totalFare + (quote.estimatedToll || 0) + (quote.permitTotal || 0);
+    if (quote.allInEstimatedTotal !== expectedAllIn) {
+      errors.push(`ALL_IN_TOTAL_MISMATCH: ${quote.allInEstimatedTotal} !== ${expectedAllIn}`);
+    }
+
+    // 5. One-way large-vehicle guardrail
+    if (quote.vehicle?.isLargeVehicle && quote.tripType === 'oneway') {
+      errors.push('ONEWAY_LARGE_VEHICLE_VIOLATION');
+    }
+  }
+
+  // 6. Unspecified vehicle warning
+  if (intent && intent.vehicleMentioned === false && !intent.paxCount) {
+    warnings.push('VEHICLE_UNSPECIFIED: showed Swift Dzire with Ertiga/Innova comparison options');
+  }
+
+  return {
+    passed: errors.length === 0,
+    errors,
+    warnings,
+  };
+}
+
+/**
+ * Formats a concise, unified vehicle-selection prompt when the customer did not specify
+ * a vehicle or passenger count (prevents silently defaulting to Swift Dzire).
+ */
+export function formatVehicleSelectionPrompt(optionQuotes = [], { travelDates = '', pickupTime = '' } = {}) {
+  if (!Array.isArray(optionQuotes) || optionQuotes.length === 0) return '';
+  const base = optionQuotes[0];
+  const lines = [];
+  lines.push('*KALIDASS TRAVELS — SELECT VEHICLE*');
+  lines.push('');
+  lines.push(`Route: ${base.routeText}`);
+  if (base.mode === 'local') {
+    lines.push(`Trip: Chennai Local (${base.localHours}h / ${base.includedKm} km)`);
+  } else {
+    const tripLabel = base.tripType === 'oneway' ? 'One-Way Drop' : `Round Trip (${base.days} ${base.days === 1 ? 'Day' : 'Days'})`;
+    lines.push(`Trip: ${tripLabel} • ${base.billedKm.toLocaleString('en-IN')} km`);
+  }
+  if (travelDates) lines.push(`Date: ${travelDates}`);
+  if (pickupTime) lines.push(`Pickup: ${pickupTime}`);
+  lines.push('');
+  lines.push('Which vehicle or how many passengers?');
+  optionQuotes.forEach((q, idx) => {
+    const total = q.mode !== 'local' && (q.estimatedToll > 0 || q.permitTotal > 0)
+      ? q.allInEstimatedTotal
+      : q.totalFare;
+    lines.push(`${idx + 1}. ${q.vehicle.displayName}: ${rs(total)}`);
+  });
+  lines.push('');
+  lines.push('(Includes km, driver bata, approx. tolls & state permit. Parking extra.)');
+  lines.push('Reply with a number (1–5), vehicle name, or passenger count for the final quotation.');
+  return lines.join('\n');
+}
+
+/**
+ * Single Canonical Self-Validating Quote Pipeline.
+ * Shared by Website AI Chat, Admin Co-Pilot, and Quote Assistant so every surface
+ * runs Google Routes API first, validates the quote before delivery, asks for vehicle
+ * when unspecified, and outputs identical numbers.
+ */
+export async function generateValidatedQuote({
+  message = '',
+  history = [],
+  geminiApiKey = '',
+  googleRoutesApiKey = '',
+  env = null,
+  quoteRef = '',
+  customerName = '',
+  tariff = baseTariff,
+} = {}) {
+  const intent = await extractTripIntent(message, history, geminiApiKey);
+  if (!intent?.isQuoteRequest || (!intent.stops?.length && !Number(intent.localHours))) {
+    return { handled: false, needsVehicleSelection: false, intent, quote: null, quotes: [], reply: '', followups: [], validation: null };
+  }
+
+  const quote = await computeLiveGoogleQuote({
+    origin: intent.origin || 'Chennai',
+    stops: intent.stops || [],
+    days: intent.days || 1,
+    vehicle: intent.vehicle || 'Swift Dzire',
+    paxCount: intent.paxCount,
+    tripType: intent.tripType || 'round',
+    localHours: intent.localHours || 0,
+    gst: Boolean(intent.gst),
+    discount: Number(intent.discount) || 0,
+    apiKey: googleRoutesApiKey,
+    env,
+    tariff,
+  });
+
+  const validation = validateQuoteBeforeDelivery({ rawMessage: message, intent, quote });
+  if (!validation.passed) {
+    return {
+      handled: false,
+      needsVehicleSelection: false,
+      intent,
+      quote,
+      quotes: [quote],
+      reply: '',
+      followups: [],
+      validation,
+    };
+  }
+
+  // If customer did NOT specify a vehicle or passenger count, NEVER silently lock Swift Dzire!
+  // Reuse the single verified Google Routes result (0 extra API calls) to show all 5 vehicles & ask.
+  if (intent.vehicleMentioned === false && !intent.paxCount && quote.mode !== 'local') {
+    const vehicleMenu = ['Swift Dzire', 'Maruti Ertiga', 'Innova', 'Innova Crysta', 'Tempo Traveller'];
+    const optionQuotes = [];
+    for (const vKey of vehicleMenu) {
+      const optQuote = vKey === quote.vehicle.key
+        ? quote
+        : calculateQuoteFromDistance({
+            origin: quote.origin,
+            stops: quote.stops,
+            routeKm: quote.actualKm,
+            days: quote.days,
+            vehicle: vKey,
+            tripType: quote.tripType,
+            crossesStates: quote.crossesStates,
+            isHillRoute: quote.isHillRoute,
+            hillDestination: quote.hillDestination,
+            legs: quote.legs,
+            durationMinutes: quote.durationMinutes,
+            googleMapsUrl: quote.googleMapsUrl,
+            routeSource: quote.routeSource,
+            gst: quote.gstIncluded,
+            discount: quote.discount,
+            tariff,
+          });
+      const optCheck = validateQuoteBeforeDelivery({ rawMessage: message, intent, quote: optQuote });
+      if (optCheck.passed) {
+        optionQuotes.push(optQuote);
+      }
+    }
+
+    const reply = formatVehicleSelectionPrompt(optionQuotes, {
+      travelDates: intent.travelDates || '',
+      pickupTime: intent.pickupTime || '',
+    });
+    const followups = optionQuotes.map((q) => q.vehicle.displayName);
+
+    return {
+      handled: true,
+      needsVehicleSelection: true,
+      intent,
+      quote: optionQuotes[0] || quote,
+      quotes: optionQuotes,
+      reply,
+      followups,
+      validation,
+    };
+  }
+
+  const reply = formatCleanWhatsAppQuote(quote, {
+    customerName,
+    travelDates: intent.travelDates || '',
+    pickupTime: intent.pickupTime || '',
+    quoteRef,
+  });
+
+  return {
+    handled: true,
+    needsVehicleSelection: false,
+    intent,
+    quote,
+    quotes: [quote],
+    reply,
+    followups: ['Change vehicle type', 'Compare Sedan vs Ertiga vs Tempo', 'Book on WhatsApp'],
+    validation,
   };
 }

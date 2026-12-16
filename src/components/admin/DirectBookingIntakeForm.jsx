@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { ClipboardPaste } from 'lucide-react';
 import ContactPickerControl from './ContactPickerControl.jsx';
+import CustomerOfferControl from './dispatch/CustomerOfferControl.jsx';
 import {
   TRIP_CATEGORIES,
   LOCAL_PACKAGES,
@@ -112,6 +113,13 @@ export default function DirectBookingIntakeForm({
   // Section 3: Fare & Billing Terms
   const [quotedFare, setQuotedFare] = useState('');
   const [agreedRate, setAgreedRate] = useState('');
+  const [customerOffer, setCustomerOffer] = useState({
+    discountType: 'none',
+    discountValue: 0,
+    discountKm: 0,
+    discountAmount: 0,
+    discountLabel: ''
+  });
   const [advance, setAdvance] = useState(0);
   const [tollPolicy, setTollPolicy] = useState('Extra at Actuals');
   const [extraKmRate, setExtraKmRate] = useState(0);
@@ -413,6 +421,13 @@ export default function DirectBookingIntakeForm({
     setStatePermit(0);
     setQuotedFare('');
     setAgreedRate('');
+    setCustomerOffer({
+      discountType: 'none',
+      discountValue: 0,
+      discountKm: 0,
+      discountAmount: 0,
+      discountLabel: ''
+    });
     setExtraKmRate(0);
     setExtraHrRate(0);
     setNightStayCharge(0);
@@ -546,6 +561,13 @@ export default function DirectBookingIntakeForm({
     setStatePermit(0);
     setQuotedFare('');
     setAgreedRate('');
+    setCustomerOffer({
+      discountType: 'none',
+      discountValue: 0,
+      discountKm: 0,
+      discountAmount: 0,
+      discountLabel: ''
+    });
     setAdvance(0);
     setExtraKmRate(0);
     setExtraHrRate(0);
@@ -616,8 +638,16 @@ export default function DirectBookingIntakeForm({
       statePermit: Number(statePermit) || 0,
       tourKey: tripCategory === 'Tour Package' ? tourKey : '',
       dayPlan: activeDayPlan,
-      quotedFare: Number(quotedFare) || 0,
+      quotedFare:
+        customerOffer.discountAmount > 0
+          ? Number(quotedFare) || finalAgreed + Number(customerOffer.discountAmount)
+          : Number(quotedFare) || 0,
       agreedRate: finalAgreed,
+      discountType: customerOffer.discountAmount > 0 ? customerOffer.discountType : 'none',
+      discountValue: customerOffer.discountAmount > 0 ? Number(customerOffer.discountValue) || 0 : 0,
+      discountKm: customerOffer.discountAmount > 0 ? Number(customerOffer.discountKm) || 0 : 0,
+      discountAmount: customerOffer.discountAmount > 0 ? Number(customerOffer.discountAmount) || 0 : 0,
+      discountLabel: customerOffer.discountAmount > 0 ? customerOffer.discountLabel || '' : '',
       advance: finalAdvance,
       balance: Math.max(0, finalAgreed - finalAdvance),
       tollPolicy,
@@ -1662,6 +1692,21 @@ export default function DirectBookingIntakeForm({
                   Negotiated Discount: -₹{negotiatedDiff.toLocaleString('en-IN')}
                 </div>
               )}
+
+              <CustomerOfferControl
+                baseFare={Number(quotedFare) || Number(agreedRate) || 0}
+                includedKm={Number(includedKm) || 0}
+                discountType={customerOffer.discountType}
+                discountValue={customerOffer.discountValue}
+                discountKm={customerOffer.discountKm}
+                onChange={(calc) => {
+                  if (!quotedFare && agreedRate) setQuotedFare(Number(agreedRate) || 0);
+                  setCustomerOffer(calc);
+                  if (calc.finalFare > 0 || calc.quotedFare > 0) {
+                    setAgreedRate(calc.finalFare);
+                  }
+                }}
+              />
             </div>
           )}
         </div>

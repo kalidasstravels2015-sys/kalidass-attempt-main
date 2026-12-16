@@ -131,12 +131,13 @@ export async function detectHillFromRouteCoords(coordinates) {
     return { isHillStation: false, hillElevationM: null, hillClimbM: null };
   }
 
-  // Sample up to 10 points along the final ~30 km of the route (plus destination)
-  // to measure steep ghat climb into the destination without flagging gradual plateaus like Bangalore/Hosur.
+  // Sample up to 12 points along the final ~35% of the route (plus destination)
+  // to measure steep ghat climbs and mountain passes (e.g., Kumily/Peermade into Sabarimala/Nilakkal)
+  // without flagging gradual plateaus like Bangalore/Hosur.
   const n = coordinates.length;
   const sampleIndices = new Set();
-  const tailStartIdx = Math.max(0, n - Math.max(2, Math.ceil(n * 0.25)));
-  const step = Math.max(1, Math.floor((n - 1 - tailStartIdx) / 8));
+  const tailStartIdx = Math.max(0, n - Math.max(2, Math.ceil(n * 0.35)));
+  const step = Math.max(1, Math.floor((n - 1 - tailStartIdx) / 10));
   for (let i = tailStartIdx; i < n - 1; i += step) {
     sampleIndices.add(i);
   }
@@ -165,19 +166,32 @@ export async function detectHillFromRouteCoords(coordinates) {
     const destElevationM = Math.round(elevations[elevations.length - 1]);
     const minApproachM = Math.min(...elevations);
     const maxApproachM = Math.max(...elevations);
-    const hillClimbM = Math.round(Math.max(destElevationM - minApproachM, maxApproachM - minApproachM));
+    const fullClimbM = Math.round(Math.max(destElevationM - minApproachM, maxApproachM - minApproachM));
+
+    // Final-approach climb (last ~25% of route) avoids flagging gradual highway plateaus like Krishnagiri -> Bangalore
+    const tailSliceStart = Math.max(0, Math.floor(elevations.length * 0.3));
+    const tailElevations = elevations.slice(tailSliceStart);
+    const tailMinM = Math.min(...tailElevations);
+    const tailMaxM = Math.max(...tailElevations);
+    const hillClimbM = Math.round(Math.max(destElevationM - tailMinM, tailMaxM - tailMinM));
 
     // True hill station / ghat climb:
     // 1. High-altitude hill station (> 1,050 m; excludes Bangalore ~910 m & Hosur ~880 m)
-    // 2. Or steep ghat climb (>= 250 m climb in approach) reaching >= 600 m (catches Yelagiri ~843 m, Javadi ~742 m, Tirumala ~853 m)
+    // 2. Or steep ghat climb (>= 250 m climb in final approach) reaching >= 600 m (catches Yelagiri ~843 m, Javadi ~742 m, Tirumala ~853 m)
+    // 3. Or major mountain/ghat pass crossed on approach (peak >= 950 m, climb >= 600 m, descent >= 300 m into valley; catches Sabarimala / Nilakkal / Pamba via Kumily–Peermade Western Ghats)
+    const crossedMajorGhatPass =
+      maxApproachM >= 950 &&
+      fullClimbM >= 600 &&
+      (maxApproachM - destElevationM) >= 300;
     const isHillStation =
       destElevationM >= 1050 ||
-      (destElevationM >= 600 && hillClimbM >= 250);
+      (destElevationM >= 600 && hillClimbM >= 250) ||
+      crossedMajorGhatPass;
 
     return {
       isHillStation,
       hillElevationM: destElevationM,
-      hillClimbM,
+      hillClimbM: crossedMajorGhatPass ? fullClimbM : hillClimbM,
     };
   } catch (_) {
     return { isHillStation: false, hillElevationM: null, hillClimbM: null };
@@ -774,9 +788,9 @@ export const KNOWN_DESTINATIONS = {
   cochin: { name: 'Kochi / Ernakulam', oneWayKm: 687, roundTripKm: 1374, stateCode: 'KL', defaultDays: 3, corridor: 'nh32_coimbatore', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'veeracholapuram', 'nathakkarai', 'mettupatti', 'vaikuntham', 'vijayamangalam', 'kaniyur', 'pampampallam', 'panniyankara', 'paliyekkara'] },
   wayanad: { name: 'Wayanad Hills', oneWayKm: 625, roundTripKm: 1250, stateCode: 'KL', defaultDays: 3, corridor: 'nh48_dharmapuri', plazaIds: ['nemili-sriperumbudur', 'chennasamudram', 'pallikonda', 'vaniyambadi', 'krishnagiri', 'attibele', 'nice-road-blr', 'kaniminike', 'ganangur'] },
   alleppey: { name: 'Alleppey Backwaters', oneWayKm: 703, roundTripKm: 1406, stateCode: 'KL', defaultDays: 4, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'ponnambalapatti', 'sevugampatti'] },
-  sabarimala: { name: 'Sabarimala Pilgrimage', oneWayKm: 672, roundTripKm: 1344, stateCode: 'KL', defaultDays: 3, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'ponnambalapatti', 'sevugampatti'] },
-  nilakkal: { name: 'Sabarimala (Nilakkal)', oneWayKm: 672, roundTripKm: 1344, stateCode: 'KL', defaultDays: 3, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'ponnambalapatti', 'sevugampatti'] },
-  pamba: { name: 'Sabarimala (Pamba)', oneWayKm: 672, roundTripKm: 1344, stateCode: 'KL', defaultDays: 3, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'ponnambalapatti', 'sevugampatti'] },
+  sabarimala: { name: 'Sabarimala Pilgrimage', oneWayKm: 672, roundTripKm: 1344, stateCode: 'KL', defaultDays: 3, isHillStation: true, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'ponnambalapatti', 'sevugampatti'] },
+  nilakkal: { name: 'Sabarimala (Nilakkal)', oneWayKm: 672, roundTripKm: 1344, stateCode: 'KL', defaultDays: 3, isHillStation: true, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'ponnambalapatti', 'sevugampatti'] },
+  pamba: { name: 'Sabarimala (Pamba)', oneWayKm: 672, roundTripKm: 1344, stateCode: 'KL', defaultDays: 3, isHillStation: true, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'ponnambalapatti', 'sevugampatti'] },
   nellore: { name: 'Nellore', oneWayKm: 175, roundTripKm: 350, stateCode: 'AP', defaultDays: 1, corridor: 'nh16_tirupati', plazaIds: ['nallur', 'sullurpeta', 'budanam', 'venkatachalam'] },
   vijayawada: { name: 'Vijayawada', oneWayKm: 455, roundTripKm: 910, stateCode: 'AP', defaultDays: 2, corridor: 'nh16_tirupati', plazaIds: ['nallur', 'sullurpeta', 'budanam', 'venkatachalam', 'tangutur', 'bolapalli', 'kaza'] },
   hyderabad: { name: 'Hyderabad', oneWayKm: 630, roundTripKm: 1260, stateCode: 'TS', defaultDays: 3, corridor: 'nh16_tirupati', plazaIds: ['nallur', 'sullurpeta', 'budanam', 'venkatachalam', 'tangutur', 'bolapalli', 'kaza', 'chillakallu', 'korlapahad', 'panthangi'] },
@@ -960,7 +974,7 @@ export function estimateRoadKmFromCoords(originCoords, destCoords) {
 
 // ── In-memory + sessionStorage cache for free routing responses ──
 const routeMemoryCache = new Map();
-const CACHE_PREFIX = 'kt_route_km_v12:';
+const CACHE_PREFIX = 'kt_route_km_v13:';
 
 function readCachedRoute(cacheKey) {
   if (routeMemoryCache.has(cacheKey)) return routeMemoryCache.get(cacheKey);
@@ -1055,6 +1069,7 @@ export async function resolveExactRouteDistance({
       routeLabel: getKnownRouteLabel(matched),
       crossesStates: matched.crossesStates || (matched.stateCode && matched.stateCode !== 'TN' ? [matched.stateCode] : []),
       entryCheckpost: getKnownEntryCheckpost(matched),
+      isHillStation: Boolean(matched.isHillStation),
       alternatives: [],
     };
   }
@@ -1165,6 +1180,7 @@ export async function resolveExactRouteDistance({
       routeLabel: getKnownRouteLabel(matched),
       crossesStates: matched.crossesStates || (matched.stateCode && matched.stateCode !== 'TN' ? [matched.stateCode] : []),
       entryCheckpost: getKnownEntryCheckpost(matched),
+      isHillStation: Boolean(matched.isHillStation),
       alternatives: [],
     };
   }

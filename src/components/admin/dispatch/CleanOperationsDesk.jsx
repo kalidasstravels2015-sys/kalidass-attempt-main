@@ -31,6 +31,7 @@ import EditTripModal from './EditTripModal.jsx';
 import CompleteTripModal from './CompleteTripModal.jsx';
 import QuickRepliesModal from './QuickRepliesModal.jsx';
 import WebhookSettingsPanel from './WebhookSettingsPanel.jsx';
+import CustomerOfferControl from './CustomerOfferControl.jsx';
 import { fireCustomWebhook } from './whatsappOpsStore.js';
 import {
   PIN_KEY,
@@ -75,7 +76,9 @@ import {
   buildEnhancedDriverDutySlipWA,
   buildDriverCloseLinkWA,
   buildCustomerFinalBillAndReviewWA,
-  buildFollowUpReminderWA
+  buildFollowUpReminderWA,
+  computeCustomerDiscount,
+  findLastCustomerOffer
 } from '../../../utils/adminBookingHelper.js';
 import { loadImportedContacts, buildUnifiedContactsList } from '../../../utils/contactBookHelper.js';
 import {
@@ -133,7 +136,15 @@ export default function CleanOperationsDesk() {
   const [postAssignTrip, setPostAssignTrip] = useState(null);
   const [confirmingQuoteTrip, setConfirmingQuoteTrip] = useState(null);
   const [confirmAdvInput, setConfirmAdvInput] = useState('');
+  const [confirmBaseFareInput, setConfirmBaseFareInput] = useState('');
   const [confirmFareInput, setConfirmFareInput] = useState('');
+  const [confirmOffer, setConfirmOffer] = useState({
+    discountType: 'none',
+    discountValue: 0,
+    discountKm: 0,
+    discountAmount: 0,
+    discountLabel: ''
+  });
 
   // Quick Add Driver in Drivers Tab
   const [newDrvName, setNewDrvName] = useState('');
@@ -624,12 +635,20 @@ export default function CleanOperationsDesk() {
     if (e) e.preventDefault();
     if (!confirmingQuoteTrip) return;
     const fare = Number(confirmFareInput) || 0;
+    const baseFare = Number(confirmBaseFareInput) || fare;
     const adv = Number(confirmAdvInput) || 0;
+    const hasDiscount = confirmOffer.discountType !== 'none' && Number(confirmOffer.discountAmount) > 0;
     const confirmedTrip = {
       ...confirmingQuoteTrip,
+      quotedFare: hasDiscount ? baseFare : Number(confirmingQuoteTrip.quotedFare) || 0,
       agreedRate: fare,
       advance: adv,
       balance: Math.max(0, fare - adv),
+      discountType: hasDiscount ? confirmOffer.discountType : 'none',
+      discountValue: hasDiscount ? Number(confirmOffer.discountValue) || 0 : 0,
+      discountKm: hasDiscount ? Number(confirmOffer.discountKm) || 0 : 0,
+      discountAmount: hasDiscount ? Number(confirmOffer.discountAmount) || 0 : 0,
+      discountLabel: hasDiscount ? confirmOffer.discountLabel || '' : '',
       manifestStatus: 'Confirmed'
     };
     saveTrip(confirmedTrip);
@@ -940,9 +959,21 @@ export default function CleanOperationsDesk() {
                             key={trip.id}
                             trip={trip}
                             onConfirmAdvance={(t) => {
+                              const origFare =
+                                Number(t.quotedFare) > Number(t.agreedRate)
+                                  ? Number(t.quotedFare)
+                                  : Number(t.agreedRate) || 0;
                               setConfirmingQuoteTrip(t);
+                              setConfirmBaseFareInput(origFare ? String(origFare) : '');
                               setConfirmFareInput(String(t.agreedRate || ''));
                               setConfirmAdvInput(String(t.advance || '500'));
+                              setConfirmOffer({
+                                discountType: t.discountType || 'none',
+                                discountValue: Number(t.discountValue) || 0,
+                                discountKm: Number(t.discountKm) || 0,
+                                discountAmount: Number(t.discountAmount) || 0,
+                                discountLabel: t.discountLabel || ''
+                              });
                             }}
                             onAssignDriver={(t) => setAssigningTrip(t)}
                             onStartTrip={handleStartTrip}
@@ -972,6 +1003,22 @@ export default function CleanOperationsDesk() {
 
         {activeTab === 'drivers' && (
           <div className="space-y-4 max-w-3xl mx-auto">
+            <div className="bg-slate-900 text-white rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+              <div>
+                <h2 className="font-extrabold text-sm">Full Fleet &amp; Attachments Directory</h2>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Search drivers &amp; vehicles by Chennai location, model, plate, and approve pending <code>/attach-cab/</code> requests.
+                </p>
+              </div>
+              <a
+                href="/admin/fleet/"
+                className="shrink-0 min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition"
+              >
+                <Search className="w-4 h-4" />
+                <span>Open Fleet Directory</span>
+              </a>
+            </div>
+
             <form
               onSubmit={handleAddDriverTab}
               className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3"
@@ -1292,6 +1339,7 @@ export default function CleanOperationsDesk() {
           showToast(`Saved #${trip.id}!`);
         }}
         savedContacts={savedContacts}
+        trips={trips}
         onImportedContactsChange={setImportedContacts}
         showToast={showToast}
       />
@@ -1303,12 +1351,14 @@ export default function CleanOperationsDesk() {
         onAssign={handleAssignDriver}
         onSaveNewDriverAndAssign={handleSaveNewDriverAndAssign}
         savedContacts={savedContacts}
+        trips={trips}
         onImportedContactsChange={setImportedContacts}
         showToast={showToast}
       />
 
       <EditTripModal
         trip={editingTrip}
+        trips={trips}
         onClose={() => setEditingTrip(null)}
         onSave={(updated) => {
           saveTrip(updated);
@@ -1384,20 +1434,75 @@ export default function CleanOperationsDesk() {
           <form
             onSubmit={handleConfirmQuoteSubmit}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-t-3xl sm:rounded-2xl p-5 pb-safe max-w-sm w-full space-y-3 shadow-2xl"
+            className="bg-white rounded-t-3xl sm:rounded-2xl p-5 pb-safe max-w-md w-full space-y-3 shadow-2xl max-h-[92dvh] overflow-y-auto"
           >
             <h3 className="font-bold text-base text-slate-900">Confirm &amp; Record Advance</h3>
-            <p className="text-xs text-slate-500">{confirmingQuoteTrip.customerName}</p>
-            <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Final Agreed Fare (₹)</label>
-              <input
-                type="number"
-                required
-                value={confirmFareInput}
-                onChange={(e) => setConfirmFareInput(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 border border-slate-300 rounded-xl text-sm font-mono font-bold"
-              />
+            <p className="text-xs text-slate-500">
+              {confirmingQuoteTrip.customerName}
+              {confirmingQuoteTrip.vehicle ? ` • ${confirmingQuoteTrip.vehicle}` : ''}
+            </p>
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Standard Fare (₹)</label>
+                <input
+                  type="number"
+                  required
+                  value={confirmBaseFareInput}
+                  onChange={(e) => {
+                    const nextBase = e.target.value;
+                    setConfirmBaseFareInput(nextBase);
+                    const calc = computeCustomerDiscount({
+                      baseFare: Number(nextBase) || 0,
+                      discountType: confirmOffer.discountType,
+                      discountValue: confirmOffer.discountValue,
+                      kmBasis: confirmOffer.discountKm || confirmingQuoteTrip.includedKm || 250
+                    });
+                    setConfirmOffer(calc);
+                    setConfirmFareInput(calc.finalFare ? String(calc.finalFare) : nextBase);
+                  }}
+                  className="w-full min-h-[44px] px-3 py-2 border border-slate-300 rounded-xl text-sm font-mono font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Final Agreed Fare (₹)</label>
+                <input
+                  type="number"
+                  required
+                  value={confirmFareInput}
+                  onChange={(e) => {
+                    setConfirmFareInput(e.target.value);
+                    if (confirmOffer.discountType !== 'none') {
+                      setConfirmOffer({
+                        discountType: 'none',
+                        discountValue: 0,
+                        discountKm: 0,
+                        discountAmount: 0,
+                        discountLabel: ''
+                      });
+                    }
+                  }}
+                  className="w-full min-h-[44px] px-3 py-2 border border-slate-300 rounded-xl text-sm font-mono font-bold text-slate-900"
+                />
+              </div>
             </div>
+
+            <CustomerOfferControl
+              baseFare={Number(confirmBaseFareInput) || Number(confirmFareInput) || 0}
+              includedKm={Number(confirmingQuoteTrip.includedKm) || 0}
+              discountType={confirmOffer.discountType}
+              discountValue={confirmOffer.discountValue}
+              discountKm={confirmOffer.discountKm}
+              suggestedOffer={findLastCustomerOffer(
+                trips.filter((t) => normalizeIdKey(t.id) !== normalizeIdKey(confirmingQuoteTrip.id)),
+                confirmingQuoteTrip.phone,
+                confirmingQuoteTrip.customerName
+              )}
+              onChange={(calc) => {
+                setConfirmOffer(calc);
+                setConfirmFareInput(String(calc.finalFare || 0));
+              }}
+            />
+
             <div>
               <label className="block text-[11px] font-bold text-slate-600 mb-1">Advance Received (₹)</label>
               <input
@@ -1407,6 +1512,12 @@ export default function CleanOperationsDesk() {
                 onChange={(e) => setConfirmAdvInput(e.target.value)}
                 className="w-full min-h-[44px] px-3 py-2 border border-slate-300 rounded-xl text-sm font-mono font-bold"
               />
+            </div>
+            <div className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 flex items-center justify-between text-xs font-mono">
+              <span className="text-slate-600">Balance after Advance</span>
+              <strong className="text-slate-900">
+                ₹{Math.max(0, (Number(confirmFareInput) || 0) - (Number(confirmAdvInput) || 0)).toLocaleString('en-IN')}
+              </strong>
             </div>
             <div className="flex gap-2 pt-1">
               <button
@@ -1427,7 +1538,7 @@ export default function CleanOperationsDesk() {
                 onClick={() => handleConfirmQuoteSubmit(null, true)}
                 className="flex-1 min-h-[46px] bg-blue-600 text-white font-bold text-xs rounded-xl"
               >
-                Confirm &amp; Assign →
+                Confirm &amp; Assign
               </button>
             </div>
           </form>

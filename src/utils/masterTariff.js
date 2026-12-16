@@ -362,6 +362,11 @@ const HILL_STATION_ZONES = [
   // Interstate South India Hill Stations (KL / KA / AP)
   { label: 'munnar', lat: 10.0889, lng: 77.0595, radiusMeters: 10000 },
   { label: 'thekkady', lat: 9.6031, lng: 77.1615, radiusMeters: 6000 },
+  { label: 'kumily', lat: 9.6064, lng: 77.1695, radiusMeters: 6000 },
+  { label: 'peermade', lat: 9.5750, lng: 76.9850, radiusMeters: 8000 },
+  { label: 'sabarimala', lat: 9.4328, lng: 77.0819, radiusMeters: 12000 },
+  { label: 'pamba', lat: 9.4139, lng: 77.0684, radiusMeters: 8000 },
+  { label: 'nilakkal', lat: 9.3910, lng: 76.9708, radiusMeters: 8000 },
   { label: 'vagamon', lat: 9.6862, lng: 76.9052, radiusMeters: 6500 },
   { label: 'wayanad', lat: 11.6085, lng: 76.0836, radiusMeters: 18000 },
   { label: 'coorg', lat: 12.4244, lng: 75.7382, radiusMeters: 15000 },

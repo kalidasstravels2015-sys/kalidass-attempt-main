@@ -69,6 +69,15 @@ export default function TripCard({
                 Driver Submitted
               </span>
             )}
+            {Number(trip.discountAmount) > 0 && (
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+                {trip.discountType === 'percent' && Number(trip.discountValue) > 0
+                  ? `${trip.discountValue}% Off (-₹${Number(trip.discountAmount).toLocaleString('en-IN')})`
+                  : trip.discountType === 'per_km' && Number(trip.discountValue) > 0
+                  ? `₹${trip.discountValue}/km Off (-₹${Number(trip.discountAmount).toLocaleString('en-IN')})`
+                  : `Offer -₹${Number(trip.discountAmount).toLocaleString('en-IN')}`}
+              </span>
+            )}
           </div>
           {trip.phone && (
             <a

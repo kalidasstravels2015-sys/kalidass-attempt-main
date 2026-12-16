@@ -3,9 +3,7 @@
 // Uses shared Master Tariff + communication-tone.md prompt & Gemini 4 Neon (with Flash fallbacks)
 import { getFormattedDateCode, formatWhatsAppRefId } from '../../../src/utils/sequenceGenerator.js';
 import {
-  extractTripIntent,
-  computeLiveGoogleQuote,
-  formatCleanWhatsAppQuote,
+  generateValidatedQuote,
 } from '../../../src/lib/pricingCore.js';
 import {
   COPILOT_CANDIDATE_MODELS,
@@ -70,36 +68,26 @@ export async function onRequestPost({ request, env }) {
 
     const apiKey = (env && env.GEMINI_API_KEY) || (typeof process !== 'undefined' && process.env && process.env.GEMINI_API_KEY);
 
-    // 0. Fast Deterministic Google Routes Core (ONLY for single-vehicle text-only quote requests with no attachments)
+    // 0. Unified Google Routes + Self-Validating Pricing Core (text-only quote requests with no attachments)
     if (promptText && allAttachments.length === 0 && !mentionsMultipleVehicles(promptText)) {
       try {
         const dateCode = getFormattedDateCode();
         const defaultQuoteRef = formatWhatsAppRefId(`Q-${dateCode}-1`);
-        const intent = await extractTripIntent(promptText, history.slice(-6), apiKey);
-        if (intent?.isQuoteRequest && (intent.stops?.length > 0 || Number(intent.localHours) > 0)) {
-          const quote = await computeLiveGoogleQuote({
-            origin: intent.origin || 'Chennai',
-            stops: intent.stops || [],
-            days: intent.days || 1,
-            vehicle: intent.vehicle || 'Swift Dzire',
-            paxCount: intent.paxCount,
-            tripType: intent.tripType || 'round',
-            localHours: intent.localHours || 0,
-            gst: Boolean(intent.gst),
-            discount: Number(intent.discount) || 0,
-            env,
-          });
-          const reply = formatCleanWhatsAppQuote(quote, {
-            travelDates: intent.travelDates || '',
-            pickupTime: intent.pickupTime || '',
-            quoteRef: defaultQuoteRef,
-          });
+        const result = await generateValidatedQuote({
+          message: promptText,
+          history: history.slice(-6),
+          geminiApiKey: apiKey || '',
+          env,
+          quoteRef: defaultQuoteRef,
+        });
+        if (result.handled && result.validation?.passed) {
           return new Response(JSON.stringify({
             success: true,
-            reply,
+            reply: result.reply,
             source: 'google_routes_pricing_core',
             model: 'google_routes_pricing_core',
-            quotes: [quote],
+            quotes: result.quotes,
+            validation: result.validation,
             grounding: null,
           }), {
             status: 200,

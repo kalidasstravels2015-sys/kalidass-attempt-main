@@ -174,8 +174,8 @@ export default {
           "return24h": 185
         },
         "bus": {
-          "single": 250,
-          "return24h": 375
+          "single": 260,
+          "return24h": 390
         }
       }
     },
@@ -196,8 +196,8 @@ export default {
           "return24h": 180
         },
         "bus": {
-          "single": 235,
-          "return24h": 350
+          "single": 255,
+          "return24h": 380
         }
       }
     },
@@ -262,8 +262,8 @@ export default {
           "return24h": 290
         },
         "bus": {
-          "single": 370,
-          "return24h": 555
+          "single": 385,
+          "return24h": 575
         }
       }
     },
@@ -284,8 +284,8 @@ export default {
           "return24h": 180
         },
         "bus": {
-          "single": 240,
-          "return24h": 355
+          "single": 250,
+          "return24h": 370
         }
       }
     },
@@ -790,8 +790,8 @@ export default {
           "return24h": 330
         },
         "bus": {
-          "single": 460,
-          "return24h": 690
+          "single": 445,
+          "return24h": 665
         }
       }
     },
@@ -800,8 +800,8 @@ export default {
       "name": "Vanagaram (Chennai Bypass)",
       "highway": "Chennai Bypass / NH-48",
       "state": "Tamil Nadu",
-      "lat": 13.0524,
-      "lng": 80.1624,
+      "lat": 13.043526,
+      "lng": 80.149598,
       "rates": {
         "car": {
           "single": 55,

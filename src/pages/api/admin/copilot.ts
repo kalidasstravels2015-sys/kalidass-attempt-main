@@ -7,9 +7,7 @@ import { cleanWhatsAppText } from '../../../utils/cleanWhatsAppText.js';
 import { getFormattedDateCode, formatWhatsAppRefId } from '../../../utils/sequenceGenerator.js';
 import { isVehicleEligibleForOneWay } from '../../../utils/routeDistanceAndToll';
 import {
-  extractTripIntent,
-  computeLiveGoogleQuote,
-  formatCleanWhatsAppQuote,
+  generateValidatedQuote,
 } from '../../../lib/pricingCore.js';
 import {
   COPILOT_CANDIDATE_MODELS,
@@ -218,32 +216,22 @@ export async function processCopilotQuery(params: CopilotQueryParams) {
       const dateCode = getFormattedDateCode();
       const defaultQuoteRef = formatWhatsAppRefId(`Q-${dateCode}-1`);
       const routesKey = getEnvKey('GOOGLE_ROUTES_API_KEY') || '';
-      const intent = await extractTripIntent(promptText, history.slice(-6), apiKey || '');
-      if (intent?.isQuoteRequest && (intent.stops?.length > 0 || Number(intent.localHours) > 0)) {
-        const quote = await computeLiveGoogleQuote({
-          origin: intent.origin || 'Chennai',
-          stops: intent.stops || [],
-          days: intent.days || 1,
-          vehicle: intent.vehicle || 'Swift Dzire',
-          paxCount: intent.paxCount,
-          tripType: intent.tripType || 'round',
-          localHours: intent.localHours || 0,
-          gst: Boolean(intent.gst),
-          discount: Number(intent.discount) || 0,
-          apiKey: routesKey,
-        });
-        const reply = formatCleanWhatsAppQuote(quote, {
-          travelDates: intent.travelDates || '',
-          pickupTime: intent.pickupTime || '',
-          quoteRef: defaultQuoteRef,
-        });
+      const result = await generateValidatedQuote({
+        message: promptText,
+        history: history.slice(-6),
+        geminiApiKey: apiKey || '',
+        googleRoutesApiKey: routesKey,
+        quoteRef: defaultQuoteRef,
+      });
+      if (result.handled && result.validation?.passed) {
         return {
           success: true,
-          reply,
+          reply: result.reply,
           source: 'google_routes_pricing_core',
           model: 'google_routes_pricing_core',
           detectedPhone,
-          quotes: [quote],
+          quotes: result.quotes,
+          validation: result.validation,
           grounding: null,
         };
       }

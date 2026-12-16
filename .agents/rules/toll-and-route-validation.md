@@ -2,6 +2,11 @@
 
 All route definitions, toll plaza mappings, and toll UI displays across the codebase must follow these validation rules so customer quotes are accurate from every pickup zone.
 
+## 0. Google Routes API First (Mandatory Primary Routing & Toll Engine)
+- **Always Use Google Routes API First:** Every route distance, driving duration, multi-stop leg breakdown, state-border crossing, and NHAI/TNRDC toll calculation MUST call **Google Routes API** (`computeGoogleRoute` in `src/lib/googleRoutes.js` / `/api/route-distance`) FIRST.
+- **Zero Premature Fallbacks:** Never skip Google Routes API in favor of offline coordinate estimates (`computeOfflineMultiStopRoute`), bare `calculateUnifiedQuoteSync` without `routeData`, `search_web` distance guesses, or OSRM unless Google Routes API is genuinely unavailable (missing key or network failure).
+- **Mandatory Multi-Stop Toll Calculation:** After `computeGoogleRoute` returns `legs` and polyline-matched `plazas`, always compute exact FASTag tolls via `calculateMultiStopToll` (multi-stop) or `calculateExactRouteToll` (single-stop). For 1-day trips with verified Google Routes plazas, include the verified NHAI FASTag toll line directly in the quote; only fall back to `Tolls Extra (at actuals)` if Google Routes API failed or returned unverified plazas.
+
 ## 1. Multi-Zone Chennai Cross-Check (Mandatory Before Hardcoding `plazaIds`)
 - Never hardcode `plazaIds` in `KNOWN_DESTINATIONS` (`src/utils/routeDistanceAndToll.js`) from a single default coordinate or assumption.
 - Before adding or updating any destination's `plazaIds`, validate live OSRM driving routes from **multiple Chennai pickup zones**:
@@ -14,6 +19,7 @@ All route definitions, toll plaza mappings, and toll UI displays across the code
 ## 2. Plaza Matching Radius Discipline
 - Keep `MATCH_RADIUS_METERS` tight (`<= 500` meters) in `src/utils/routeDistanceAndToll.js` so urban flyovers and cloverleaf interchanges (e.g., Maduravoyal NH-48 over Chennai Bypass) do not false-match nearby parallel or perpendicular toll plazas.
 - Only increase `matchRadiusMeters` on an individual plaza in `src/data/nhaiTollPlazas.json` when verified against real OSRM geometry.
+- Verify every plaza's `lat`/`lng` in `src/data/nhaiTollPlazas.json` sits directly on its active carriageway (`< 50 m` from live OSRM polyline on the toll road) while staying `> 500 m` from adjacent non-crossing corridors (e.g., Vanagaram at `13.043526, 80.149598` matches Chennai Bypass from Vadapalani/Ambattur without false-matching NH-48 Maduravoyal).
 
 ## 3. Complete Toll Authority Coverage (NHAI + State / TNRDC)
 - `src/data/nhaiTollPlazas.json` must include both **NHAI** plazas and active **State / TNRDC** toll plazas (such as Chennai Outer Ring Road plazas: `kolappancheri-orr` and `varadharajapuram-orr`) with verified `car`, `lcv`, and `bus` single & 24h return rates.
@@ -40,15 +46,19 @@ Whenever any destination's `minDailyKm`, `plazaIds`, or vehicle tariff changes, 
 ## 7. Physics-First Hill & Ghat Detection (Never Name-Only)
 - Never rely solely on destination name/keyword matching for hill station or ghat charges. Google Places frequently returns Plus Codes (e.g., `JJ4H+663`), resorts, or sub-villages without the main hill name.
 - Always resolve hill/ghat status in strict priority order:
-  1. **Live Route Elevation & Climb (`detectHillFromRouteCoords`)**: Sample the approach segment of the OSRM route via DEM elevation (`destElevationM >= 1050`, or `destElevationM >= 600 && hillClimbM >= 250`) so steep ghats are caught anywhere while gradual highway plateaus (Bangalore, Hosur) and foothills (Jolarpettai) are excluded.
+  1. **Live Route Elevation & Climb (`detectHillFromRouteCoords`)**: Sample the final 35% of the OSRM route via DEM elevation, separating:
+     - **Final-approach climb (last 25%):** `destElevationM >= 1050` or `(destElevationM >= 600 && tailClimbM >= 250)` — catches hill stations while excluding gradual plateaus (Bangalore, Hosur, Mysore) and foothills (Jolarpettai).
+     - **Major ghat pass crossed en route (last 35%):** `maxApproachM >= 950 && fullClimbM >= 600 && (maxApproachM - destElevationM) >= 300` — catches valley destinations reached over a steep mountain pass (e.g., Sabarimala / Nilakkal / Pamba via Kumily–Peermade Western Ghats). Never widen the final-approach window alone without the valley-descent guard, or Bangalore will false-positive.
   2. **Coordinate Geofence (`HILL_STATION_ZONES`)**: Fallback when elevation API is unavailable.
   3. **Keyword Matching (`tariff_config.json`)**: Final fallback for text-only desk quotes without coordinates.
+- **`KNOWN_DESTINATIONS` Short-Circuit Parity:** Any hill/ghat destination in `KNOWN_DESTINATIONS` (e.g., `sabarimala`, `nilakkal`, `pamba`) MUST declare `isHillStation: true` and `resolveExactRouteDistance()` must propagate `isHillStation: Boolean(matched.isHillStation)`, so the Chennai-origin short-circuit never drops hill charges or ghat AC rules.
 
 ## 8. End-to-End Route Execution & Cache Discipline
-- Never claim a route/tariff fix works based on helper-only unit tests. Always execute `resolveExactRouteDistance` end-to-end with realistic inputs (including default text-only `"Chennai"` pickup where `originCoords` is `null` + Plus Code `destCoords`, and both positive hill cases and negative plateau/foothill cases).
+- Never claim a route/tariff fix works based on helper-only unit tests. Always execute `resolveExactRouteDistance` and `detectHillFromRouteCoords` end-to-end with realistic inputs — including text-only `"Chennai"` pickup, Plus Code / GPS `destCoords`, positive hill/ghat-pass cases (Nilakkal, Pamba, Yelagiri), and negative plateau/foothill/plains cases (Bangalore, Hosur, Mysore, Jolarpettai, Kochi).
 - Send `originLat`/`originLng` and `destLat`/`destLng` independently whenever either coordinate is known; never require both to be non-null.
 - Default Chennai text origins (`isChennaiOrigin`) to Chennai coordinates (`13.0827, 80.2707`) so client OSRM fallback never fails on Nominatim rate limits.
 - Whenever the route result schema gains new pricing/classification fields (e.g., `isHillStation`, `destCoords`), bump `CACHE_PREFIX` in `src/utils/routeDistanceAndToll.js` so stale `sessionStorage` entries cannot cause underbilling.
+- Whenever hill keywords or NHAI toll rates change, run `npm run sync:pricing`, update any impacted snapshot totals in `scripts/verify-pricing-sync.mjs`, and confirm `npm run verify:pricing`, `npm run simulate:quotes`, and `npm run build` all pass.
 
 ## 9. Verified Parivahan State Permit & Border Tax Standards
 - **Zero Fabricated or Guessed Permit Rates:** Never invent, estimate, or copy unverified interstate border tax rates into `src/data/tariff_config.json`, AI system prompts, or fare calculators. Every numeric rate in `state_permits` must be verified on the official Parivahan CheckPost portal (`services.parivahan.gov.in/checkpostv4`) using a representative fleet RC number and tracked in `docs/state_permit_audit_sheet.xlsx` as the source of truth.

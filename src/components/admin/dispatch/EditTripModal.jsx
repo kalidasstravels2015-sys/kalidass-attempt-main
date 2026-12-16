@@ -5,11 +5,13 @@ import {
   normalizeManifestStatus,
   normalizePhoneNumber,
   computeTripDays,
-  parseTripPickupTimestampIST
+  parseTripPickupTimestampIST,
+  findLastCustomerOffer
 } from '../../../utils/adminBookingHelper.js';
 import { computeTripClosingMath } from './dispatchStore.js';
+import CustomerOfferControl from './CustomerOfferControl.jsx';
 
-export default function EditTripModal({ trip, onClose, onSave, onDelete }) {
+export default function EditTripModal({ trip, trips = [], onClose, onSave, onDelete }) {
   const [form, setForm] = useState(null);
 
   useEffect(() => {
@@ -20,6 +22,17 @@ export default function EditTripModal({ trip, onClose, onSave, onDelete }) {
     const m = computeTripClosingMath(trip);
     setForm({
       ...trip,
+      quotedFare:
+        Number(trip.quotedFare) > Number(trip.agreedRate)
+          ? Number(trip.quotedFare)
+          : Number(trip.discountAmount) > 0
+          ? Number(trip.agreedRate || 0) + Number(trip.discountAmount || 0)
+          : Number(trip.agreedRate || 0),
+      discountType: trip.discountType || 'none',
+      discountValue: Number(trip.discountValue) || 0,
+      discountKm: Number(trip.discountKm) || 0,
+      discountAmount: Number(trip.discountAmount) || 0,
+      discountLabel: trip.discountLabel || '',
       tollCharges: m.tollCharges,
       parkingCharges: m.parkingCharges,
       otherExtras: m.otherExtras,
@@ -68,6 +81,12 @@ export default function EditTripModal({ trip, onClose, onSave, onDelete }) {
       route: pickupLoc || dropLoc ? `${pickupLoc || 'Chennai'} -> ${dropLoc || 'Destination'}` : form.route || '',
       vehicleNumber: formatIndianPlateNumber(form.vehicleNumber || '') || String(form.vehicleNumber || '').toUpperCase(),
       agreedRate: agreed,
+      quotedFare: Number(form.discountAmount) > 0 ? Number(form.quotedFare) || agreed + Number(form.discountAmount) : 0,
+      discountType: Number(form.discountAmount) > 0 ? form.discountType || 'none' : 'none',
+      discountValue: Number(form.discountAmount) > 0 ? Number(form.discountValue) || 0 : 0,
+      discountKm: Number(form.discountAmount) > 0 ? Number(form.discountKm) || 0 : 0,
+      discountAmount: Number(form.discountAmount) > 0 ? Number(form.discountAmount) || 0 : 0,
+      discountLabel: Number(form.discountAmount) > 0 ? String(form.discountLabel || '').trim() : '',
       advance: adv,
       includedKm: Number(form.includedKm) || 0,
       extraKmRate: Number(form.extraKmRate) || 0,
@@ -245,7 +264,18 @@ export default function EditTripModal({ trip, onClose, onSave, onDelete }) {
               <input
                 type="number"
                 value={form.agreedRate ?? ''}
-                onChange={(e) => setForm({ ...form, agreedRate: e.target.value })}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    agreedRate: e.target.value,
+                    quotedFare: e.target.value,
+                    discountType: 'none',
+                    discountValue: 0,
+                    discountKm: 0,
+                    discountAmount: 0,
+                    discountLabel: ''
+                  })
+                }
                 className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold"
               />
             </div>
@@ -281,6 +311,31 @@ export default function EditTripModal({ trip, onClose, onSave, onDelete }) {
               />
             </div>
           </div>
+
+          <CustomerOfferControl
+            baseFare={Number(form.quotedFare) || Number(form.agreedRate) || 0}
+            includedKm={Number(form.includedKm) || 0}
+            discountType={form.discountType || 'none'}
+            discountValue={Number(form.discountValue) || 0}
+            discountKm={Number(form.discountKm) || 0}
+            suggestedOffer={findLastCustomerOffer(
+              trips.filter((t) => t.id !== form.id),
+              form.phone,
+              form.customerName
+            )}
+            onChange={(calc) => {
+              setForm((prev) => ({
+                ...prev,
+                quotedFare: calc.quotedFare,
+                agreedRate: calc.finalFare,
+                discountType: calc.discountType,
+                discountValue: calc.discountValue,
+                discountKm: calc.discountKm,
+                discountAmount: calc.discountAmount,
+                discountLabel: calc.discountLabel
+              }));
+            }}
+          />
 
           {form.driverCloseLocked && (
             <div className="bg-amber-50 border border-amber-200 rounded-xl p-2.5 flex items-center justify-between gap-2">

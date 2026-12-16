@@ -929,7 +929,7 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
                           {m.content && <div>{m.content}</div>}
                         </div>
                       ) : (
-                        <div className="space-y-1">
+                        <div className="space-y-1 min-w-0 break-words [overflow-wrap:anywhere]">
                           {renderMessageContent(m.content, m.id, m.bookingMeta)}
 
                           {/* Live Google Search Grounding Badge */}

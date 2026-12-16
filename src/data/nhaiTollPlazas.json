@@ -103,7 +103,7 @@
       "rates": {
         "car": { "single": 75, "return24h": 115 },
         "lcv": { "single": 125, "return24h": 185 },
-        "bus": { "single": 250, "return24h": 375 }
+        "bus": { "single": 260, "return24h": 390 }
       }
     },
     {
@@ -116,7 +116,7 @@
       "rates": {
         "car": { "single": 75, "return24h": 110 },
         "lcv": { "single": 120, "return24h": 180 },
-        "bus": { "single": 235, "return24h": 350 }
+        "bus": { "single": 255, "return24h": 380 }
       }
     },
     {
@@ -155,7 +155,7 @@
       "rates": {
         "car": { "single": 110, "return24h": 165 },
         "lcv": { "single": 190, "return24h": 290 },
-        "bus": { "single": 370, "return24h": 555 }
+        "bus": { "single": 385, "return24h": 575 }
       }
     },
     {
@@ -168,7 +168,7 @@
       "rates": {
         "car": { "single": 70, "return24h": 100 },
         "lcv": { "single": 120, "return24h": 180 },
-        "bus": { "single": 240, "return24h": 355 }
+        "bus": { "single": 250, "return24h": 370 }
       }
     },
     {
@@ -467,7 +467,7 @@
       "rates": {
         "car": { "single": 125, "return24h": 190 },
         "lcv": { "single": 220, "return24h": 330 },
-        "bus": { "single": 460, "return24h": 690 }
+        "bus": { "single": 445, "return24h": 665 }
       }
     },
     {
@@ -475,8 +475,8 @@
       "name": "Vanagaram (Chennai Bypass)",
       "highway": "Chennai Bypass / NH-48",
       "state": "Tamil Nadu",
-      "lat": 13.0524,
-      "lng": 80.1624,
+      "lat": 13.043526,
+      "lng": 80.149598,
       "rates": {
         "car": { "single": 55, "return24h": 80 },
         "lcv": { "single": 85, "return24h": 125 },

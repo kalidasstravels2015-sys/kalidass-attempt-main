@@ -19,7 +19,7 @@
    - If a custom route is requested, calculate purely from verified per-km rates with zero hallucinated discounts or buffers.
    - **Multi-Day Toll Honesty (Web Booking Engine vs. Custom Dispatch Quotes):**
      - **Website `BookingEngine` / `outstationFareHelper`:** When verified NHAI plaza tolls exist, include the `(approx) ₹X` toll line in `Estimated Total` so the on-screen math sums cleanly, paired with calm **`+ Parking as per actual`** underneath (never use scary jargon like `"toll diff."`).
-     - **Custom Multi-Stop / Open Outstation WhatsApp Quotes (without verified fixed route plazas):** Never invent unverified tolls; quote `Cab Hire + Driver Bata + State Permit` and state `Tolls & Parking: Extra (at actuals as per slip)`.
+     - **Custom Multi-Stop / Open Outstation WhatsApp Quotes:** Always resolve the exact route and NHAI plazas via **Google Routes API (`computeGoogleRoute`) first**. On 1-day trips with verified Google Routes plazas, include the verified `NHAI FASTag Tolls (N Plazas) = ₹X` line in `*BILLING*` and list only `Parking` under `*Extra*`. Only fall back to `Tolls & Parking: Extra (at actuals as per slip)` when Google Routes API is unavailable or on multi-day trips.
 
 4. **Peer-Level Collaborative Communication**:
    - Communicate directly, objectively, and concisely.
@@ -47,34 +47,42 @@
    - **Dividers**: WhatsApp mobile screens are narrow. NEVER use long 40+ char unicode lines (`─────`). Use clean compact dividers (`------------------------------`) or clean blank line spacing.
    - **Website Links**: Use bare domain `kalidasstravels.in` (without `https://`) to prevent WhatsApp from generating an intrusive, screen-covering preview card.
 
-9. **Canonical WhatsApp Quote Format (`*KALIDASS TRAVELS*` Short-Line Dispatch Template)**:
-   - Whenever asked to create or draft a customer quote (from a WhatsApp screenshot, chat message, or route details), **always** output ONLY the clean, copy-ready `*KALIDASS TRAVELS*` short-line dispatch template (matching `FastOperationsDesk.jsx` / `FastQuoteDesk.jsx`) inside a single code block—zero emojis and no extra commentary or internal breakdown tables unless requested.
-   - Use this exact structure:
+9. **Canonical WhatsApp Quote Format (`*KALIDASS TRAVELS — QUOTATION*` Single Unified Template)**:
+   - **Ask Vehicle First When Unspecified:** If a customer request does NOT mention a vehicle or passenger count, **NEVER silently default to Swift Dzire**. Run Google Routes API (`generateValidatedQuote()` in `src/lib/pricingCore.js`) first, show verified totals for all 5 vehicles (Swift Dzire, Maruti Ertiga, Toyota Innova, Innova Crysta, 12-Seater Tempo Traveller), and ask which vehicle or how many passengers they need.
+   - **Single Canonical Output:** Once the vehicle is known, **always** run `generateValidatedQuote()` (which runs Google Routes API + `validateQuoteBeforeDelivery()`) and output ONLY the clean, copy-ready `*KALIDASS TRAVELS — QUOTATION*` template inside a single code block—zero emojis and no extra commentary unless requested. Every surface (Website AI Chat, Admin AI Co-Pilot, Fast Quote Desk, and Antigravity Chat) MUST output this exact same template:
      ```text
-     *KALIDASS TRAVELS*
-     <Pickup> ➔ <Drop> (<Trip Type / Duration>)
-     Pickup: <Day, DD MMM, HH:MM AM/PM>
-     Vehicle: <Vehicle Name> AC
+     *KALIDASS TRAVELS — QUOTATION*
 
-     *BILLING (<X> KM PACKAGE)*
-     • <X> km × ₹<Rate>/km = ₹<Base>
-     • Driver Bata (<N> Day) = ₹<Bata>
-     *Estimated Fare: ₹<Total> + Extra*
-     (<Scope, e.g., Pickup to drop>)
+     Route: <Origin> → <Stop 1> → <Stop 2> → <Origin>
+     Trip: Round Trip (<N> Day)
+     Pickup: <HH:MM AM/PM>
+     Vehicle: <Vehicle Name> AC (<Seats>)
 
-     *Extra (Pay as per slip):*
-     • Toll & Parking
+     *FARE DETAILS*
+     Base (<X> km × ₹<Rate>): ₹<Base>
+     Driver Bata (<N> Day): ₹<Bata>
+     Tolls (<P> Plazas): (approx) ₹<Tolls>
+     State Permit (<State>): (approx) ₹<Permit>
+     *Total Fare: ₹<Total>*
 
-     *Over-limit (Only if > <X> km):*
-     • Extra km: ₹<ExtraRate> / km
-     • Night Driving (10:00 PM – 5:00 AM): ₹150 / night (only if driven)
+     *IMPORTANT INFO*
+     Included: <X> km
+     Extra km: ₹<Rate>/km
+     Parking: Actual slip only
+     Map: <Compact Google Maps URL>
 
-     *To Confirm:*
-     • Advance now: ₹<500 for Cars / 1,000 for Tempo> (UPI: saravn.appu@okhdfcbank)
-     • Balance to driver: ₹<Balance> + Extra
-     Call: +91 89395 39211
+     *PAYMENT*
+     Advance: ₹<500 for Cars / 1,000 for Tempo> (refundable 6h prior)
+     UPI: saravn.appu@okhdfcbank
+     *Balance: ₹<Balance> + Parking*
+     Mode: UPI, Cash, Card, Pay Later & EMI
+
+     Helpline: +91 89395 39211
      ```
-   - Include `<State> Permit` under `*BILLING*` if interstate.
+   - **`*IMPORTANT INFO*` Strict Conciseness Rules (All WhatsApp Quotes, Confirmations & Duty Slips):**
+     - **AC Line (Hill Stations Only):** AC is ON by default on all trips—NEVER print `AC: Full trip ON`. Only include `AC: ON (off on steep climbs)` when the route includes a hill station / ghat climb.
+     - **No Parenthetical Clutter:** Format `Included` strictly as `Included: <X> km` (or `Included: <H> hrs / <X> km` for local packages) — never append `(Pickup to Drop)`. Format `Extra km` strictly as `Extra km: ₹<Rate>/km` — never append `(ODO reading)` or `(show ODO photo)`.
+     - **No `Day limit` Line:** Never print `Day limit: Till 11:59 PM` in WhatsApp quotes, confirmations, or duty slips.
    - **Local / City Sightseeing Package Variant** (when trip is an hourly local package, e.g., 8h/80km or 10h/100km):
      ```text
      *KALIDASS TRAVELS*
@@ -124,6 +132,7 @@
     - **Never confuse the passenger with arrival gate numbers** — use the exact terminal-specific flow:
       - **T1 Domestic (IndiGo, Akasa, SpiceJet):** `Pickup: Call/WhatsApp driver after bags — walk straight out to the T1 Cab Pick-Up Plaza (opposite Gate A2, ~30m from exit; no MLCP shuttle needed)`
       - **T4 Domestic (Air India) & T2 International:** `Pickup: Call/WhatsApp driver after bags — meets you at your T4/T2 exit, helps with luggage + free shuttle to West MLCP cab parking`
+    - **Pickup Point Selection Without Flight Number (Mandatory UI & WhatsApp Parity):** Never hide the terminal / pickup point selector (`T1 Domestic`, `T4 Domestic`, `T2 Intl`) behind a flight number. Always keep it visible on both the Airport Booking Form and Fare Summary view so customers who skip **Flight Number (Optional)** can still select their arrival terminal, and include `Terminal:` + `Pickup Point:` in the generated WhatsApp quote.
     - **Official AAI MLCP Parking Pass-Through (Zero Markup — Source: `chennaiinternationalairport.com/mlcp`)**:
       - Never mark up airport parking or charge 5% GST on the AAI parking receipt.
       - Default 1-hr MLCP estimate in Rate Summaries: **Cars (Sedan/Ertiga/Carens/Innova/Crysta) = ₹115** (≤30m: ₹90 | 30m–1h: ₹115 | 1–2h: ₹175), **Tempo <16 Seater (12S/14S) = ₹345**, **Coach >16 Seater (17S/20S/26S/Urbania) = ₹695** — always settled strictly at the exact printed AAI MLCP receipt.

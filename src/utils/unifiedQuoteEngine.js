@@ -27,6 +27,10 @@ import {
   getOfficialAirportParking,
   MAA_AIRPORT_COORDS,
 } from './airportTransferFare.js';
+import {
+  computeGoogleRoute,
+  getGoogleRoutesApiKey,
+} from '../lib/googleRoutes.js';
 
 /**
  * Unified Deterministic Quote Engine — Kalidass Travels
@@ -988,6 +992,9 @@ export function calculateUnifiedQuoteSync(params = {}, tariffOverride = null) {
     estFuelCost,
     estNetMargin,
     legs,
+    routePlazas: Array.isArray(routeData?.plazas) ? routeData.plazas : [],
+    routeVerified: Boolean(routeData?.verified),
+    routeSource: routeData?.source || (knownDest ? 'known_destination' : 'offline_estimate'),
     policies,
     mentionsLocalSightseeing: Boolean(params.mentionsLocalSightseeing),
     mentionsLuggage: Boolean(params.mentionsLuggage),
@@ -998,8 +1005,9 @@ export function calculateUnifiedQuoteSync(params = {}, tariffOverride = null) {
 }
 
 /**
- * Asynchronous deterministic calculation engine with live OSRM multi-stop route resolution
- * (falls back seamlessly to canonical South India coordinates if offline/rate-limited).
+ * Asynchronous deterministic calculation engine with Google Routes API FIRST
+ * (direct computeGoogleRoute when key is available, /api/route-distance in browser,
+ * falling back to known destinations / canonical South India coordinates only if offline/unavailable).
  */
 export async function calculateUnifiedQuote(params = {}, tariffOverride = null) {
   const master = tariffOverride || getMasterTariff() || baseTariffConfig;
@@ -1023,7 +1031,34 @@ export async function calculateUnifiedQuote(params = {}, tariffOverride = null) 
 
   let routeData = params.routeData || null;
   const skipNetwork = Boolean(params.offlineOnly);
+  const googleApiKey = String(params.googleRoutesApiKey || getGoogleRoutesApiKey(params.env) || '').trim();
 
+  // Priority 1: Direct Google Routes API (server / Node / Cloudflare Workers / Astro SSR)
+  if (!routeData && !skipNetwork && googleApiKey && stops.length >= 1) {
+    try {
+      const originPayload = params.originCoords
+        ? { text: pickup, lat: params.originCoords.lat, lng: params.originCoords.lng }
+        : { text: pickup };
+      const stopPayloads = stops.map((s, idx) => {
+        const sc = Array.isArray(params.stopCoords) ? params.stopCoords[idx] : null;
+        return sc && Number.isFinite(Number(sc.lat)) && Number.isFinite(Number(sc.lng))
+          ? { text: s, lat: Number(sc.lat), lng: Number(sc.lng) }
+          : { text: s };
+      });
+      const res = await computeGoogleRoute({
+        origin: originPayload,
+        stops: stopPayloads,
+        tripType: effectiveTripType,
+        apiKey: googleApiKey,
+      });
+      if (res && (Number(res.totalKm) > 0 || Number(res.oneWayKm) > 0)) {
+        routeData = res;
+      }
+    } catch (_) {}
+  }
+
+  // Priority 2 (Browser / no direct key): /api/route-distance (backed by Google Routes API)
+  // Priority 3 (Offline / failure only): known destination / canonical coordinates fallback
   if (!routeData && stops.length >= 2) {
     if (!skipNetwork) {
       try {
@@ -1050,20 +1085,10 @@ export async function calculateUnifiedQuote(params = {}, tariffOverride = null) 
       routeData = computeOfflineMultiStopRoute(pickup, stops, effectiveTripType);
     }
   } else if (!routeData && stops.length === 1 && !Number(params.oneWayKm)) {
-    const known = matchKnownDestination(stops[0]);
-    if (known) {
-      routeData = {
-        oneWayKm: known.oneWayKm,
-        plazas: known.plazas || [],
-        plazaIds: known.plazaIds || [],
-        verified: Boolean((known.plazas && known.plazas.length > 0) || (known.plazaIds && known.plazaIds.length > 0)),
-        crossesStates: known.stateCode && known.stateCode !== 'TN' ? [known.stateCode] : [],
-        source: 'known_destination',
-      };
-    } else if (!skipNetwork) {
+    if (!skipNetwork) {
       try {
-        const originCoords = resolveCanonicalCityCoords(pickup) || CANONICAL_CITY_COORDS.chennai;
-        const destCoords = resolveCanonicalCityCoords(stops[0]);
+        const originCoords = params.originCoords || resolveCanonicalCityCoords(pickup) || CANONICAL_CITY_COORDS.chennai;
+        const destCoords = (Array.isArray(params.stopCoords) && params.stopCoords[0]) || resolveCanonicalCityCoords(stops[0]);
         const res = await resolveExactRouteDistance({
           originText: pickup,
           destText: stops[0],
@@ -1074,6 +1099,19 @@ export async function calculateUnifiedQuote(params = {}, tariffOverride = null) 
           routeData = res;
         }
       } catch (_) {}
+    }
+    if (!routeData) {
+      const known = matchKnownDestination(stops[0]);
+      if (known) {
+        routeData = {
+          oneWayKm: known.oneWayKm,
+          plazas: known.plazas || [],
+          plazaIds: known.plazaIds || [],
+          verified: Boolean((known.plazas && known.plazas.length > 0) || (known.plazaIds && known.plazaIds.length > 0)),
+          crossesStates: known.stateCode && known.stateCode !== 'TN' ? [known.stateCode] : [],
+          source: 'known_destination',
+        };
+      }
     }
     if (!routeData) {
       const originCoords = resolveCanonicalCityCoords(pickup) || CANONICAL_CITY_COORDS.chennai;
@@ -1122,11 +1160,17 @@ export async function calculateUnifiedQuoteOptions(parsedIntent = {}, tariffOver
         tripType: first.tripType,
         totalKm: first.estimatedRoadKm,
         legs: first.legs,
+        plazas: first.routePlazas || [],
+        verified: Boolean(first.routeVerified),
+        source: first.routeSource || 'google_routes',
         crossesStates: first.permitItems.map((p) => p.stateCode),
       }
     : first.estimatedRoadKm > 0
       ? {
           oneWayKm: first.tripType === 'round' ? Math.round(first.estimatedRoadKm / 2) : first.estimatedRoadKm,
+          plazas: first.routePlazas || [],
+          verified: Boolean(first.routeVerified),
+          source: first.routeSource || 'google_routes',
           crossesStates: first.permitItems.map((p) => p.stateCode),
         }
       : null;
@@ -1205,10 +1249,9 @@ export function formatWhatsAppQuote(quoteOrList, options = {}) {
     lines.push(`*Total Fare: ${fmt(primary.totalFare)}*`);
     lines.push('');
     lines.push('*IMPORTANT INFO*');
-    lines.push(`Included: ${primary.packageHours} hrs / ${primary.billedKm} km (Pickup to Drop)`);
-    lines.push(`Extra km: ${fmt(primary.extraKmRate)}/km (ODO reading)`);
+    lines.push(`Included: ${primary.packageHours} hrs / ${primary.billedKm} km`);
+    lines.push(`Extra km: ${fmt(primary.extraKmRate)}/km`);
     lines.push(`Extra hr: ${fmt(primary.extraHrRate)}/hr`);
-    lines.push('AC: Full trip ON');
     lines.push('Tolls & Parking: Actual slip only');
     if (primary.mentionsGst && !primary.needGst) {
       lines.push('GST: 5% extra (if invoice needed)');
@@ -1270,13 +1313,12 @@ export function formatWhatsAppQuote(quoteOrList, options = {}) {
 
     lines.push('');
     lines.push('*IMPORTANT INFO*');
-    lines.push(`Included: ${primary.billedKm.toLocaleString('en-IN')} km (Pickup to Drop)`);
+    lines.push(`Included: ${primary.billedKm.toLocaleString('en-IN')} km`);
     const overLimitStr = quotes.map((q) => `${q.vehicleKey} ${fmt(q.extraKmRate)}/km`).join(' | ');
     lines.push(`Extra km: ${overLimitStr}`);
-    if (primary.tripType === 'round') {
-      lines.push('Day limit: Till 11:59 PM');
+    if (primary.isHillStation) {
+      lines.push('AC: ON (off on steep climbs)');
     }
-    lines.push(primary.isHillStation ? 'AC: ON (off on steep climbs)' : 'AC: Full trip ON');
     lines.push(`${extraLabel}: Actual slip only`);
     if (primary.mentionsGst && !primary.needGst) {
       lines.push('GST: 5% extra (if invoice needed)');
@@ -1354,14 +1396,13 @@ export function formatWhatsAppQuote(quoteOrList, options = {}) {
   lines.push('');
   lines.push('*IMPORTANT INFO*');
   if (q.tripCategory === 'outstation') {
-    lines.push(`Included: ${q.billedKm.toLocaleString('en-IN')} km (Pickup to Drop)`);
-    lines.push(`Extra km: ${fmt(q.extraKmRate)}/km (ODO reading)`);
-    if (q.tripType === 'round') {
-      lines.push('Day limit: Till 11:59 PM');
+    lines.push(`Included: ${q.billedKm.toLocaleString('en-IN')} km`);
+    lines.push(`Extra km: ${fmt(q.extraKmRate)}/km`);
+    if (q.isHillStation) {
+      lines.push('AC: ON (off on steep climbs)');
     }
-    lines.push(q.isHillStation ? 'AC: ON (off on steep climbs)' : 'AC: Full trip ON');
-  } else {
-    lines.push('AC: Full trip ON');
+  } else if (q.isHillStation) {
+    lines.push('AC: ON (off on steep climbs)');
   }
   if (q.tripCategory === 'airport' && q.airportParking > 0) {
     lines.push('Airport Parking: Actual AAI slip');

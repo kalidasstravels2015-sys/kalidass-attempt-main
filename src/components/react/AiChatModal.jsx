@@ -170,7 +170,7 @@ function FormattedLines({ text }) {
   const lines = text.split('\n');
 
   return (
-    <div className="space-y-1.5 text-[13.5px] leading-relaxed text-slate-800 dark:text-slate-200">
+    <div className="space-y-1.5 text-[13.5px] leading-relaxed text-slate-800 dark:text-slate-200 break-words [overflow-wrap:anywhere]">
       {lines.map((rawLine, idx) => {
         const line = rawLine.trim();
         if (!line) return <div key={idx} className="h-1" />;
@@ -178,14 +178,14 @@ function FormattedLines({ text }) {
         if (line.startsWith('•') || line.startsWith('- ') || line.startsWith('* ')) {
           const content = line.replace(/^[•\-\*]\s*/, '');
           return (
-            <div key={idx} className="flex items-start gap-2 pl-1">
+            <div key={idx} className="flex items-start gap-2 pl-1 min-w-0">
               <span className="text-blue-600 dark:text-blue-400 font-bold mt-0.5 shrink-0">•</span>
-              <span>{renderInlineMarkdown(content)}</span>
+              <span className="min-w-0 break-words [overflow-wrap:anywhere]">{renderInlineMarkdown(content)}</span>
             </div>
           );
         }
 
-        return <p key={idx}>{renderInlineMarkdown(line)}</p>;
+        return <p key={idx} className="break-words [overflow-wrap:anywhere]">{renderInlineMarkdown(line)}</p>;
       })}
     </div>
   );

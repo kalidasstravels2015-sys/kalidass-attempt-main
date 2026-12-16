@@ -16,5 +16,5 @@ All website pages, JSON-LD schemas, microdata, AI/LLM discovery files, quotation
 - NEVER use legacy coordinates `12.9171, 80.1923`.
 
 ## 2. Google Rating & Review Count Parity
-- Always keep `ratingValue` and `reviewCount` in sync with the live Google Maps listing (`4.8★`, `20 reviews` as of 2026-12-16) across `src/layouts/Layout.astro`, `src/pages/fleet.astro`, `GoogleRatingBadge.astro`, `public/llms.txt`, `public/llms-full.txt`, `public/ai.txt`, `scripts/update_sitemap_llm_ai.mjs`, and `docs/chatgpt-agent-builder-sync.md`.
+- Always keep `ratingValue` and `reviewCount` in sync with the live Google Maps listing (`4.8★`, `22 reviews` as of 2026-12-16) across `src/layouts/Layout.astro`, `src/pages/fleet.astro`, `GoogleRatingBadge.astro`, `public/llms.txt`, `public/llms-full.txt`, `public/ai.txt`, `scripts/update_sitemap_llm_ai.mjs`, and `docs/chatgpt-agent-builder-sync.md`.
 - NEVER fabricate or revert to inflated counts (e.g., `1,500+` Google reviews).

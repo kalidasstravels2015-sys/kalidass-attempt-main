@@ -265,7 +265,7 @@ const optionAChecks = [
   ['chidambaram-temple-trip', 'chidambaram', 'sedan', 7372],
   ['vellore-golden-temple', 'vellore', 'sedan', 4575],
   ['navagraha-tour', 'navagraha', 'sedan', 10420],
-  ['sabarimala-trip', 'sabarimala', 'ertiga', 27878],
+  ['sabarimala-trip', 'sabarimala', 'ertiga', 28378],
   ['tiruchendur-temple-tour', 'tiruchendur', 'sedan', 20514],
   ['madurai-meenakshi-temple-tour', 'madurai meenakshi', 'sedan', 15256],
   ['chennai-to-munnar', 'munnar', 'sedan', 20177],

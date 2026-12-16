@@ -2,82 +2,90 @@
 import Layout from "../layouts/Layout.astro";
 import Breadcrumbs from "../components/SEO/Breadcrumbs.astro";
 import FAQAccordion from "../components/FAQAccordion.astro";
+import WhatsAppButton from "../components/WhatsAppButton.astro";
 import {
-  Handshake,
   Car,
   UserCheck,
   MapPin,
   BadgeCheck,
   Camera,
-  Send,
   CheckCircle2,
+  Check,
   ArrowLeft,
   AlertCircle,
-  HelpCircle,
   Plus,
   FileText,
-  ChevronDown
+  ChevronDown,
+  X
 } from "lucide-react";
-import { ALL_CHENNAI_LOCALITIES } from "../data/chennaiFleetStandards.js";
 
 const site = "https://kalidasstravels.in";
 const pageUrl = `${site}/attach-cab/`;
 
 const breadcrumbItems = [
   { name: "Home", item: "/" },
-  { name: "Attach Car & Driver Registration", item: "/attach-cab/" },
+  { name: "Attach Car & Driver Join", item: "/attach-cab/" },
+];
+
+const POPULAR_AREAS = [
+  { name: "Medavakkam", zoneId: "South & OMR" },
+  { name: "Tambaram", zoneId: "GST & Airport" },
+  { name: "Velachery", zoneId: "South & OMR" },
+  { name: "Anna Nagar", zoneId: "West Chennai" },
+  { name: "Porur", zoneId: "West Chennai" },
+  { name: "Guindy", zoneId: "Central Chennai" },
+  { name: "Sholinganallur", zoneId: "South & OMR" },
+  { name: "Chromepet", zoneId: "GST & Airport" }
 ];
 
 // Single source of truth for FAQs (rendered visibly and marked up in Schema)
 const faqItems = [
   {
-    q: "Do you accept vehicle-only attachments with a company-provided driver?",
-    a: "No. We strictly accept attachments on a Vehicle + Driver basis only. We do not accept vehicle-only attachments and do not provide company drivers. The vehicle owner/partner must bear 100% of operating expenses including fuel, maintenance, repairs, insurance, driver salary, and accident or legal liabilities."
+    q: "Do you accept cars without a driver?",
+    a: "No. We only attach vehicles with a driver. We do not provide company drivers for attached cars. The vehicle owner pays for fuel, maintenance, repairs, insurance, permits, driver salary, and any road or legal liabilities."
   },
   {
-    q: "Can I attach a new car I am planning to buy on loan/EMI, or get a dealer quotation?",
-    a: "No. Only vehicles that are already owned and registered with a valid RC book and active number plate can be registered. Kalidass Travels does not provide pre-purchase commitments, dealer quotations, loan assistance, or guaranteed monthly income to cover EMIs, and holds zero liability for any vehicle purchase decision."
+    q: "Can I attach a new car I plan to buy on loan or EMI?",
+    a: "No. Only cars you already own with a valid RC book and active number plate can be registered. We do not give dealer quotes, loan help, or fixed monthly income guarantees for EMIs."
   },
   {
-    q: "How does billing & settlement work, and are corporate page monthly rates the owner payout?",
-    a: "No — the monthly retainer rates on our Corporate Mobility page are B2B client hiring tariffs (covering GST, 24/7 dispatch, backup SLA, and overhead), not owner attachment payouts. We operate on an outsourced per-trip commission model (10% agency commission; 90% to partner) or duty-based billing — never a fixed monthly salary. For invoice-billed duties, partner payment is settled +15 days after invoice submission and reconciliation."
+    q: "How are payments settled? Are corporate monthly rates paid to car owners?",
+    a: "No. Monthly rates on our corporate page are client billing tariffs, not owner payouts. Attached vehicles work on per-trip duties with 10% agency commission (90% to the partner). For billed duties, payment is settled 15 days after the invoice."
   },
   {
-    q: "How do I register if I have 2 or more cars (Fleet Partner)?",
-    a: "Fill in the details and upload the RC & Car Front photo for Vehicle #1 first, then tap the '+ Add Another Vehicle' button right below it to add Vehicle #2, #3, etc. Each vehicle gets its own dedicated assignable card in our dispatch roster."
+    q: "How do I register 2 or more cars?",
+    a: "Fill in the details and photos for Vehicle 1, then tap Add Another Vehicle below it to add up to 5 vehicles in one form."
   },
   {
-    q: "Are both Yellow Board and White Board vehicles accepted?",
-    a: "Yes. You can select either Yellow Board or White Board inside each vehicle box along with whether your vehicle has a luggage roof carrier."
+    q: "Are both Yellow Board and White Board cars accepted?",
+    a: "Yes. Select Yellow Board or White Board inside each vehicle section."
   },
   {
-    q: "Can I send my driving license or RC on WhatsApp instead of this form?",
-    a: "Please upload your Driving License, RC Book, and Car Front photo with number plate directly through this form first. It automatically organizes your documents and places your profile into our Dispatch Roster verification queue."
+    q: "Can I send my Driving License or RC on WhatsApp instead of this form?",
+    a: "Please upload your Driving License, RC Book, and Car Front photo here first so our Dispatch Desk has all details in one place."
   },
   {
-    q: "Is there any onboarding or registration fee to attach a cab?",
-    a: "No. Registration and partner onboarding at Kalidass Travels is 100% free of charge (₹0). We never ask for upfront registration fees."
+    q: "Is there any fee to register?",
+    a: "No. Registration is completely free (₹0)."
   }
 ];
 
-// 1. WebPage & ContactPage Schema with strict @id linkage
 const webPageSchema = {
   "@type": ["WebPage", "ContactPage"],
   "@id": `${pageUrl}#webpage`,
   "url": pageUrl,
   "name": "Attach Car & Driver Registration | Kalidass Travels Chennai",
-  "description": "Official driver onboarding and vehicle attachment portal for Kalidass Travels Chennai. Attach sedans, SUVs, Innova Crysta, or Tempo Travellers, or join as an acting driver.",
+  "description": "Attach your car or fleet, or join as an acting driver with Kalidass Travels in Chennai. Free registration for Sedan, SUV, Innova Crysta, and Tempo Traveller.",
   "isPartOf": { "@id": `${site}/#website` },
   "about": { "@id": `${site}/#localbusiness` },
   "inLanguage": "en-IN"
 };
 
-// 2. Service Schema for Commercial Taxi & Fleet Attachment
 const serviceSchema = {
   "@type": "Service",
   "@id": `${pageUrl}#service`,
-  "name": "Cab & Fleet Partner Attachment Program",
-  "serviceType": "Vehicle Attachment & Outsourced Dispatch Network",
+  "name": "Vehicle Attachment & Driver Registration",
+  "serviceType": "Vehicle Attachment and Driver Onboarding",
   "url": pageUrl,
   "provider": { "@id": `${site}/#localbusiness` },
   "areaServed": [
@@ -85,10 +93,10 @@ const serviceSchema = {
     { "@type": "AdministrativeArea", "name": "Tamil Nadu" },
     { "@type": "AdministrativeArea", "name": "Puducherry" }
   ],
-  "description": "Attach sedans (Swift Dzire, Toyota Etios), SUVs (Innova Crysta, Maruti Ertiga), and Tempo Travellers for outstation duties, airport transfers, and local packages with transparent per-trip settlement.",
+  "description": "Attach sedans (Swift Dzire, Toyota Etios), SUVs (Maruti Ertiga, Innova Crysta), and Tempo Travellers for Chennai and South India trips, or register as an acting driver.",
   "offers": {
     "@type": "Offer",
-    "name": "Driver & Fleet Partner Onboarding",
+    "name": "Vehicle & Driver Registration",
     "price": "0",
     "priceCurrency": "INR",
     "availability": "https://schema.org/InStock",
@@ -96,11 +104,10 @@ const serviceSchema = {
   },
   "audience": {
     "@type": "Audience",
-    "audienceType": "Car Owners, Fleet Operators & Chauffeurs"
+    "audienceType": "Car Owners, Fleet Operators, and Drivers"
   }
 };
 
-// 3. FAQPage Schema derived strictly from visible page FAQs
 const faqSchema = {
   "@type": "FAQPage",
   "@id": `${pageUrl}#faq`,
@@ -118,187 +125,235 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
 ---
 
 <Layout
-  title="Cab & Fleet Partner Attachment | Kalidass Travels Chennai"
-  description="Official vehicle attachment and driver onboarding portal for car owners, fleet operators, and acting chauffeurs in Chennai. Attach Swift Dzire, Ertiga, Innova Crysta, or Tempo Traveller."
-  keywords="attach taxi chennai, attach car travels chennai, cab attachment kalidass travels, fleet attachment chennai, vehicle attachment medavakkam"
+  title="Attach Car & Driver Join | Kalidass Travels Chennai"
+  description="Attach your car or fleet, or join as an acting driver with Kalidass Travels in Chennai. Free registration for Swift Dzire, Ertiga, Innova Crysta, and Tempo Traveller."
+  keywords="attach taxi chennai, attach car travels chennai, cab attachment kalidass travels, fleet attachment chennai, acting driver join chennai"
   schema={pageSchemas}
-  whatsappMsg="Hi Kalidass Travels, I want to attach my vehicle / join as a driver partner with your fleet. Please share the partner onboarding process and trip duty details."
+  whatsappMsg="Hi Kalidass Travels, I want to attach my vehicle or join as a driver in Chennai. Please share trip duty details."
   robots="noindex, nofollow"
 >
   <Breadcrumbs items={breadcrumbItems} />
 
-  <main class="bg-m3-surface-container-low min-h-screen text-m3-on-surface font-sans py-6 sm:py-10 px-4 sm:px-6">
+  <main class="bg-m3-surface-container-low min-h-screen text-m3-on-surface font-sans py-5 sm:py-8 px-4 sm:px-6">
     <div class="max-w-2xl mx-auto space-y-5">
-      {/* Header Section */}
-      <div class="text-center">
-        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-m3-full bg-m3-surface border border-m3-outline-variant/60 text-xs font-semibold text-m3-on-surface-variant shadow-2xs mb-2.5">
-          <Handshake className="w-4 h-4 text-m3-primary shrink-0" />
-          <span>Official Partner &amp; Dispatch Roster Onboarding</span>
-        </div>
+      {/* Compact Plain-English Header */}
+      <header class="text-center space-y-1.5">
         <h1 class="text-2xl sm:text-3xl font-extrabold text-m3-on-surface tracking-tight font-heading">
-          Cab, Fleet &amp; Chauffeur Attachment
+          Attach Car or Join as Driver
         </h1>
-        <p class="text-xs sm:text-sm text-m3-on-surface-variant mt-1.5 max-w-lg mx-auto">
-          Outsourced website bookings across Chennai &amp; South India · Transparent per-trip settlement · Zero registration fee
+        <p class="text-xs sm:text-sm text-m3-on-surface-variant max-w-lg mx-auto">
+          Chennai &amp; South India trips · Free registration · Per-trip payout
         </p>
-        <p class="text-[11px] font-semibold text-m3-primary mt-2">
-          Partner Dispatch Desk: <a href="tel:+919092303060" class="hover:underline">+91 90923 03060</a> (10:00 AM – 6:00 PM)
+        <p class="text-xs font-semibold text-m3-on-surface-variant pt-0.5">
+          Dispatch Desk: <a href="tel:+919092303060" class="text-m3-primary hover:underline font-bold">+91 90923 03060</a> <span class="font-normal">(10 AM – 6 PM)</span>
         </p>
-      </div>
+      </header>
 
       {/* Main Registration Form Container */}
-      <div class="bg-m3-surface border border-m3-outline-variant rounded-m3-xl p-5 sm:p-7 shadow-m3-1" id="formWrapper">
-        <form id="driverForm" class="space-y-6" novalidate>
-          
-          {/* 1. Partner Category Switcher */}
-          <div>
-            <div class="block text-xs font-bold text-m3-on-surface mb-2">
-              1. Select Registration Type
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 p-1.5 rounded-m3-xl bg-m3-surface-container-low border border-m3-outline-variant/60" id="categoryToggle">
-              <button
-                type="button"
-                data-category="Attach Car"
-                class="category-btn active py-3 px-3 rounded-m3-lg text-xs sm:text-sm font-bold text-left transition-all bg-m3-primary text-m3-on-primary shadow-2xs cursor-pointer flex items-center gap-2.5"
-              >
-                <Car className="w-5 h-5 shrink-0" />
-                <div>
-                  <div class="leading-tight">Attach Vehicle(s)</div>
-                  <div class="text-[10px] font-normal opacity-90">1 Car (Owner-Driver) or 2+ Cars (Fleet)</div>
-                </div>
-              </button>
-              <button
-                type="button"
-                data-category="Driver Job Only"
-                class="category-btn py-3 px-3 rounded-m3-lg text-xs sm:text-sm font-bold text-left transition-all text-m3-on-surface-variant hover:text-m3-on-surface cursor-pointer flex items-center gap-2.5"
-              >
-                <UserCheck className="w-5 h-5 shrink-0" />
-                <div>
-                  <div class="leading-tight">Acting / Chauffeur Driver</div>
-                  <div class="text-[10px] font-normal opacity-80">I don't own a car (Driver duty only)</div>
-                </div>
-              </button>
-            </div>
-            <input type="hidden" name="category" id="selectedCategory" value="Attach Car" />
-          </div>
+      <div class="bg-m3-surface border border-m3-outline-variant rounded-m3-xl p-4 sm:p-6 shadow-m3-1" id="formWrapper">
+        <form id="driverForm" class="space-y-6" method="POST" action="/api/record-driver-lead" novalidate aria-label="Vehicle Attachment and Driver Registration Form">
 
-          {/* 2. Dynamic Vehicle Cards Section (For Car Owners & Fleet Partners) */}
-          <div id="carOwnerSection" class="space-y-4">
-            <div class="flex items-center justify-between">
-              <div>
-                <h2 class="text-xs sm:text-sm font-bold text-m3-on-surface">
-                  2. Vehicle Details &amp; Photos
-                </h2>
-                <p class="text-[11px] text-m3-on-surface-variant">
-                  Select your car model, enter plate number, and upload RC &amp; Car Front photo. Own a 2nd car? Tap <strong>"+ Add Another Vehicle"</strong> below.
-                </p>
-              </div>
-              <span id="vehicleCountBadge" class="px-2.5 py-1 rounded-full bg-m3-primary/10 text-m3-primary font-bold text-xs shrink-0">
+          {/* Polite Live Region for Accessible Status & Validation Announcements */}
+          <div id="formAnnouncer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+          {/* 1. Registration Type Segmented Toggle (M3 Filled Tonal — 1 Primary CTA Rule) */}
+          <fieldset class="space-y-2 border-0 p-0 m-0">
+            <legend class="text-xs font-bold text-m3-on-surface mb-2">
+              Registration Type
+            </legend>
+            <div
+              role="tablist"
+              aria-label="Registration Type"
+              id="categoryToggle"
+              class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-m3-surface-container-low border border-m3-outline-variant/70"
+            >
+              <button
+                type="button"
+                role="tab"
+                id="tabAttachCar"
+                aria-selected="true"
+                aria-controls="carOwnerSection"
+                tabindex="0"
+                data-category="Attach Car"
+                class="category-btn active min-h-[48px] px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 bg-blue-50 text-blue-900 border border-blue-300 shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary focus-visible:ring-offset-1"
+              >
+                <Check className="tab-check w-4 h-4 text-blue-700 shrink-0" aria-hidden="true" />
+                <Car className="tab-icon w-4 h-4 shrink-0 hidden" aria-hidden="true" />
+                <span>Attach Vehicle</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tabDriverOnly"
+                aria-selected="false"
+                aria-controls="driverJobSection"
+                tabindex="-1"
+                data-category="Driver Job Only"
+                class="category-btn min-h-[48px] px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all cursor-pointer flex items-center justify-center gap-1.5 text-m3-on-surface-variant hover:text-m3-on-surface border border-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary focus-visible:ring-offset-1"
+              >
+                <Check className="tab-check w-4 h-4 text-blue-700 shrink-0 hidden" aria-hidden="true" />
+                <UserCheck className="tab-icon w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Driver Only</span>
+              </button>
+            </div>
+            <p id="categoryHelperText" class="text-xs text-m3-on-surface-variant">
+              For car owners (1 car) and fleet operators (2+ cars).
+            </p>
+            <input type="hidden" name="category" id="selectedCategory" value="Attach Car" />
+          </fieldset>
+
+          {/* 2A. Vehicle Details & Photos (Attach Vehicle Mode) */}
+          <section id="carOwnerSection" role="tabpanel" aria-labelledby="tabAttachCar" class="space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-sm font-bold text-m3-on-surface">
+                Vehicle Details &amp; Photos
+              </h2>
+              <span id="vehicleCountBadge" class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-900 border border-blue-200 font-semibold text-xs shrink-0">
                 1 Vehicle
               </span>
             </div>
 
-            {/* Vehicle Cards List Container */}
+            {/* Dynamic Vehicle Cards */}
             <div id="vehicleCardsContainer" class="space-y-4"></div>
 
-            {/* + Add Another Vehicle Button */}
+            {/* Add Another Vehicle */}
             <button
               type="button"
               id="addVehicleBtn"
-              class="w-full py-3 px-4 rounded-m3-xl border-2 border-dashed border-m3-primary/50 hover:border-m3-primary bg-m3-primary/5 hover:bg-m3-primary/10 text-m3-primary font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
+              class="w-full min-h-[48px] py-2.5 px-4 rounded-m3-xl border border-dashed border-m3-primary/60 hover:border-m3-primary bg-blue-50/40 hover:bg-blue-50 text-blue-900 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
             >
-              <Plus className="w-4 h-4 shrink-0" />
-              <span>+ Add Another Vehicle (If you own 2 or more cars)</span>
+              <Plus className="w-4 h-4 shrink-0 text-m3-primary" aria-hidden="true" />
+              <span>Add Another Vehicle</span>
             </button>
-          </div>
+          </section>
 
-          {/* 2B. Chauffeur / Acting Driver Only Section (Clean Dropdowns) */}
-          <div id="driverJobSection" class="space-y-4 pt-1 hidden">
-            <div class="p-4 rounded-m3-xl bg-m3-surface-container-low border border-m3-outline-variant/60 space-y-3">
-              <div class="text-xs sm:text-sm font-bold text-m3-on-surface">
-                2. Chauffeur License &amp; Experience Details
-              </div>
+          {/* 2B. Driver License & Experience (Driver Only Mode — Native Radio Segmented Controls) */}
+          <section id="driverJobSection" role="tabpanel" aria-labelledby="tabDriverOnly" class="space-y-4 hidden">
+            <div class="p-4 sm:p-5 rounded-2xl bg-m3-surface-container-low border border-m3-outline-variant/70 space-y-4">
+              <h2 class="text-sm font-bold text-m3-on-surface">
+                License &amp; Experience
+              </h2>
 
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label for="selectedLicenseType" class="block text-xs font-bold text-m3-on-surface mb-1">
-                    License Type *
-                  </label>
-                  <select
-                    id="selectedLicenseType"
-                    name="licenseType"
-                    class="w-full bg-white border border-m3-outline-variant focus:border-m3-primary rounded-m3-lg py-2.5 px-3 text-xs sm:text-sm font-semibold text-m3-on-surface outline-none shadow-2xs"
-                  >
-                    <option value="Commercial Badge">Commercial Badge (Yellow)</option>
-                    <option value="Car (LMV)">Car License (LMV)</option>
-                    <option value="Heavy (HMV / Bus)">Heavy License (HMV / Bus)</option>
-                  </select>
+              {/* License Type (3 options -> visible radio segmented control) */}
+              <fieldset class="border-0 p-0 m-0 space-y-1.5">
+                <legend class="text-xs font-semibold text-m3-on-surface mb-1.5">
+                  License Type <span class="text-red-600" aria-hidden="true">*</span>
+                </legend>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <div>
+                    <input type="radio" id="licCommercial" name="licenseType" value="Commercial Badge" checked class="sr-only peer" />
+                    <label for="licCommercial" class="min-h-[44px] h-full px-1.5 sm:px-2 py-2 rounded-xl border border-m3-outline-variant/80 bg-white text-m3-on-surface-variant hover:text-m3-on-surface peer-checked:bg-blue-50 peer-checked:text-blue-900 peer-checked:border-blue-300 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-m3-primary text-[11px] sm:text-xs font-medium flex items-center justify-center text-center whitespace-nowrap cursor-pointer transition-all select-none">
+                      Yellow Badge
+                    </label>
+                  </div>
+                  <div>
+                    <input type="radio" id="licLmv" name="licenseType" value="Car (LMV)" class="sr-only peer" />
+                    <label for="licLmv" class="min-h-[44px] h-full px-1.5 sm:px-2 py-2 rounded-xl border border-m3-outline-variant/80 bg-white text-m3-on-surface-variant hover:text-m3-on-surface peer-checked:bg-blue-50 peer-checked:text-blue-900 peer-checked:border-blue-300 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-m3-primary text-[11px] sm:text-xs font-medium flex items-center justify-center text-center whitespace-nowrap cursor-pointer transition-all select-none">
+                      Car (LMV)
+                    </label>
+                  </div>
+                  <div>
+                    <input type="radio" id="licHmv" name="licenseType" value="Heavy (HMV / Bus)" class="sr-only peer" />
+                    <label for="licHmv" class="min-h-[44px] h-full px-1.5 sm:px-2 py-2 rounded-xl border border-m3-outline-variant/80 bg-white text-m3-on-surface-variant hover:text-m3-on-surface peer-checked:bg-blue-50 peer-checked:text-blue-900 peer-checked:border-blue-300 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-m3-primary text-[11px] sm:text-xs font-medium flex items-center justify-center text-center whitespace-nowrap cursor-pointer transition-all select-none">
+                      Heavy (HMV)
+                    </label>
+                  </div>
                 </div>
+              </fieldset>
 
-                <div>
-                  <label for="selectedExperience" class="block text-xs font-bold text-m3-on-surface mb-1">
-                    Driving Experience *
-                  </label>
-                  <select
-                    id="selectedExperience"
-                    name="experience"
-                    class="w-full bg-white border border-m3-outline-variant focus:border-m3-primary rounded-m3-lg py-2.5 px-3 text-xs sm:text-sm font-semibold text-m3-on-surface outline-none shadow-2xs"
-                  >
-                    <option value="3 to 5 Years">3 to 5 Years</option>
-                    <option value="5+ Years">5+ Years</option>
-                    <option value="1 to 3 Years">1 to 3 Years</option>
-                  </select>
+              {/* Experience (3 options -> visible radio segmented control) */}
+              <fieldset class="border-0 p-0 m-0 space-y-1.5">
+                <legend class="text-xs font-semibold text-m3-on-surface mb-1.5">
+                  Experience <span class="text-red-600" aria-hidden="true">*</span>
+                </legend>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <div>
+                    <input type="radio" id="exp1to3" name="experience" value="1 to 3 Years" class="sr-only peer" />
+                    <label for="exp1to3" class="min-h-[44px] px-2 py-2 rounded-xl border border-m3-outline-variant/80 bg-white text-m3-on-surface-variant hover:text-m3-on-surface peer-checked:bg-blue-50 peer-checked:text-blue-900 peer-checked:border-blue-300 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-m3-primary text-xs font-medium flex items-center justify-center text-center leading-tight cursor-pointer transition-all select-none">
+                      1–3 Years
+                    </label>
+                  </div>
+                  <div>
+                    <input type="radio" id="exp3to5" name="experience" value="3 to 5 Years" checked class="sr-only peer" />
+                    <label for="exp3to5" class="min-h-[44px] px-2 py-2 rounded-xl border border-m3-outline-variant/80 bg-white text-m3-on-surface-variant hover:text-m3-on-surface peer-checked:bg-blue-50 peer-checked:text-blue-900 peer-checked:border-blue-300 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-m3-primary text-xs font-medium flex items-center justify-center text-center leading-tight cursor-pointer transition-all select-none">
+                      3–5 Years
+                    </label>
+                  </div>
+                  <div>
+                    <input type="radio" id="exp5plus" name="experience" value="5+ Years" class="sr-only peer" />
+                    <label for="exp5plus" class="min-h-[44px] px-2 py-2 rounded-xl border border-m3-outline-variant/80 bg-white text-m3-on-surface-variant hover:text-m3-on-surface peer-checked:bg-blue-50 peer-checked:text-blue-900 peer-checked:border-blue-300 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-m3-primary text-xs font-medium flex items-center justify-center text-center leading-tight cursor-pointer transition-all select-none">
+                      5+ Years
+                    </label>
+                  </div>
                 </div>
+              </fieldset>
 
-                <div>
-                  <label for="selectedPreferredDuty" class="block text-xs font-bold text-m3-on-surface mb-1">
-                    Preferred Duty *
-                  </label>
-                  <select
-                    id="selectedPreferredDuty"
-                    name="preferredDuty"
-                    class="w-full bg-white border border-m3-outline-variant focus:border-m3-primary rounded-m3-lg py-2.5 px-3 text-xs sm:text-sm font-semibold text-m3-on-surface outline-none shadow-2xs"
-                  >
-                    <option value="Outstation & Local Acting">Both Local &amp; Outstation</option>
-                    <option value="Outstation Trips">Outstation Only</option>
-                    <option value="Local City Acting">Local City Only</option>
-                  </select>
+              {/* Preferred Duty (3 options -> visible radio segmented control) */}
+              <fieldset class="border-0 p-0 m-0 space-y-1.5">
+                <legend class="text-xs font-semibold text-m3-on-surface mb-1.5">
+                  Preferred Duty <span class="text-red-600" aria-hidden="true">*</span>
+                </legend>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <div>
+                    <input type="radio" id="dutyBoth" name="preferredDuty" value="Outstation & Local Acting" checked class="sr-only peer" />
+                    <label for="dutyBoth" class="min-h-[44px] px-2 py-2 rounded-xl border border-m3-outline-variant/80 bg-white text-m3-on-surface-variant hover:text-m3-on-surface peer-checked:bg-blue-50 peer-checked:text-blue-900 peer-checked:border-blue-300 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-m3-primary text-xs font-medium flex items-center justify-center text-center leading-tight cursor-pointer transition-all select-none">
+                      Both
+                    </label>
+                  </div>
+                  <div>
+                    <input type="radio" id="dutyOutstation" name="preferredDuty" value="Outstation Trips" class="sr-only peer" />
+                    <label for="dutyOutstation" class="min-h-[44px] px-2 py-2 rounded-xl border border-m3-outline-variant/80 bg-white text-m3-on-surface-variant hover:text-m3-on-surface peer-checked:bg-blue-50 peer-checked:text-blue-900 peer-checked:border-blue-300 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-m3-primary text-xs font-medium flex items-center justify-center text-center leading-tight cursor-pointer transition-all select-none">
+                      Outstation
+                    </label>
+                  </div>
+                  <div>
+                    <input type="radio" id="dutyLocal" name="preferredDuty" value="Local City Acting" class="sr-only peer" />
+                    <label for="dutyLocal" class="min-h-[44px] px-2 py-2 rounded-xl border border-m3-outline-variant/80 bg-white text-m3-on-surface-variant hover:text-m3-on-surface peer-checked:bg-blue-50 peer-checked:text-blue-900 peer-checked:border-blue-300 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-m3-primary text-xs font-medium flex items-center justify-center text-center leading-tight cursor-pointer transition-all select-none">
+                      Local City
+                    </label>
+                  </div>
                 </div>
-              </div>
+              </fieldset>
             </div>
-          </div>
+          </section>
 
-          {/* 3. Owner / Driver Details, Base Area & Driving License */}
-          <div class="space-y-4 pt-3 border-t border-m3-outline-variant/50">
-            <h2 class="text-xs sm:text-sm font-bold text-m3-on-surface">
-              3. Driver Contact, Base Area &amp; License *
+          {/* 3. Contact, Base Area & Driving License */}
+          <section class="space-y-4 pt-4 border-t border-m3-outline-variant/60">
+            <h2 class="text-sm font-bold text-m3-on-surface">
+              Contact &amp; Driving License
             </h2>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Full Name */}
               <div>
-                <label for="driverName" class="block text-xs font-bold text-m3-on-surface mb-1.5">
-                  Owner / Driver Full Name *
+                <label for="driverName" class="block text-xs font-semibold text-m3-on-surface mb-1.5">
+                  Full Name <span class="text-red-600" aria-hidden="true">*</span>
                 </label>
-                <div class="relative flex items-center bg-white border border-m3-outline-variant hover:border-m3-outline rounded-m3-lg transition-colors focus-within:border-m3-primary focus-within:ring-2 focus-within:ring-m3-primary/20 shadow-2xs">
-                  <input
-                    type="text"
-                    id="driverName"
-                    name="name"
-                    required
-                    placeholder="Owner / Driver Full Name"
-                    class="w-full bg-transparent py-2.5 px-3.5 text-xs sm:text-sm font-medium text-m3-on-surface outline-none"
-                  />
-                </div>
+                <input
+                  type="text"
+                  id="driverName"
+                  name="name"
+                  required
+                  minlength="2"
+                  autocomplete="name"
+                  enterkeyhint="next"
+                  placeholder="Enter your full name"
+                  aria-invalid="false"
+                  data-error="driverNameError"
+                  class="attach-field w-full min-h-[48px] bg-white border border-m3-outline-variant hover:border-m3-outline focus:border-m3-primary rounded-xl py-2.5 px-3.5 text-base sm:text-sm font-medium text-m3-on-surface outline-none focus:ring-2 focus:ring-m3-primary/20 shadow-2xs"
+                />
+                <p id="driverNameError" class="field-error hidden text-xs text-red-700 font-medium mt-1">
+                  Enter your full name.
+                </p>
               </div>
 
               {/* Mobile Number */}
               <div>
-                <label for="driverPhone" class="block text-xs font-bold text-m3-on-surface mb-1.5">
-                  WhatsApp / Mobile Number *
+                <label for="driverPhone" class="block text-xs font-semibold text-m3-on-surface mb-1.5">
+                  Mobile / WhatsApp Number <span class="text-red-600" aria-hidden="true">*</span>
                 </label>
-                <div class="relative flex items-center bg-white border border-m3-outline-variant hover:border-m3-outline rounded-m3-lg transition-colors focus-within:border-m3-primary focus-within:ring-2 focus-within:ring-m3-primary/20 shadow-2xs">
-                  <span class="pl-3.5 pr-1.5 text-xs sm:text-sm font-semibold text-m3-on-surface-variant select-none">
+                <div class="relative flex items-center min-h-[48px] bg-white border border-m3-outline-variant hover:border-m3-outline rounded-xl transition-colors focus-within:border-m3-primary focus-within:ring-2 focus-within:ring-m3-primary/20 shadow-2xs phone-wrap">
+                  <span class="pl-3.5 pr-1.5 text-base sm:text-sm font-semibold text-m3-on-surface-variant select-none" aria-hidden="true">
                     +91
                   </span>
                   <input
@@ -307,94 +362,130 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
                     name="phone"
                     required
                     inputmode="numeric"
-                    pattern="[0-9]{10}"
+                    autocomplete="tel-national"
+                    enterkeyhint="next"
+                    pattern="[6-9][0-9]{9}"
                     maxlength="10"
                     placeholder="10-digit mobile number"
-                    class="w-full bg-transparent py-2.5 pr-3.5 text-xs sm:text-sm font-semibold tracking-wide text-m3-on-surface outline-none"
+                    aria-invalid="false"
+                    data-error="driverPhoneError"
+                    class="attach-field w-full min-h-[46px] bg-transparent py-2.5 pr-3.5 text-base sm:text-sm font-semibold tracking-wide text-m3-on-surface outline-none"
                   />
                 </div>
+                <p id="driverPhoneError" class="field-error hidden text-xs text-red-700 font-medium mt-1">
+                  Enter a valid 10-digit mobile number.
+                </p>
               </div>
             </div>
 
-            {/* Single Clean Base Parking Area / Stand Input (Auto-detects Chennai Zone silently) */}
+            {/* Base Area in Chennai (No silent default — explicit input or single-row popular chip) */}
             <div>
               <div class="flex items-center justify-between mb-1.5">
-                <label for="localitySearchInput" class="block text-xs font-bold text-m3-on-surface">
-                  Base Parking Area / Stand in Chennai *
+                <label for="localitySearchInput" class="block text-xs font-semibold text-m3-on-surface">
+                  Base Area in Chennai <span class="text-red-600" aria-hidden="true">*</span>
                 </label>
-                <span id="selectedLocalityBadge" class="text-[11px] font-semibold text-emerald-700">
-                  ✓ Medavakkam
-                </span>
+                <span id="selectedLocalityBadge" class="hidden text-xs font-semibold text-emerald-700"></span>
               </div>
               <div class="relative">
-                <div class="flex items-center bg-white border border-m3-outline-variant hover:border-m3-outline rounded-m3-lg focus-within:border-m3-primary focus-within:ring-2 focus-within:ring-m3-primary/20 shadow-2xs">
-                  <MapPin className="w-4 h-4 text-m3-on-surface-variant ml-3.5 mr-2 shrink-0 pointer-events-none" />
+                <div class="flex items-center min-h-[48px] bg-white border border-m3-outline-variant hover:border-m3-outline rounded-xl focus-within:border-m3-primary focus-within:ring-2 focus-within:ring-m3-primary/20 shadow-2xs">
+                  <MapPin className="w-4 h-4 text-m3-on-surface-variant ml-3.5 mr-2 shrink-0 pointer-events-none" aria-hidden="true" />
                   <input
                     type="text"
                     id="localitySearchInput"
-                    list="chennaiLocalitiesDatalist"
-                    value="Medavakkam"
-                    placeholder="Type area name or Pincode (e.g. Medavakkam, Tambaram, Velachery, 600100)..."
+                    role="combobox"
+                    aria-expanded="false"
+                    aria-controls="localitySearchDropdown"
+                    aria-autocomplete="list"
+                    required
                     autocomplete="off"
-                    class="w-full bg-transparent py-2.5 pr-3.5 text-xs sm:text-sm font-medium text-m3-on-surface outline-none"
+                    autocorrect="off"
+                    spellcheck="false"
+                    enterkeyhint="done"
+                    placeholder="Area or pincode (e.g. Medavakkam)"
+                    aria-invalid="false"
+                    data-error="localityError"
+                    class="attach-field w-full min-h-[46px] bg-transparent py-2.5 pr-2 text-base sm:text-sm font-medium text-m3-on-surface outline-none"
                   />
+                  <button
+                    type="button"
+                    id="clearLocalityBtn"
+                    aria-label="Clear base area"
+                    class="hidden p-2 mr-1 text-m3-on-surface-variant hover:text-m3-on-surface rounded-full cursor-pointer"
+                  >
+                    <X className="w-4 h-4" aria-hidden="true" />
+                  </button>
                 </div>
-                <datalist id="chennaiLocalitiesDatalist">
-                  {ALL_CHENNAI_LOCALITIES.map((loc) => (
-                    <option value={loc.name}>{`${loc.name} (${loc.pincode})`}</option>
-                  ))}
-                </datalist>
                 <div
                   id="localitySearchDropdown"
-                  class="hidden absolute left-0 right-0 top-full mt-1 max-h-48 overflow-y-auto bg-white border border-m3-outline-variant rounded-m3-lg shadow-m3-3 z-30 divide-y divide-m3-outline-variant/30"
+                  role="listbox"
+                  class="hidden absolute left-0 right-0 top-full mt-1 max-h-52 overflow-y-auto bg-white border border-m3-outline-variant rounded-xl shadow-m3-3 z-30 divide-y divide-m3-outline-variant/30"
                 ></div>
               </div>
-              <input type="hidden" id="selectedZoneInput" name="zone" value="South & OMR" />
-              <input type="hidden" id="driverCity" name="city" value="Medavakkam" required />
+              <p id="localityError" class="field-error hidden text-xs text-red-700 font-medium mt-1">
+                Enter your base parking area in Chennai.
+              </p>
+
+              {/* Single-row horizontal scrollable Popular Areas chips */}
+              <div class="flex items-center gap-1.5 mt-2 overflow-x-auto no-scrollbar pb-0.5">
+                <span class="text-[11px] font-semibold text-m3-on-surface-variant shrink-0">Popular:</span>
+                {POPULAR_AREAS.map((area) => (
+                  <button
+                    type="button"
+                    data-popular-area={area.name}
+                    data-popular-zone={area.zoneId}
+                    class="popular-area-chip shrink-0 px-2.5 py-1 rounded-full text-xs font-medium bg-m3-surface-container-low hover:bg-blue-50 text-m3-on-surface-variant hover:text-blue-900 border border-m3-outline-variant/70 hover:border-blue-300 transition-colors cursor-pointer"
+                  >
+                    {area.name}
+                  </button>
+                ))}
+              </div>
+
+              <input type="hidden" id="selectedZoneInput" name="zone" value="" />
+              <input type="hidden" id="driverCity" name="city" value="" required />
             </div>
 
             {/* Driving License Photo (Mandatory for all) */}
-            <div class="flex items-center justify-between p-3.5 rounded-m3-lg bg-m3-surface-container-low border border-m3-outline-variant/60 gap-3">
+            <div class="flex items-center justify-between p-3.5 rounded-m3-xl bg-m3-surface-container-low border border-m3-outline-variant/70 gap-3">
               <div class="flex items-center gap-2.5 min-w-0">
-                <BadgeCheck className="w-5 h-5 text-m3-primary shrink-0" />
-                <div class="truncate">
-                  <div class="text-xs font-bold text-m3-on-surface">Driving License (DL) Photo <span class="text-red-500">*</span></div>
-                  <div class="text-[10px] text-m3-on-surface-variant font-mono" id="dlFileStatus">Required (Tap to capture or select)</div>
+                <BadgeCheck className="w-5 h-5 text-m3-primary shrink-0" aria-hidden="true" />
+                <div class="min-w-0">
+                  <div class="text-xs sm:text-sm font-bold text-m3-on-surface">
+                    Driving License Photo <span class="text-red-600" aria-hidden="true">*</span>
+                  </div>
+                  <div class="text-xs text-m3-on-surface-variant truncate" id="dlFileStatus">
+                    No photo selected
+                  </div>
                 </div>
               </div>
-              <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-m3-md bg-white border border-m3-outline-variant text-xs font-semibold text-m3-on-surface hover:bg-m3-surface-container shadow-2xs transition-all shrink-0">
-                <Camera className="w-3.5 h-3.5 text-m3-primary shrink-0" />
-                <span>Upload DL</span>
-                <input type="file" id="dlFileInput" accept="image/*" class="hidden" />
+              <label
+                for="dlFileInput"
+                class="cursor-pointer inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-m3-lg bg-white border border-m3-outline-variant text-xs font-semibold text-m3-on-surface hover:bg-m3-surface-container shadow-2xs transition-colors shrink-0 focus-within:ring-2 focus-within:ring-m3-primary focus-within:ring-offset-1"
+              >
+                <Camera className="w-4 h-4 text-m3-primary shrink-0" aria-hidden="true" />
+                <span id="dlUploadBtnText">Upload DL</span>
+                <input type="file" id="dlFileInput" accept="image/*" class="sr-only" />
               </label>
             </div>
-          </div>
+          </section>
 
-          {/* Validation Error Message */}
-          <div id="errorAlert" class="hidden p-3 rounded-m3-md bg-m3-error-container text-m3-on-error-container text-xs font-semibold flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+          {/* Validation Error Summary */}
+          <div id="errorAlert" role="alert" class="hidden p-3.5 rounded-m3-lg bg-red-50 border border-red-200 text-red-900 text-xs sm:text-sm font-semibold flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 text-red-700 shrink-0 mt-0.5" aria-hidden="true" />
             <span id="errorMessage">Please complete all required fields.</span>
           </div>
 
-          {/* Submit Action Row */}
-          <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+          {/* Single Primary CTA */}
+          <div class="pt-1 flex flex-col items-center gap-2.5">
             <button
               type="submit"
               id="submitBtn"
-              class="inline-flex items-center justify-center gap-2 px-8 py-3 rounded-m3-full bg-m3-primary text-m3-on-primary font-bold text-sm shadow-m3-1 hover:shadow-m3-2 transition-all cursor-pointer select-none"
+              class="w-full sm:w-auto sm:min-w-[240px] min-h-[48px] inline-flex items-center justify-center gap-2 px-8 py-3 rounded-m3-full bg-m3-primary text-m3-on-primary font-bold text-sm sm:text-base shadow-m3-1 hover:shadow-m3-2 transition-all cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary focus-visible:ring-offset-2"
             >
-              <Send className="w-4 h-4 shrink-0" />
-              <span>Submit Partner Registration</span>
+              <span>Submit Registration</span>
             </button>
-          </div>
-
-          <div class="text-center text-[11px] text-m3-on-surface-variant space-y-1">
-            <div>
-              100% Free Onboarding. Partner Dispatch Desk: <a href="tel:+919092303060" class="font-bold text-m3-primary hover:underline">+91 90923 03060</a>.
-            </div>
-            <div>
-              By submitting, you agree to our <a href="/terms/#vehicle-attachment" class="font-semibold text-m3-primary hover:underline">Vehicle Attachment Terms &amp; Conditions</a>.
-            </div>
+            <p class="text-center text-xs text-m3-on-surface-variant">
+              By submitting, you agree to our <a href="/terms/#vehicle-attachment" class="font-semibold text-m3-primary hover:underline">Attachment Terms</a>.
+            </p>
           </div>
 
         </form>
@@ -402,123 +493,107 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
 
       {/* Success Confirmation Card */}
       <div id="successCard" class="hidden bg-m3-surface border border-m3-outline-variant rounded-m3-xl p-6 sm:p-8 shadow-m3-1 text-center space-y-4">
-        <div class="w-12 h-12 rounded-full bg-m3-surface-container text-m3-primary mx-auto flex items-center justify-center">
-          <CheckCircle2 className="w-6 h-6" />
+        <div class="w-12 h-12 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 mx-auto flex items-center justify-center">
+          <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
         </div>
-        
+
         <div>
           <h2 class="text-xl sm:text-2xl font-extrabold text-m3-on-surface font-heading">
-            Partner Registration Received
+            Registration Submitted
           </h2>
           <div class="text-xs text-m3-on-surface-variant font-mono mt-1 font-bold" id="confLeadId">
-            Ref ID: #KT-DRV-1
+            Ref: #KT-DRV-1
           </div>
         </div>
 
         {/* Summary Table */}
-        <div class="bg-m3-surface-container-low rounded-m3-lg p-3.5 text-left text-xs space-y-1.5 border border-m3-outline-variant/60 max-w-md mx-auto">
-          <div class="flex justify-between py-1 border-b border-m3-outline-variant/30">
-            <span class="text-m3-on-surface-variant">Partner Name:</span>
-            <span class="font-bold text-m3-on-surface" id="confName">-</span>
-          </div>
-          <div class="flex justify-between py-1 border-b border-m3-outline-variant/30">
-            <span class="text-m3-on-surface-variant">Mobile Number:</span>
-            <span class="font-bold text-m3-on-surface" id="confPhone">-</span>
-          </div>
-          <div class="flex justify-between py-1 border-b border-m3-outline-variant/30">
-            <span class="text-m3-on-surface-variant">Partner Type:</span>
-            <span class="font-bold text-m3-on-surface" id="confCategory">-</span>
+        <dl class="bg-m3-surface-container-low rounded-m3-lg p-3.5 text-left text-xs sm:text-sm space-y-1.5 border border-m3-outline-variant/60 max-w-md mx-auto">
+          <div class="flex justify-between py-1 border-b border-m3-outline-variant/30 gap-3">
+            <dt class="text-m3-on-surface-variant">Name</dt>
+            <dd class="font-bold text-m3-on-surface text-right" id="confName">-</dd>
           </div>
           <div class="flex justify-between py-1 border-b border-m3-outline-variant/30 gap-3">
-            <span class="text-m3-on-surface-variant shrink-0">Registered Details:</span>
-            <span class="font-bold text-m3-on-surface text-right" id="confDetails">-</span>
+            <dt class="text-m3-on-surface-variant">Mobile</dt>
+            <dd class="font-bold text-m3-on-surface text-right" id="confPhone">-</dd>
           </div>
-          <div class="flex justify-between py-1">
-            <span class="text-m3-on-surface-variant">Base Area:</span>
-            <span class="font-bold text-m3-on-surface" id="confCity">-</span>
+          <div class="flex justify-between py-1 border-b border-m3-outline-variant/30 gap-3">
+            <dt class="text-m3-on-surface-variant">Type</dt>
+            <dd class="font-bold text-m3-on-surface text-right" id="confCategory">-</dd>
           </div>
-        </div>
+          <div class="flex justify-between py-1 border-b border-m3-outline-variant/30 gap-3">
+            <dt class="text-m3-on-surface-variant shrink-0">Details</dt>
+            <dd class="font-bold text-m3-on-surface text-right" id="confDetails">-</dd>
+          </div>
+          <div class="flex justify-between py-1 gap-3">
+            <dt class="text-m3-on-surface-variant">Base Area</dt>
+            <dd class="font-bold text-m3-on-surface text-right" id="confCity">-</dd>
+          </div>
+        </dl>
 
-        <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-m3-lg text-emerald-900 text-xs max-w-md mx-auto flex items-center justify-center gap-2">
-          <BadgeCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>Added to Kalidass Travels Dispatch Roster verification queue.</span>
-        </div>
-
-        <p class="text-xs text-m3-on-surface-variant max-w-sm mx-auto">
-          Tap the button below to send your structured registration card to our Dispatch Desk (+91 90923 03060) for instant roster activation.
+        <p class="text-xs sm:text-sm text-m3-on-surface-variant max-w-sm mx-auto">
+          Our Dispatch Desk will check your documents and contact you. You can also share your reference on WhatsApp.
         </p>
 
-        <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-          <a
+        <div class="pt-1 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <WhatsAppButton
             id="notifyWhatsAppBtn"
-            href="https://wa.me/919092303060?text=Hi%20Kalidass%20Travels%2C%20I%20have%20submitted%20my%20partner%20attachment%20application%20on%20your%20website%20with%20all%20documents%20attached.%20Please%20review."
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#25D366] hover:bg-[#20ba5a] text-white font-bold text-xs shadow-2xs transition-all"
-          >
-            <span>Notify Dispatch on WhatsApp</span>
-          </a>
+            variant="filled"
+            size="md"
+            text="Send Details on WhatsApp"
+            href="https://wa.me/919092303060?text=Hi%20Kalidass%20Travels%2C%20I%20submitted%20my%20registration%20on%20your%20website."
+          />
 
           <button
             type="button"
             id="resetFormBtn"
-            class="inline-flex items-center gap-1.5 text-xs font-semibold text-m3-primary hover:underline cursor-pointer"
+            class="min-h-[44px] px-3 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-m3-primary hover:underline cursor-pointer"
           >
-            <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
-            <span>Register another vehicle/driver</span>
+            <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Register another</span>
           </button>
         </div>
       </div>
 
-      {/* Collapsible Vehicle Attachment Terms & Eligibility */}
-      <section class="pt-2">
+      {/* Collapsible Attachment Terms */}
+      <section class="pt-1">
         <details class="group bg-m3-surface border border-m3-outline-variant rounded-m3-xl shadow-2xs overflow-hidden">
           <summary class="flex items-center justify-between gap-3 p-4 sm:p-5 cursor-pointer select-none list-none hover:bg-m3-surface-container-low/60 transition-colors">
             <div class="flex items-center gap-2.5 min-w-0">
-              <FileText className="w-5 h-5 text-m3-primary shrink-0" />
+              <FileText className="w-5 h-5 text-m3-primary shrink-0" aria-hidden="true" />
               <div class="min-w-0">
-                <div class="text-sm sm:text-base font-bold text-m3-on-surface font-heading">
-                  Read Vehicle Attachment Terms &amp; Eligibility
+                <div class="text-sm font-bold text-m3-on-surface font-heading">
+                  Attachment Terms &amp; Rules
                 </div>
-                <div class="text-[11px] text-m3-on-surface-variant">
-                  Vehicle + Driver only · Owner-borne expenses · +15 days post-invoice billing · No pre-purchase / EMI guarantees
+                <div class="text-xs text-m3-on-surface-variant">
+                  Vehicle + driver only · Owner pays all expenses · 10% commission
                 </div>
               </div>
             </div>
-            <ChevronDown className="w-4 h-4 text-m3-on-surface-variant shrink-0 transition-transform duration-200 group-open:rotate-180" />
+            <ChevronDown className="w-4 h-4 text-m3-on-surface-variant shrink-0 transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
           </summary>
 
           <div class="px-4 sm:px-5 pb-5 pt-1 border-t border-m3-outline-variant/50 space-y-3 text-xs sm:text-sm text-m3-on-surface-variant leading-relaxed">
             <ul class="list-disc list-inside space-y-2 pt-2">
-              <li><strong class="text-m3-on-surface">Vehicle + Driver Only:</strong> We strictly accept attachments on a <strong>Vehicle + Driver</strong> basis only. We do not take vehicle-only attachments or supply company drivers.</li>
-              <li><strong class="text-m3-on-surface">All Expenses &amp; Liabilities Borne by Owner:</strong> The vehicle owner/partner bears 100% of fuel, maintenance, repairs, insurance, permits, driver salary, and accident/legal liabilities.</li>
-              <li><strong class="text-m3-on-surface">Billing &amp; Settlement (+15 Days After Invoice):</strong> Attachments run on per-trip outsourced commission (10% agency fee) or duty-based billing — never a fixed monthly payout. For invoice-billed duties, settlement is processed <strong>+15 days after invoice</strong>.</li>
-              <li><strong class="text-m3-on-surface">Existing Registered Vehicles Only:</strong> You must already own the vehicle with a valid RC book and plate number. We do not give pre-purchase promises, arrange car dealer quotations, or advise on loans/EMIs.</li>
-              <li><strong class="text-m3-on-surface">Corporate Rates ≠ Owner Payouts:</strong> Monthly retainer rates shown on our Corporate Mobility page are B2B client billing tariffs (including GST, dispatch, and replacement SLA), not vehicle-owner payouts.</li>
+              <li><strong class="text-m3-on-surface">Vehicle + Driver Only:</strong> We only attach cars with a driver. We do not provide company drivers.</li>
+              <li><strong class="text-m3-on-surface">Owner Pays All Expenses:</strong> Fuel, maintenance, repairs, insurance, permits, driver salary, and accident or legal costs are borne by the vehicle owner.</li>
+              <li><strong class="text-m3-on-surface">Commission &amp; Settlement:</strong> Per-trip duties carry a 10% agency commission (90% to partner). Billed duties are settled 15 days after the invoice.</li>
+              <li><strong class="text-m3-on-surface">Existing Vehicles Only:</strong> You must already own the car with a valid RC book and number plate. We do not give loan help, dealer quotes, or EMI guarantees.</li>
+              <li><strong class="text-m3-on-surface">Corporate Rates:</strong> Monthly rates on our corporate page are client billing tariffs, not owner payouts.</li>
             </ul>
-            <div class="p-3 rounded-m3-lg bg-amber-50 border border-amber-200 text-amber-950 text-xs">
-              <strong>Disclaimer:</strong> Kalidass Travels never asks anyone to buy a car for attachment and holds zero financial or legal responsibility for any vehicle purchase, bank loan, or EMI commitment.
-            </div>
             <div class="pt-1 text-right">
               <a href="/terms/#vehicle-attachment" class="text-xs font-bold text-m3-primary hover:underline">
-                View full legal terms on Terms &amp; Conditions →
+                Read full Attachment Terms
               </a>
             </div>
           </div>
         </details>
       </section>
 
-      {/* Frequently Asked Questions Section */}
-      <section class="space-y-3 pt-2">
-        <div class="text-center sm:text-left">
-          <h2 class="text-base sm:text-lg font-bold text-m3-on-surface font-heading flex items-center justify-center sm:justify-start gap-2">
-            <HelpCircle className="w-5 h-5 text-m3-primary shrink-0" />
-            <span>Frequently Asked Questions</span>
-          </h2>
-          <p class="text-xs text-m3-on-surface-variant mt-0.5">
-            Clear answers for car owners, fleet operators, and chauffeurs partnering with Kalidass Travels.
-          </p>
-        </div>
+      {/* Frequently Asked Questions */}
+      <section class="space-y-3 pt-1">
+        <h2 class="text-base sm:text-lg font-bold text-m3-on-surface font-heading">
+          Frequently Asked Questions
+        </h2>
         <FAQAccordion items={faqItems} />
       </section>
 
@@ -526,8 +601,21 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
   </main>
 </Layout>
 
+<style>
+  .attach-field:user-invalid {
+    border-color: #b91c1c;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+</style>
+
 <script>
-  import { getActiveGoogleSheetUrl, DRIVER_LEADS_WEBHOOK_URL } from '../config/googleSheets';
+  import { DRIVER_LEADS_WEBHOOK_URL } from '../config/googleSheets';
   import {
     VEHICLE_CATEGORIES,
     formatIndianPlateNumber,
@@ -560,6 +648,7 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
     const successCard = document.getElementById('successCard') as HTMLElement;
     const errorAlert = document.getElementById('errorAlert') as HTMLElement;
     const errorMessage = document.getElementById('errorMessage') as HTMLElement;
+    const announcer = document.getElementById('formAnnouncer') as HTMLElement;
     const submitBtn = document.getElementById('submitBtn') as HTMLButtonElement;
     const resetFormBtn = document.getElementById('resetFormBtn') as HTMLButtonElement;
 
@@ -568,26 +657,110 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
     const vehicleCardsContainer = document.getElementById('vehicleCardsContainer') as HTMLElement;
     const addVehicleBtn = document.getElementById('addVehicleBtn') as HTMLButtonElement;
     const vehicleCountBadge = document.getElementById('vehicleCountBadge') as HTMLElement;
+    const categoryHelperText = document.getElementById('categoryHelperText') as HTMLElement;
 
     const selectedCategoryInput = document.getElementById('selectedCategory') as HTMLInputElement;
-    const selectedLicenseTypeInput = document.getElementById('selectedLicenseType') as HTMLSelectElement;
-    const selectedExperienceInput = document.getElementById('selectedExperience') as HTMLSelectElement;
-    const selectedPreferredDutyInput = document.getElementById('selectedPreferredDuty') as HTMLSelectElement;
+
+    function getCheckedValue(name: string, fallback: string): string {
+      const checked = form?.querySelector(`input[name="${name}"]:checked`) as HTMLInputElement | null;
+      return checked?.value || fallback;
+    }
 
     const selectedZoneInput = document.getElementById('selectedZoneInput') as HTMLInputElement;
     const cityInput = document.getElementById('driverCity') as HTMLInputElement;
     const localitySearchInput = document.getElementById('localitySearchInput') as HTMLInputElement;
     const localitySearchDropdown = document.getElementById('localitySearchDropdown') as HTMLElement;
     const selectedLocalityBadge = document.getElementById('selectedLocalityBadge') as HTMLElement;
+    const clearLocalityBtn = document.getElementById('clearLocalityBtn') as HTMLButtonElement;
 
     const nameInput = document.getElementById('driverName') as HTMLInputElement;
     const phoneInput = document.getElementById('driverPhone') as HTMLInputElement;
     const dlFileInput = document.getElementById('dlFileInput') as HTMLInputElement;
     const dlFileStatus = document.getElementById('dlFileStatus') as HTMLElement;
+    const dlUploadBtnText = document.getElementById('dlUploadBtnText') as HTMLElement;
 
     let dlFileData: FilePayload | null = null;
+    const isFinePointer = () => window.matchMedia('(pointer: fine)').matches;
+    const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // State for Vehicle Cards (Starts with 1 clean Vehicle Box)
+    function announce(text: string) {
+      if (!announcer) return;
+      announcer.textContent = '';
+      setTimeout(() => {
+        announcer.textContent = text;
+      }, 60);
+    }
+
+    // Hide global floating Call & WhatsApp FABs while form or confirmation is in viewport
+    const rootEl = document.documentElement;
+    const visibleTargets = new Set<Element>();
+    const fabObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) visibleTargets.add(entry.target);
+          else visibleTargets.delete(entry.target);
+        });
+        if (visibleTargets.size > 0) {
+          rootEl.setAttribute('data-rate-summary-visible', 'true');
+        } else {
+          rootEl.removeAttribute('data-rate-summary-visible');
+        }
+      },
+      { threshold: 0.05 }
+    );
+    if (formWrapper) fabObserver.observe(formWrapper);
+    if (successCard) fabObserver.observe(successCard);
+
+    // Inline field error sync (blur to show, input to clear)
+    function setFieldError(input: HTMLElement | null, invalid: boolean, message?: string) {
+      if (!input) return;
+      const errorId = input.getAttribute('data-error');
+      const errorEl = errorId ? document.getElementById(errorId) : null;
+      input.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+      if (invalid) {
+        input.classList.add('border-red-600');
+        if (errorId) input.setAttribute('aria-describedby', errorId);
+        if (errorEl) {
+          if (message) errorEl.textContent = message;
+          errorEl.classList.remove('hidden');
+        }
+      } else {
+        input.classList.remove('border-red-600');
+        if (errorId && input.getAttribute('aria-describedby') === errorId) {
+          input.removeAttribute('aria-describedby');
+        }
+        errorEl?.classList.add('hidden');
+      }
+    }
+
+    function focusFieldSafely(el: HTMLElement | null) {
+      if (!el) return;
+      el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
+      el.focus({ preventScroll: true });
+    }
+
+    nameInput?.addEventListener('blur', () => {
+      if (nameInput.value.trim().length > 0 && nameInput.value.trim().length < 2) {
+        setFieldError(nameInput, true, 'Enter your full name.');
+      }
+    });
+    nameInput?.addEventListener('input', () => {
+      if (nameInput.value.trim().length >= 2) setFieldError(nameInput, false);
+    });
+
+    phoneInput?.addEventListener('input', () => {
+      const digits = phoneInput.value.replace(/\D/g, '').slice(0, 10);
+      if (phoneInput.value !== digits) phoneInput.value = digits;
+      if (/^[6-9]\d{9}$/.test(digits)) setFieldError(phoneInput, false);
+    });
+    phoneInput?.addEventListener('blur', () => {
+      const digits = phoneInput.value.replace(/\D/g, '');
+      if (digits.length > 0 && !/^[6-9]\d{9}$/.test(digits)) {
+        setFieldError(phoneInput, true, 'Enter a valid 10-digit mobile number.');
+      }
+    });
+
+    // State for Vehicle Cards (Starts with 1 Vehicle)
     let vehiclesState: VehicleEntry[] = [
       {
         id: 'veh-1',
@@ -648,13 +821,17 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
       });
     }
 
-    // Render all Vehicle Cards using clean native <select> dropdowns (no pill clutter)
+    function escapeAttr(val: string) {
+      return String(val || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // Render Vehicle Cards with explicit label-for associations and 48px touch targets
     function renderVehicleCards() {
       if (!vehicleCardsContainer) return;
       vehicleCountBadge.textContent =
         vehiclesState.length === 1
-          ? '1 Vehicle (Owner-Driver)'
-          : `${vehiclesState.length} Vehicles (Fleet Partner)`;
+          ? '1 Vehicle'
+          : `${vehiclesState.length} Vehicles`;
 
       if (vehiclesState.length >= 5) {
         addVehicleBtn.classList.add('hidden');
@@ -664,123 +841,153 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
 
       vehicleCardsContainer.innerHTML = vehiclesState
         .map((v, idx) => {
+          const num = idx + 1;
           return `
             <div class="p-4 sm:p-5 rounded-m3-xl bg-m3-surface-container-low border border-m3-outline-variant/80 space-y-3.5 relative" data-veh-idx="${idx}">
               <div class="flex items-center justify-between border-b border-m3-outline-variant/40 pb-2">
                 <div class="flex items-center gap-2">
-                  <span class="w-6 h-6 rounded-full bg-m3-primary text-m3-on-primary text-xs font-extrabold flex items-center justify-center">
-                    ${idx + 1}
+                  <span class="w-6 h-6 rounded-full bg-blue-50 text-blue-900 border border-blue-200 text-xs font-bold flex items-center justify-center">
+                    ${num}
                   </span>
-                  <span class="text-xs sm:text-sm font-extrabold text-m3-on-surface">
-                    Vehicle #${idx + 1}: <span class="text-m3-primary">${v.model}</span>
+                  <span class="text-xs sm:text-sm font-bold text-m3-on-surface">
+                    Vehicle ${num} · <span class="text-m3-primary">${escapeAttr(v.model)}</span>
                   </span>
                 </div>
                 ${
                   vehiclesState.length > 1
-                    ? `<button type="button" data-remove-idx="${idx}" class="remove-veh-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-bold transition-colors cursor-pointer">
+                    ? `<button type="button" data-remove-idx="${idx}" class="remove-veh-btn inline-flex items-center gap-1 px-2.5 py-1 min-h-[32px] rounded-full bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold transition-colors cursor-pointer">
                         <span>Remove</span>
                       </button>`
-                    : `<span class="text-[11px] font-semibold text-m3-on-surface-variant">Primary Cab</span>`
+                    : ``
                 }
               </div>
 
-              <!-- Row 1: Single Car Model Dropdown + Registration Plate Input -->
+              <!-- Row 1: Car Model (custom-chevron select) + Number Plate -->
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-xs font-bold text-m3-on-surface mb-1">
-                    Select Car Model *
+                  <label for="vehModel-${idx}" class="block text-xs font-semibold text-m3-on-surface mb-1.5">
+                    Car Model <span class="text-red-600" aria-hidden="true">*</span>
                   </label>
-                  <select
-                    data-model-select-idx="${idx}"
-                    class="veh-model-select w-full bg-white border border-m3-outline-variant focus:border-m3-primary rounded-m3-lg py-2.5 px-3 text-xs sm:text-sm font-bold text-m3-on-surface outline-none shadow-2xs"
-                  >
-                    ${VEHICLE_CATEGORIES.map(
-                      (cat) => `
-                        <optgroup label="${cat.label} (${cat.seats})">
-                          ${cat.models
-                            .map(
-                              (m) => `
-                                <option value="${m}" ${v.model === m ? 'selected' : ''}>
-                                  ${m}
-                                </option>
-                              `
-                            )
-                            .join('')}
-                        </optgroup>
-                      `
-                    ).join('')}
-                  </select>
+                  <div class="relative">
+                    <select
+                      id="vehModel-${idx}"
+                      name="vehicleModel_${num}"
+                      data-model-select-idx="${idx}"
+                      class="veh-model-select appearance-none w-full min-h-[48px] bg-white border border-m3-outline-variant hover:border-m3-outline focus:border-m3-primary rounded-xl py-2.5 pl-3.5 pr-10 text-base sm:text-sm font-medium text-m3-on-surface outline-none focus:ring-2 focus:ring-m3-primary/20 shadow-2xs cursor-pointer"
+                    >
+                      ${VEHICLE_CATEGORIES.map(
+                        (cat) => `
+                          <optgroup label="${escapeAttr(cat.label)}">
+                            ${cat.models
+                              .map(
+                                (m) => `
+                                  <option value="${escapeAttr(m)}" ${v.model === m ? 'selected' : ''}>
+                                    ${escapeAttr(m)}
+                                  </option>
+                                `
+                              )
+                              .join('')}
+                          </optgroup>
+                        `
+                      ).join('')}
+                    </select>
+                    <svg class="w-4 h-4 text-m3-on-surface-variant pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m6 9 6 6 6-6"></path>
+                    </svg>
+                  </div>
                 </div>
 
                 <div>
-                  <label class="block text-xs font-bold text-m3-on-surface mb-1">
-                    Car Plate Number *
+                  <label for="vehPlate-${idx}" class="block text-xs font-semibold text-m3-on-surface mb-1.5">
+                    Car Plate Number <span class="text-red-600" aria-hidden="true">*</span>
                   </label>
                   <input
                     type="text"
+                    id="vehPlate-${idx}"
+                    name="vehiclePlate_${num}"
                     data-plate-idx="${idx}"
-                    value="${v.plate}"
+                    value="${escapeAttr(v.plate)}"
                     maxlength="13"
-                    placeholder="e.g. TN 01 AB 1234"
-                    class="veh-plate-input w-full bg-white border border-m3-outline-variant focus:border-m3-primary rounded-m3-lg py-2.5 px-3 text-xs sm:text-sm font-mono font-bold uppercase text-m3-on-surface outline-none shadow-2xs"
+                    required
+                    autocorrect="off"
+                    autocapitalize="characters"
+                    spellcheck="false"
+                    enterkeyhint="next"
+                    placeholder="TN 01 AB 1234"
+                    aria-invalid="false"
+                    class="veh-plate-input w-full min-h-[48px] bg-white border border-m3-outline-variant hover:border-m3-outline focus:border-m3-primary rounded-xl py-2.5 px-3.5 text-base sm:text-sm font-mono font-bold uppercase text-m3-on-surface outline-none focus:ring-2 focus:ring-m3-primary/20 shadow-2xs"
                   />
                 </div>
               </div>
 
-              <!-- Row 2: Board Type + Roof Carrier Dropdowns -->
-              <div class="grid grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-xs font-bold text-m3-on-surface mb-1">
-                    Board / Permit Type
-                  </label>
-                  <select
-                    data-board-select-idx="${idx}"
-                    class="veh-board-select w-full bg-white border border-m3-outline-variant focus:border-m3-primary rounded-m3-lg py-2 px-3 text-xs sm:text-sm font-semibold text-m3-on-surface outline-none shadow-2xs"
-                  >
-                    <option value="Yellow Board" ${v.boardType === 'Yellow Board' ? 'selected' : ''}>Yellow Board (T-Permit)</option>
-                    <option value="White Board" ${v.boardType === 'White Board' ? 'selected' : ''}>White Board</option>
-                  </select>
-                </div>
+              <!-- Row 2: Board Type + Roof Carrier (2-option native radio segmented toggles) -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <fieldset class="border-0 p-0 m-0">
+                  <legend class="block text-xs font-semibold text-m3-on-surface mb-1.5">
+                    Board Type
+                  </legend>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <div>
+                      <input type="radio" id="vehBoardYellow-${idx}" name="vehicleBoard_${num}" value="Yellow Board" data-board-radio-idx="${idx}" ${v.boardType === 'Yellow Board' ? 'checked' : ''} class="veh-board-radio sr-only peer" />
+                      <label for="vehBoardYellow-${idx}" class="min-h-[44px] px-2.5 py-2 rounded-xl border border-m3-outline-variant/80 bg-white text-m3-on-surface-variant hover:text-m3-on-surface peer-checked:bg-blue-50 peer-checked:text-blue-900 peer-checked:border-blue-300 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-m3-primary text-xs font-medium flex items-center justify-center text-center cursor-pointer transition-all select-none">
+                        Yellow Board
+                      </label>
+                    </div>
+                    <div>
+                      <input type="radio" id="vehBoardWhite-${idx}" name="vehicleBoard_${num}" value="White Board" data-board-radio-idx="${idx}" ${v.boardType === 'White Board' ? 'checked' : ''} class="veh-board-radio sr-only peer" />
+                      <label for="vehBoardWhite-${idx}" class="min-h-[44px] px-2.5 py-2 rounded-xl border border-m3-outline-variant/80 bg-white text-m3-on-surface-variant hover:text-m3-on-surface peer-checked:bg-blue-50 peer-checked:text-blue-900 peer-checked:border-blue-300 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-m3-primary text-xs font-medium flex items-center justify-center text-center cursor-pointer transition-all select-none">
+                        White Board
+                      </label>
+                    </div>
+                  </div>
+                </fieldset>
 
-                <div>
-                  <label class="block text-xs font-bold text-m3-on-surface mb-1">
-                    Luggage Roof Carrier
-                  </label>
-                  <select
-                    data-carrier-select-idx="${idx}"
-                    class="veh-carrier-select w-full bg-white border border-m3-outline-variant focus:border-m3-primary rounded-m3-lg py-2 px-3 text-xs sm:text-sm font-semibold text-m3-on-surface outline-none shadow-2xs"
-                  >
-                    <option value="With Carrier" ${v.carrier === 'With Carrier' ? 'selected' : ''}>With Roof Carrier</option>
-                    <option value="No Carrier" ${v.carrier === 'No Carrier' ? 'selected' : ''}>No Carrier</option>
-                  </select>
-                </div>
+                <fieldset class="border-0 p-0 m-0">
+                  <legend class="block text-xs font-semibold text-m3-on-surface mb-1.5">
+                    Roof Carrier
+                  </legend>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <div>
+                      <input type="radio" id="vehCarrierYes-${idx}" name="vehicleCarrier_${num}" value="With Carrier" data-carrier-radio-idx="${idx}" ${v.carrier === 'With Carrier' ? 'checked' : ''} class="veh-carrier-radio sr-only peer" />
+                      <label for="vehCarrierYes-${idx}" class="min-h-[44px] px-2.5 py-2 rounded-xl border border-m3-outline-variant/80 bg-white text-m3-on-surface-variant hover:text-m3-on-surface peer-checked:bg-blue-50 peer-checked:text-blue-900 peer-checked:border-blue-300 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-m3-primary text-xs font-medium flex items-center justify-center text-center cursor-pointer transition-all select-none">
+                        With Carrier
+                      </label>
+                    </div>
+                    <div>
+                      <input type="radio" id="vehCarrierNo-${idx}" name="vehicleCarrier_${num}" value="No Carrier" data-carrier-radio-idx="${idx}" ${v.carrier === 'No Carrier' ? 'checked' : ''} class="veh-carrier-radio sr-only peer" />
+                      <label for="vehCarrierNo-${idx}" class="min-h-[44px] px-2.5 py-2 rounded-xl border border-m3-outline-variant/80 bg-white text-m3-on-surface-variant hover:text-m3-on-surface peer-checked:bg-blue-50 peer-checked:text-blue-900 peer-checked:border-blue-300 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-m3-primary text-xs font-medium flex items-center justify-center text-center cursor-pointer transition-all select-none">
+                        No Carrier
+                      </label>
+                    </div>
+                  </div>
+                </fieldset>
               </div>
 
-              <!-- Row 3: RC & Car Front Photos for THIS Vehicle -->
+              <!-- Row 3: RC & Car Front Photos -->
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-m3-outline-variant/40">
-                <div class="flex items-center justify-between p-2.5 rounded-m3-lg bg-white border border-m3-outline-variant/80 gap-2">
+                <div class="flex items-center justify-between p-3 rounded-m3-lg bg-white border border-m3-outline-variant/80 gap-2">
                   <div class="min-w-0">
-                    <div class="text-xs font-bold text-m3-on-surface truncate">RC Book Photo #${idx + 1} <span class="text-red-500">*</span></div>
-                    <div class="text-[10px] font-mono ${v.rcFile ? 'text-emerald-700 font-bold' : 'text-m3-on-surface-variant'}" id="rcStatus-${idx}">
-                      ${v.rcFile ? `✓ ${v.rcFile.name}` : 'Required (No photo)'}
+                    <div class="text-xs font-bold text-m3-on-surface truncate">RC Book Photo <span class="text-red-600" aria-hidden="true">*</span></div>
+                    <div class="text-xs truncate ${v.rcFile ? 'text-emerald-700 font-semibold' : 'text-m3-on-surface-variant'}" id="rcStatus-${idx}">
+                      ${v.rcFile ? `✓ ${escapeAttr(v.rcFile.name)}` : 'No photo selected'}
                     </div>
                   </div>
-                  <label class="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 rounded-m3-md bg-m3-surface-container-low hover:bg-m3-surface-container border border-m3-outline-variant text-[11px] font-bold text-m3-on-surface shrink-0">
+                  <label for="rcInput-${idx}" class="cursor-pointer inline-flex items-center justify-center min-h-[44px] px-3 py-1.5 rounded-m3-md bg-m3-surface-container-low hover:bg-m3-surface-container border border-m3-outline-variant text-xs font-semibold text-m3-on-surface shrink-0 focus-within:ring-2 focus-within:ring-m3-primary">
                     <span>${v.rcFile ? 'Change' : 'Upload RC'}</span>
-                    <input type="file" data-rc-idx="${idx}" accept="image/*" class="veh-rc-input hidden" />
+                    <input type="file" id="rcInput-${idx}" data-rc-idx="${idx}" accept="image/*" class="veh-rc-input sr-only" />
                   </label>
                 </div>
 
-                <div class="flex items-center justify-between p-2.5 rounded-m3-lg bg-white border border-m3-outline-variant/80 gap-2">
+                <div class="flex items-center justify-between p-3 rounded-m3-lg bg-white border border-m3-outline-variant/80 gap-2">
                   <div class="min-w-0">
-                    <div class="text-xs font-bold text-m3-on-surface truncate">Car Front Photo #${idx + 1} <span class="text-red-500">*</span></div>
-                    <div class="text-[10px] font-mono ${v.carFile ? 'text-emerald-700 font-bold' : 'text-m3-on-surface-variant'}" id="carStatus-${idx}">
-                      ${v.carFile ? `✓ ${v.carFile.name}` : 'Show Plate No.'}
+                    <div class="text-xs font-bold text-m3-on-surface truncate">Car Front Photo <span class="text-red-600" aria-hidden="true">*</span></div>
+                    <div class="text-xs truncate ${v.carFile ? 'text-emerald-700 font-semibold' : 'text-m3-on-surface-variant'}" id="carStatus-${idx}">
+                      ${v.carFile ? `✓ ${escapeAttr(v.carFile.name)}` : 'Show number plate'}
                     </div>
                   </div>
-                  <label class="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 rounded-m3-md bg-m3-surface-container-low hover:bg-m3-surface-container border border-m3-outline-variant text-[11px] font-bold text-m3-on-surface shrink-0">
+                  <label for="carInput-${idx}" class="cursor-pointer inline-flex items-center justify-center min-h-[44px] px-3 py-1.5 rounded-m3-md bg-m3-surface-container-low hover:bg-m3-surface-container border border-m3-outline-variant text-xs font-semibold text-m3-on-surface shrink-0 focus-within:ring-2 focus-within:ring-m3-primary">
                     <span>${v.carFile ? 'Change' : 'Upload Car'}</span>
-                    <input type="file" data-car-idx="${idx}" accept="image/*" class="veh-car-input hidden" />
+                    <input type="file" id="carInput-${idx}" data-car-idx="${idx}" accept="image/*" class="veh-car-input sr-only" />
                   </label>
                 </div>
               </div>
@@ -793,7 +1000,6 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
     }
 
     function bindVehicleCardEvents() {
-      // Single Car Model Dropdown change (auto-assigns category silently)
       vehicleCardsContainer.querySelectorAll('.veh-model-select').forEach((sel) => {
         sel.addEventListener('change', (e) => {
           const target = e.target as HTMLSelectElement;
@@ -805,7 +1011,6 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
         });
       });
 
-      // Plate Number live auto-formatting
       vehicleCardsContainer.querySelectorAll('.veh-plate-input').forEach((inp) => {
         inp.addEventListener('input', (e) => {
           const target = e.target as HTMLInputElement;
@@ -813,39 +1018,47 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
           const formatted = formatIndianPlateNumber(target.value);
           target.value = formatted;
           vehiclesState[idx].plate = formatted;
+          if (isValidIndianPlateNumber(formatted)) {
+            target.classList.remove('border-red-600');
+            target.setAttribute('aria-invalid', 'false');
+          }
+        });
+        inp.addEventListener('blur', (e) => {
+          const target = e.target as HTMLInputElement;
+          if (target.value.trim() && !isValidIndianPlateNumber(target.value)) {
+            target.classList.add('border-red-600');
+            target.setAttribute('aria-invalid', 'true');
+          }
         });
       });
 
-      // Board Type dropdown change
-      vehicleCardsContainer.querySelectorAll('.veh-board-select').forEach((sel) => {
-        sel.addEventListener('change', (e) => {
-          const target = e.target as HTMLSelectElement;
-          const idx = Number(target.getAttribute('data-board-select-idx'));
-          vehiclesState[idx].boardType = target.value || 'Yellow Board';
+      vehicleCardsContainer.querySelectorAll('.veh-board-radio').forEach((rad) => {
+        rad.addEventListener('change', (e) => {
+          const target = e.target as HTMLInputElement;
+          const idx = Number(target.getAttribute('data-board-radio-idx'));
+          if (target.checked) vehiclesState[idx].boardType = target.value || 'Yellow Board';
         });
       });
 
-      // Roof Carrier dropdown change
-      vehicleCardsContainer.querySelectorAll('.veh-carrier-select').forEach((sel) => {
-        sel.addEventListener('change', (e) => {
-          const target = e.target as HTMLSelectElement;
-          const idx = Number(target.getAttribute('data-carrier-select-idx'));
-          vehiclesState[idx].carrier = target.value || 'With Carrier';
+      vehicleCardsContainer.querySelectorAll('.veh-carrier-radio').forEach((rad) => {
+        rad.addEventListener('change', (e) => {
+          const target = e.target as HTMLInputElement;
+          const idx = Number(target.getAttribute('data-carrier-radio-idx'));
+          if (target.checked) vehiclesState[idx].carrier = target.value || 'With Carrier';
         });
       });
 
-      // Remove Vehicle
       vehicleCardsContainer.querySelectorAll('.remove-veh-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           const idx = Number(btn.getAttribute('data-remove-idx'));
           if (vehiclesState.length > 1) {
             vehiclesState.splice(idx, 1);
             renderVehicleCards();
+            announce(`Vehicle removed. ${vehiclesState.length} vehicle remaining.`);
           }
         });
       });
 
-      // RC File Upload per Vehicle
       vehicleCardsContainer.querySelectorAll('.veh-rc-input').forEach((inp) => {
         inp.addEventListener('change', async (e) => {
           const target = e.target as HTMLInputElement;
@@ -853,14 +1066,14 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
           const statusEl = document.getElementById(`rcStatus-${idx}`);
           if (target.files && target.files[0]) {
             const file = target.files[0];
-            if (statusEl) statusEl.textContent = `Compressing ${file.name}...`;
+            if (statusEl) statusEl.textContent = 'Adding photo...';
             vehiclesState[idx].rcFile = await processImageFile(file);
             renderVehicleCards();
+            announce(`RC book photo added for vehicle ${idx + 1}.`);
           }
         });
       });
 
-      // Car Front File Upload per Vehicle
       vehicleCardsContainer.querySelectorAll('.veh-car-input').forEach((inp) => {
         inp.addEventListener('change', async (e) => {
           const target = e.target as HTMLInputElement;
@@ -868,15 +1081,16 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
           const statusEl = document.getElementById(`carStatus-${idx}`);
           if (target.files && target.files[0]) {
             const file = target.files[0];
-            if (statusEl) statusEl.textContent = `Compressing ${file.name}...`;
+            if (statusEl) statusEl.textContent = 'Adding photo...';
             vehiclesState[idx].carFile = await processImageFile(file);
             renderVehicleCards();
+            announce(`Car front photo added for vehicle ${idx + 1}.`);
           }
         });
       });
     }
 
-    // Add Another Vehicle button
+    // Add Another Vehicle button — explicit typing intent: focus new plate input
     addVehicleBtn?.addEventListener('click', () => {
       if (vehiclesState.length >= 5) return;
       vehiclesState.push({
@@ -890,59 +1104,158 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
         carFile: null
       });
       renderVehicleCards();
+      const newIdx = vehiclesState.length - 1;
+      const newPlate = document.getElementById(`vehPlate-${newIdx}`) as HTMLInputElement | null;
+      focusFieldSafely(newPlate);
+      announce(`Vehicle ${newIdx + 1} added.`);
     });
 
-    // Initial render of Vehicle #1
+    // Initial render of Vehicle 1
     renderVehicleCards();
 
-    // 1. Category Switcher (Attach Vehicle(s) vs Acting Driver Only)
-    const categoryBtns = document.querySelectorAll('.category-btn');
-    categoryBtns.forEach((btn) => {
+    // 1. Registration Type Segmented Toggle (M3 Filled Tonal + WAI-ARIA Tabs)
+    const categoryBtns = Array.from(document.querySelectorAll('.category-btn')) as HTMLButtonElement[];
+
+    function setRegistrationType(cat: string, moveTabFocus = false) {
+      selectedCategoryInput.value = cat;
+      errorAlert.classList.add('hidden');
+
+      categoryBtns.forEach((b) => {
+        const isActive = b.getAttribute('data-category') === cat;
+        b.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        b.setAttribute('tabindex', isActive ? '0' : '-1');
+
+        const checkIcon = b.querySelector('.tab-check');
+        const typeIcon = b.querySelector('.tab-icon');
+
+        if (isActive) {
+          b.classList.add('active', 'bg-blue-50', 'text-blue-900', 'border-blue-300', 'font-semibold', 'shadow-2xs');
+          b.classList.remove('text-m3-on-surface-variant', 'border-transparent', 'font-medium');
+          checkIcon?.classList.remove('hidden');
+          typeIcon?.classList.add('hidden');
+          if (moveTabFocus) b.focus();
+        } else {
+          b.classList.remove('active', 'bg-blue-50', 'text-blue-900', 'border-blue-300', 'font-semibold', 'shadow-2xs');
+          b.classList.add('text-m3-on-surface-variant', 'border-transparent', 'font-medium');
+          checkIcon?.classList.add('hidden');
+          typeIcon?.classList.remove('hidden');
+        }
+      });
+
+      if (cat === 'Attach Car') {
+        carOwnerSection.classList.remove('hidden');
+        driverJobSection.classList.add('hidden');
+        if (categoryHelperText) {
+          categoryHelperText.textContent = 'For car owners (1 car) and fleet operators (2+ cars).';
+        }
+      } else {
+        carOwnerSection.classList.add('hidden');
+        driverJobSection.classList.remove('hidden');
+        if (categoryHelperText) {
+          categoryHelperText.textContent = 'For acting drivers without a car.';
+        }
+      }
+    }
+
+    categoryBtns.forEach((btn, index) => {
       btn.addEventListener('click', () => {
         const cat = btn.getAttribute('data-category') || 'Attach Car';
-        selectedCategoryInput.value = cat;
+        setRegistrationType(cat);
+      });
 
-        categoryBtns.forEach((b) => {
-          b.classList.remove('active', 'bg-m3-primary', 'text-m3-on-primary', 'shadow-2xs');
-          b.classList.add('text-m3-on-surface-variant');
-        });
-
-        btn.classList.add('active', 'bg-m3-primary', 'text-m3-on-primary', 'shadow-2xs');
-        btn.classList.remove('text-m3-on-surface-variant');
-
-        if (cat === 'Attach Car') {
-          carOwnerSection.classList.remove('hidden');
-          driverJobSection.classList.add('hidden');
-        } else {
-          carOwnerSection.classList.add('hidden');
-          driverJobSection.classList.remove('hidden');
+      btn.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          const nextIdx = (index + 1) % categoryBtns.length;
+          const nextCat = categoryBtns[nextIdx].getAttribute('data-category') || 'Attach Car';
+          setRegistrationType(nextCat, true);
         }
       });
     });
 
-    // 2. Single Base Area Input (Auto-detects Chennai Zone silently in background)
+    // Support deep link /attach-cab/?type=driver (from /driver-join redirect)
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('type') === 'driver') {
+      setRegistrationType('Driver Job Only');
+    }
+
+    // 2. Base Area Input + Single-Row Popular Chips (Zero Silent Defaults)
     function setCanonicalLocality(areaName: string, zoneId: string) {
       selectedZoneInput.value = zoneId;
       cityInput.value = areaName;
       if (selectedLocalityBadge) {
         selectedLocalityBadge.textContent = `✓ ${areaName}`;
+        selectedLocalityBadge.classList.remove('hidden');
       }
+      clearLocalityBtn?.classList.remove('hidden');
+      setFieldError(localitySearchInput, false);
     }
+
+    function openLocalityDropdown() {
+      localitySearchDropdown.classList.remove('hidden');
+      localitySearchInput.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeLocalityDropdown() {
+      localitySearchDropdown.classList.add('hidden');
+      localitySearchInput.setAttribute('aria-expanded', 'false');
+    }
+
+    function clearLocality() {
+      selectedZoneInput.value = '';
+      cityInput.value = '';
+      localitySearchInput.value = '';
+      selectedLocalityBadge?.classList.add('hidden');
+      clearLocalityBtn?.classList.add('hidden');
+      closeLocalityDropdown();
+    }
+
+    clearLocalityBtn?.addEventListener('click', () => {
+      clearLocality();
+      localitySearchInput.focus();
+    });
+
+    localitySearchInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeLocalityDropdown();
+      }
+    });
+
+    document.querySelectorAll('.popular-area-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const name = chip.getAttribute('data-popular-area') || '';
+        const zone = chip.getAttribute('data-popular-zone') || 'South & OMR';
+        if (!name) return;
+        localitySearchInput.value = name;
+        setCanonicalLocality(name, zone);
+        closeLocalityDropdown();
+        announce(`Base area set to ${name}.`);
+      });
+    });
 
     localitySearchInput?.addEventListener('input', () => {
       const q = localitySearchInput.value.trim();
       if (!q) {
-        localitySearchDropdown.classList.add('hidden');
-        return;
-      }
-      const matches = matchChennaiLocality(q).slice(0, 8);
-      if (matches.length === 0) {
-        cityInput.value = q;
-        localitySearchDropdown.classList.add('hidden');
+        selectedZoneInput.value = '';
+        cityInput.value = '';
+        selectedLocalityBadge?.classList.add('hidden');
+        clearLocalityBtn?.classList.add('hidden');
+        closeLocalityDropdown();
         return;
       }
 
-      // Immediately update silent canonical match from top result
+      clearLocalityBtn?.classList.remove('hidden');
+      setFieldError(localitySearchInput, false);
+
+      const matches = matchChennaiLocality(q).slice(0, 8);
+      if (matches.length === 0) {
+        cityInput.value = q;
+        selectedZoneInput.value = 'Chennai';
+        selectedLocalityBadge?.classList.add('hidden');
+        closeLocalityDropdown();
+        return;
+      }
+
       setCanonicalLocality(matches[0].name, matches[0].zoneId);
 
       localitySearchDropdown.innerHTML = matches
@@ -950,33 +1263,37 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
           (loc) => `
           <button
             type="button"
-            data-loc-name="${loc.name}"
-            data-loc-zone="${loc.zoneId}"
-            class="loc-match-item w-full text-left px-3.5 py-2.5 hover:bg-m3-surface-container-low flex items-center justify-between text-xs cursor-pointer"
+            role="option"
+            data-loc-name="${escapeAttr(loc.name)}"
+            data-loc-zone="${escapeAttr(loc.zoneId)}"
+            class="loc-match-item w-full min-h-[44px] text-left px-3.5 py-2.5 hover:bg-m3-surface-container-low flex items-center justify-between text-xs sm:text-sm cursor-pointer"
           >
-            <span class="font-bold text-m3-on-surface">${loc.name}</span>
-            <span class="font-mono text-[11px] text-m3-primary font-semibold">${loc.pincode}</span>
+            <span class="font-semibold text-m3-on-surface">${escapeAttr(loc.name)}</span>
+            <span class="font-mono text-xs text-m3-primary font-semibold">${escapeAttr(loc.pincode)}</span>
           </button>
         `
         )
         .join('');
 
-      localitySearchDropdown.classList.remove('hidden');
+      openLocalityDropdown();
 
       localitySearchDropdown.querySelectorAll('.loc-match-item').forEach((item) => {
         item.addEventListener('click', () => {
-          const name = item.getAttribute('data-loc-name') || 'Medavakkam';
+          const name = item.getAttribute('data-loc-name') || '';
           const zone = item.getAttribute('data-loc-zone') || 'South & OMR';
           setCanonicalLocality(name, zone);
           localitySearchInput.value = name;
-          localitySearchDropdown.classList.add('hidden');
+          closeLocalityDropdown();
+          if (isFinePointer() && !nameInput.value.trim()) {
+            focusFieldSafely(nameInput);
+          }
         });
       });
     });
 
     localitySearchInput?.addEventListener('blur', () => {
       setTimeout(() => {
-        localitySearchDropdown.classList.add('hidden');
+        closeLocalityDropdown();
         const q = localitySearchInput.value.trim();
         if (q) {
           const topMatch = matchChennaiLocality(q)[0];
@@ -985,25 +1302,27 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
             localitySearchInput.value = topMatch.name;
           } else {
             cityInput.value = q;
+            selectedZoneInput.value = selectedZoneInput.value || 'Chennai';
           }
         }
       }, 180);
     });
 
-    setCanonicalLocality('Medavakkam', 'South & OMR');
-
     // DL Photo Listener
     dlFileInput?.addEventListener('change', async () => {
       if (dlFileInput.files && dlFileInput.files[0]) {
         const file = dlFileInput.files[0];
-        dlFileStatus.textContent = `Compressing ${file.name}...`;
+        dlFileStatus.textContent = 'Adding photo...';
         dlFileData = await processImageFile(file);
-        dlFileStatus.textContent = `✓ ${file.name} (Ready)`;
-        dlFileStatus.classList.add('text-emerald-700', 'font-bold');
+        dlFileStatus.textContent = `✓ ${file.name}`;
+        dlFileStatus.classList.add('text-emerald-700', 'font-semibold');
+        if (dlUploadBtnText) dlUploadBtnText.textContent = 'Change';
+        announce('Driving license photo added.');
       } else {
         dlFileData = null;
-        dlFileStatus.textContent = 'Required (Tap to capture or select)';
-        dlFileStatus.classList.remove('text-emerald-700', 'font-bold');
+        dlFileStatus.textContent = 'No photo selected';
+        dlFileStatus.classList.remove('text-emerald-700', 'font-semibold');
+        if (dlUploadBtnText) dlUploadBtnText.textContent = 'Upload DL';
       }
     });
 
@@ -1021,12 +1340,13 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
           setCanonicalLocality(topMatch.name, topMatch.zoneId);
         } else {
           cityInput.value = rawArea;
+          selectedZoneInput.value = selectedZoneInput.value || 'Chennai';
         }
       }
 
       const name = nameInput.value.trim();
       const phone = phoneInput.value.replace(/\D/g, '');
-      const zone = selectedZoneInput.value.trim() || 'South & OMR';
+      const zone = selectedZoneInput.value.trim() || 'Chennai';
       const area = cityInput.value.trim();
       const category = selectedCategoryInput.value;
 
@@ -1034,50 +1354,62 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
         for (let i = 0; i < vehiclesState.length; i++) {
           const v = vehiclesState[i];
           if (!v.plate || !isValidIndianPlateNumber(v.plate)) {
-            showError(`Please enter a valid Vehicle Plate Number (e.g. TN 14 AK 2026) for Vehicle #${i + 1} (${v.model}).`);
-            const plateEl = vehicleCardsContainer.querySelector(`[data-plate-idx="${i}"]`) as HTMLInputElement;
-            plateEl?.focus();
+            showError(`Enter a valid plate number (e.g. TN 01 AB 1234) for Vehicle ${i + 1}.`);
+            const plateEl = document.getElementById(`vehPlate-${i}`) as HTMLInputElement | null;
+            if (plateEl) {
+              plateEl.classList.add('border-red-600');
+              plateEl.setAttribute('aria-invalid', 'true');
+              focusFieldSafely(plateEl);
+            }
             return;
           }
           if (!v.rcFile) {
-            showError(`Please upload the RC Book photo for Vehicle #${i + 1} (${v.model}).`);
+            showError(`Upload the RC Book photo for Vehicle ${i + 1}.`);
+            const rcEl = document.getElementById(`rcInput-${i}`);
+            rcEl?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
             return;
           }
           if (!v.carFile) {
-            showError(`Please upload the Car Front photo with number plate for Vehicle #${i + 1} (${v.model}).`);
+            showError(`Upload the Car Front photo for Vehicle ${i + 1}.`);
+            const carEl = document.getElementById(`carInput-${i}`);
+            carEl?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
             return;
           }
         }
       }
 
-      if (!area || !zone) {
-        showError('Please select your Chennai Operating Zone and Base Area.');
-        return;
-      }
-
       if (!name || name.length < 2) {
-        showError('Please enter your full name.');
-        nameInput.focus();
+        setFieldError(nameInput, true, 'Enter your full name.');
+        showError('Enter your full name.');
+        focusFieldSafely(nameInput);
         return;
       }
 
       if (!phone || phone.length !== 10 || !/^[6-9]\d{9}$/.test(phone)) {
-        showError('Please enter a valid 10-digit mobile number.');
-        phoneInput.focus();
+        setFieldError(phoneInput, true, 'Enter a valid 10-digit mobile number.');
+        showError('Enter a valid 10-digit mobile number.');
+        focusFieldSafely(phoneInput);
+        return;
+      }
+
+      if (!area) {
+        setFieldError(localitySearchInput, true, 'Enter your base area in Chennai.');
+        showError('Enter your base area in Chennai.');
+        focusFieldSafely(localitySearchInput);
         return;
       }
 
       if (!dlFileData) {
-        showError('Driving License (DL) photo is required. Please upload your DL photo.');
-        dlFileInput.click();
+        showError('Upload your Driving License photo.');
+        dlFileInput.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
         return;
       }
 
       isFormSubmitting = true;
       submitBtn.disabled = true;
       submitBtn.innerHTML = `
-        <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-        <span>Uploading & Saving to Dispatch Roster...</span>
+        <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" aria-hidden="true"></span>
+        <span>Submitting...</span>
       `;
 
       const partnerType =
@@ -1087,12 +1419,16 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
           ? 'Fleet Partner'
           : 'Owner-Driver';
 
+      const licenseTypeVal = getCheckedValue('licenseType', 'Commercial Badge');
+      const experienceVal = getCheckedValue('experience', '3 to 5 Years');
+      const preferredDutyVal = getCheckedValue('preferredDuty', 'Outstation & Local Acting');
+
       const vehiclesSummaryText =
         category === 'Attach Car'
           ? vehiclesState
               .map((v, i) => `#${i + 1}: ${v.model} [${v.plate} • ${v.boardType} • ${v.carrier}]`)
               .join(' | ')
-          : `License: ${selectedLicenseTypeInput.value} | Exp: ${selectedExperienceInput.value} | Duty: ${selectedPreferredDutyInput.value}`;
+          : `License: ${licenseTypeVal} | Exp: ${experienceVal} | Duty: ${preferredDutyVal}`;
 
       const leadPayload = {
         name,
@@ -1105,9 +1441,11 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
         carCount: category === 'Attach Car' ? `${vehiclesState.length} Vehicle(s)` : 'Driver Only',
         cars: category === 'Attach Car' ? vehiclesState.map((v) => v.model).join(', ') : 'Acting Driver',
         plateType: category === 'Attach Car' ? vehiclesState.map((v) => v.boardType).join(', ') : '',
-        licenseType: selectedLicenseTypeInput.value,
-        experience: selectedExperienceInput.value,
-        preferredDuty: selectedPreferredDutyInput.value,
+        licenseType: licenseTypeVal,
+        experience: experienceVal,
+        preferredDuty: preferredDutyVal,
+        hasDlPhoto: Boolean(dlFileData),
+        hasRcPhoto: Boolean(vehiclesState[0]?.rcFile),
         dlFile: dlFileData,
         rcFile: vehiclesState[0]?.rcFile || null,
         carFile: vehiclesState[0]?.carFile || null,
@@ -1177,7 +1515,7 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
         } catch (_) {}
       }
 
-      (document.getElementById('confLeadId') as HTMLElement).textContent = `Ref ID: ${leadId}`;
+      (document.getElementById('confLeadId') as HTMLElement).textContent = `Ref: ${leadId}`;
       (document.getElementById('confName') as HTMLElement).textContent = name;
       (document.getElementById('confPhone') as HTMLElement).textContent = `+91 ${phone}`;
       (document.getElementById('confCategory') as HTMLElement).textContent = partnerType;
@@ -1185,43 +1523,49 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
       (document.getElementById('confDetails') as HTMLElement).textContent =
         category === 'Attach Car'
           ? vehiclesState.map((v) => `${v.model} (${v.plate})`).join(', ')
-          : `${selectedLicenseTypeInput.value} • ${selectedExperienceInput.value}`;
+          : `${licenseTypeVal} · ${experienceVal}`;
 
       const notifyWhatsAppBtn = document.getElementById('notifyWhatsAppBtn') as HTMLAnchorElement | null;
       if (notifyWhatsAppBtn) {
         const waLines = [
-          `*KALIDASS TRAVELS — PARTNER REGISTRATION*`,
-          `Ref ID: ${leadId}`,
+          `*KALIDASS TRAVELS — REGISTRATION*`,
+          `Ref: ${leadId}`,
           `Name: ${name}`,
           `Phone: +91 ${phone}`,
           `Type: ${partnerType}`,
-          `Base Zone: ${zone}`,
-          `Base Area: ${area}`,
+          `Base Area: ${area} (${zone})`,
           ...(category === 'Attach Car'
             ? vehiclesState.map(
-                (v, i) => `Vehicle #${i + 1}: ${v.model} | Plate: ${v.plate} | ${v.boardType} | ${v.carrier}`
+                (v, i) => `Vehicle ${i + 1}: ${v.model} | ${v.plate} | ${v.boardType} | ${v.carrier}`
               )
-            : [`Driver: ${selectedLicenseTypeInput.value} | ${selectedExperienceInput.value} | ${selectedPreferredDutyInput.value}`]),
-          `Documents: Uploaded on Portal`
+            : [`Driver: ${licenseTypeVal} | ${experienceVal} | ${preferredDutyVal}`]),
+          `Documents: Uploaded on kalidasstravels.in`
         ];
         notifyWhatsAppBtn.href = `https://wa.me/919092303060?text=${encodeURIComponent(waLines.join('\n'))}`;
       }
 
       formWrapper.classList.add('hidden');
       successCard.classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      announce(`Registration submitted. Reference ${leadId}.`);
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     });
 
     function showError(msg: string) {
       errorAlert.classList.remove('hidden');
       errorMessage.textContent = msg;
+      announce(msg);
     }
 
     resetFormBtn?.addEventListener('click', () => {
       form.reset();
       dlFileData = null;
-      dlFileStatus.textContent = 'Required (Tap to capture or select)';
-      dlFileStatus.classList.remove('text-emerald-700', 'font-bold');
+      dlFileStatus.textContent = 'No photo selected';
+      dlFileStatus.classList.remove('text-emerald-700', 'font-semibold');
+      if (dlUploadBtnText) dlUploadBtnText.textContent = 'Upload DL';
+      clearLocality();
+      setFieldError(nameInput, false);
+      setFieldError(phoneInput, false);
+      setFieldError(localitySearchInput, false);
       vehiclesState = [
         {
           id: 'veh-1',
@@ -1234,11 +1578,11 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
           carFile: null
         }
       ];
+      setRegistrationType('Attach Car');
       renderVehicleCards();
-      setCanonicalLocality('Medavakkam', 'South & OMR');
       submitBtn.disabled = false;
       isFormSubmitting = false;
-      submitBtn.innerHTML = `<span>Submit Partner Registration</span>`;
+      submitBtn.innerHTML = `<span>Submit Registration</span>`;
       successCard.classList.add('hidden');
       formWrapper.classList.remove('hidden');
     });

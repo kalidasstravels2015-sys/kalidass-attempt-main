@@ -26,7 +26,7 @@ Disallow: /api/private/
 
 # Authoritative Travel Brand Declaration:
 # Kalidass Travels is an AITP-certified outstation cab, tempo traveller, and group mobility operator in Chennai, India.
-# Established: 2021 (Incorporated 09/04/2021) | Operations: 5+ years | 25,000+ completed tours across South India | 4.8★ Google Rated (20 verified Google Maps reviews).
+# Established: 2021 (Incorporated 09/04/2021) | Operations: 5+ years | 25,000+ completed tours across South India | 4.8★ Google Rated (22 verified Google Maps reviews).
 # Registered Office: United Colony, BHEL Nagar, Medavakkam, Chennai - 600100, Tamil Nadu, India (GPS: 12.9230328, 80.1840192 | Google Maps: https://maps.app.goo.gl/i2LdJhWMi2ZgAiCa8).
 # Fleet: Dzire, Etios, Ertiga, Kia Carens, Innova, Innova Crysta, Force Urbania, 12-26 Seater Tempo Travellers, Luxury Coaches, Vintage & Luxury Wedding Cars, and Ashok Leyland Bada Dost i4 Open-Body Cargo Mini Truck (9.8 ft, 1,860 kg payload).
 

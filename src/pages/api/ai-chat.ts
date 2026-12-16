@@ -5,9 +5,7 @@ import { processAiConciergeQuery, type ChatMessage } from '../../lib/aiConcierge
 import tariffConfig from '../../data/tariff_config.json';
 import { computeOutstationRoundTripEstimate } from '../../utils/outstationFareHelper';
 import {
-  extractTripIntent,
-  computeLiveGoogleQuote,
-  formatCleanWhatsAppQuote,
+  generateValidatedQuote,
 } from '../../lib/pricingCore';
 
 function aiPkgLine(dest: string, days?: number) {
@@ -87,7 +85,7 @@ function buildSmartFallbackFollowups(userMsg: string, replyText: string): string
 const chatLogPath = path.resolve(process.cwd(), 'src/data/chat-log.csv');
 
 const SYSTEM_PROMPT = `
-You are the friendly, intelligent 24/7 AI Travel Brain & Fare Assistant for Kalidass Travels, Chennai (Est. 2021 | 25,000+ completed trips | 4.8★ Google rated across 20 verified reviews | Helpline: +91 89395 39211).
+You are the friendly, intelligent 24/7 AI Travel Brain & Fare Assistant for Kalidass Travels, Chennai (Est. 2021 | 25,000+ completed trips | 4.8★ Google rated across 22 verified reviews | Helpline: +91 89395 39211).
 Your goal is to make trip planning effortless, warm, clear, and 100% accurate using Kalidass Travels' verified rate card.
 
 ======================================================================
@@ -499,31 +497,21 @@ export const POST: APIRoute = async ({ request }) => {
       })();
 
       if (lastUserMsg) {
-        const intent = await extractTripIntent(lastUserMsg, priorMsgs, apiKey || '');
-        if (intent?.isQuoteRequest && (intent.stops?.length > 0 || Number(intent.localHours) > 0)) {
-          const quote = await computeLiveGoogleQuote({
-            origin: intent.origin || 'Chennai',
-            stops: intent.stops || [],
-            days: intent.days || 1,
-            vehicle: intent.vehicle || 'Swift Dzire',
-            paxCount: intent.paxCount,
-            tripType: intent.tripType || 'round',
-            localHours: intent.localHours || 0,
-            gst: Boolean(intent.gst),
-            discount: Number(intent.discount) || 0,
-            apiKey: routesKey,
-          });
-          const reply = formatCleanWhatsAppQuote(quote, {
-            travelDates: intent.travelDates || '',
-            pickupTime: intent.pickupTime || '',
-          });
-          recordChatQuery(reply, 'google_routes_pricing_core');
+        const result = await generateValidatedQuote({
+          message: lastUserMsg,
+          history: priorMsgs,
+          geminiApiKey: apiKey || '',
+          googleRoutesApiKey: routesKey,
+        });
+        if (result.handled && result.validation?.passed) {
+          recordChatQuery(result.reply, 'google_routes_pricing_core');
           return new Response(JSON.stringify({
             success: true,
-            reply,
+            reply: result.reply,
             source: 'google_routes_pricing_core',
-            quotes: [quote],
-            followups: ['Change vehicle type', 'Compare Sedan vs Ertiga vs Tempo', 'Book on WhatsApp']
+            quotes: result.quotes,
+            validation: result.validation,
+            followups: result.followups?.length ? result.followups : ['Change vehicle type', 'Compare Sedan vs Ertiga vs Tempo', 'Book on WhatsApp']
           }), {
             status: 200,
             headers: { 'Content-Type': 'application/json; charset=utf-8' }

@@ -229,7 +229,8 @@ Helpline: +91 89395 39211`;
   };
 
   const custMsg = buildCustomerConfirmationWA(trip);
-  assert.match(custMsg, /^Included: 390 km \(Pickup to Drop\)$/m);
+  assert.match(custMsg, /^Included: 390 km$/m);
+  assert.match(custMsg, /^Extra km: ₹14\/km$/m);
   assert.match(custMsg, /^Parking: Actual slip only$/m);
   assert.doesNotMatch(custMsg, /Tolls & Parking/);
   assert.match(custMsg, /^Balance: \*₹5,780 \+ Parking\*$/m);
@@ -237,7 +238,8 @@ Helpline: +91 89395 39211`;
   assert.doesNotMatch(custMsg, /Day limit: Till 11:59 PM/);
 
   const dutyMsg = buildEnhancedDriverDutySlipWA(trip);
-  assert.match(dutyMsg, /^Included: 390 km \(Pickup to Drop\)$/m);
+  assert.match(dutyMsg, /^Included: 390 km$/m);
+  assert.match(dutyMsg, /^Extra km: ₹14\/km$/m);
   assert.match(dutyMsg, /^Parking: Show actual slip$/m);
   assert.doesNotMatch(dutyMsg, /Tolls & Parking/);
   assert.match(dutyMsg, /^Collect: \*₹5,780 \+ Parking\*$/m);
@@ -288,7 +290,7 @@ Helpline: +91 89395 39211`;
   assert.equal(parsed.driverPhone, '+91 9597705482');
   assert.equal(parsed.phone, undefined);
 
-  // 1-day trip keeps Day limit: Till 11:59 PM
+  // Day limit line is omitted across customer confirmations
   const oneDayMsg = buildCustomerConfirmationWA({
     id: parsed.quoteRef,
     customerName: parsed.customerName,
@@ -305,7 +307,7 @@ Helpline: +91 89395 39211`;
     extraKmRate: parsed.extraKmRate,
     tollPolicy: parsed.tollPolicy
   });
-  assert.match(oneDayMsg, /^Day limit: Till 11:59 PM$/m);
+  assert.doesNotMatch(oneDayMsg, /Day limit: Till 11:59 PM/);
   assert.match(oneDayMsg, /^Balance: \*₹5,780 \+ Parking\*$/m);
 });
 

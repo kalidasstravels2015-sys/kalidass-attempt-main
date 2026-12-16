@@ -514,6 +514,11 @@ export function encodeTripForSheet(trip) {
   if (Number(trip.quotedFare) > 0 && Number(trip.quotedFare) !== Number(trip.agreedRate)) {
     meta.quotedFare = Number(trip.quotedFare);
   }
+  if (trip.discountType && trip.discountType !== 'none') meta.discountType = String(trip.discountType).trim();
+  if (Number(trip.discountValue) > 0) meta.discountValue = Number(trip.discountValue);
+  if (Number(trip.discountKm) > 0) meta.discountKm = Number(trip.discountKm);
+  if (Number(trip.discountAmount) > 0) meta.discountAmount = Number(trip.discountAmount);
+  if (trip.discountLabel) meta.discountLabel = String(trip.discountLabel).trim();
   if (trip.tourKey) meta.tourKey = String(trip.tourKey).trim();
   if (Number(trip.extraCharges) > 0) meta.extraCharges = Number(trip.extraCharges);
   if (Number(trip.tollCharges) > 0) meta.tollCharges = Number(trip.tollCharges);
@@ -617,6 +622,11 @@ export function decodeTripFromSheet(row) {
     statePermit: Number(meta.statePermit ?? row.statePermit) || 0,
     driverBata: Number(meta.driverBata ?? row.driverBata) || 0,
     quotedFare: Number(meta.quotedFare ?? row.quotedFare) || 0,
+    discountType: String(meta.discountType ?? row.discountType ?? 'none'),
+    discountValue: Number(meta.discountValue ?? row.discountValue) || 0,
+    discountKm: Number(meta.discountKm ?? row.discountKm) || 0,
+    discountAmount: Number(meta.discountAmount ?? row.discountAmount) || 0,
+    discountLabel: String(meta.discountLabel ?? row.discountLabel ?? ''),
     tourKey: String(meta.tourKey ?? row.tourKey ?? ''),
     commissionPct: '',
     extraCharges: Number(meta.extraCharges ?? row.extraCharges ?? 0) || 0,
@@ -1255,31 +1265,23 @@ export function buildReadableTermsLines(trip, { isDriver = false } = {}) {
   if (trip.packageLabel) {
     items.push(`Included: ${trip.packageLabel}`);
   } else if (Number(trip.includedHrs) > 0 && Number(trip.includedKm) > 0) {
-    items.push(`Included: ${trip.includedHrs} hrs / ${trip.includedKm} km (Pickup to Drop)`);
+    items.push(`Included: ${trip.includedHrs} hrs / ${trip.includedKm} km`);
   } else if (Number(trip.includedKm) > 0) {
-    items.push(`Included: ${trip.includedKm} km (Pickup to Drop)`);
+    items.push(`Included: ${trip.includedKm} km`);
   }
 
   if (Number(trip.extraKmRate) > 0) {
-    items.push(`Extra km: ₹${trip.extraKmRate}/km (${isDriver ? 'show ODO photo' : 'ODO reading'})`);
+    items.push(`Extra km: ₹${trip.extraKmRate}/km`);
   }
   if (Number(trip.extraHrRate) > 0) {
     items.push(`Extra hr: ₹${trip.extraHrRate}/hr`);
   }
 
-  const pickupIso = toIsoDate(trip?.pickupDate) || trip?.pickupDate || '';
-  const returnIso = toIsoDate(trip?.returnDate) || trip?.returnDate || '';
-  const isMultiDay =
-    (Boolean(returnIso) && Boolean(pickupIso) && returnIso !== pickupIso) ||
-    Number(trip?.days) > 1;
-  const tripCat = String(trip.tripCategory || '').toLowerCase();
-  if (!isMultiDay && (tripCat.includes('round') || tripCat.includes('outstation'))) {
-    items.push('Day limit: Till 11:59 PM');
-  }
-
   const routeStr = `${trip.route || ''} ${trip.dropLocation || ''}`.toLowerCase();
   const isHill = /\b(ooty|kodaikanal|yelagiri|yercaud|munnar|coonoor|valparai|kolli|kotagiri)\b/i.test(routeStr);
-  items.push(isHill ? 'AC: ON (off on steep climbs)' : 'AC: Full trip ON');
+  if (isHill) {
+    items.push('AC: ON (off on steep climbs)');
+  }
 
   if (trip.tollPolicy === 'All-Inclusive') {
     items.push('Tolls & Parking: Included');
@@ -1433,6 +1435,15 @@ export function buildCustomerConfirmationWA(trip) {
   if (Number(trip.agreedRate) > 0) {
     lines.push(``);
     lines.push(`*FARE DETAILS*`);
+    if (Number(trip.discountAmount) > 0) {
+      const origFare =
+        Number(trip.quotedFare) > Number(trip.agreedRate)
+          ? Number(trip.quotedFare)
+          : Number(trip.agreedRate) + Number(trip.discountAmount);
+      const offerText = trip.discountLabel || 'Regular Customer Offer';
+      lines.push(`Standard Fare: ₹${origFare.toLocaleString('en-IN')}`);
+      lines.push(`${offerText}: -₹${Number(trip.discountAmount).toLocaleString('en-IN')}`);
+    }
     lines.push(`Total Fare: *₹${Number(trip.agreedRate).toLocaleString('en-IN')}*`);
   }
 
@@ -1506,6 +1517,15 @@ export function buildCustomerBookingSummaryWA(trip) {
   const bal = Math.max(0, (Number(trip.agreedRate) || 0) - (Number(trip.advance) || 0));
   lines.push(``);
   lines.push(`*FARE DETAILS*`);
+  if (Number(trip.discountAmount) > 0) {
+    const origFare =
+      Number(trip.quotedFare) > Number(trip.agreedRate)
+        ? Number(trip.quotedFare)
+        : Number(trip.agreedRate) + Number(trip.discountAmount);
+    const offerText = trip.discountLabel || 'Regular Customer Offer';
+    lines.push(`Standard Fare: ₹${origFare.toLocaleString('en-IN')}`);
+    lines.push(`${offerText}: -₹${Number(trip.discountAmount).toLocaleString('en-IN')}`);
+  }
   lines.push(`Total Fare: *₹${Number(trip.agreedRate || 0).toLocaleString('en-IN')}*`);
 
   const termLines = buildReadableTermsLines(trip, { isDriver: false });
@@ -1591,6 +1611,15 @@ export function buildEnhancedDriverDutySlipWA(trip, math = null) {
   if (Number(trip.agreedRate) > 0) {
     lines.push(``);
     lines.push(`*FARE DETAILS*`);
+    if (Number(trip.discountAmount) > 0) {
+      const origFare =
+        Number(trip.quotedFare) > Number(trip.agreedRate)
+          ? Number(trip.quotedFare)
+          : Number(trip.agreedRate) + Number(trip.discountAmount);
+      const offerText = trip.discountLabel || 'Regular Customer Offer';
+      lines.push(`Standard Fare: ₹${origFare.toLocaleString('en-IN')}`);
+      lines.push(`${offerText}: -₹${Number(trip.discountAmount).toLocaleString('en-IN')}`);
+    }
     lines.push(`Total Fare: *₹${Number(trip.agreedRate).toLocaleString('en-IN')}*`);
   }
 
@@ -1669,7 +1698,17 @@ export function buildCustomerFinalBillAndReviewWA(trip, math, reviewUrl = '') {
     ...(routeText ? [`Route: ${routeText}`] : []),
     ``,
     `*BILL SUMMARY*`,
-    `Base Fare: ₹${Number(math.baseFare || 0).toLocaleString('en-IN')}`
+    ...(Number(trip.discountAmount) > 0
+      ? [
+          `Standard Fare: ₹${(
+            Number(trip.quotedFare) > Number(math.baseFare)
+              ? Number(trip.quotedFare)
+              : Number(math.baseFare) + Number(trip.discountAmount)
+          ).toLocaleString('en-IN')}`,
+          `${trip.discountLabel || 'Regular Customer Offer'}: -₹${Number(trip.discountAmount).toLocaleString('en-IN')}`,
+          `Discounted Fare: ₹${Number(math.baseFare || 0).toLocaleString('en-IN')}`
+        ]
+      : [`Base Fare: ₹${Number(math.baseFare || 0).toLocaleString('en-IN')}`])
   ];
 
   if (Number(math.tollCharges) > 0) {
@@ -1712,4 +1751,100 @@ Following up on your enquiry${unifiedId ? ` (Ref: *${unifiedId}*)` : ''} with *K
 Have your travel plans been finalized? Please let us know if you would like us to reserve the vehicle for your dates.
 
 *Kalidass Travels, Chennai:* +91 89395 39211`;
+}
+
+/**
+ * Computes discounted fare & offer metadata for regular customer bookings.
+ * Supports:
+ *  - 'none'    : no discount
+ *  - 'percent' : e.g. 5% off (Local package) or 1% off (Outstation)
+ *  - 'per_km'  : e.g. ₹1/km off (multiplied by kmBasis or includedKm, default 250 km)
+ *  - 'flat'    : flat ₹ off
+ */
+export function computeCustomerDiscount({
+  baseFare = 0,
+  discountType = 'none',
+  discountValue = 0,
+  kmBasis = 0,
+  discountLabel = ''
+} = {}) {
+  const gross = Math.max(0, Number(baseFare) || 0);
+  const val = Math.max(0, Number(discountValue) || 0);
+  const km = Math.max(0, Number(kmBasis) || 0);
+  const type = String(discountType || 'none').trim().toLowerCase();
+
+  if (!gross || !val || type === 'none') {
+    return {
+      quotedFare: gross,
+      discountType: 'none',
+      discountValue: 0,
+      discountKm: 0,
+      discountAmount: 0,
+      discountLabel: '',
+      finalFare: gross
+    };
+  }
+
+  let discountAmount = 0;
+  let defaultLabel = '';
+  let effectiveKm = 0;
+
+  if (type === 'percent') {
+    discountAmount = Math.round((gross * val) / 100);
+    defaultLabel = `Regular Customer Offer (${val}% Off)`;
+  } else if (type === 'per_km') {
+    effectiveKm = km > 0 ? km : 250;
+    discountAmount = Math.round(effectiveKm * val);
+    defaultLabel = `Regular Customer Offer (₹${val}/km × ${effectiveKm} km)`;
+  } else if (type === 'flat') {
+    discountAmount = Math.round(val);
+    defaultLabel = `Regular Customer Offer (₹${val.toLocaleString('en-IN')} Off)`;
+  }
+
+  discountAmount = Math.min(gross, Math.max(0, discountAmount));
+  const finalFare = Math.max(0, gross - discountAmount);
+
+  return {
+    quotedFare: gross,
+    discountType: type,
+    discountValue: val,
+    discountKm: effectiveKm,
+    discountAmount,
+    discountLabel: String(discountLabel || '').trim() || defaultLabel,
+    finalFare
+  };
+}
+
+/**
+ * Finds the most recent regular-customer offer applied to a customer by phone or exact name.
+ */
+export function findLastCustomerOffer(trips = [], phone = '', customerName = '') {
+  if (!Array.isArray(trips) || trips.length === 0) return null;
+  const targetDigits = String(phone || '').replace(/\D/g, '').slice(-10);
+  const targetName = String(customerName || '').trim().toLowerCase();
+  if (!targetDigits && !targetName) return null;
+
+  let best = null;
+  let bestTs = -1;
+
+  for (const t of trips) {
+    if (!t || !t.discountType || t.discountType === 'none' || !(Number(t.discountValue) > 0)) continue;
+    const tDigits = String(t.phone || '').replace(/\D/g, '').slice(-10);
+    const tName = String(t.customerName || '').trim().toLowerCase();
+    const phoneMatch = targetDigits.length >= 7 && tDigits === targetDigits;
+    const nameMatch = targetName.length >= 3 && tName === targetName;
+    if (!phoneMatch && !nameMatch) continue;
+
+    const ts = Date.parse(t.updatedAt || t.createdAt || '') || 0;
+    if (ts >= bestTs) {
+      bestTs = ts;
+      best = {
+        discountType: t.discountType,
+        discountValue: Number(t.discountValue) || 0,
+        discountKm: Number(t.discountKm) || 0,
+        discountLabel: t.discountLabel || ''
+      };
+    }
+  }
+  return best;
 }
