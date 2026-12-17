@@ -4151,8 +4151,8 @@ Helpline: +91 89395 39211`;
           {activeTab === 'local' && (() => {
             const activeLocalPkg = LOCAL_PACKAGES.find((p) => p.key === localPackageKey) || LOCAL_PACKAGES[0];
             return (
-            <div className="space-y-2 sm:space-y-3.5">
-              <fieldset className="border-0 p-0 m-0">
+            <div className="space-y-2 sm:space-y-3.5 min-w-0">
+              <fieldset className="border-0 p-0 m-0 min-w-0 w-full max-w-full">
                 <legend className="block text-[11px] sm:text-xs font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1 sm:mb-1.5">
                   Select City Hourly Package
                 </legend>
@@ -4185,7 +4185,7 @@ Helpline: +91 89395 39211`;
               </fieldset>
 
               {/* Inline Vehicle Selector with Live Local Package Tariffs */}
-              <fieldset className="border-0 p-0 m-0">
+              <fieldset className="border-0 p-0 m-0 min-w-0 w-full max-w-full">
                 <legend className="sr-only">
                   {isTempoOnly ? 'Select Tempo or Van' : 'Select Vehicle'} ({activeLocalPkg.shortLabel})
                 </legend>
