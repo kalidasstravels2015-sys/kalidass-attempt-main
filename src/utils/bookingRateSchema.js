@@ -14,6 +14,15 @@ const PROVIDER_REF = {
   name: 'Kalidass Travels',
   url: 'https://kalidasstravels.in',
   telephone: '+91-89395-39211',
+  priceRange: '₹₹',
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: 'United Colony, BHEL Nagar, Medavakkam',
+    addressLocality: 'Chennai',
+    addressRegion: 'TN',
+    postalCode: '600100',
+    addressCountry: 'IN',
+  },
 };
 
 /**

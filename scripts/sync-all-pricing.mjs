@@ -169,6 +169,10 @@ const AIRPORT_NEIGHBORHOOD_LOCATIONS = {
   'anna-nagar-airport-taxi': 'anna nagar',
   'sholinganallur-airport-taxi': 'sholinganallur',
   'porur-airport-taxi': 'porur',
+  'guindy-airport-taxi': 'guindy',
+  'adyar-airport-taxi': 'adyar',
+  'siruseri-sipcot-airport-taxi': 'siruseri',
+  'sriperumbudur-oragadam-airport-taxi': 'sriperumbudur',
 };
 
 for (const s of serviceDetails) {
@@ -729,6 +733,10 @@ if (fs.existsSync(llmsFullPath)) {
     'anna-nagar-airport-taxi': () => `${airportHubFareLine('anna nagar')} (all-inclusive with ₹115 official AAI MLCP parking; zero surge pricing).`,
     'sholinganallur-airport-taxi': () => `${airportHubFareLine('sholinganallur')} (all-inclusive with ₹115 official AAI MLCP parking; zero surge pricing).`,
     'porur-airport-taxi': () => `${airportHubFareLine('porur')} (all-inclusive with ₹115 official AAI MLCP parking; zero surge pricing).`,
+    'guindy-airport-taxi': () => `${airportHubFareLine('guindy')} (all-inclusive with ₹115 official AAI MLCP parking; zero surge pricing).`,
+    'adyar-airport-taxi': () => `${airportHubFareLine('adyar')} (all-inclusive with ₹115 official AAI MLCP parking; zero surge pricing).`,
+    'siruseri-sipcot-airport-taxi': () => `${airportHubFareLine('siruseri')} (all-inclusive with ₹115 official AAI MLCP parking; zero surge pricing).`,
+    'sriperumbudur-oragadam-airport-taxi': () => `${airportHubFareLine('sriperumbudur')} (all-inclusive with ₹115 official AAI MLCP parking; zero surge pricing).`,
   };
   const fullLines = txt.split(/\r?\n/);
   let activeAirportSlug = null;
@@ -786,6 +794,22 @@ for (const rel of ['public/llms.txt', 'public/.well-known/llms.txt']) {
     'porur-airport-taxi': () => {
       const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'porur', tariffConfig }).totalFare);
       return `24/7 airport transfers via Chennai Bypass & Kundrathur Main Rd (incl. ₹115 AAI MLCP parking): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
+    },
+    'guindy-airport-taxi': () => {
+      const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'guindy', tariffConfig }).totalFare);
+      return `24/7 corporate & hotel airport transfers for Guindy, ITC Grand Chola, Hilton & Olympia Tech Park (incl. ₹115 AAI MLCP parking): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
+    },
+    'adyar-airport-taxi': () => {
+      const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'adyar', tariffConfig }).totalFare);
+      return `24/7 airport transfers for Adyar, Besant Nagar, IIT Madras & Thiruvanmiyur (incl. ₹115 AAI MLCP parking): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
+    },
+    'siruseri-sipcot-airport-taxi': () => {
+      const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'siruseri', tariffConfig }).totalFare);
+      return `24/7 OMR IT corporate airport transfers for SIPCOT Siruseri, Navalur & Kelambakkam (incl. ₹115 AAI MLCP parking): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
+    },
+    'sriperumbudur-oragadam-airport-taxi': () => {
+      const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'sriperumbudur', tariffConfig }).totalFare);
+      return `24/7 industrial & expat executive airport transfers for Sriperumbudur, Oragadam SIPCOT, Hyundai & Foxconn (incl. ₹115 AAI MLCP parking): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
     },
   };
   for (let i = 0; i < llmsLines.length; i++) {

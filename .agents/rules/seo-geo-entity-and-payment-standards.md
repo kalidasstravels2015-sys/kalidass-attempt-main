@@ -6,7 +6,7 @@ All public pages, JSON-LD schemas, LLM discovery files, Cloudflare Pages Functio
 - **Incorporation / Commencement Date:** Strictly **`09/04/2021`** (`foundingDate: "2021-04-09"` in Schema.org, `Est. 2021` / `Since 2021`, `5+ years` of operations). NEVER write `2015`, `2019`, or `11+ years` as the business founding year (official email remains `kalidasstravels2015@gmail.com`; individual chauffeur driving experience like `10+ years driving experience` is separate).
 - **Registered Office Address:** `No. 4/220, E88, Ponniamman Kovil Street, Annamalai Nagar, Medavakkam, Chennai - 600100, Tamil Nadu, India` (`12.9171, 80.1923`). NEVER use stale `United Colony, BHEL Nagar`.
 - **Legal IDs:** GSTIN `33COVPM0531D1Z4` | MSME `UDYAM-TN-08-0018345`.
-- **Google Rating:** Use live verified **`4.8★ Google Rated (22 Reviews)`** — never hardcode `5.0★` or unverified `1,500+ 5-Star Reviews`. Whenever Google reviews or ratings change, run the `update-google-reviews` skill to sync all 6 surfaces (Schema, UI, SEO/OG, LLM/AI files, AI bots, and tests).
+- **Google Rating:** Use live verified **`4.8★ Google Rated (21 Reviews)`** — never hardcode `5.0★` or unverified `1,500+ 5-Star Reviews`. Whenever Google reviews or ratings change, run the `update-google-reviews` skill to sync all 6 surfaces (Schema, UI, SEO/OG, LLM/AI files, AI bots, and tests).
 - **Authoritative `sameAs` Profiles:** Maintained centrally in `src/data/externalProfiles.json` (Google Maps, Justdial, TripAdvisor, Instagram) and injected into `Organization.sameAs` & `LocalBusiness.sameAs` in `src/layouts/Layout.astro`.
 
 ## 2. Flexible Payment, Razorpay EMI & Pay Later Margin Protection Policy

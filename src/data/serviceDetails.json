@@ -9186,5 +9186,418 @@
     "serviceType": "TaxiService",
     "origin": "Chennai",
     "destination": "Yelagiri Hills"
+  },
+  {
+    "slug": "guindy-airport-taxi",
+    "category": "Airport Transfers",
+    "title": "Guindy to Chennai Airport Taxi & Corporate Hotel Transfers",
+    "duration": "~8 km / 15–25 mins via GST Road & Kathipara",
+    "overview": "24/7 fixed all-in airport taxi between Guindy (Olympia Tech Park, Guindy Industrial Estate, ITC Grand Chola, Hilton, Park Hyatt) and Chennai Airport (MAA). All-inclusive AC Sedan from ₹1,065 (incl. ₹115 official AAI MLCP parking) with chauffeur details sent before flight takeoff.",
+    "routePlan": [
+      {
+        "stop": "Guindy / Hotel / Tech Park Pickup",
+        "desc": "Doorstep pickup from Olympia Tech Park, Guindy Industrial Estate, ITC Grand Chola, Hilton, Park Hyatt, or Ekkatuthangal."
+      },
+      {
+        "stop": "Kathipara Grade Separator",
+        "desc": "Direct express ramp onto GST Road (NH45) bypassing inner city junctions."
+      },
+      {
+        "stop": "Chennai Airport (MAA)",
+        "desc": "Drop at Domestic T1/T4 or International T2 departure ramps; arrival pickups with T1 Gate A2 / T2 exit meet-and-greet."
+      }
+    ],
+    "tariff": {
+      "headers": [
+        "Vehicle Model",
+        "Seating Capacity",
+        "Airport All-In Fare",
+        "Key Highlights"
+      ],
+      "rows": [
+        [
+          "Swift Dzire / Toyota Etios",
+          "4 Passengers",
+          "₹1,065",
+          "AC Sedan • 2 Bags • Incl. ₹115 AAI MLCP parking"
+        ],
+        [
+          "Maruti Ertiga / XL6 (SUV)",
+          "6 Passengers",
+          "₹1,515",
+          "6-Seater SUV • 3 Bags • Ideal for executive teams & families"
+        ],
+        [
+          "Toyota Innova",
+          "7 Passengers",
+          "₹1,865",
+          "7-Seater MPV • 4 Bags • Corporate hotel & airport standard"
+        ],
+        [
+          "Toyota Innova Crysta (Luxury)",
+          "7 Passengers",
+          "₹2,115",
+          "Executive Luxury • 5 Bags • VIP & expat hotel transfers"
+        ],
+        [
+          "12-Seater Tempo Traveller",
+          "12 Passengers",
+          "₹3,145",
+          "Group Airport Transfer • 8–10 Bags • Incl. ₹345 MLCP"
+        ]
+      ],
+      "note": "All-in airport fares include vehicle, fuel, chauffeur allowance, and official AAI MLCP parking pass-through (₹115 cars / ₹345 12S Tempo). Zero surge pricing."
+    },
+    "includes": [
+      "Doorstep pickup/drop across Guindy, Ekkatuthangal, Olympia Tech Park & 5-star airport hotels",
+      "Official AAI MLCP parking pass-through included (₹115 cars)",
+      "Chauffeur name, mobile & yellow-board plate dispatched before flight takeoff",
+      "Zero flight-delay waiting charges with 24/7 dispatch monitoring",
+      "5% GST Tax Invoice for corporate reimbursement & ITC"
+    ],
+    "excludes": [
+      "Extended terminal waiting beyond 60 mins post-landing (actual MLCP slab)",
+      "Additional off-route stops (+₹100 per extra stop)"
+    ],
+    "travelGuide": {
+      "history": "• Guindy to MAA Corridor: 8 km premier corporate & 5-star hotel transit belt\n• Route: Direct GST Road via Kathipara Flyover\n• 24/7 Dispatch: Guaranteed executive cabs with zero vehicle downgrade",
+      "timings": "• Off-Peak: 15–20 minutes\n• Peak Traffic: 25–30 minutes around Kathipara\n• Recommended Departure: 2 hrs prior (Domestic), 3 hrs prior (International)",
+      "dressCode": "Uniformed, English-speaking, police-verified corporate chauffeur.",
+      "tips": [
+        "Skip airport prepaid counter queues and Uber/Ola cancellations with pre-locked all-in fares from ₹1,065.",
+        "Corporate admins can book guest pickups with placard welcome at MAA Terminal 2 (International) & T1/T4.",
+        "Reserve with ₹500 refundable advance (100% deducted from final bill)."
+      ]
+    },
+    "faq": [
+      {
+        "q": "What is the taxi fare from Guindy to Chennai Airport?",
+        "a": "Our fixed airport transfer fare is ₹1,065 for an AC Sedan (Swift Dzire / Etios), ₹1,515 for a Maruti Ertiga SUV, ₹1,865 for a Toyota Innova, ₹2,115 for an Innova Crysta, and ₹3,145 for a 12-seater Tempo Traveller. All fares are fixed with zero surge pricing; airport parking & tolls are extra at actuals.",
+        "question": "What is the taxi fare from Guindy to Chennai Airport?",
+        "answer": "Our fixed airport transfer fare is ₹1,065 for an AC Sedan (Swift Dzire / Etios), ₹1,515 for a Maruti Ertiga SUV, ₹1,865 for a Toyota Innova, ₹2,115 for an Innova Crysta, and ₹3,145 for a 12-seater Tempo Traveller. All fares are fixed with zero surge pricing; airport parking & tolls are extra at actuals."
+      },
+      {
+        "q": "Do you pick up from ITC Grand Chola, Hilton, and Olympia Tech Park?",
+        "a": "Yes, we provide 24/7 doorstep pickups and MAA arrival drops for ITC Grand Chola, Hilton Chennai, Park Hyatt, Le Royal Meridien, Olympia Tech Park, and Guindy Industrial Estate with 5% GST invoices.",
+        "question": "Do you pick up from ITC Grand Chola, Hilton, and Olympia Tech Park?",
+        "answer": "Yes, we provide 24/7 doorstep pickups and MAA arrival drops for ITC Grand Chola, Hilton Chennai, Park Hyatt, Le Royal Meridien, Olympia Tech Park, and Guindy Industrial Estate with 5% GST invoices."
+      }
+    ],
+    "whatsappMsg": "Hi Kalidass Travels, I need a Chennai Airport (MAA) taxi for Guindy. Please confirm availability.",
+    "metaTitle": "Guindy to Chennai Airport Taxi — ₹1,065 All-In (Incl. MLCP)",
+    "metaDescription": "Book 24/7 Guindy to Chennai Airport (MAA) taxi from ₹1,065 all-in (incl. ₹115 AAI MLCP). Olympia Tech Park, ITC Grand Chola, Hilton & corporate GST billing.",
+    "keywords": "guindy to chennai airport taxi, chennai airport to guindy cab, olympia tech park airport taxi, itc grand chola airport cab, guindy airport transfer fare",
+    "serviceType": "TaxiService",
+    "origin": "Guindy, Chennai",
+    "destination": "Chennai Airport (MAA)"
+  },
+  {
+    "slug": "adyar-airport-taxi",
+    "category": "Airport Transfers",
+    "title": "Adyar & Besant Nagar to Chennai Airport Taxi Booking",
+    "duration": "~15 km / 25–40 mins via Sardar Patel Rd & Guindy",
+    "overview": "24/7 fixed all-in airport taxi between Adyar, Besant Nagar, IIT Madras, Thiruvanmiyur, Kotturpuram and Chennai Airport (MAA). All-inclusive AC Sedan from ₹1,165 (incl. ₹115 official AAI MLCP parking) with zero surge and zero flight-delay waiting charges.",
+    "routePlan": [
+      {
+        "stop": "Adyar / Besant Nagar / IIT Madras Pickup",
+        "desc": "Doorstep pickup from Gandhi Nagar, Indira Nagar, Shastri Nagar, Besant Nagar, Kotturpuram, or IIT Madras campus."
+      },
+      {
+        "stop": "Sardar Patel Road & Guindy",
+        "desc": "Smooth arterial route past Anna University and Kathipara onto GST Road."
+      },
+      {
+        "stop": "Chennai Airport (MAA)",
+        "desc": "Direct drop at Domestic T1/T4 or International T2 departure gates; arrival meet-and-greet with luggage help."
+      }
+    ],
+    "tariff": {
+      "headers": [
+        "Vehicle Model",
+        "Seating Capacity",
+        "Airport All-In Fare",
+        "Key Highlights"
+      ],
+      "rows": [
+        [
+          "Swift Dzire / Toyota Etios",
+          "4 Passengers",
+          "₹1,165",
+          "AC Sedan • 2 Bags • Incl. ₹115 AAI MLCP parking"
+        ],
+        [
+          "Maruti Ertiga / XL6 (SUV)",
+          "6 Passengers",
+          "₹1,615",
+          "6-Seater SUV • 3 Bags • Ideal for NRI & family luggage"
+        ],
+        [
+          "Toyota Innova",
+          "7 Passengers",
+          "₹2,015",
+          "7-Seater MPV • 4 Bags • Spacious airport comfort"
+        ],
+        [
+          "Toyota Innova Crysta (Luxury)",
+          "7 Passengers",
+          "₹2,265",
+          "Executive Luxury • 5 Bags • Captain seats for senior citizens & VIPs"
+        ],
+        [
+          "12-Seater Tempo Traveller",
+          "12 Passengers",
+          "₹3,295",
+          "Group Airport Transfer • 8–10 Bags • Incl. ₹345 MLCP"
+        ]
+      ],
+      "note": "All-in airport fares include vehicle, fuel, chauffeur allowance, and official AAI MLCP parking pass-through (₹115 cars / ₹345 12S Tempo). Zero surge pricing."
+    },
+    "includes": [
+      "Doorstep pickup/drop across Adyar, Besant Nagar, IIT Madras, Thiruvanmiyur & Kotturpuram",
+      "Official AAI MLCP parking pass-through included (₹115 cars)",
+      "Chauffeur details sent before flight takeoff for stress-free NRI & family arrivals",
+      "Zero flight-delay waiting charges & luggage loading assistance",
+      "5% GST Tax Invoice available on request"
+    ],
+    "excludes": [
+      "Extended terminal waiting beyond 60 mins post-landing (actual MLCP slab)",
+      "Additional off-route stops (+₹100 per extra stop)"
+    ],
+    "travelGuide": {
+      "history": "• Adyar to MAA Corridor: 15 km prime residential, NRI & academic corridor\n• Route: Via Sardar Patel Road, Guindy & GST Road\n• 24/7 Reliability: Guaranteed early-morning and midnight airport pickups",
+      "timings": "• Off-Peak: 25–30 minutes\n• Peak Traffic: 35–45 minutes along Sardar Patel Rd\n• Recommended Departure: 2.5 hrs prior (Domestic), 3.5 hrs prior (International)",
+      "dressCode": "Polite, police-verified chauffeur trained for family, senior citizen & international arrivals.",
+      "tips": [
+        "For 2:00 AM–5:00 AM international flights from Adyar/Besant Nagar, pre-book by 9:00 PM for guaranteed driver allocation.",
+        "Traveling with 3+ large NRI suitcases? Book Ertiga (₹1,615) or Innova Crysta (₹2,265) for guaranteed boot space."
+      ]
+    },
+    "faq": [
+      {
+        "q": "What is the taxi fare from Adyar to Chennai Airport?",
+        "a": "Our fixed airport transfer fare is ₹1,165 for an AC Sedan (Swift Dzire / Etios), ₹1,615 for a Maruti Ertiga SUV, ₹2,015 for a Toyota Innova, ₹2,265 for an Innova Crysta, and ₹3,295 for a 12-seater Tempo Traveller. All fares are fixed with zero surge pricing; airport parking & tolls are extra at actuals.",
+        "question": "What is the taxi fare from Adyar to Chennai Airport?",
+        "answer": "Our fixed airport transfer fare is ₹1,165 for an AC Sedan (Swift Dzire / Etios), ₹1,615 for a Maruti Ertiga SUV, ₹2,015 for a Toyota Innova, ₹2,265 for an Innova Crysta, and ₹3,295 for a 12-seater Tempo Traveller. All fares are fixed with zero surge pricing; airport parking & tolls are extra at actuals."
+      },
+      {
+        "q": "Do you cover Besant Nagar, IIT Madras, and Thiruvanmiyur?",
+        "a": "Yes, we provide 24/7 airport pickups and drops across Adyar, Gandhi Nagar, Indira Nagar, Besant Nagar, IIT Madras, Kotturpuram, and Thiruvanmiyur.",
+        "question": "Do you cover Besant Nagar, IIT Madras, and Thiruvanmiyur?",
+        "answer": "Yes, we provide 24/7 airport pickups and drops across Adyar, Gandhi Nagar, Indira Nagar, Besant Nagar, IIT Madras, Kotturpuram, and Thiruvanmiyur."
+      }
+    ],
+    "whatsappMsg": "Hi Kalidass Travels, I need a Chennai Airport (MAA) taxi for Adyar / Besant Nagar. Please confirm availability.",
+    "metaTitle": "Adyar to Chennai Airport Taxi — ₹1,165 All-In (Incl. MLCP)",
+    "metaDescription": "Book 24/7 Adyar, Besant Nagar & IIT Madras to Chennai Airport (MAA) taxi from ₹1,165 all-in (incl. ₹115 AAI MLCP). Zero surge, driver sent before takeoff.",
+    "keywords": "adyar to chennai airport taxi, chennai airport to adyar cab, besant nagar airport taxi, iit madras airport cab, thiruvanmiyur to chennai airport taxi",
+    "serviceType": "TaxiService",
+    "origin": "Adyar, Chennai",
+    "destination": "Chennai Airport (MAA)"
+  },
+  {
+    "slug": "siruseri-sipcot-airport-taxi",
+    "category": "Airport Transfers",
+    "title": "Siruseri SIPCOT & Navalur to Chennai Airport Taxi",
+    "duration": "~29 km / 40–55 mins via OMR & 200 Ft Radial Road",
+    "overview": "24/7 fixed all-in corporate & residential airport taxi between SIPCOT IT Park Siruseri, Navalur, Padur, Kelambakkam and Chennai Airport (MAA). All-inclusive AC Sedan from ₹1,415 (incl. ₹115 official AAI MLCP parking) with zero OMR surge pricing.",
+    "routePlan": [
+      {
+        "stop": "Siruseri SIPCOT / Navalur Pickup",
+        "desc": "Pickup from TCS, Cognizant, Hexaware, Capgemini, Marina Mall, Navalur, Padur, or Kelambakkam gated communities."
+      },
+      {
+        "stop": "Medavakkam & 200 Feet Radial Road",
+        "desc": "Fast 6-lane bypass avoiding Sholinganallur & Velachery bottlenecks."
+      },
+      {
+        "stop": "Chennai Airport (MAA)",
+        "desc": "Direct drop at T1/T4 Domestic or T2 International; corporate GST invoices issued."
+      }
+    ],
+    "tariff": {
+      "headers": [
+        "Vehicle Model",
+        "Seating Capacity",
+        "Airport All-In Fare",
+        "Key Highlights"
+      ],
+      "rows": [
+        [
+          "Swift Dzire / Toyota Etios",
+          "4 Passengers",
+          "₹1,415",
+          "AC Sedan • 2 Bags • Incl. ₹115 AAI MLCP parking"
+        ],
+        [
+          "Maruti Ertiga / XL6 (SUV)",
+          "6 Passengers",
+          "₹1,915",
+          "6-Seater SUV • 3 Bags • Ideal for OMR IT teams & families"
+        ],
+        [
+          "Toyota Innova",
+          "7 Passengers",
+          "₹2,365",
+          "7-Seater MPV • 4 Bags • Executive corporate comfort"
+        ],
+        [
+          "Toyota Innova Crysta (Luxury)",
+          "7 Passengers",
+          "₹2,665",
+          "Executive Luxury • 5 Bags • VIP visiting executive transfer"
+        ],
+        [
+          "12-Seater Tempo Traveller",
+          "12 Passengers",
+          "₹3,695",
+          "Group Airport Transfer • 8–10 Bags • Incl. ₹345 MLCP"
+        ]
+      ],
+      "note": "All-in airport fares include vehicle, fuel, chauffeur allowance, and official AAI MLCP parking pass-through (₹115 cars / ₹345 12S Tempo). Zero surge pricing."
+    },
+    "includes": [
+      "Doorstep pickup/drop across SIPCOT IT Park Siruseri, Navalur, Egattur, Padur & Kelambakkam",
+      "Official AAI MLCP parking pass-through included (₹115 cars)",
+      "Chauffeur details sent before flight takeoff; zero flight-delay waiting penalty",
+      "Zero OMR rain/peak-hour surge pricing",
+      "5% GST Tax Invoice for IT corporate travel claims"
+    ],
+    "excludes": [
+      "Extended terminal waiting beyond 60 mins post-landing (actual MLCP slab)",
+      "Additional off-route stops (+₹100 per extra stop)"
+    ],
+    "travelGuide": {
+      "history": "• Siruseri SIPCOT to MAA: 29 km primary South OMR IT corridor\n• Route: Via OMR, Medavakkam & 200 Feet Radial Road bypass\n• Corporate Ready: Fixed tariffs with 5% GST invoice for IT travel desks",
+      "timings": "• Off-Peak: 40–45 minutes\n• Peak Traffic: 55–65 minutes during OMR shift rush\n• Recommended Departure: 3 hrs prior (Domestic), 4 hrs prior (International)",
+      "dressCode": "Police-verified, English-speaking corporate chauffeur with ID.",
+      "tips": [
+        "Ride apps frequently cancel early-morning Siruseri/Navalur airport pickups; pre-booking locks your chauffeur the night before.",
+        "Corporate travel admins can book recurring executive airport transfers with consolidated monthly GST billing."
+      ]
+    },
+    "faq": [
+      {
+        "q": "What is the taxi fare from Siruseri SIPCOT to Chennai Airport?",
+        "a": "Our fixed airport transfer fare is ₹1,415 for an AC Sedan (Swift Dzire / Etios), ₹1,915 for a Maruti Ertiga SUV, ₹2,365 for a Toyota Innova, ₹2,665 for an Innova Crysta, and ₹3,695 for a 12-seater Tempo Traveller. All fares are fixed with zero surge pricing; airport parking & tolls are extra at actuals.",
+        "question": "What is the taxi fare from Siruseri SIPCOT to Chennai Airport?",
+        "answer": "Our fixed airport transfer fare is ₹1,415 for an AC Sedan (Swift Dzire / Etios), ₹1,915 for a Maruti Ertiga SUV, ₹2,365 for a Toyota Innova, ₹2,665 for an Innova Crysta, and ₹3,695 for a 12-seater Tempo Traveller. All fares are fixed with zero surge pricing; airport parking & tolls are extra at actuals."
+      },
+      {
+        "q": "Do you pick up from Navalur, Padur, and Kelambakkam at 3 AM?",
+        "a": "Yes, we operate 24/7 from our Medavakkam dispatch hub (15 mins from OMR) with guaranteed early-morning chauffeur assignment.",
+        "question": "Do you pick up from Navalur, Padur, and Kelambakkam at 3 AM?",
+        "answer": "Yes, we operate 24/7 from our Medavakkam dispatch hub (15 mins from OMR) with guaranteed early-morning chauffeur assignment."
+      }
+    ],
+    "whatsappMsg": "Hi Kalidass Travels, I need a Chennai Airport (MAA) taxi for Siruseri SIPCOT / Navalur. Please confirm availability.",
+    "metaTitle": "Siruseri SIPCOT & Navalur to Chennai Airport Taxi — ₹1,415 All-In",
+    "metaDescription": "Book 24/7 Siruseri SIPCOT, Navalur & Padur to Chennai Airport (MAA) cab from ₹1,415 all-in (incl. ₹115 MLCP). Zero OMR surge, corporate GST invoices.",
+    "keywords": "siruseri to chennai airport taxi, sipcot siruseri airport cab, navalur to chennai airport taxi, kelambakkam airport cab, omr siruseri airport transfer",
+    "serviceType": "TaxiService",
+    "origin": "Siruseri SIPCOT, Chennai",
+    "destination": "Chennai Airport (MAA)"
+  },
+  {
+    "slug": "sriperumbudur-oragadam-airport-taxi",
+    "category": "Airport Transfers",
+    "title": "Sriperumbudur & Oragadam SIPCOT to Chennai Airport Taxi",
+    "duration": "~36 km / 50–65 mins via Outer Ring Road / NH48",
+    "overview": "24/7 executive & expat airport transfer between Sriperumbudur, Oragadam SIPCOT (Hyundai, Renault-Nissan, Daimler, Foxconn, Saint-Gobain, Dell) and Chennai Airport (MAA). All-inclusive AC Sedan from ₹1,915 (incl. ₹115 official AAI MLCP parking) with placard welcome & GST invoicing.",
+    "routePlan": [
+      {
+        "stop": "Sriperumbudur / Oragadam SIPCOT Pickup",
+        "desc": "Doorstep pickup from Hyundai, Foxconn, Daimler, Renault-Nissan, Saint-Gobain, Apollo Tyres, or industrial guest houses."
+      },
+      {
+        "stop": "Chennai Outer Ring Road / NH48",
+        "desc": "High-speed express highway bypassing urban congestion directly toward Pallavaram."
+      },
+      {
+        "stop": "Chennai Airport (MAA)",
+        "desc": "Direct drop at T2 International or T1/T4 Domestic; arrival placard welcome for visiting expats & plant engineers."
+      }
+    ],
+    "tariff": {
+      "headers": [
+        "Vehicle Model",
+        "Seating Capacity",
+        "Airport All-In Fare",
+        "Key Highlights"
+      ],
+      "rows": [
+        [
+          "Swift Dzire / Toyota Etios",
+          "4 Passengers",
+          "₹1,915",
+          "AC Sedan • 2 Bags • Incl. ₹115 AAI MLCP parking"
+        ],
+        [
+          "Maruti Ertiga / XL6 (SUV)",
+          "6 Passengers",
+          "₹2,565",
+          "6-Seater SUV • 3 Bags • Ideal for plant audit teams"
+        ],
+        [
+          "Toyota Innova",
+          "7 Passengers",
+          "₹3,065",
+          "7-Seater MPV • 4 Bags • Executive industrial transit"
+        ],
+        [
+          "Toyota Innova Crysta (Luxury)",
+          "7 Passengers",
+          "₹3,465",
+          "Executive Luxury • 5 Bags • Preferred by Japanese/Korean/EU expats"
+        ],
+        [
+          "12-Seater Tempo Traveller",
+          "12 Passengers",
+          "₹4,545",
+          "Group Airport Transfer • 8–10 Bags • Incl. ₹345 MLCP"
+        ]
+      ],
+      "note": "All-in airport fares include vehicle, fuel, chauffeur allowance, and official AAI MLCP parking pass-through (₹115 cars / ₹345 12S Tempo). Zero surge pricing."
+    },
+    "includes": [
+      "24/7 pickups/drops for Sriperumbudur, Oragadam SIPCOT, Irungattukottai & Sunguvarchatram",
+      "Official AAI MLCP parking pass-through included (₹115 cars)",
+      "International T2 name-placard welcome for visiting expats & OEM engineers",
+      "Chauffeur details sent to plant admin & traveler before flight takeoff",
+      "5% GST Tax Invoice & consolidated monthly corporate billing available"
+    ],
+    "excludes": [
+      "Extended terminal waiting beyond 60 mins post-landing (actual MLCP slab)",
+      "Additional plant detour stops (+₹100 per extra stop)"
+    ],
+    "travelGuide": {
+      "history": "• Sriperumbudur & Oragadam to MAA: 36–42 km Detroit of India automotive & electronics hub\n• Route: Via NH48 / Chennai Outer Ring Road\n• Expat Standard: Clean Innova Crysta & Sedans with English-speaking chauffeurs",
+      "timings": "• Off-Peak: 45–55 minutes\n• Peak Traffic: 60–70 minutes near Poonamallee / Tambaram\n• Recommended Departure: 3 hrs prior (Domestic), 4 hrs prior (International)",
+      "dressCode": "Uniformed, English-speaking, police-verified executive chauffeur.",
+      "tips": [
+        "For Japanese, Korean, and European visiting engineers landing at MAA T2, book Innova Crysta (₹3,465) with T2 placard meet-and-greet.",
+        "Factory admin desks can open a B2B corporate account with consolidated monthly GST billing."
+      ]
+    },
+    "faq": [
+      {
+        "q": "What is the taxi fare from Chennai Airport to Sriperumbudur or Oragadam?",
+        "a": "Our fixed airport transfer fare is ₹1,915 for an AC Sedan (Swift Dzire / Etios), ₹2,565 for a Maruti Ertiga SUV, ₹3,065 for a Toyota Innova, ₹3,465 for an Innova Crysta, and ₹4,545 for a 12-seater Tempo Traveller. All fares are fixed with zero surge pricing; airport parking & tolls are extra at actuals.",
+        "question": "What is the taxi fare from Chennai Airport to Sriperumbudur or Oragadam?",
+        "answer": "Our fixed airport transfer fare is ₹1,915 for an AC Sedan (Swift Dzire / Etios), ₹2,565 for a Maruti Ertiga SUV, ₹3,065 for a Toyota Innova, ₹3,465 for an Innova Crysta, and ₹4,545 for a 12-seater Tempo Traveller. All fares are fixed with zero surge pricing; airport parking & tolls are extra at actuals."
+      },
+      {
+        "q": "Do you provide T2 International placard pickup for foreign expats visiting Oragadam factories?",
+        "a": "Yes, our English-speaking chauffeurs wait at Terminal 2 International exit with a printed guest/company name placard, assist with luggage, and provide 5% GST corporate invoices.",
+        "question": "Do you provide T2 International placard pickup for foreign expats visiting Oragadam factories?",
+        "answer": "Yes, our English-speaking chauffeurs wait at Terminal 2 International exit with a printed guest/company name placard, assist with luggage, and provide 5% GST corporate invoices."
+      }
+    ],
+    "whatsappMsg": "Hi Kalidass Travels, I need a Chennai Airport (MAA) executive taxi for Sriperumbudur / Oragadam SIPCOT. Please confirm availability.",
+    "metaTitle": "Sriperumbudur & Oragadam to Chennai Airport Taxi — ₹1,915 All-In",
+    "metaDescription": "Book 24/7 Chennai Airport (MAA) to Sriperumbudur & Oragadam SIPCOT taxi from ₹1,915 all-in. Innova Crysta expat pickups, T2 placard meet & GST billing.",
+    "keywords": "chennai airport to sriperumbudur taxi, chennai airport to oragadam cab, oragadam sipcot airport taxi, sriperumbudur airport transfer fare, hyundai foxconn airport cab",
+    "serviceType": "TaxiService",
+    "origin": "Sriperumbudur & Oragadam, Chennai",
+    "destination": "Chennai Airport (MAA)"
   }
 ]

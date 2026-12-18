@@ -589,6 +589,18 @@ const schema = {
           "priceCurrency": "INR",
           "unitText": "ROUTE"
         }
+      },
+      {
+        "@type": "Offer",
+        "@id": "https://kalidasstravels.in/services/corporate/#offer-corporate-airport-maa",
+        "name": "Corporate Airport Transfer & Executive Guest Pickup (Chennai MAA)",
+        "description": "Pre-booked executive & expat airport pickups from Chennai International Airport (MAA) to Guindy, OMR, SIPCOT Siruseri, Sriperumbudur & Oragadam. Chauffeur details shared before flight takeoff, T2/T4 placard meet-and-greet, ₹115 AAI MLCP included, zero flight-delay waiting charges, and 100% GST invoicing.",
+        "price": "1065",
+        "priceCurrency": "INR",
+        "priceValidUntil": "2027-12-31",
+        "availability": "https://schema.org/InStock",
+        "seller": { "@id": "https://kalidasstravels.in/#localbusiness" },
+        "url": "https://kalidasstravels.in/services/corporate/#corporate-airport-desk"
       }
     ]
   }
@@ -693,6 +705,9 @@ const faqSchema = {
       <nav data-quick-nav aria-label="Corporate Quick Navigation" class="sticky top-16 z-30 bg-m3-surface/95 backdrop-blur-md border-y border-m3-outline-variant/60 shadow-xs py-2.5 sm:py-3 mb-6 sm:mb-8 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8">
         <div class="max-w-5xl mx-auto flex items-center gap-1.5 sm:gap-2 text-xs font-semibold whitespace-nowrap overflow-x-auto no-scrollbar py-0.5 pe-6 scroll-px-4">
           <span class="text-xs uppercase tracking-wider text-m3-on-surface-variant mr-1 font-bold hidden sm:inline">Jump To:</span>
+          <a href="#corporate-airport-desk" class="px-3.5 py-1.5 sm:py-2 rounded-m3-full bg-m3-surface-container text-m3-on-surface hover:bg-m3-surface-container-high transition-colors shrink-0 font-medium">
+            Airport Guest Desk
+          </a>
           <a href="#retainers" data-active="true" aria-current="true" class="px-3.5 py-1.5 sm:py-2 rounded-m3-full bg-m3-primary text-white font-bold shadow-xs transition-all shrink-0 hover:bg-m3-primary hover:text-white">
             Car Retainers
           </a>
@@ -710,6 +725,74 @@ const faqSchema = {
           </a>
         </div>
       </nav>
+
+      <!-- 1.5 CORPORATE AIRPORT TRANSFER & EXECUTIVE GUEST PICKUP DESK -->
+      <section id="corporate-airport-desk" class="mb-8 bg-m3-surface-container-lowest rounded-2xl p-4 sm:p-6 border border-m3-outline-variant shadow-xs scroll-mt-28 sm:scroll-mt-32">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-m3-outline-variant pb-3 mb-4">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-m3-primary text-white text-xs font-bold uppercase tracking-wider mb-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <span>B2B Airport Mobility (MAA)</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl md:text-3xl font-bold text-m3-on-surface font-heading">
+              Corporate Airport Transfers &amp; Executive Guest Pickups
+            </h2>
+            <p class="text-xs sm:text-sm text-m3-on-surface-variant mt-1">
+              Built for 20–300 employee offices, IT parks &amp; manufacturing plants across Guindy, OMR, SIPCOT Siruseri, Sriperumbudur &amp; Oragadam.
+            </p>
+          </div>
+          <a
+            href="/images/gbp-price-list/kalidass-corporate-airport-retainer-card.png"
+            target="_blank"
+            rel="noopener"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-m3-surface-container border border-m3-outline-variant text-xs font-bold text-m3-on-surface hover:bg-m3-surface-container-high transition-colors shrink-0"
+          >
+            Download Corporate Tariff Card (PNG)
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+          <div class="p-3.5 rounded-xl bg-m3-surface-container-low border border-m3-outline-variant">
+            <div class="text-xs font-bold uppercase tracking-wider text-m3-on-surface-variant">Pre-Takeoff Dispatch</div>
+            <div class="text-sm font-bold text-m3-on-surface mt-1">Driver Sent Before Flight Boards</div>
+            <p class="text-xs text-m3-on-surface-variant mt-1 leading-relaxed">Chauffeur name, mobile &amp; yellow-board plate sent to both your Admin desk and the arriving executive before takeoff.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-m3-surface-container-low border border-m3-outline-variant">
+            <div class="text-xs font-bold uppercase tracking-wider text-m3-on-surface-variant">Expat &amp; VIP Meet</div>
+            <div class="text-sm font-bold text-m3-on-surface mt-1">T2 &amp; T4 Placard Welcome</div>
+            <p class="text-xs text-m3-on-surface-variant mt-1 leading-relaxed">English-speaking uniformed chauffeurs with company/guest name placard at International T2 &amp; Domestic T1/T4 exits.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-m3-surface-container-low border border-m3-outline-variant">
+            <div class="text-xs font-bold uppercase tracking-wider text-m3-on-surface-variant">Zero Downgrade</div>
+            <div class="text-sm font-bold text-m3-on-surface mt-1">Exact Booked Fleet Locked</div>
+            <p class="text-xs text-m3-on-surface-variant mt-1 leading-relaxed">Clean AC Sedan, Ertiga, Innova Crysta &amp; Force Urbania with zero surprise swaps and zero flight-delay waiting fees.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-m3-surface-container-low border border-m3-outline-variant">
+            <div class="text-xs font-bold uppercase tracking-wider text-m3-on-surface-variant">B2B GST Billing</div>
+            <div class="text-sm font-bold text-m3-on-surface mt-1">Consolidated Monthly GST Bill</div>
+            <p class="text-xs text-m3-on-surface-variant mt-1 leading-relaxed">Per-trip UPI/NEFT or consolidated monthly 5% GST tax invoices with official AAI MLCP &amp; FASTag receipts attached.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-m3-outline-variant">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="font-bold text-m3-on-surface">Key Corporate MAA Corridors:</span>
+            <a href="/services/guindy-airport-taxi/" class="px-2.5 py-1 rounded-full bg-m3-surface-container hover:bg-m3-surface-container-high text-m3-on-surface font-semibold">Guindy / ITC / Olympia</a>
+            <a href="/services/sholinganallur-airport-taxi/" class="px-2.5 py-1 rounded-full bg-m3-surface-container hover:bg-m3-surface-container-high text-m3-on-surface font-semibold">OMR / Sholinganallur</a>
+            <a href="/services/siruseri-sipcot-airport-taxi/" class="px-2.5 py-1 rounded-full bg-m3-surface-container hover:bg-m3-surface-container-high text-m3-on-surface font-semibold">SIPCOT Siruseri</a>
+            <a href="/services/sriperumbudur-oragadam-airport-taxi/" class="px-2.5 py-1 rounded-full bg-m3-surface-container hover:bg-m3-surface-container-high text-m3-on-surface font-semibold">Sriperumbudur &amp; Oragadam</a>
+          </div>
+          <a
+            href={buildWhatsAppUrl("Hi Kalidass Travels Corporate Desk, we want to set up corporate airport transfers / monthly cab billing for our company in Chennai. Company Name: , Office Location: , Approx Trips/Month: ")}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-m3-full bg-[#25D366] text-slate-950 font-bold text-xs shadow-xs hover:brightness-95 transition-all shrink-0"
+          >
+            <WhatsAppIcon class="w-4 h-4" />
+            <span>Open Corporate Airport Account</span>
+          </a>
+        </div>
+      </section>
 
       <!-- 2. MONTHLY CAR RETAINERS -->
       <section id="retainers" class="mb-8 bg-m3-surface-container-lowest rounded-2xl p-4 sm:p-6 border border-m3-outline-variant shadow-xs scroll-mt-28 sm:scroll-mt-32">

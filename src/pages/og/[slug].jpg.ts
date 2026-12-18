@@ -171,7 +171,7 @@ const categoryHubs: Record<string, {
     includes: [
       "Airport Transfers, Outstation Cabs & Temple Tours",
       "Police-Verified Professional Chauffeurs for Your Car",
-      "4.8 ★ on Google Maps • 22 Verified Reviews"
+      "4.8 ★ on Google Maps • 21 Verified Reviews"
     ],
     heroImage: "/images/services/airport-transfer.webp"
   },

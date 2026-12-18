@@ -90,7 +90,7 @@ const webAppSchema = {
     "@type": "AggregateOffer",
     "priceCurrency": "INR",
     "priceValidUntil": "2027-12-31",
-    "lowPrice": "600",
+    "lowPrice": "750",
     "highPrice": "35000",
     "offerCount": "24",
     "url": "https://kalidasstravels.in/calculator/",
@@ -109,7 +109,7 @@ const webAppSchema = {
 const faqItems = [
   {
     q: "How is outstation cab fare calculated from Chennai?",
-    a: "Outstation cab fare is calculated as: [Total Billable Kilometers × Vehicle Per-KM Rate] + [Calendar Days × Driver Bata] + [Highway Tolls & State Permits at actuals]. For round trips, a standard minimum distance of 250 km per calendar day applies (300 km for Innova Crysta & Tempo Traveller). If you travel 180 km in 1 day, the 250 km minimum applies; if you travel 340 km, you pay for the exact 340 km."
+    a: "Outstation cab fare is calculated as: [Total Billable Kilometers × Vehicle Per-KM Rate] + [Calendar Days × Driver Bata] + [Highway Tolls & State Permits at actuals]. For round trips, a standard minimum distance of 250 km per calendar day applies for cars (Sedan, Ertiga, Carens, Innova, Innova Crysta) and 300 km/day for Tempo Traveller & Force Urbania (350 km/day for 26-Seater Mini Bus). If you travel 180 km in 1 day, the 250 km minimum applies; if you travel 340 km, you pay for the exact 340 km."
   },
   {
     q: "Does Kalidass Travels charge surge pricing during peak hours or heavy rain?",
@@ -121,7 +121,7 @@ const faqItems = [
   },
   {
     q: "What is included in the Chennai Local Hourly Rental Packages?",
-    a: "Local hourly packages (such as 5 Hrs / 50 KM from ₹1,500 or 10 Hrs / 100 KM from ₹2,600 for Sedans) include the sanitized air-conditioned vehicle, fuel costs, and chauffeur bata. Any additional usage beyond the package is billed transparently at published extra km (₹15–₹24/km) and extra hour (₹150–₹500/hr) rates."
+    a: "Local hourly packages (4 Hrs / 40 KM from ₹1,600, 5 Hrs / 50 KM from ₹1,800, 8 Hrs / 80 KM from ₹2,600, or 10 Hrs / 100 KM from ₹3,100 for Sedans) include the sanitized air-conditioned vehicle, fuel costs, and chauffeur bata. Any additional usage beyond the package is billed transparently at published extra km (₹15–₹38/km) and extra hour (₹150–₹600/hr) rates."
   },
   {
     q: "Are highway tolls, parking charges, and interstate permits included?",
@@ -161,10 +161,10 @@ const serviceSchemas = [
     "name": "Chennai Airport Flat Tariff Taxi Transfers",
     "serviceType": "Airport Taxi Transfer",
     "provider": { "@id": "https://kalidasstravels.in/#localbusiness" },
-    "description": "Pre-booked fixed transfer fares from Chennai International Airport (MAA) across Chennai neighborhoods starting from ₹950 with flight delay waiting buffer.",
+    "description": "Pre-booked fixed transfer fares from Chennai International Airport (MAA) across Chennai neighborhoods starting from ₹1,065 all-in (₹950 base + ₹115 official AAI MLCP parking) with zero flight-delay waiting charges.",
     "offers": {
       "@type": "Offer",
-      "price": "950",
+      "price": "1065",
       "priceCurrency": "INR"
     }
   },
@@ -174,10 +174,10 @@ const serviceSchemas = [
     "name": "Chennai Local Hourly Car Rental Packages",
     "serviceType": "Hourly Car Rental",
     "provider": { "@id": "https://kalidasstravels.in/#localbusiness" },
-    "description": "Flexible city hourly car packages (5h/50km, 8h/80km, 10h/100km, 12h/120km) with fuel and chauffeur included starting from ₹1,500.",
+    "description": "Flexible city hourly car packages (4h/40km, 5h/50km, 8h/80km, 10h/100km, 12h/120km) with fuel and chauffeur included starting from ₹1,600.",
     "offers": {
       "@type": "Offer",
-      "price": "1500",
+      "price": "1600",
       "priceCurrency": "INR"
     }
   },
@@ -862,7 +862,7 @@ const serviceSchemas = [
               </h2>
               
               <p class="text-xs sm:text-sm text-m3-on-surface-variant font-normal leading-relaxed mb-4 font-sans">
-                All pricing logic, highway distance benchmarks, and hourly package tiers published on this calculator are reviewed and maintained by the senior operations team at <strong>Kalidass Travels</strong>. With over <strong>15+ years of commercial fleet expertise</strong>, <strong>25,000+ completed passenger journeys</strong>, and <strong>4.8★ verified Google Maps reviews (22 Reviews)</strong>, we ensure compliance with Tamil Nadu Transport Department commercial motor vehicle guidelines and standard CPWD corporate transport benchmarks.
+                All pricing logic, highway distance benchmarks, and hourly package tiers published on this calculator are reviewed and maintained by the senior operations team at <strong>Kalidass Travels</strong>. With over <strong>15+ years of commercial fleet expertise</strong>, <strong>25,000+ completed passenger journeys</strong>, and <strong>4.8★ verified Google Maps reviews (21 Reviews)</strong>, we ensure compliance with Tamil Nadu Transport Department commercial motor vehicle guidelines and standard CPWD corporate transport benchmarks.
               </p>
 
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs border-t border-m3-outline-variant/50 pt-4">
@@ -894,7 +894,7 @@ const serviceSchemas = [
                     <span>4.8 / 5.0</span>
                     <ExternalLink className="w-3.5 h-3.5 text-m3-outline ml-0.5 group-hover:translate-x-0.5 transition-transform" />
                   </div>
-                  <div class="text-xs text-m3-on-surface-variant group-hover:underline">22 Google Maps Reviews</div>
+                  <div class="text-xs text-m3-on-surface-variant group-hover:underline">21 Google Maps Reviews</div>
                 </a>
               </div>
             </div>

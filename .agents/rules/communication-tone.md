@@ -142,6 +142,13 @@
       3. **Stage 3 (~2 Hours Before Landing):** Send `*KALIDASS TRAVELS — CAB DETAILS*` with a simple 2-step arrival cue (1. WhatsApp the driver after collecting bags; 2. Meet him right outside the arrival gate—he helps with luggage and takes the free airport shuttle with you to the cab in MLCP parking).
     - **Foreign Phone Numbers (`+61`, `+1`, `+44`, etc.):** Always add a driver duty slip note instructing **WhatsApp contact only** (not regular GSM dial) and a **name board at the arrival exit** as backup.
 
+13. **Discount Requests, No Flat Rounding & Value Positioning (Strict Commercial Guardrail)**:
+    - **Hold Rate-Card Pricing:** Never reduce quoted rates or invent discounts when a customer bargains or claims low local usage.
+    - **Never Round into Flat Lump Sums:** Never quote flat rounded totals (e.g. `"₹15,000 final"` or `"₹14,500 final"`). Always keep billing strictly itemized with exact included km, `Extra km: ₹<Rate>/km`, and `Parking: Actual slip only` so customers never dispute extra usage later.
+    - **Never Cite Holidays or Peak Season as the Reason:** Do not blame holidays, weekends, or peak demand when declining a discount.
+    - **Polite Quality & Safety Positioning:** Explain simply and politely that we provide new, clean, well-maintained AC vehicles with experienced drivers (hill-experienced on ghat routes) who assist with luggage and guide the trip — and that going lower would mean using older vehicles and compromising on safety and trip experience, which we prefer not to do.
+    - **Returning-Customer Discount Policy:** State clearly that we offer a **₹1/km outstation discount only for returning customers**.
+
 
 
 

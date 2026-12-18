@@ -28,7 +28,7 @@
 - **Website:** `https://kalidasstravels.in/`
 - **Booking Link:** `https://kalidasstravels.in/calculator/`
 - **Hours:** `Open 24 hours` (Monday – Sunday)
-- **Live Rating Benchmark:** `4.8★ (22 Google Reviews)` — synced in `Layout.astro`, `fleet.astro`, `llms.txt`, `llms-full.txt`, `ai.txt`, and `chatgpt-agent-builder-sync.md`.
+- **Live Rating Benchmark:** `4.8★ (21 Google Reviews)` — synced in `Layout.astro`, `fleet.astro`, `llms.txt`, `llms-full.txt`, `ai.txt`, and `chatgpt-agent-builder-sync.md`.
 
 ---
 
@@ -51,6 +51,7 @@ Update these 5 live listings currently showing outdated prices on Google Maps (`
 | 3 | ~~₹4,500~~ | **₹5,685** | `Chennai to Pondicherry & Auroville 1-Day Tour (AC Sedan, Tolls & Permit Included)` | `1d` | `https://kalidasstravels.in/services/pondicherry-one-day-trip/` |
 | 4 | ~~₹6,000~~ | **₹4,835** | `Chennai to Tirupati Balaji 1-Day Darshan Car Package (AC Sedan, Tolls & AP Permit Included)` | `1d` | `https://kalidasstravels.in/services/tirupati-package/` |
 | 5 | ~~₹8,600~~ | **₹10,420** | `Chennai to Kumbakonam 9 Navagraha Temples 2-Day Car Package (AC Sedan)` | `2d` | `https://kalidasstravels.in/services/navagraha-tour/` |
+| 6 | *New* | **₹1,065** | `Chennai Airport (MAA) Fixed All-In Taxi Transfer (AC Sedan, Incl. ₹115 MLCP)` | `1h` | `https://kalidasstravels.in/services/chennai-airport-taxi/` |
 
 ### Copy-Paste Descriptions for the 5 Booking Options
 
@@ -68,6 +69,18 @@ Update these 5 live listings currently showing outdated prices on Google Maps (`
 
 5. **Chennai to Kumbakonam 9 Navagraha Temples 2-Day Car Package (AC Sedan) — ₹10,420**
    > Private 2-Day pilgrimage (620 km) from Chennai covering all 9 Navagraha Temples around Kumbakonam in an AC Sedan (4 seats) with a Satvik chauffeur. Includes base fare, 2-day driver bata & estimated FASTag tolls (highway tolls & temple parking settled at actuals per FASTag receipts). Reserve with ₹500 refundable advance (100% deducted from final bill).
+
+6. **Chennai Airport (MAA) Fixed All-In Taxi Transfer (AC Sedan) — ₹1,065**
+   > 24/7 fixed all-in Chennai International Airport (MAA) pickup or drop in an AC Sedan (4 seats + 2 suitcases) including ₹115 official AAI MLCP parking. Chauffeur name, mobile & yellow-board plate dispatched before flight takeoff; zero flight-delay waiting charges; zero surge. 5% GST invoice available. Reserve with ₹500 refundable advance (100% deducted from final bill).
+
+### GBP Visual Price List Gallery ("Share the price list → Add photos")
+Upload these 3 M3 Executive Midnight Charcoal & Onyx official tariff sheets in order (`1 → 2 → 3`):
+1. `public/images/gbp-price-list/gbp-price-list-1-outstation-fleet.png` (All 11 Outstation Vehicle Classes + Statutory Clauses)
+2. `public/images/gbp-price-list/gbp-price-list-2-airport-local-drivers.png` (Chennai Local Hourly incl. CPWD 5h/10h, MAA Airport Zones & Acting Drivers/Cargo)
+3. `public/images/gbp-price-list/gbp-price-list-3-tours-packages.png` (1-Day All-Inclusive & Multi-Day Pilgrimage / Hill / Kerala Packages)
+
+### Thumbnail Fix Pending on Booking Options
+- Upload crisp landmark thumbnails to **Booking Option #3 (Pondicherry & Auroville — ₹5,685)** and **Booking Option #5 (Kumbakonam 9 Navagraha — ₹10,420)** which currently show blank thumbnails on Google Maps Desktop.
 
 ---
 
