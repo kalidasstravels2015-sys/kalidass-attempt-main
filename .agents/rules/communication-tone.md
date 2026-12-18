@@ -46,71 +46,64 @@
    - **Bolding**: ONLY bold the main header (`*KALIDASS TRAVELS — RATE SUMMARY*`) and the single final total line if needed (`*Total: ₹46,000 / month*`).
    - **Dividers**: WhatsApp mobile screens are narrow. NEVER use long 40+ char unicode lines (`─────`). Use clean compact dividers (`------------------------------`) or clean blank line spacing.
    - **Website Links**: Use bare domain `kalidasstravels.in` (without `https://`) to prevent WhatsApp from generating an intrusive, screen-covering preview card.
+   - **Strict Mobile Line-Width Cap (≤ 35 chars/line — Zero Wrapping):** WhatsApp mobile chat bubbles wrap anything past ~36–40 characters onto a messy second line. Every non-URL, non-route line MUST be **≤ 35 characters**:
+     - **One field per line:** Never combine two fields on one line (`Ref` on header, `Date • Cab`, `Advance (UPI: ...)`, `Extra | Tolls & Parking actuals`). Give each its own short line.
+     - **Short labels & state codes:** Use `Cab:`, `Date:`, `Call:`, `Permit (AP)`, `Permit (KA)`, `Permit (KL)`, `Permit (PY)`, `Tolls (2)` instead of long words (`Vehicle:`, `State Permit (Andhra Pradesh)`, `Tolls (2 Plazas)`).
+     - **Zero repetition & zero boilerplate:** Never repeat the same package/fare twice (e.g., `8h / 80 km` 3× or `₹2,600` 2×). Never print `AC: Full trip ON`, `(Pickup to Drop)`, `(ODO reading)`, or `Mode: UPI, Cash, Card, Pay Later & EMI`.
 
 9. **Canonical WhatsApp Quote Format (`*KALIDASS TRAVELS — QUOTATION*` Single Unified Template)**:
    - **Ask Vehicle First When Unspecified:** If a customer request does NOT mention a vehicle or passenger count, **NEVER silently default to Swift Dzire**. Run Google Routes API (`generateValidatedQuote()` in `src/lib/pricingCore.js`) first, show verified totals for all 5 vehicles (Swift Dzire, Maruti Ertiga, Toyota Innova, Innova Crysta, 12-Seater Tempo Traveller), and ask which vehicle or how many passengers they need.
-   - **Single Canonical Output:** Once the vehicle is known, **always** run `generateValidatedQuote()` (which runs Google Routes API + `validateQuoteBeforeDelivery()`) and output ONLY the clean, copy-ready `*KALIDASS TRAVELS — QUOTATION*` template inside a single code block—zero emojis and no extra commentary unless requested. Every surface (Website AI Chat, Admin AI Co-Pilot, Fast Quote Desk, and Antigravity Chat) MUST output this exact same template:
+   - **Single Canonical Output (Mobile WhatsApp ≤35 chars/line — Zero Wrapping):** Once the vehicle is known, **always** run `generateValidatedQuote()` (which runs Google Routes API + `validateQuoteBeforeDelivery()`) and output ONLY the clean, mobile-width `*KALIDASS TRAVELS — QUOTATION*` template inside a single code block—zero emojis, zero duplicated lines, and **never combine two fields onto one long line** so nothing wraps raggedly in a WhatsApp chat bubble:
      ```text
      *KALIDASS TRAVELS — QUOTATION*
+     Ref: <Ref>
 
-     Route: <Origin> → <Stop 1> → <Stop 2> → <Origin>
-     Trip: Round Trip (<N> Day)
-     Pickup: <HH:MM AM/PM>
-     Vehicle: <Vehicle Name> AC (<Seats>)
+     Route: <Origin> → <Stop>
+     Round Trip • <N> Day
+     Date: <Date, Time>
+     Cab: <Vehicle Name> AC
 
      *FARE DETAILS*
      Base (<X> km × ₹<Rate>): ₹<Base>
-     Driver Bata (<N> Day): ₹<Bata>
-     Tolls (<P> Plazas): (approx) ₹<Tolls>
-     State Permit (<State>): (approx) ₹<Permit>
+     Driver Bata: ₹<Bata>
+     Tolls (<P> Plaza/s): ₹<Tolls> (approx)
+     Permit (<StateCode>): ₹<Permit> (approx)
      *Total Fare: ₹<Total>*
-
-     *IMPORTANT INFO*
-     Included: <X> km
-     Extra km: ₹<Rate>/km
-     Parking: Actual slip only
-     Map: <Compact Google Maps URL>
+     Extra: ₹<Rate>/km | Parking actuals
 
      *PAYMENT*
-     Advance: ₹<500 for Cars / 1,000 for Tempo> (refundable 6h prior)
+     Advance: ₹<500/1,000>
      UPI: saravn.appu@okhdfcbank
-     *Balance: ₹<Balance> + Parking*
-     Mode: UPI, Cash, Card, Pay Later & EMI
+     Balance: *₹<Balance> + Parking*
+     Call: +91 89395 39211
+     ```
+   - **Local Package Variant (Mobile WhatsApp ≤35 chars/line):**
+     ```text
+     *KALIDASS TRAVELS — QUOTATION*
+     Ref: <Ref>
 
-     Helpline: +91 89395 39211
+     Local: <H>h / <K> km
+     Date: <Date, Time>
+     Cab: <Vehicle Name> AC
+
+     *FARE DETAILS*
+     *Total Fare: ₹<Total>*
+     Extra: ₹<ExtraKm>/km | ₹<ExtraHr>/hr
+     Tolls & Parking: Actuals
+
+     *PAYMENT*
+     Advance: ₹500
+     UPI: saravn.appu@okhdfcbank
+     Balance: *₹<Balance> + Extras*
+     Call: +91 89395 39211
      ```
    - **`*IMPORTANT INFO*` Strict Conciseness Rules (All WhatsApp Quotes, Confirmations & Duty Slips):**
      - **AC Line (Hill Stations Only):** AC is ON by default on all trips—NEVER print `AC: Full trip ON`. Only include `AC: ON (off on steep climbs)` when the route includes a hill station / ghat climb.
      - **No Parenthetical Clutter:** Format `Included` strictly as `Included: <X> km` (or `Included: <H> hrs / <X> km` for local packages) — never append `(Pickup to Drop)`. Format `Extra km` strictly as `Extra km: ₹<Rate>/km` — never append `(ODO reading)` or `(show ODO photo)`.
      - **No `Day limit` Line:** Never print `Day limit: Till 11:59 PM` in WhatsApp quotes, confirmations, or duty slips.
-   - **Local / City Sightseeing Package Variant** (when trip is an hourly local package, e.g., 8h/80km or 10h/100km):
-     ```text
-     *KALIDASS TRAVELS*
-     <Pickup> ➔ <Sightseeing / Route> ➔ <Drop>
-     Date & Time: <Day, DD MMM, HH:MM AM/PM> to <HH:MM AM/PM>
-     Vehicle: <Vehicle Name> AC (<Seats> Seater)
-     Driver: Tamil-speaking driver (if requested)
-
-     *PLAN*
-     • <Time>: <Stop 1>
-     • <Time>: <Stop 2>
-
-     *BILLING (<H> HRS / <K> KM PACKAGE)*
-     • Cab Hire (<H> Hrs / <K> Km) = ₹<PkgFare>
-     • Airport Entry & City Parking = ₹<Parking> (or Extra at actuals)
-     *Total Cab Fare: ₹<Total>*
-
-     *Over-limit (Only if > <H> Hrs or <K> Km):*
-     • Extra hr: ₹<ExtraHr>/hr | Extra km: ₹<ExtraKm>/km
-     • Night Driving (10:00 PM – 5:00 AM): ₹150 / night (only if driven)
-
-     *To Confirm:*
-     • Advance now: ₹500 (UPI: saravn.appu@okhdfcbank)
-     • Balance to driver: ₹<Balance>
-     Call: +91 89395 39211
-     ```
 
 10. **Canonical WhatsApp Duty Slip & Booking Confirmation Formats**:
+   - **3-Document Alignment & ≤ 35-Char Rule:** Quotation, Customer Info, and Duty Slip MUST follow the exact same top-to-bottom scan order (**Header/Ref → Route/Date/Cab → Fare/Collection → Advance/Balance → Call**) and obey the **≤ 35 chars/line** mobile WhatsApp width cap.
    - **Driver Duty Slip (`*KALIDASS TRAVELS — DUTY SLIP*`)**:
      - Use compact single-line plain labels (`Ref:`, `Date & Time:`, `Pickup:`, `Map:`, `Destination:`, `Vehicle:`, `Driver:`, `Guest:`, `Passenger:`, `Pax:`, `Flight:`, `Hotel:`, `Collect:`, `Dispatch: +91 89395 39211`).
      - Bold ONLY the header (`*KALIDASS TRAVELS — DUTY SLIP*`), section headers (`*TRIP DETAILS*`, `*GUEST CONTACT*`, `*SCHEDULE*`, `*COLLECTION*`, `*TERMS*`, `*NOTES*`), and the collection amount (`Collect: *₹<Amount> + Toll & Parking*` — keep `Collect:` unbolded so left margins stay aligned).

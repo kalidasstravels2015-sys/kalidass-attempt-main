@@ -1231,39 +1231,33 @@ export function formatWhatsAppQuote(quoteOrList, options = {}) {
   if (primary.tripCategory === 'local') {
     const lines = [
       '*KALIDASS TRAVELS — QUOTATION*',
-      ...(refId ? [`Ref: ${refId}`] : []),
+      ...(refId ? [`Ref: ${refId.replace(/^#/, '')}`] : []),
       '',
-      `Trip: ${primary.pickup} Local (${primary.packageHours}h / ${primary.billedKm} km)`,
+      `Local: ${primary.packageHours}h / ${primary.billedKm} km`,
     ];
     if (primary.travelDates || primary.pickupTime) {
-      lines.push(`Pickup: ${[primary.travelDates, primary.pickupTime].filter(Boolean).join(', ')}`);
+      lines.push(`Date: ${[primary.travelDates, primary.pickupTime].filter(Boolean).join(', ')}`);
     }
-    if (primary.paxLabel) lines.push(`Passengers: ${primary.paxLabel}`);
-    lines.push(`Vehicle: ${primary.vehicleDisplayName} (${primary.vehicleSeats})`);
+    if (primary.paxLabel) lines.push(`Pax: ${primary.paxLabel}`);
+    lines.push(`Cab: ${primary.vehicleDisplayName}`);
     lines.push('');
     lines.push('*FARE DETAILS*');
-    lines.push(`Package (${primary.packageHours}h / ${primary.billedKm} km): ${fmt(primary.kmCost)}`);
     if (primary.needGst && primary.gstAmount > 0) {
+      lines.push(`Package: ${fmt(primary.kmCost)}`);
       lines.push(`GST (5%): ${fmt(primary.gstAmount)}`);
     }
     lines.push(`*Total Fare: ${fmt(primary.totalFare)}*`);
-    lines.push('');
-    lines.push('*IMPORTANT INFO*');
-    lines.push(`Included: ${primary.packageHours} hrs / ${primary.billedKm} km`);
-    lines.push(`Extra km: ${fmt(primary.extraKmRate)}/km`);
-    lines.push(`Extra hr: ${fmt(primary.extraHrRate)}/hr`);
-    lines.push('Tolls & Parking: Actual slip only');
+    lines.push(`Extra: ${fmt(primary.extraKmRate)}/km | ${fmt(primary.extraHrRate)}/hr`);
+    lines.push('Tolls & Parking: Actuals');
     if (primary.mentionsGst && !primary.needGst) {
-      lines.push('GST: 5% extra (if invoice needed)');
+      lines.push('GST: 5% extra if needed');
     }
     lines.push('');
     lines.push('*PAYMENT*');
-    lines.push(`Advance: ${fmt(primary.advance)} (refundable ${p.freeCancelHours}h prior)`);
+    lines.push(`Advance: ${fmt(primary.advance)}`);
     lines.push(`UPI: ${p.upiId}`);
-    lines.push(`*Balance: ${fmt(primary.balanceToDriver)} + Tolls & Parking*`);
-    lines.push('Mode: UPI, Cash, Card, Pay Later & EMI');
-    lines.push('');
-    lines.push(`Helpline: ${p.helpline}`);
+    lines.push(`Balance: *${fmt(primary.balanceToDriver)} + Extras*`);
+    lines.push(`Call: ${p.helpline}`);
     return lines.join('\n');
   }
 
@@ -1272,65 +1266,62 @@ export function formatWhatsAppQuote(quoteOrList, options = {}) {
   // =========================================================================
   if (quotes.length > 1) {
     const tripModeLabel = primary.tripType === 'round'
-      ? `Round Trip (${primary.days} Day${primary.days > 1 ? 's' : ''})`
+      ? `Round Trip • ${primary.days} Day${primary.days > 1 ? 's' : ''}`
       : 'One-Way Drop';
     const extraLabel = primary.tollsPolicy === 'included' ? 'Parking' : 'Tolls & Parking';
+    const balSuffix = extraLabel === 'Parking' ? ' + Parking' : ' + Extras';
     const lines = [
       '*KALIDASS TRAVELS — QUOTATION*',
-      ...(refId ? [`Ref: ${refId}`] : []),
+      ...(refId ? [`Ref: ${refId.replace(/^#/, '')}`] : []),
       '',
       `Route: ${primary.routeLabel}`,
-      `Trip: ${tripModeLabel}`,
+      tripModeLabel,
     ];
     if (primary.travelDates || primary.pickupTime) {
-      lines.push(`Pickup: ${[primary.travelDates, primary.pickupTime].filter(Boolean).join(', ')}`);
+      lines.push(`Date: ${[primary.travelDates, primary.pickupTime].filter(Boolean).join(', ')}`);
     }
-    if (primary.paxLabel) lines.push(`Passengers: ${primary.paxLabel}`);
+    if (primary.paxLabel) lines.push(`Pax: ${primary.paxLabel}`);
     if (primary.mentionsAirportPickup) {
-      lines.push('Airport: Meet at exit + free MLCP shuttle');
+      lines.push('Airport: Exit pickup');
     }
 
     quotes.forEach((q, idx) => {
       lines.push('');
       lines.push(`*OPTION ${idx + 1}: ${q.vehicleDisplayName.toUpperCase()}*`);
-      lines.push(`Base (${q.billedKm.toLocaleString('en-IN')} km × ${fmt(q.ratePerKm)}): ${fmt(q.kmCost)}`);
-      lines.push(`Driver Bata (${q.days} Day${q.days > 1 ? 's' : ''}): ${fmt(q.driverBata)}`);
+      lines.push(`${q.billedKm.toLocaleString('en-IN')} km × ${fmt(q.ratePerKm)} = ${fmt(q.kmCost)}`);
+      lines.push(`Driver Bata = ${fmt(q.driverBata)}`);
       if (q.statePermit > 0) {
-        lines.push(`${formatPermitLabel(q)}: ${fmt(q.statePermit)}`);
+        lines.push(`${formatPermitLabel(q)} = ${fmt(q.statePermit)}`);
       }
       if (q.hillCharge > 0) {
-        lines.push(`Hill Charges: ${fmt(q.hillCharge)}`);
+        lines.push(`Hill Charge = ${fmt(q.hillCharge)}`);
       }
       if (q.includedToll > 0) {
-        lines.push(`Tolls: (approx) ${fmt(q.includedToll)}`);
+        lines.push(`Tolls = ${fmt(q.includedToll)} (approx)`);
       }
       if (q.needGst && q.gstAmount > 0) {
-        lines.push(`GST (5%): ${fmt(q.gstAmount)}`);
+        lines.push(`GST (5%) = ${fmt(q.gstAmount)}`);
       }
-      lines.push(`*Total Fare: ${fmt(q.totalFare)}*`);
-      lines.push(`Balance: ${fmt(q.balanceToDriver)} + ${extraLabel}`);
+      lines.push(`*Total: ${fmt(q.totalFare)}*`);
+      lines.push(`Balance: ${fmt(q.balanceToDriver)}${balSuffix}`);
     });
 
     lines.push('');
-    lines.push('*IMPORTANT INFO*');
-    lines.push(`Included: ${primary.billedKm.toLocaleString('en-IN')} km`);
-    const overLimitStr = quotes.map((q) => `${q.vehicleKey} ${fmt(q.extraKmRate)}/km`).join(' | ');
-    lines.push(`Extra km: ${overLimitStr}`);
+    quotes.forEach((q) => {
+      lines.push(`Extra (${q.vehicleKey}): ${fmt(q.extraKmRate)}/km`);
+    });
+    lines.push(`${extraLabel}: Actuals`);
     if (primary.isHillStation) {
-      lines.push('AC: ON (off on steep climbs)');
+      lines.push('AC: Off on steep climbs');
     }
-    lines.push(`${extraLabel}: Actual slip only`);
     if (primary.mentionsGst && !primary.needGst) {
-      lines.push('GST: 5% extra (if invoice needed)');
+      lines.push('GST: 5% extra if needed');
     }
-
     lines.push('');
     lines.push('*PAYMENT*');
-    lines.push(`Advance: ${fmt(primary.advance)} (refundable ${p.freeCancelHours}h prior)`);
+    lines.push(`Advance: ${fmt(primary.advance)}`);
     lines.push(`UPI: ${p.upiId}`);
-    lines.push('Mode: UPI, Cash, Card, Pay Later & EMI');
-    lines.push('');
-    lines.push(`Helpline: ${p.helpline}`);
+    lines.push(`Call: ${p.helpline}`);
     return lines.join('\n');
   }
 
@@ -1341,7 +1332,7 @@ export function formatWhatsAppQuote(quoteOrList, options = {}) {
   const tripModeLabel = q.tripCategory === 'airport'
     ? 'Airport Transfer'
     : q.tripType === 'round'
-      ? `Round Trip (${q.days} Day${q.days > 1 ? 's' : ''})`
+      ? `Round Trip • ${q.days} Day${q.days > 1 ? 's' : ''}`
       : 'One-Way Drop';
   const extraLabel = q.tripCategory === 'airport' && q.airportParking > 0
     ? ''
@@ -1349,78 +1340,77 @@ export function formatWhatsAppQuote(quoteOrList, options = {}) {
       ? 'Parking'
       : 'Tolls & Parking';
 
+  const whenStr = [q.travelDates, q.pickupTime].filter(Boolean).join(', ');
   const lines = [
     '*KALIDASS TRAVELS — QUOTATION*',
-    ...(refId ? [`Ref: ${refId}`] : []),
+    ...(refId ? [`Ref: ${refId.replace(/^#/, '')}`] : []),
     '',
     `Route: ${q.routeLabel}`,
-    `Trip: ${tripModeLabel}`,
+    tripModeLabel,
+    ...(whenStr ? [`Date: ${whenStr}`] : []),
+    `Cab: ${q.vehicleDisplayName}`,
   ];
-  if (q.travelDates || q.pickupTime) {
-    lines.push(`Pickup: ${[q.travelDates, q.pickupTime].filter(Boolean).join(', ')}`);
-  }
-  if (q.paxLabel) lines.push(`Passengers: ${q.paxLabel}`);
-  lines.push(`Vehicle: ${q.vehicleDisplayName} (${q.vehicleSeats})`);
+  if (q.paxLabel) lines.push(`Pax: ${q.paxLabel}`);
   if (q.oneWayForcedRound) {
-    lines.push('Note: Round Trip only for Tempo / Bus');
+    lines.push('Note: Round Trip only for Tempo');
   }
   if (q.mentionsAirportPickup) {
-    lines.push('Airport: Meet at exit + free MLCP shuttle');
+    lines.push('Airport: Exit pickup');
   }
 
   lines.push('');
   lines.push('*FARE DETAILS*');
   if (q.tripCategory === 'airport') {
-    lines.push(`Cab Fare: ${fmt(q.kmCost)}`);
+    if (q.airportParking > 0 || (q.needGst && q.gstAmount > 0)) {
+      lines.push(`Cab Fare: ${fmt(q.kmCost)}`);
+      if (q.airportParking > 0) {
+        lines.push(`Airport Parking: ${fmt(q.airportParking)}`);
+      }
+      if (q.needGst && q.gstAmount > 0) lines.push(`GST (5%): ${fmt(q.gstAmount)}`);
+    }
+    lines.push(`*Total Fare: ${fmt(q.totalFare)}*`);
     if (q.airportParking > 0) {
-      lines.push(`Airport Parking (${q.airportParkingLabel || '1 hr MLCP'}): (approx) ${fmt(q.airportParking)}`);
+      lines.push('Parking: Actual AAI slip');
+    } else if (extraLabel) {
+      lines.push(`${extraLabel}: Actuals`);
     }
   } else {
     lines.push(`Base (${q.billedKm.toLocaleString('en-IN')} km × ${fmt(q.ratePerKm)}): ${fmt(q.kmCost)}`);
-    lines.push(`Driver Bata (${q.days} Day${q.days > 1 ? 's' : ''}): ${fmt(q.driverBata)}`);
+    lines.push(`Driver Bata: ${fmt(q.driverBata)}`);
     if (q.statePermit > 0) {
       lines.push(`${formatPermitLabel(q)}: ${fmt(q.statePermit)}`);
     }
     if (q.hillCharge > 0) {
-      lines.push(`Hill Charges: ${fmt(q.hillCharge)}`);
+      lines.push(`Hill Charge: ${fmt(q.hillCharge)}`);
     }
     if (q.includedToll > 0) {
-      lines.push(`Tolls: (approx) ${fmt(q.includedToll)}`);
+      lines.push(`Tolls: ${fmt(q.includedToll)} (approx)`);
+    }
+    if (q.needGst && q.gstAmount > 0) {
+      lines.push(`GST (5%): ${fmt(q.gstAmount)}`);
+    }
+    lines.push(`*Total Fare: ${fmt(q.totalFare)}*`);
+    if (extraLabel === 'Parking') {
+      lines.push(`Extra: ${fmt(q.extraKmRate)}/km | Parking actuals`);
+    } else {
+      lines.push(`Extra: ${fmt(q.extraKmRate)}/km`);
+      lines.push('Tolls & Parking: Actuals');
     }
   }
-  if (q.needGst && q.gstAmount > 0) {
-    lines.push(`GST (5%): ${fmt(q.gstAmount)}`);
-  }
-  lines.push(`*Total Fare: ${fmt(q.totalFare)}*`);
-
-  lines.push('');
-  lines.push('*IMPORTANT INFO*');
-  if (q.tripCategory === 'outstation') {
-    lines.push(`Included: ${q.billedKm.toLocaleString('en-IN')} km`);
-    lines.push(`Extra km: ${fmt(q.extraKmRate)}/km`);
-    if (q.isHillStation) {
-      lines.push('AC: ON (off on steep climbs)');
-    }
-  } else if (q.isHillStation) {
-    lines.push('AC: ON (off on steep climbs)');
-  }
-  if (q.tripCategory === 'airport' && q.airportParking > 0) {
-    lines.push('Airport Parking: Actual AAI slip');
-  } else {
-    lines.push(`${extraLabel}: Actual slip only`);
+  if (q.isHillStation) {
+    lines.push('AC: Off on steep climbs');
   }
   if (q.mentionsGst && !q.needGst) {
-    lines.push('GST: 5% extra (if invoice needed)');
+    lines.push('GST: 5% extra if needed');
   }
 
   lines.push('');
   lines.push('*PAYMENT*');
-  lines.push(`Advance: ${fmt(q.advance)} (refundable ${p.freeCancelHours}h prior)`);
+  lines.push(`Advance: ${fmt(q.advance)}`);
   lines.push(`UPI: ${p.upiId}`);
-  lines.push(`*Balance: ${fmt(q.balanceToDriver)}${extraLabel ? ` + ${extraLabel}` : ''}*`);
-  lines.push('Mode: UPI, Cash, Card, Pay Later & EMI');
-  lines.push('');
-  lines.push(`Helpline: ${p.helpline}`);
+  const balSuffix = extraLabel === 'Parking' ? ' + Parking' : extraLabel ? ' + Extras' : '';
+  lines.push(`Balance: *${fmt(q.balanceToDriver)}${balSuffix}*`);
+  lines.push(`Call: ${p.helpline}`);
 
   return lines.join('\n');
 }

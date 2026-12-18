@@ -144,7 +144,7 @@ test('validateQuoteBeforeDelivery passes valid 5-stop Google Routes quote & form
   const check = validateQuoteBeforeDelivery({ rawMessage: FIVE_STOP_PROMPT, quote: validQuote });
   assert.equal(check.passed, true, `Unexpected errors: ${check.errors.join(', ')}`);
   const text = formatCleanWhatsAppQuote(validQuote, { pickupTime: '5:30 AM' });
-  assert.match(text, /Extra km: ₹14\/km/);
+  assert.match(text, /Extra: ₹14\/km/);
   assert.match(text, /\*Total Fare: ₹5,897\*/);
 });
 
@@ -233,7 +233,7 @@ if (routesKey) {
     assert.equal(turn2.quote.stops.length, 5);
     assert.match(turn2.reply, /\*KALIDASS TRAVELS — QUOTATION\*/);
     assert.match(turn2.reply, /Maruti Ertiga AC \(6\+1\)/);
-    assert.match(turn2.reply, /Extra km: ₹17\/km/);
+    assert.match(turn2.reply, /Extra: ₹17\/km/);
   });
 }
 

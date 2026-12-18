@@ -58,25 +58,23 @@ function buildDispatchFollowUpWaUrl(row, phoneRaw) {
 
   const lines = [
     '*KALIDASS TRAVELS — QUOTATION*',
-    ...(refId ? [`Ref: ${refId}`] : []),
+    ...(refId ? [`Ref: ${String(refId).replace(/^#/, '')}`] : []),
     '',
     `Route: ${routeText}`,
-    `Trip: ${tripLine}`,
-    `Pickup: ${pickupDate}`,
+    ...(tripLine ? [tripLine] : []),
+    `Date: ${pickupDate}`,
     ...(returnDate ? [`Return: ${returnDate}`] : []),
-    `Vehicle: ${vehicleLine}`,
+    `Cab: ${vehicleLine}`,
     '',
     '*FARE DETAILS*',
-    ...(distNum > 0 ? [`Included: ${Math.round(distNum)} km (Pickup to Drop)`] : []),
     ...(totalFare > 0 ? [`*Total Fare: ₹${totalFare.toLocaleString('en-IN')}*`] : []),
+    ...(distNum > 0 ? [`Included: ${Math.round(distNum)} km`] : []),
     '',
     '*PAYMENT*',
-    `Advance: ₹${advanceNum.toLocaleString('en-IN')} (refundable)`,
+    `Advance: ₹${advanceNum.toLocaleString('en-IN')}`,
     'UPI: saravn.appu@okhdfcbank',
-    ...(totalFare > 0 ? [`*Balance: ₹${balanceNum.toLocaleString('en-IN')} + Toll & Parking*`] : []),
-    'Mode: UPI, Cash, Card, Pay Later & EMI',
-    '',
-    'Helpline: +91 89395 39211'
+    ...(totalFare > 0 ? [`Balance: *₹${balanceNum.toLocaleString('en-IN')} + Extras*`] : []),
+    'Call: +91 89395 39211'
   ];
   return `https://wa.me/${waDigits}?text=${encodeURIComponent(lines.join('\n'))}`;
 }

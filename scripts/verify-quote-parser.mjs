@@ -230,8 +230,8 @@ Helpline: +91 89395 39211`;
 
   const custMsg = buildCustomerConfirmationWA(trip);
   assert.match(custMsg, /^Included: 390 km$/m);
-  assert.match(custMsg, /^Extra km: ₹14\/km$/m);
-  assert.match(custMsg, /^Parking: Actual slip only$/m);
+  assert.match(custMsg, /^Extra: ₹14\/km$/m);
+  assert.match(custMsg, /^Parking: Actuals$/m);
   assert.doesNotMatch(custMsg, /Tolls & Parking/);
   assert.match(custMsg, /^Balance: \*₹5,780 \+ Parking\*$/m);
   assert.doesNotMatch(custMsg, /^\*Balance:/m);
@@ -239,8 +239,8 @@ Helpline: +91 89395 39211`;
 
   const dutyMsg = buildEnhancedDriverDutySlipWA(trip);
   assert.match(dutyMsg, /^Included: 390 km$/m);
-  assert.match(dutyMsg, /^Extra km: ₹14\/km$/m);
-  assert.match(dutyMsg, /^Parking: Show actual slip$/m);
+  assert.match(dutyMsg, /^Extra: ₹14\/km$/m);
+  assert.match(dutyMsg, /^Parking: Actual slip$/m);
   assert.doesNotMatch(dutyMsg, /Tolls & Parking/);
   assert.match(dutyMsg, /^Collect: \*₹5,780 \+ Parking\*$/m);
   assert.doesNotMatch(dutyMsg, /^\*Collect:/m);

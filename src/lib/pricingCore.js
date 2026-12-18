@@ -464,53 +464,44 @@ function rs(n) {
  * Crisp, unified short-line WhatsApp quotation (mirrors Confirmation & Duty Slip).
  * 100% compliant with RULES.md #11, #13, #14, #19, #20 and communication-tone.md.
  */
+const STATE_SHORT_CODES = {
+  'andhra pradesh': 'AP',
+  karnataka: 'KA',
+  kerala: 'KL',
+  puducherry: 'PY',
+  pondicherry: 'PY',
+  'tamil nadu': 'TN',
+  telangana: 'TS',
+};
+
+function shortStateCode(name = '') {
+  const s = String(name || '').trim();
+  return STATE_SHORT_CODES[s.toLowerCase()] || s;
+}
+
 export function formatCleanWhatsAppQuote(q, { customerName = '', travelDates = '', pickupTime = '', quoteRef = '', otherOptions = [] } = {}) {
   if (!q) return '';
   const lines = [];
-
   lines.push('*KALIDASS TRAVELS — QUOTATION*');
-  if (quoteRef) lines.push(`Ref: ${quoteRef}`);
+  if (quoteRef) lines.push(`Ref: ${String(quoteRef).replace(/^#/, '')}`);
   lines.push('');
 
   if (customerName && customerName.toLowerCase() !== 'guest') lines.push(`Guest: ${customerName}`);
-  lines.push(`Route: ${q.routeText}`);
-  if (q.mode === 'local') {
-    lines.push(`Trip: Chennai Local (${q.localHours}h / ${q.includedKm} km)`);
-  } else {
-    const tripLabel = q.tripType === 'oneway' ? 'One-Way Drop' : `Round Trip (${q.days} ${q.days === 1 ? 'Day' : 'Days'})`;
-    lines.push(`Trip: ${tripLabel}`);
-  }
-  if (travelDates) lines.push(`Date: ${travelDates}`);
-  if (pickupTime) lines.push(`Pickup: ${pickupTime}`);
-  lines.push(`Vehicle: ${q.vehicle.displayName}`);
-  if (q.oneWayForcedToRound) {
-    lines.push('Note: Round Trip only for Tempo / Bus');
-  }
 
-  lines.push('');
-  lines.push('*FARE DETAILS*');
+  const whenStr = [travelDates, pickupTime].filter(Boolean).join(', ');
   if (q.mode === 'local') {
-    lines.push(`Package (${q.localHours}h / ${q.includedKm} km): ${rs(q.baseFare)}`);
+    lines.push(`Local: ${q.localHours}h / ${q.includedKm} km`);
+    if (whenStr) lines.push(`Date: ${whenStr}`);
+    lines.push(`Cab: ${q.vehicle.displayName}`);
   } else {
-    const kmStr = `${q.billedKm.toLocaleString('en-IN')} km`;
-    lines.push(`Base (${kmStr} × ${rs(q.ratePerKm)}): ${rs(q.baseFare)}`);
-    lines.push(`Driver Bata (${q.days} ${q.days === 1 ? 'Day' : 'Days'}): ${rs(q.driverBata)}`);
-    if (q.estimatedToll > 0) {
-      lines.push(`Tolls (${q.plazaCount} Plazas): (approx) ${rs(q.estimatedToll)}`);
+    const tripLabel = q.tripType === 'oneway' ? 'One-Way Drop' : `Round Trip • ${q.days} ${q.days === 1 ? 'Day' : 'Days'}`;
+    lines.push(`Route: ${q.routeText}`);
+    lines.push(tripLabel);
+    if (whenStr) lines.push(`Date: ${whenStr}`);
+    lines.push(`Cab: ${q.vehicle.displayName}`);
+    if (q.oneWayForcedToRound) {
+      lines.push('Note: Round Trip only for Tempo');
     }
-    if (q.permitTotal > 0) {
-      const permitNames = (q.permitBreakdown || []).map((p) => p.stateCode || p.stateName).join('/');
-      lines.push(`State Permit (${permitNames}): (approx) ${rs(q.permitTotal)}`);
-    }
-    if (q.hillCharge > 0) {
-      lines.push(`Hill Charges: ${rs(q.hillCharge)}`);
-    }
-  }
-  if (q.discount > 0) {
-    lines.push(`Discount: -${rs(q.discount)}`);
-  }
-  if (q.gstIncluded && q.gstAmount > 0) {
-    lines.push(`GST (5%): ${rs(q.gstAmount)}`);
   }
 
   const displayTotal = q.mode !== 'local' && (q.estimatedToll > 0 || q.permitTotal > 0)
@@ -521,51 +512,73 @@ export function formatCleanWhatsAppQuote(q, { customerName = '', travelDates = '
     ? 'Tolls & Parking'
     : (q.estimatedToll > 0 ? 'Parking' : 'Tolls & Parking');
 
-  lines.push(`*Total Fare: ${rs(displayTotal)}*`);
-  if (Array.isArray(otherOptions) && otherOptions.length > 0) {
-    const optText = otherOptions
-      .map((opt) => {
-        const optTotal = opt.mode !== 'local' && (opt.estimatedToll > 0 || opt.permitTotal > 0)
-          ? opt.allInEstimatedTotal
-          : opt.totalFare;
-        const shortName = String(opt.vehicle?.displayName || opt.vehicle?.key || '')
-          .replace(/^Maruti\s+/i, '')
-          .replace(/^Toyota\s+/i, '')
-          .replace(/\s+AC\b/i, '');
-        return `${shortName}: ${rs(optTotal)}`;
-      })
-      .join(' | ');
-    lines.push(`Other Options: ${optText}`);
+  lines.push('');
+  lines.push('*FARE DETAILS*');
+  if (q.mode === 'local') {
+    const hasExtraLines = q.discount > 0 || (q.gstIncluded && q.gstAmount > 0);
+    if (hasExtraLines) {
+      lines.push(`Package: ${rs(q.baseFare)}`);
+      if (q.discount > 0) lines.push(`Discount: -${rs(q.discount)}`);
+      if (q.gstIncluded && q.gstAmount > 0) lines.push(`GST (5%): ${rs(q.gstAmount)}`);
+    }
+    lines.push(`*Total Fare: ${rs(displayTotal)}*`);
+    lines.push(`Extra: ${rs(q.vehicle.extraKmRate)}/km | ${rs(q.vehicle.extraHrRate)}/hr`);
+    lines.push('Tolls & Parking: Actuals');
+  } else {
+    const kmStr = `${q.billedKm.toLocaleString('en-IN')} km`;
+    lines.push(`Base (${kmStr} × ${rs(q.ratePerKm)}): ${rs(q.baseFare)}`);
+    lines.push(`Driver Bata: ${rs(q.driverBata)}`);
+    if (q.estimatedToll > 0) {
+      const plazaWord = Number(q.plazaCount) === 1 ? 'Plaza' : 'Plazas';
+      lines.push(`Tolls (${q.plazaCount} ${plazaWord}): ${rs(q.estimatedToll)} (approx)`);
+    }
+    if (q.permitTotal > 0) {
+      const permitNames = (q.permitBreakdown || []).map((p) => shortStateCode(p.stateCode || p.stateName)).join('/');
+      lines.push(`Permit (${permitNames}): ${rs(q.permitTotal)} (approx)`);
+    }
+    if (q.hillCharge > 0) {
+      lines.push(`Hill Charge: ${rs(q.hillCharge)}`);
+    }
+    if (q.discount > 0) {
+      lines.push(`Discount: -${rs(q.discount)}`);
+    }
+    if (q.gstIncluded && q.gstAmount > 0) {
+      lines.push(`GST (5%): ${rs(q.gstAmount)}`);
+    }
+    lines.push(`*Total Fare: ${rs(displayTotal)}*`);
+    if (extraLabel === 'Parking') {
+      lines.push(`Extra: ${rs(q.ratePerKm)}/km | Parking actuals`);
+    } else {
+      lines.push(`Extra: ${rs(q.ratePerKm)}/km`);
+      lines.push('Tolls & Parking: Actuals');
+    }
+    if (q.hillCharge > 0) {
+      lines.push('AC: Off on steep climbs');
+    }
   }
 
-  lines.push('');
-  lines.push('*IMPORTANT INFO*');
-  if (q.mode === 'local') {
-    lines.push(`Included: ${q.localHours} hrs / ${q.includedKm} km`);
-    lines.push(`Extra km: ${rs(q.vehicle.extraKmRate)}/km`);
-    lines.push(`Extra hr: ${rs(q.vehicle.extraHrRate)}/hr`);
-    lines.push('Tolls & Parking: Actual slip only');
-  } else {
-    lines.push(`Included: ${q.billedKm.toLocaleString('en-IN')} km`);
-    lines.push(`Extra km: ${rs(q.ratePerKm)}/km`);
-    if (q.hillCharge > 0) {
-      lines.push('AC: ON (off on steep climbs)');
-    }
-    lines.push(`${extraLabel}: Actual slip only`);
-    if (q.googleMapsUrl) {
-      lines.push(`Map: ${q.googleMapsUrl}`);
-    }
+  if (Array.isArray(otherOptions) && otherOptions.length > 0) {
+    lines.push('');
+    lines.push('*OTHER OPTIONS*');
+    otherOptions.forEach((opt) => {
+      const optTotal = opt.mode !== 'local' && (opt.estimatedToll > 0 || opt.permitTotal > 0)
+        ? opt.allInEstimatedTotal
+        : opt.totalFare;
+      const shortName = String(opt.vehicle?.displayName || opt.vehicle?.key || '')
+        .replace(/^Maruti\s+/i, '')
+        .replace(/^Toyota\s+/i, '')
+        .replace(/\s+AC\b/i, '');
+      lines.push(`${shortName}: ${rs(optTotal)}`);
+    });
   }
 
   lines.push('');
   lines.push('*PAYMENT*');
-  lines.push(`Advance: ${rs(q.advance)} (refundable ${q.policies.freeCancelHours}h prior)`);
+  lines.push(`Advance: ${rs(q.advance)}`);
   lines.push(`UPI: ${q.policies.upiId}`);
-  lines.push(`*Balance: ${rs(displayBalance)} + ${extraLabel}*`);
-  lines.push('Mode: UPI, Cash, Card, Pay Later & EMI');
-
-  lines.push('');
-  lines.push(`Helpline: ${q.policies.helpline}`);
+  const balSuffix = extraLabel === 'Parking' ? ' + Parking' : ' + Extras';
+  lines.push(`Balance: *${rs(displayBalance)}${balSuffix}*`);
+  lines.push(`Call: ${q.policies.helpline}`);
 
   return lines.join('\n');
 }

@@ -30,37 +30,45 @@ const jayaTrip = {
     '1. Sri Pallikondeswara swami temple, Surutapalli. 2. Sri Vedanarayana swami temple, Nagalapuram. 3. Vaaleswaran temple, Nagalapuram.'
 };
 
-test('Customer Info uses Destination, left-aligned Balance, clean Terms, line-by-line Notes, and no auto Map URL', () => {
+test('Customer Info uses aligned section headers, short Date, left-aligned Balance, clean Notes, and no auto Map URL', () => {
   const msg = buildCustomerConfirmationWA(jayaTrip);
 
-  assert.match(msg, /^Date & Time: Wed, 09 Dec 2026 @ 06:00 AM$/m);
+  assert.match(msg, /^\*KALIDASS TRAVELS — CONFIRMED\*$/m);
+  assert.match(msg, /^Date: Wed, 09 Dec, 06:00 AM$/m);
   assert.match(msg, /^Pickup: Korattur, Chennai$/m);
-  assert.match(msg, /^Destination: Nagalapuram$/m);
-  assert.doesNotMatch(msg, /^Drop:/m);
+  assert.match(msg, /^Route: Nagalapuram$/m);
   assert.doesNotMatch(msg, /^Map:/m);
-  assert.match(msg, /^Balance: \*₹17,815 \+ Parking\*$/m);
-  assert.doesNotMatch(msg, /^\*Balance:/m);
-  assert.match(msg, /^\*TERMS\*$/m);
-  assert.match(msg, /^• 350 Km included$/m);
-  assert.match(msg, /^• Extra Km: ₹36\/km$/m);
+  assert.match(msg, /^\*FARE DETAILS\*$/m);
+  assert.match(msg, /^\*Total Fare: ₹18,315\*$/m);
+  assert.match(msg, /^Included: 350 km$/m);
+  assert.match(msg, /^Extra: ₹36\/km$/m);
   assert.match(msg, /^\*NOTES\*$/m);
   assert.match(msg, /^1\. Sri Pallikondeswara swami temple, Surutapalli\.$/m);
   assert.match(msg, /^2\. Sri Vedanarayana swami temple, Nagalapuram\.$/m);
   assert.match(msg, /^3\. Vaaleswaran temple, Nagalapuram\.$/m);
+  assert.match(msg, /^\*PAYMENT\*$/m);
+  assert.match(msg, /^Balance: \*₹17,815 \+ Parking\*$/m);
+  assert.doesNotMatch(msg, /^\*Balance:/m);
+  assert.doesNotMatch(msg, /Mode: UPI/);
 });
 
-test('Driver Duty Slip includes Destination, Map, Driver, left-aligned Collect, and respects math with customerFuelAdvance', () => {
+test('Driver Duty Slip uses aligned section headers, Map, GUEST block, left-aligned Collect, and respects customerFuelAdvance', () => {
   const tripWithFuel = { ...jayaTrip, customerFuelAdvance: 2000 };
   const math = computeTripClosingMath(tripWithFuel);
   const msg = buildEnhancedDriverDutySlipWA(tripWithFuel, math);
 
-  assert.match(msg, /^Date & Time: Wed, 09 Dec 2026 @ 06:00 AM$/m);
-  assert.match(msg, /^Destination: Nagalapuram$/m);
-  assert.doesNotMatch(msg, /^Drop:/m);
+  assert.match(msg, /^\*KALIDASS TRAVELS — DUTY SLIP\*$/m);
+  assert.match(msg, /^Date: Wed, 09 Dec, 06:00 AM$/m);
+  assert.match(msg, /^Route: Nagalapuram$/m);
   assert.match(msg, /^Map: https:\/\/maps\.google\.com\/\?q=Korattur/m);
   assert.match(msg, /^Driver: Selvam 26 Seater$/m);
+  assert.match(msg, /^\*GUEST\*$/m);
+  assert.match(msg, /^Name: Ms\. Jaya Nagalapuram$/m);
+  assert.match(msg, /^\*FARE DETAILS\*$/m);
+  assert.match(msg, /^\*PAYMENT\*$/m);
   assert.match(msg, /^Collect: \*₹15,815 \+ Parking\*$/m);
   assert.doesNotMatch(msg, /^\*Collect:/m);
+  assert.doesNotMatch(msg, /Mode: UPI/);
 });
 
 test('Driver Duty Slip handles prepaid (₹0) and Office collector cleanly', () => {
@@ -89,8 +97,8 @@ test('Driver Duty Slip auto-adds WhatsApp-only note for foreign phone numbers', 
     advance: 500
   };
   const msg = buildEnhancedDriverDutySlipWA(usaTrip);
-  assert.match(msg, /Foreign number \(\+1 8980828629\)\. Contact on WhatsApp only\./);
-  assert.match(msg, /name board BABU USA/);
+  assert.match(msg, /Foreign no: WhatsApp only/);
+  assert.match(msg, /Name board: BABU USA/);
 });
 
 test('Customer Info keeps explicit Google Maps URL when pickup is a Maps link', () => {
@@ -107,14 +115,13 @@ test('Customer Info keeps explicit Google Maps URL when pickup is a Maps link', 
   assert.match(msg, /^Map: https:\/\/maps\.app\.goo\.gl\/rhYwJVDeD23AFH123$/m);
 });
 
-test('Customer Booking Summary uses Destination and left-aligned Balance', () => {
+test('Customer Booking Summary matches Customer Confirmation format', () => {
   const msg = buildCustomerBookingSummaryWA({
     ...jayaTrip,
     tripCategory: 'Outstation Round Trip',
     paxCount: '24'
   });
-  assert.match(msg, /^Destination: Nagalapuram$/m);
-  assert.doesNotMatch(msg, /^Drop:/m);
+  assert.match(msg, /^Route: Nagalapuram$/m);
   assert.match(msg, /^Balance: \*₹17,815 \+ Parking\*$/m);
 });
 
