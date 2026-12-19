@@ -3083,6 +3083,7 @@ export default function BookingEngine({
 
       return `*KALIDASS TRAVELS — QUOTATION*${refLine}
 
+*TRIP*
 Local: ${pkgHours}h / ${pkgKm} km
 Date: ${pickupTime}${cleanPickupText ? `\nLocation: ${cleanPickupText}` : ''}
 Cab: ${selectedVehicle.name} AC
@@ -3095,8 +3096,7 @@ Tolls & Parking: Actuals
 *PAYMENT*
 Advance: ${advanceAmount}
 UPI: saravn.appu@okhdfcbank
-Balance: *${balanceAmount} + Extras*
-Call: +91 89395 39211`;
+Balance: *${balanceAmount} + Toll & Parking*`;
     }
 
     if (isAirport) {
@@ -3149,6 +3149,7 @@ Call: +91 89395 39211`;
 
       return `*KALIDASS TRAVELS — QUOTATION*${refLine}
 
+*TRIP*
 Route: ${routeText}
 Date: ${pickupTime}${flightLine}${pickupCueLine}
 Cab: ${selectedVehicle.name} AC
@@ -3160,8 +3161,7 @@ ${currentBreakdown.isHillStation ? 'AC: Off on steep climbs\n' : ''}${extraLine}
 *PAYMENT*
 Advance: ${advanceAmount}
 UPI: saravn.appu@okhdfcbank
-Balance: *${balanceAmount}${airportBalanceSuffix}*
-Call: +91 89395 39211`;
+Balance: *${balanceAmount}${airportBalanceSuffix}*`;
     }
 
     // Outstation Trips (Round Trip or One-Way Drop)
@@ -3201,7 +3201,7 @@ Call: +91 89395 39211`;
         : '';
     const extraLabel = (tollVerified || tollIsExtra)
       ? 'Parking'
-      : 'Tolls & Parking';
+      : 'Toll & Parking';
 
     const minPackageKm = currentBreakdown.minPackageKm || billedKm;
     const remainingKm = currentBreakdown.remainingKm || 0;
@@ -3210,12 +3210,13 @@ Call: +91 89395 39211`;
     const displayBaseCost = remainingKm > 0 ? kmCost : minPackageCost;
     const baseFareLines = `Base (${displayKm} km × ₹${ratePerKm}): ₹${displayBaseCost.toLocaleString('en-IN')}`;
     const extraBlock = extraLabel === 'Parking'
-      ? `Extra: ₹${currentBreakdown.extraKmRate || ratePerKm}/km | Parking actuals`
+      ? `Extra: ₹${currentBreakdown.extraKmRate || ratePerKm}/km\nParking: Actuals`
       : `Extra: ₹${currentBreakdown.extraKmRate || ratePerKm}/km\nTolls & Parking: Actuals`;
-    const balSuffix = extraLabel === 'Parking' ? ' + Parking' : ' + Extras';
+    const balSuffix = ` + ${extraLabel}`;
 
     return `*KALIDASS TRAVELS — QUOTATION*${refLine}
 
+*TRIP*
 Route: ${currentBreakdown.routeSummary || 'Outstation Trip'}
 ${tripModeStr}
 Date: ${formattedPickupDate || 'As requested'}${returnLine}${pickupLocationLines}
@@ -3230,8 +3231,7 @@ ${extraBlock}${acRuleLine}
 *PAYMENT*
 Advance: ${advanceAmount}
 UPI: saravn.appu@okhdfcbank
-Balance: *${balanceAmount}${balSuffix}*
-Call: +91 89395 39211`;
+Balance: *${balanceAmount}${balSuffix}*`;
   };
 
   const handleCalculateClick = async () => {

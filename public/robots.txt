@@ -125,7 +125,7 @@ Allow: /
 User-agent: MSNBot
 Allow: /
 
-# ─── Meta (Meta AI Search, Llama) ───
+# ─── Meta (Meta AI Search, Llama, WhatsApp/Facebook/Instagram Link Previews) ───
 User-agent: Meta-WebIndexer
 Allow: /
 
@@ -136,6 +136,9 @@ User-agent: Meta-ExternalFetcher
 Allow: /
 
 User-agent: FacebookBot
+Allow: /
+
+User-agent: facebookexternalhit
 Allow: /
 
 # ─── Amazon (Alexa, Rufus AI Shopping) ───

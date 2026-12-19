@@ -63,9 +63,8 @@ function auditQuoteText(label, text, { isMultiDay = false, expectedAdvance = 500
   check(`${label} — official UPI saravn.appu@okhdfcbank`, text.includes('saravn.appu@okhdfcbank'), 'Missing official UPI');
   check(`${label} — zero stale okbizaxis UPI`, !text.includes('okbizaxis'), 'Found stale okbizaxis UPI');
   check(`${label} — ${advStr} advance (never ₹2,000)`, text.includes(advStr) && !text.includes('₹2,000'), 'Advance mismatch');
-  check(`${label} — official helpline +91 89395 39211`, text.includes('+91 89395 39211'), 'Missing helpline');
   if (isMultiDay) {
-    check(`${label} — multi-day tolls strictly extra`, /Tolls\s*&\s*Parking/i.test(text), 'Missing multi-day tolls extra line');
+    check(`${label} — multi-day tolls strictly extra`, /Tolls?\s*&\s*Parking/i.test(text), 'Missing multi-day tolls extra line');
     check(`${label} — no bundled multi-day toll line`, !/•\s*Highway FASTag Tolls\s*=/i.test(text), 'Bundled FASTag tolls on multi-day quote!');
   }
 }

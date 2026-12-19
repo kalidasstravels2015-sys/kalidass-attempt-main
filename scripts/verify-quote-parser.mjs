@@ -229,10 +229,9 @@ Helpline: +91 89395 39211`;
   };
 
   const custMsg = buildCustomerConfirmationWA(trip);
-  assert.match(custMsg, /^Included: 390 km$/m);
-  assert.match(custMsg, /^Extra: ₹14\/km$/m);
-  assert.match(custMsg, /^Parking: Actuals$/m);
   assert.doesNotMatch(custMsg, /Tolls & Parking/);
+  assert.match(custMsg, /^\*CAB & DRIVER\*$/m);
+  assert.match(custMsg, /^Advance Paid: ₹500$/m);
   assert.match(custMsg, /^Balance: \*₹5,780 \+ Parking\*$/m);
   assert.doesNotMatch(custMsg, /^\*Balance:/m);
   assert.doesNotMatch(custMsg, /Day limit: Till 11:59 PM/);

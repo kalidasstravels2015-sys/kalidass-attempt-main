@@ -733,7 +733,7 @@ Disallow: /api/private/
 # xAI / Grok (GrokBot, xAI-SearchBot, Grok)
 # Apple (Applebot, Applebot-Extended)
 # Microsoft (Bingbot, BingPreview, Copilot)
-# Meta (Meta-ExternalAgent, Meta-ExternalFetcher)
+# Meta (Meta-WebIndexer, Meta-ExternalAgent, Meta-ExternalFetcher, FacebookBot, facebookexternalhit)
 # Mistral AI (MistralBot), Cohere (cohere-ai), Amazon (Amazonbot)
 # Common Crawl (CCBot), ByteDance (Bytespider), Diffbot, TavilyBot
 

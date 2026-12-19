@@ -1233,6 +1233,7 @@ export function formatWhatsAppQuote(quoteOrList, options = {}) {
       '*KALIDASS TRAVELS — QUOTATION*',
       ...(refId ? [`Ref: ${refId.replace(/^#/, '')}`] : []),
       '',
+      '*TRIP*',
       `Local: ${primary.packageHours}h / ${primary.billedKm} km`,
     ];
     if (primary.travelDates || primary.pickupTime) {
@@ -1256,8 +1257,7 @@ export function formatWhatsAppQuote(quoteOrList, options = {}) {
     lines.push('*PAYMENT*');
     lines.push(`Advance: ${fmt(primary.advance)}`);
     lines.push(`UPI: ${p.upiId}`);
-    lines.push(`Balance: *${fmt(primary.balanceToDriver)} + Extras*`);
-    lines.push(`Call: ${p.helpline}`);
+    lines.push(`Balance: *${fmt(primary.balanceToDriver)} + Toll & Parking*`);
     return lines.join('\n');
   }
 
@@ -1268,12 +1268,13 @@ export function formatWhatsAppQuote(quoteOrList, options = {}) {
     const tripModeLabel = primary.tripType === 'round'
       ? `Round Trip • ${primary.days} Day${primary.days > 1 ? 's' : ''}`
       : 'One-Way Drop';
-    const extraLabel = primary.tollsPolicy === 'included' ? 'Parking' : 'Tolls & Parking';
-    const balSuffix = extraLabel === 'Parking' ? ' + Parking' : ' + Extras';
+    const extraLabel = primary.tollsPolicy === 'included' ? 'Parking' : 'Toll & Parking';
+    const balSuffix = ` + ${extraLabel}`;
     const lines = [
       '*KALIDASS TRAVELS — QUOTATION*',
       ...(refId ? [`Ref: ${refId.replace(/^#/, '')}`] : []),
       '',
+      '*TRIP*',
       `Route: ${primary.routeLabel}`,
       tripModeLabel,
     ];
@@ -1321,7 +1322,6 @@ export function formatWhatsAppQuote(quoteOrList, options = {}) {
     lines.push('*PAYMENT*');
     lines.push(`Advance: ${fmt(primary.advance)}`);
     lines.push(`UPI: ${p.upiId}`);
-    lines.push(`Call: ${p.helpline}`);
     return lines.join('\n');
   }
 
@@ -1338,13 +1338,14 @@ export function formatWhatsAppQuote(quoteOrList, options = {}) {
     ? ''
     : q.tollsPolicy === 'included'
       ? 'Parking'
-      : 'Tolls & Parking';
+      : 'Toll & Parking';
 
   const whenStr = [q.travelDates, q.pickupTime].filter(Boolean).join(', ');
   const lines = [
     '*KALIDASS TRAVELS — QUOTATION*',
     ...(refId ? [`Ref: ${refId.replace(/^#/, '')}`] : []),
     '',
+    '*TRIP*',
     `Route: ${q.routeLabel}`,
     tripModeLabel,
     ...(whenStr ? [`Date: ${whenStr}`] : []),
@@ -1390,12 +1391,8 @@ export function formatWhatsAppQuote(quoteOrList, options = {}) {
       lines.push(`GST (5%): ${fmt(q.gstAmount)}`);
     }
     lines.push(`*Total Fare: ${fmt(q.totalFare)}*`);
-    if (extraLabel === 'Parking') {
-      lines.push(`Extra: ${fmt(q.extraKmRate)}/km | Parking actuals`);
-    } else {
-      lines.push(`Extra: ${fmt(q.extraKmRate)}/km`);
-      lines.push('Tolls & Parking: Actuals');
-    }
+    lines.push(`Extra: ${fmt(q.extraKmRate)}/km`);
+    lines.push(extraLabel === 'Parking' ? 'Parking: Actuals' : 'Tolls & Parking: Actuals');
   }
   if (q.isHillStation) {
     lines.push('AC: Off on steep climbs');
@@ -1408,9 +1405,8 @@ export function formatWhatsAppQuote(quoteOrList, options = {}) {
   lines.push('*PAYMENT*');
   lines.push(`Advance: ${fmt(q.advance)}`);
   lines.push(`UPI: ${p.upiId}`);
-  const balSuffix = extraLabel === 'Parking' ? ' + Parking' : extraLabel ? ' + Extras' : '';
+  const balSuffix = extraLabel ? ` + ${extraLabel}` : '';
   lines.push(`Balance: *${fmt(q.balanceToDriver)}${balSuffix}*`);
-  lines.push(`Call: ${p.helpline}`);
 
   return lines.join('\n');
 }

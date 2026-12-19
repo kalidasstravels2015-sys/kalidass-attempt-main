@@ -1,26 +1,39 @@
-Kalidass Travels — Booking, Advance & Payment Rules
+Kalidass Travels — Booking, Advance & Payment Rules (2026 Verified SSOT)
 
 1. Standard Booking Confirmation Flow
-1. Inquiry: Collect Pickup Location, Drop Location, Date & Time, Trip Type (Local / Outstation / Airport), and Vehicle Type.
-2. Quotation: Share the exact fare calculation (Base km/package + Driver Bata + mention Tolls/Parking/State Permit at actuals).
-3. Advance Payment: Request a booking advance via UPI / QR Code (₹500 for cars, ₹1,000 for Tempo Traveller / Urbania / Mini Bus — UPI: saravn.appu@okhdfcbank) to lock the vehicle and driver.
+1. Inquiry: Collect Pickup Location, Drop Location, Date & Time, Trip Type (Local / Outstation / Airport / Temple Tour), and Passenger Count / Vehicle Type.
+2. Quotation: Share a clean itemized breakdown: Route & Trip Type | Vehicle | Base Fare + Driver Bata + Hill Surcharge (if any) + Tolls / State Permit / AAI Parking = Total Fare, minus Booking Advance = Net Balance.
+3. Tiered Booking Advance (NOT an extra fee):
+   - ₹500 booking advance for Cars (≤7 seats: Dzire, Etios, Ertiga, Kia Carens, Innova, Innova Crysta).
+   - ₹1,000 booking advance for Tempo Traveller (12S–20S), Force Urbania (16+1), and 26-Seater Mini Bus.
+   - Official UPI ID: saravn.appu@okhdfcbank (Account Name: Saravanan K).
+   - 100% deducted from the final trip bill; 100% refundable if cancelled 6+ hours before pickup.
 4. Payment Confirmation: Once UPI screenshot or payment arrives, confirm receipt immediately (e.g., "Received Sir/Mam, your booking is confirmed.").
-5. Dispatch: Share Driver Name, Phone Number, and Vehicle Registration Number before pickup.
-6. Trip Completion & Balance: Customer pays the remaining balance directly via UPI or cash at trip end (or via corporate invoice for B2B clients).
+5. Dispatch: Share Driver Name, Phone Number, and Vehicle Registration Number before pickup (for airport arrivals, shared before flight takeoff).
+6. Trip Completion & Balance: Customer pays the remaining net balance via UPI/Cash (0% fee) or Razorpay Payment Link at trip end (or via monthly GST invoice for B2B clients).
 
-2. Billing & Extra Charges Policy
-- Garage-to-Garage / Point-to-Point: Clarify pickup & drop points upfront.
-- Extra Hours / Extra Km: Charged as per the Master Tariff table when local package limits are exceeded.
-- Tolls, Parking & Interstate Permits: Billed at actuals (FASTag / Parivahan receipts provided on request), unless booked under an all-inclusive tour package.
-- Outstation Minimum Km: Minimum 250 km/day for cars (300 km/day for Tempo Traveller / Urbania) on round trips.
-- Night Driving / Stay: Outstation cab driver night stay allowance is ₹450/night when applicable.
+2. Flexible Payment Options (UPI, Cash, Razorpay EMI & Pay Later)
+- Direct UPI (saravn.appu@okhdfcbank) & Cash: 0% extra fee.
+- Credit / Debit Card & Card EMI (via Razorpay Payment Link): ~2.5% payment gateway fee at actuals.
+- Pay Later (Amazon Pay Later, Simpl, LazyPay) & Bajaj Finserv Cardless EMI (via Razorpay Payment Link): ~3.5% payment gateway fee at actuals.
+- No custom minimum trip amount imposed by Kalidass Travels for EMI / Pay Later (subject to customer's bank/provider eligibility).
+- GST Tax Invoice: Optional +5% GST invoice available on request (GSTIN: 33COVPM0531D1Z4).
 
-3. Quick WhatsApp Reply Templates
+3. Billing, Toll & Operational Policies
+- 1-Day Toll Invariant: Verified NHAI FASTag tolls and interstate permits are pre-included upfront on 1-Day fixed tour packages ONLY (Tirupati, Thiruvannamalai, Kanchipuram, Pondicherry, Vellore, Chidambaram, Mahabalipuram).
+- Multi-Day & Open Outstation Tolls: Approx. FASTag tolls are shown in the estimate and settled at actuals per FASTag / Parivahan receipts.
+- Outstation Minimum Km (Round Trip): Minimum 250 km/day for Cars (≤7 seats), 300 km/day for 12S–20S Tempo Traveller & Force Urbania, 350 km/day for 26-Seater Mini Bus.
+- One-Way Drop Eligibility: Available ONLY for cars up to 7 seats (min 130 km billing). Tempo Travellers, Force Urbania & 26-Seater Mini Bus are Round Trip ONLY.
+- Calendar Day Billing: 00:00 to 23:59 calendar day window; driver accommodation is included in daily driver bata for cab rentals.
+- Airport Flight Monitoring: Zero delay waiting penalty on tracked flight arrivals.
+- Extra Hours / Extra Km: Billed strictly as per the Master Tariff table when local package limits are exceeded.
+
+4. Quick WhatsApp Reply Templates
 - Asking for Trip Details:
   "Sure Sir/Mam! Please share your Pickup Location, Drop Location, Date & Time, and number of passengers so I can give you the exact best rate."
 - Requesting Advance:
-  "To confirm your cab booking, please pay the advance using our official UPI ID / QR code and share the screenshot here."
+  "To confirm your booking, please pay the ₹500 advance (₹1,000 for Tempo Traveller/Urbania) via UPI to saravn.appu@okhdfcbank and share the screenshot here. It is 100% deducted from your final bill and fully refundable up to 6 hours before pickup."
 - Confirming Advance Receipt:
   "Received Sir/Mam! Thank you. Your booking is confirmed. We will share the driver and vehicle details before pickup."
 - Sharing Driver Details:
-  "Your cab is assigned! Driver: [Name], Phone: [Number], Vehicle: [Model & Reg No]. Have a safe journey with Kalidass Travels!"
+  "Your cab is assigned! Driver: [Name], Phone: [Number], Vehicle: [Model & Reg No]. Have a safe journey with Kalidass Travels! 24/7 Helpline: +91 89395 39211."

@@ -60,6 +60,7 @@ function buildDispatchFollowUpWaUrl(row, phoneRaw) {
     '*KALIDASS TRAVELS — QUOTATION*',
     ...(refId ? [`Ref: ${String(refId).replace(/^#/, '')}`] : []),
     '',
+    '*TRIP*',
     `Route: ${routeText}`,
     ...(tripLine ? [tripLine] : []),
     `Date: ${pickupDate}`,
@@ -73,8 +74,7 @@ function buildDispatchFollowUpWaUrl(row, phoneRaw) {
     '*PAYMENT*',
     `Advance: ₹${advanceNum.toLocaleString('en-IN')}`,
     'UPI: saravn.appu@okhdfcbank',
-    ...(totalFare > 0 ? [`Balance: *₹${balanceNum.toLocaleString('en-IN')} + Extras*`] : []),
-    'Call: +91 89395 39211'
+    ...(totalFare > 0 ? [`Balance: *₹${balanceNum.toLocaleString('en-IN')} + Toll & Parking*`] : [])
   ];
   return `https://wa.me/${waDigits}?text=${encodeURIComponent(lines.join('\n'))}`;
 }

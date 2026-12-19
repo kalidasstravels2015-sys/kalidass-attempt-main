@@ -51,7 +51,6 @@ Update these 5 live listings currently showing outdated prices on Google Maps (`
 | 3 | ~~₹4,500~~ | **₹5,685** | `Chennai to Pondicherry & Auroville 1-Day Tour (AC Sedan, Tolls & Permit Included)` | `1d` | `https://kalidasstravels.in/services/pondicherry-one-day-trip/` |
 | 4 | ~~₹6,000~~ | **₹4,835** | `Chennai to Tirupati Balaji 1-Day Darshan Car Package (AC Sedan, Tolls & AP Permit Included)` | `1d` | `https://kalidasstravels.in/services/tirupati-package/` |
 | 5 | ~~₹8,600~~ | **₹10,420** | `Chennai to Kumbakonam 9 Navagraha Temples 2-Day Car Package (AC Sedan)` | `2d` | `https://kalidasstravels.in/services/navagraha-tour/` |
-| 6 | *New* | **₹1,065** | `Chennai Airport (MAA) Fixed All-In Taxi Transfer (AC Sedan, Incl. ₹115 MLCP)` | `1h` | `https://kalidasstravels.in/services/chennai-airport-taxi/` |
 
 ### Copy-Paste Descriptions for the 5 Booking Options
 
@@ -70,8 +69,7 @@ Update these 5 live listings currently showing outdated prices on Google Maps (`
 5. **Chennai to Kumbakonam 9 Navagraha Temples 2-Day Car Package (AC Sedan) — ₹10,420**
    > Private 2-Day pilgrimage (620 km) from Chennai covering all 9 Navagraha Temples around Kumbakonam in an AC Sedan (4 seats) with a Satvik chauffeur. Includes base fare, 2-day driver bata & estimated FASTag tolls (highway tolls & temple parking settled at actuals per FASTag receipts). Reserve with ₹500 refundable advance (100% deducted from final bill).
 
-6. **Chennai Airport (MAA) Fixed All-In Taxi Transfer (AC Sedan) — ₹1,065**
-   > 24/7 fixed all-in Chennai International Airport (MAA) pickup or drop in an AC Sedan (4 seats + 2 suitcases) including ₹115 official AAI MLCP parking. Chauffeur name, mobile & yellow-board plate dispatched before flight takeoff; zero flight-delay waiting charges; zero surge. 5% GST invoice available. Reserve with ₹500 refundable advance (100% deducted from final bill).
+> **Google Things to Do / Activities Policy Note:** Do NOT add point-to-point `Chennai Airport (MAA) Taxi Transfer` to Google **Activities / Booking options** — Google restricts Things to Do to structured tours/excursions. Keep Airport Transfers in **GBP Services**, **GBP Price List Photos**, and the **Custom Booking Link** (`https://kalidasstravels.in/calculator/`).
 
 ### GBP Visual Price List Gallery ("Share the price list → Add photos")
 Upload these 3 M3 Executive Midnight Charcoal & Onyx official tariff sheets in order (`1 → 2 → 3`):

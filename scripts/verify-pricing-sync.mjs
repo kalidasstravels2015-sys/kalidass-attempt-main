@@ -324,6 +324,57 @@ if (!llmsMain.includes('₹4,835') || !llmsMain.includes('₹20,177') || /Tirupa
   failures++;
 }
 
+// 9. Verify Meta AI / WhatsApp Business AI KB, Meta Commerce CSV & Meta crawlers
+const metaCsvPath = path.join(root, 'meta-product-catalog.csv');
+if (!fs.existsSync(metaCsvPath)) {
+  console.error('MISSING [meta-product-catalog.csv]: run npm run sync:pricing');
+  failures++;
+} else {
+  const metaLines = fs.readFileSync(metaCsvPath, 'utf8').trim().split(/\r?\n/);
+  const gptLines = fs.existsSync(csvPath) ? fs.readFileSync(csvPath, 'utf8').trim().split(/\r?\n/) : [];
+  if (metaLines[0] !== 'id,title,description,availability,condition,price,link,image_link,brand,google_product_category,item_group_id') {
+    console.error('SCHEMA ERROR [meta-product-catalog.csv]: invalid Meta Commerce header');
+    failures++;
+  }
+  if (gptLines.length > 0 && metaLines.length !== gptLines.length) {
+    console.error(`ROW COUNT MISMATCH [meta-product-catalog.csv]: ${metaLines.length} vs chatgpt-product-catalog.csv ${gptLines.length}`);
+    failures++;
+  }
+  if (metaLines.some((l, idx) => idx > 0 && l.includes(',in_stock,'))) {
+    console.error('META FORMAT ERROR [meta-product-catalog.csv]: availability must be "in stock", not "in_stock"');
+    failures++;
+  }
+}
+
+const metaChecks = [
+  { file: 'public/robots.txt', mustInclude: ['Meta-WebIndexer', 'Meta-ExternalAgent', 'Meta-ExternalFetcher', 'FacebookBot', 'facebookexternalhit'] },
+  { file: 'docs/meta-ai-business-sync.md', mustInclude: ['Kia Carens', '₹1,065', 'saravn.appu@okhdfcbank', '33COVPM0531D1Z4', 'meta-product-catalog.csv'], mustExclude: ['Established 2015', '₹650'] },
+  { file: 'docs/whatsapp-meta-ai-kb/01_Company_Profile_and_Services.txt', mustInclude: ['Established: 2021', 'Medavakkam, Chennai - 600100', '33COVPM0531D1Z4', 'Bada Dost', 'Kerala'], mustExclude: ['Established 2015'] },
+  { file: 'docs/whatsapp-meta-ai-kb/02_Master_Tariff_and_Rate_Card.txt', mustInclude: ['Kia Carens', 'Round Trip ONLY', '₹1,065', 'Bada Dost', 'Vintage'], mustExclude: ['₹26/km | 300 km', '₹42/km', '₹650'] },
+  { file: 'docs/whatsapp-meta-ai-kb/03_Booking_Advance_and_Payment_Rules.txt', mustInclude: ['saravn.appu@okhdfcbank', 'Razorpay', '6+ hours', '33COVPM0531D1Z4'] },
+];
+for (const chk of metaChecks) {
+  const p = path.join(root, chk.file);
+  if (!fs.existsSync(p)) {
+    console.error(`MISSING [${chk.file}]`);
+    failures++;
+    continue;
+  }
+  const content = fs.readFileSync(p, 'utf8');
+  for (const token of chk.mustInclude || []) {
+    if (!content.includes(token)) {
+      console.error(`MISMATCH [${chk.file}]: missing '${token}'`);
+      failures++;
+    }
+  }
+  for (const bad of chk.mustExclude || []) {
+    if (content.includes(bad)) {
+      console.error(`STALE TOKEN [${chk.file}]: found '${bad}'`);
+      failures++;
+    }
+  }
+}
+
 if (failures > 0) {
   console.error(`\nVerification FAILED with ${failures} mismatch(es).`);
   process.exit(1);

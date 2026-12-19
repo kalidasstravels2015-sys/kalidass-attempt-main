@@ -485,6 +485,7 @@ export function formatCleanWhatsAppQuote(q, { customerName = '', travelDates = '
   lines.push('*KALIDASS TRAVELS — QUOTATION*');
   if (quoteRef) lines.push(`Ref: ${String(quoteRef).replace(/^#/, '')}`);
   lines.push('');
+  lines.push('*TRIP*');
 
   if (customerName && customerName.toLowerCase() !== 'guest') lines.push(`Guest: ${customerName}`);
 
@@ -509,8 +510,8 @@ export function formatCleanWhatsAppQuote(q, { customerName = '', travelDates = '
     : q.totalFare;
   const displayBalance = Math.max(0, displayTotal - q.advance);
   const extraLabel = q.mode === 'local'
-    ? 'Tolls & Parking'
-    : (q.estimatedToll > 0 ? 'Parking' : 'Tolls & Parking');
+    ? 'Toll & Parking'
+    : (q.estimatedToll > 0 ? 'Parking' : 'Toll & Parking');
 
   lines.push('');
   lines.push('*FARE DETAILS*');
@@ -546,12 +547,8 @@ export function formatCleanWhatsAppQuote(q, { customerName = '', travelDates = '
       lines.push(`GST (5%): ${rs(q.gstAmount)}`);
     }
     lines.push(`*Total Fare: ${rs(displayTotal)}*`);
-    if (extraLabel === 'Parking') {
-      lines.push(`Extra: ${rs(q.ratePerKm)}/km | Parking actuals`);
-    } else {
-      lines.push(`Extra: ${rs(q.ratePerKm)}/km`);
-      lines.push('Tolls & Parking: Actuals');
-    }
+    lines.push(`Extra: ${rs(q.ratePerKm)}/km`);
+    lines.push(extraLabel === 'Parking' ? 'Parking: Actuals' : 'Tolls & Parking: Actuals');
     if (q.hillCharge > 0) {
       lines.push('AC: Off on steep climbs');
     }
@@ -576,9 +573,7 @@ export function formatCleanWhatsAppQuote(q, { customerName = '', travelDates = '
   lines.push('*PAYMENT*');
   lines.push(`Advance: ${rs(q.advance)}`);
   lines.push(`UPI: ${q.policies.upiId}`);
-  const balSuffix = extraLabel === 'Parking' ? ' + Parking' : ' + Extras';
-  lines.push(`Balance: *${rs(displayBalance)}${balSuffix}*`);
-  lines.push(`Call: ${q.policies.helpline}`);
+  lines.push(`Balance: *${rs(displayBalance)} + ${extraLabel}*`);
 
   return lines.join('\n');
 }

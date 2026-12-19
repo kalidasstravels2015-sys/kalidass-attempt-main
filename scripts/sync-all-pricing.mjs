@@ -635,8 +635,32 @@ if (fs.existsSync(csvPath)) {
   });
   newCsvLines.push(...VINTAGE_WEDDING_CSV_ROWS, ...CARGO_BADA_DOST_CSV_ROWS);
   fs.writeFileSync(csvPath, newCsvLines.join('\n') + '\n', 'utf8');
+
+  // 2b. Generate meta-product-catalog.csv (Meta Commerce Manager / WhatsApp Business Catalog schema)
+  const metaCsvPath = path.join(root, 'meta-product-catalog.csv');
+  const metaHeader = 'id,title,description,availability,condition,price,link,image_link,brand,google_product_category,item_group_id';
+  const metaRows = [metaHeader];
+  for (let i = 1; i < newCsvLines.length; i++) {
+    const f = parseCsvLine(newCsvLines[i]);
+    if (f.length < 9) continue;
+    const availability = f[8] === 'in_stock' ? 'in stock' : (f[8] || 'in stock').replace(/_/g, ' ');
+    metaRows.push(serializeCsvLine([
+      f[0],                                  // id
+      f[2].slice(0, 200),                    // title (Meta 200-char limit)
+      f[3],                                  // description
+      availability,                          // availability ('in stock')
+      'new',                                 // condition
+      f[7],                                  // price ('4000.00 INR')
+      f[4],                                  // link
+      f[6],                                  // image_link
+      f[5] || 'Kalidass Travels',            // brand
+      'Vehicles & Parts > Vehicles',         // google_product_category
+      f[1] || '',                            // item_group_id
+    ]));
+  }
+  fs.writeFileSync(metaCsvPath, metaRows.join('\n') + '\n', 'utf8');
   console.log(
-    `Synced serviceDetails.json (${sdUpdated} services) & chatgpt-product-catalog.csv (${tourUpdated} tour + ${svcUpdated} svc + ${routeUpdated} route + ${airportCatalogUpdated} airport/hub + ${VINTAGE_WEDDING_CSV_ROWS.length} wedding + ${CARGO_BADA_DOST_CSV_ROWS.length} cargo rows).`
+    `Synced serviceDetails.json (${sdUpdated} services), chatgpt-product-catalog.csv & meta-product-catalog.csv (${metaRows.length - 1} SKUs: ${tourUpdated} tour + ${svcUpdated} svc + ${routeUpdated} route + ${airportCatalogUpdated} airport/hub + ${VINTAGE_WEDDING_CSV_ROWS.length} wedding + ${CARGO_BADA_DOST_CSV_ROWS.length} cargo rows).`
   );
 }
 

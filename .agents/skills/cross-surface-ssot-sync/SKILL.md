@@ -2,13 +2,13 @@
 name: cross-surface-ssot-sync
 description: >-
   Synchronize Kalidass Travels pricing, policies, NAP address, geo coordinates,
-  and Google review counts across all 5 surfaces: Website SSOT, JSON-LD/Microdata
-  schemas, AI/LLM discovery files, ChatGPT Agent Builder + CSV catalog, and
-  Google Business Profile / Google Maps. Use when tariffs, policies, NAP, or
-  Google Maps listings are out of sync.
+  and Google review counts across all 6 surfaces: Website SSOT, JSON-LD/Microdata
+  schemas, AI/LLM discovery files, ChatGPT Agent Builder + CSV catalog,
+  Google Business Profile / Google Maps, and Meta Business AI / WhatsApp KB +
+  Meta Commerce Catalog. Use when tariffs, policies, NAP, or listings are out of sync.
 ---
 
-# Cross-Surface SSOT Sync (5-Surface Parity Runbook)
+# Cross-Surface SSOT Sync (6-Surface Parity Runbook)
 
 ## Canonical Sources
 - **Pricing & Fleet:** `src/data/tariff_config.json`, `src/utils/airportTransferFare.js`, `src/utils/outstationFareHelper.js`, `src/data/serviceDetails.json`
@@ -33,7 +33,12 @@ description: >-
 4. **Sync Google Maps / GBP Copy-Paste Kit:**
    - Update `docs/google-business-profile-sync.md` with exact current prices, titles, descriptions, URLs, 750-char business description, and Q&A pairs for Google Business Profile Manager & Booking Options.
 
-5. **Mandatory Verification Gate:**
+5. **Sync Meta Business AI / WhatsApp KB & Commerce Catalog:**
+   - Ensure `meta-product-catalog.csv` is regenerated via `node scripts/sync-all-pricing.mjs`.
+   - Update `docs/meta-ai-business-sync.md` and `docs/whatsapp-meta-ai-kb/*.txt`, then run `node scripts/build-meta-ai-kb-pdfs.mjs` to regenerate all 5 PDFs for Meta Business Suite / WhatsApp Business AI upload.
+   - Verify `public/robots.txt` allows `Meta-WebIndexer`, `Meta-ExternalAgent`, `Meta-ExternalFetcher`, `FacebookBot`, and `facebookexternalhit`.
+
+6. **Mandatory Verification Gate:**
    Run all checks and confirm 0 errors:
    ```powershell
    node scripts/verify-pricing-sync.mjs

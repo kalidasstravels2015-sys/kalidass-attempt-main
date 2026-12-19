@@ -58,6 +58,7 @@
      *KALIDASS TRAVELS — QUOTATION*
      Ref: <Ref>
 
+     *TRIP*
      Route: <Origin> → <Stop>
      Round Trip • <N> Day
      Date: <Date, Time>
@@ -69,19 +70,20 @@
      Tolls (<P> Plaza/s): ₹<Tolls> (approx)
      Permit (<StateCode>): ₹<Permit> (approx)
      *Total Fare: ₹<Total>*
-     Extra: ₹<Rate>/km | Parking actuals
+     Extra: ₹<Rate>/km
+     Parking: Actuals
 
      *PAYMENT*
      Advance: ₹<500/1,000>
      UPI: saravn.appu@okhdfcbank
      Balance: *₹<Balance> + Parking*
-     Call: +91 89395 39211
      ```
    - **Local Package Variant (Mobile WhatsApp ≤35 chars/line):**
      ```text
      *KALIDASS TRAVELS — QUOTATION*
      Ref: <Ref>
 
+     *TRIP*
      Local: <H>h / <K> km
      Date: <Date, Time>
      Cab: <Vehicle Name> AC
@@ -94,8 +96,7 @@
      *PAYMENT*
      Advance: ₹500
      UPI: saravn.appu@okhdfcbank
-     Balance: *₹<Balance> + Extras*
-     Call: +91 89395 39211
+     Balance: *₹<Balance> + Toll & Parking*
      ```
    - **`*IMPORTANT INFO*` Strict Conciseness Rules (All WhatsApp Quotes, Confirmations & Duty Slips):**
      - **AC Line (Hill Stations Only):** AC is ON by default on all trips—NEVER print `AC: Full trip ON`. Only include `AC: ON (off on steep climbs)` when the route includes a hill station / ghat climb.

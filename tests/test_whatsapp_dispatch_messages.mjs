@@ -30,23 +30,23 @@ const jayaTrip = {
     '1. Sri Pallikondeswara swami temple, Surutapalli. 2. Sri Vedanarayana swami temple, Nagalapuram. 3. Vaaleswaran temple, Nagalapuram.'
 };
 
-test('Customer Info uses aligned section headers, short Date, left-aligned Balance, clean Notes, and no auto Map URL', () => {
+test('Customer Info sends only confirmation + cab/driver + balance (no duplicate fare terms)', () => {
   const msg = buildCustomerConfirmationWA(jayaTrip);
 
   assert.match(msg, /^\*KALIDASS TRAVELS — CONFIRMED\*$/m);
+  assert.match(msg, /^\*TRIP\*$/m);
   assert.match(msg, /^Date: Wed, 09 Dec, 06:00 AM$/m);
   assert.match(msg, /^Pickup: Korattur, Chennai$/m);
   assert.match(msg, /^Route: Nagalapuram$/m);
+  assert.match(msg, /^\*CAB & DRIVER\*$/m);
   assert.doesNotMatch(msg, /^Map:/m);
-  assert.match(msg, /^\*FARE DETAILS\*$/m);
-  assert.match(msg, /^\*Total Fare: ₹18,315\*$/m);
-  assert.match(msg, /^Included: 350 km$/m);
-  assert.match(msg, /^Extra: ₹36\/km$/m);
+  assert.doesNotMatch(msg, /^\*FARE DETAILS\*$/m);
   assert.match(msg, /^\*NOTES\*$/m);
   assert.match(msg, /^1\. Sri Pallikondeswara swami temple, Surutapalli\.$/m);
   assert.match(msg, /^2\. Sri Vedanarayana swami temple, Nagalapuram\.$/m);
   assert.match(msg, /^3\. Vaaleswaran temple, Nagalapuram\.$/m);
   assert.match(msg, /^\*PAYMENT\*$/m);
+  assert.match(msg, /^Advance Paid: ₹500$/m);
   assert.match(msg, /^Balance: \*₹17,815 \+ Parking\*$/m);
   assert.doesNotMatch(msg, /^\*Balance:/m);
   assert.doesNotMatch(msg, /Mode: UPI/);
