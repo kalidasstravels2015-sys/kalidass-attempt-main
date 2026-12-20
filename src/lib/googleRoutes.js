@@ -58,18 +58,22 @@ export function decodeGooglePolyline(encoded = '') {
 }
 
 const HILL_KEYWORDS = [
-  { pattern: /\b(ooty|udhagamandalam|coonoor|kotagiri|nilgiris)\b/i, name: 'Ooty / Nilgiris' },
-  { pattern: /\b(kodaikanal|kodai)\b/i, name: 'Kodaikanal' },
-  { pattern: /\b(yercaud)\b/i, name: 'Yercaud' },
-  { pattern: /\b(yelagiri|elagiri)\b/i, name: 'Yelagiri' },
-  { pattern: /\b(munnar)\b/i, name: 'Munnar' },
-  { pattern: /\b(valparai)\b/i, name: 'Valparai' },
-  { pattern: /\b(kolli\s*hills?)\b/i, name: 'Kolli Hills' },
+  { pattern: /\b(ooty|udhagamandalam|coonoor|kotagiri|kothagiri|masinagudi|mudumalai|nilgiris)\b/i, name: 'Ooty / Nilgiris' },
+  { pattern: /\b(kodaikanal|kodai|poombarai|mannavanur|vattakanal)\b/i, name: 'Kodaikanal' },
+  { pattern: /\b(yercaud|shevaroy|shervaroy)\b/i, name: 'Yercaud' },
+  { pattern: /\b(yelagiri|elagiri|athanavoor|nilavoor)\b/i, name: 'Yelagiri' },
+  { pattern: /\b(munnar|devikulam|chinnakanal|marayoor)\b/i, name: 'Munnar' },
+  { pattern: /\b(valparai|topslip)\b/i, name: 'Valparai' },
+  { pattern: /\b(kolli\s*hills?|kolli\s*malai|kollimalai|semmedu)\b/i, name: 'Kolli Hills' },
   { pattern: /\b(coorg|madikeri|kodagu)\b/i, name: 'Coorg' },
   { pattern: /\b(wayanad|kalpetta)\b/i, name: 'Wayanad' },
-  { pattern: /\b(thekkady|kumily|vagamon|idukki)\b/i, name: 'Idukki / Thekkady' },
-  { pattern: /\b(meghamalai|sirumalai|pachamalai)\b/i, name: 'Ghat / Hill Station' },
+  { pattern: /\b(thekkady|kumily|vagamon|idukki|peermade|kattappana|gavi)\b/i, name: 'Idukki / Thekkady' },
+  { pattern: /\b(meghamalai|megamalai|sirumalai|pachamalai|javadi|jawadhu|kalrayan|manjolai|kurangani|bodimettu|kolukkumalai)\b/i, name: 'Ghat / Hill Station' },
   { pattern: /\b(sabarimala|pamba|nilakkal)\b/i, name: 'Sabarimala / Pamba' },
+  { pattern: /\b(tirumala)\b/i, name: 'Tirumala Hills' },
+  { pattern: /\b(srisailam|horsley\s*hills?|araku|lambasingi)\b/i, name: 'Andhra Ghat / Hill Station' },
+  { pattern: /\b(chikmagalur|sakleshpur|kemmangundi|nandi\s*hills?|br\s*hills?|mm\s*hills?|male\s*mahadeshwara|agumbe|kudremukh)\b/i, name: 'Karnataka Hill Station' },
+  { pattern: /\b(ponmudi|nelliyampathy)\b/i, name: 'Kerala Hill Station' },
 ];
 
 const STATE_KEYWORDS = [

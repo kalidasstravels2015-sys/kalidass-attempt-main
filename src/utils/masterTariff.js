@@ -376,7 +376,18 @@ const HILL_STATION_ZONES = [
   { label: 'coorg', lat: 12.4244, lng: 75.7382, radiusMeters: 15000 },
   { label: 'chikmagalur', lat: 13.3161, lng: 75.7720, radiusMeters: 12000 },
   { label: 'nandi hills', lat: 13.3702, lng: 77.6835, radiusMeters: 4000 },
-  { label: 'horsley hills', lat: 13.6524, lng: 78.4000, radiusMeters: 4000 }
+  { label: 'horsley hills', lat: 13.6524, lng: 78.4000, radiusMeters: 4000 },
+  { label: 'tirumala', lat: 13.6833, lng: 79.3472, radiusMeters: 4500 },
+  { label: 'srisailam', lat: 16.0733, lng: 78.8687, radiusMeters: 7000 },
+  { label: 'araku valley', lat: 18.3273, lng: 82.8775, radiusMeters: 10000 },
+  { label: 'sakleshpur', lat: 12.9442, lng: 75.7866, radiusMeters: 10000 },
+  { label: 'mm hills', lat: 12.0320, lng: 77.5906, radiusMeters: 6000 },
+  { label: 'br hills', lat: 11.9955, lng: 77.1436, radiusMeters: 6000 },
+  { label: 'agumbe', lat: 13.5087, lng: 75.0959, radiusMeters: 6000 },
+  { label: 'ponmudi', lat: 8.7599, lng: 77.1169, radiusMeters: 5000 },
+  { label: 'nelliyampathy', lat: 10.5354, lng: 76.6936, radiusMeters: 7000 },
+  { label: 'idukki', lat: 9.8494, lng: 76.9710, radiusMeters: 12000 },
+  { label: 'gavi', lat: 9.4357, lng: 77.1656, radiusMeters: 6000 }
 ];
 
 function haversineDistanceMeters(lat1, lng1, lat2, lng2) {

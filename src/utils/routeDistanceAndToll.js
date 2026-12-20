@@ -722,7 +722,7 @@ function resolvePlazasByIds(ids) {
 export const KNOWN_DESTINATIONS = {
   // Pilgrimage & Nearby TN / AP / PY
   tirupati: { name: 'Tirupati Balaji', oneWayKm: 135, roundTripKm: 270, stateCode: 'AP', entryCheckpost: 'Renigunta / Tirupati Border', defaultDays: 1, corridor: 'nh16_tirupati', plazaIds: ['pattaraiperumbudur', 'sv-puram-tirupati'] },
-  tirumala: { name: 'Tirumala Hills', oneWayKm: 155, roundTripKm: 310, stateCode: 'AP', entryCheckpost: 'Renigunta / Tirupati Border', defaultDays: 1, corridor: 'nh16_tirupati', plazaIds: ['pattaraiperumbudur', 'sv-puram-tirupati'] },
+  tirumala: { name: 'Tirumala Hills', oneWayKm: 155, roundTripKm: 310, stateCode: 'AP', entryCheckpost: 'Renigunta / Tirupati Border', defaultDays: 1, isHillStation: true, corridor: 'nh16_tirupati', plazaIds: ['pattaraiperumbudur', 'sv-puram-tirupati', 'sapthagiri-toll-plaza'] },
   srikalahasti: { name: 'Srikalahasti Temple', oneWayKm: 115, roundTripKm: 230, stateCode: 'AP', defaultDays: 1, corridor: 'nh16_tirupati', plazaIds: ['nallur', 'sullurpeta'] },
   kanipakam: { name: 'Kanipakam Vinayaka', oneWayKm: 178, roundTripKm: 356, stateCode: 'AP', defaultDays: 1, corridor: 'nh48_vellore', plazaIds: ['nemili-sriperumbudur', 'chennasamudram'] },
   pondicherry: { name: 'Pondicherry & Auroville', oneWayKm: 160, roundTripKm: 320, stateCode: 'PY', crossesStates: ['PY'], entryCheckpost: 'Gorimedu / Madagadipet (Tindivanam Rd)', routeLabel: 'Via NH-32 / Tindivanam (GST Rd; optional ECR ₹50 via Akkarai)', defaultDays: 1, corridor: 'nh32_tindivanam', plazaIds: ['paranur', 'athur', 'morattandi'] },
@@ -748,10 +748,10 @@ export const KNOWN_DESTINATIONS = {
   dharmapuri: { name: 'Dharmapuri', oneWayKm: 303, roundTripKm: 606, stateCode: 'TN', defaultDays: 2, corridor: 'nh48_dharmapuri', plazaIds: ['nemili-sriperumbudur', 'chennasamudram', 'pallikonda', 'vaniyambadi'] },
   krishnagiri: { name: 'Krishnagiri', oneWayKm: 250, roundTripKm: 500, stateCode: 'TN', defaultDays: 2, corridor: 'nh48_dharmapuri', plazaIds: ['nemili-sriperumbudur', 'chennasamudram', 'pallikonda', 'vaniyambadi'] },
   hosur: { name: 'Hosur', oneWayKm: 305, roundTripKm: 610, stateCode: 'TN', defaultDays: 2, corridor: 'nh48_dharmapuri', plazaIds: ['nemili-sriperumbudur', 'chennasamudram', 'pallikonda', 'vaniyambadi', 'krishnagiri'] },
-  yelagiri: { name: 'Yelagiri Hills', oneWayKm: 230, roundTripKm: 460, stateCode: 'TN', defaultDays: 2, corridor: 'nh48_vellore', plazaIds: ['nemili-sriperumbudur', 'chennasamudram', 'pallikonda'] },
-  yercaud: { name: 'Yercaud Hills', oneWayKm: 342, roundTripKm: 684, stateCode: 'TN', defaultDays: 2, corridor: 'nh48_vellore', plazaIds: ['nemili-sriperumbudur', 'chennasamudram', 'pallikonda', 'vaniyambadi'] },
+  yelagiri: { name: 'Yelagiri Hills', oneWayKm: 230, roundTripKm: 460, stateCode: 'TN', defaultDays: 2, isHillStation: true, corridor: 'nh48_vellore', plazaIds: ['nemili-sriperumbudur', 'chennasamudram', 'pallikonda'] },
+  yercaud: { name: 'Yercaud Hills', oneWayKm: 342, roundTripKm: 684, stateCode: 'TN', defaultDays: 2, isHillStation: true, corridor: 'nh48_vellore', plazaIds: ['nemili-sriperumbudur', 'chennasamudram', 'pallikonda', 'vaniyambadi'] },
   salem: { name: 'Salem', oneWayKm: 340, roundTripKm: 680, stateCode: 'TN', defaultDays: 2, corridor: 'nh32_salem', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'veeracholapuram', 'nathakkarai', 'mettupatti'] },
-  'kolli hills': { name: 'Kolli Hills', oneWayKm: 374, roundTripKm: 748, stateCode: 'TN', defaultDays: 2, corridor: 'nh32_salem', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'veeracholapuram', 'nathakkarai'] },
+  'kolli hills': { name: 'Kolli Hills', oneWayKm: 374, roundTripKm: 748, stateCode: 'TN', defaultDays: 2, isHillStation: true, corridor: 'nh32_salem', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'veeracholapuram', 'nathakkarai'] },
 
   // Delta / Trichy / South TN
   chidambaram: { name: 'Chidambaram Natarajar', oneWayKm: 229, roundTripKm: 458, stateCode: 'TN', crossesStates: ['PY'], entryCheckpost: 'Gorimedu / Madagadipet (Pondicherry)', routeLabel: 'Via NH-32 / Tindivanam & Pondicherry', defaultDays: 1, corridor: 'ecr_coastal', plazaIds: ['paranur', 'athur', 'morattandi', 'kothattai'] },
@@ -785,10 +785,10 @@ export const KNOWN_DESTINATIONS = {
   tirupur: { name: 'Tiruppur', oneWayKm: 461, roundTripKm: 922, stateCode: 'TN', defaultDays: 2, corridor: 'nh32_coimbatore', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'veeracholapuram', 'nathakkarai', 'mettupatti', 'vaikuntham', 'vijayamangalam'] },
   karur: { name: 'Karur', oneWayKm: 379, roundTripKm: 758, stateCode: 'TN', defaultDays: 2, corridor: 'nh32_trichy', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'manavasi'] },
   pollachi: { name: 'Pollachi & Topslip', oneWayKm: 542, roundTripKm: 1084, stateCode: 'TN', defaultDays: 3, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'ponnambalapatti', 'chatrapatti-nh83', 'gomangalam-nh83'] },
-  valparai: { name: 'Valparai Hills', oneWayKm: 596, roundTripKm: 1192, stateCode: 'TN', defaultDays: 3, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'ponnambalapatti', 'chatrapatti-nh83'] },
-  ooty: { name: 'Ooty Nilgiris', oneWayKm: 553, roundTripKm: 1106, stateCode: 'TN', defaultDays: 3, corridor: 'nh32_coimbatore', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'veeracholapuram', 'nathakkarai', 'mettupatti', 'vaikuntham', 'vijayamangalam'] },
-  coonoor: { name: 'Coonoor Nilgiris', oneWayKm: 535, roundTripKm: 1070, stateCode: 'TN', defaultDays: 3, corridor: 'nh32_coimbatore', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'veeracholapuram', 'nathakkarai', 'mettupatti', 'vaikuntham', 'vijayamangalam'] },
-  kodaikanal: { name: 'Kodaikanal Hills', oneWayKm: 520, roundTripKm: 1040, stateCode: 'TN', defaultDays: 3, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'ponnambalapatti', 'sevugampatti'] },
+  valparai: { name: 'Valparai Hills', oneWayKm: 596, roundTripKm: 1192, stateCode: 'TN', defaultDays: 3, isHillStation: true, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'ponnambalapatti', 'chatrapatti-nh83'] },
+  ooty: { name: 'Ooty Nilgiris', oneWayKm: 553, roundTripKm: 1106, stateCode: 'TN', defaultDays: 3, isHillStation: true, corridor: 'nh32_coimbatore', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'veeracholapuram', 'nathakkarai', 'mettupatti', 'vaikuntham', 'vijayamangalam'] },
+  coonoor: { name: 'Coonoor Nilgiris', oneWayKm: 535, roundTripKm: 1070, stateCode: 'TN', defaultDays: 3, isHillStation: true, corridor: 'nh32_coimbatore', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'veeracholapuram', 'nathakkarai', 'mettupatti', 'vaikuntham', 'vijayamangalam'] },
+  kodaikanal: { name: 'Kodaikanal Hills', oneWayKm: 520, roundTripKm: 1040, stateCode: 'TN', defaultDays: 3, isHillStation: true, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'ponnambalapatti', 'sevugampatti'] },
   theni: { name: 'Theni', oneWayKm: 515, roundTripKm: 1030, stateCode: 'TN', defaultDays: 2, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'ponnambalapatti', 'sevugampatti'] },
 
   // Interstate: Karnataka, Kerala, Telangana/AP
@@ -796,12 +796,12 @@ export const KNOWN_DESTINATIONS = {
   bengaluru: { name: 'Bangalore / Bengaluru', oneWayKm: 346, roundTripKm: 692, stateCode: 'KA', defaultDays: 2, corridor: 'nh48_dharmapuri', plazaIds: ['nemili-sriperumbudur', 'chennasamudram', 'pallikonda', 'vaniyambadi', 'krishnagiri', 'attibele'] },
   mysore: { name: 'Mysore Palace', oneWayKm: 480, roundTripKm: 960, stateCode: 'KA', defaultDays: 3, corridor: 'nh48_dharmapuri', plazaIds: ['nemili-sriperumbudur', 'chennasamudram', 'pallikonda', 'vaniyambadi', 'krishnagiri', 'attibele', 'nice-road-blr', 'kaniminike', 'ganangur'] },
   mysuru: { name: 'Mysore Palace', oneWayKm: 480, roundTripKm: 960, stateCode: 'KA', defaultDays: 3, corridor: 'nh48_dharmapuri', plazaIds: ['nemili-sriperumbudur', 'chennasamudram', 'pallikonda', 'vaniyambadi', 'krishnagiri', 'attibele', 'nice-road-blr', 'kaniminike', 'ganangur'] },
-  coorg: { name: 'Coorg (Madikeri)', oneWayKm: 583, roundTripKm: 1166, stateCode: 'KA', defaultDays: 3, corridor: 'nh48_dharmapuri', plazaIds: ['nemili-sriperumbudur', 'chennasamudram', 'pallikonda', 'vaniyambadi', 'krishnagiri', 'attibele', 'nice-road-blr', 'kaniminike', 'ganangur'] },
-  munnar: { name: 'Munnar Tea Hills', oneWayKm: 584, roundTripKm: 1168, stateCode: 'KL', defaultDays: 3, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'ponnambalapatti', 'sevugampatti'] },
-  thekkady: { name: 'Thekkady Periyar', oneWayKm: 565, roundTripKm: 1130, stateCode: 'KL', defaultDays: 3, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'ponnambalapatti', 'sevugampatti'] },
+  coorg: { name: 'Coorg (Madikeri)', oneWayKm: 583, roundTripKm: 1166, stateCode: 'KA', defaultDays: 3, isHillStation: true, corridor: 'nh48_dharmapuri', plazaIds: ['nemili-sriperumbudur', 'chennasamudram', 'pallikonda', 'vaniyambadi', 'krishnagiri', 'attibele', 'nice-road-blr', 'kaniminike', 'ganangur'] },
+  munnar: { name: 'Munnar Tea Hills', oneWayKm: 584, roundTripKm: 1168, stateCode: 'KL', defaultDays: 3, isHillStation: true, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'ponnambalapatti', 'sevugampatti'] },
+  thekkady: { name: 'Thekkady Periyar', oneWayKm: 565, roundTripKm: 1130, stateCode: 'KL', defaultDays: 3, isHillStation: true, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'ponnambalapatti', 'sevugampatti'] },
   kochi: { name: 'Kochi / Ernakulam', oneWayKm: 687, roundTripKm: 1374, stateCode: 'KL', defaultDays: 3, corridor: 'nh32_coimbatore', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'veeracholapuram', 'nathakkarai', 'mettupatti', 'vaikuntham', 'vijayamangalam', 'kaniyur', 'pampampallam', 'panniyankara', 'paliyekkara'] },
   cochin: { name: 'Kochi / Ernakulam', oneWayKm: 687, roundTripKm: 1374, stateCode: 'KL', defaultDays: 3, corridor: 'nh32_coimbatore', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'veeracholapuram', 'nathakkarai', 'mettupatti', 'vaikuntham', 'vijayamangalam', 'kaniyur', 'pampampallam', 'panniyankara', 'paliyekkara'] },
-  wayanad: { name: 'Wayanad Hills', oneWayKm: 625, roundTripKm: 1250, stateCode: 'KL', defaultDays: 3, corridor: 'nh48_dharmapuri', plazaIds: ['nemili-sriperumbudur', 'chennasamudram', 'pallikonda', 'vaniyambadi', 'krishnagiri', 'attibele', 'nice-road-blr', 'kaniminike', 'ganangur'] },
+  wayanad: { name: 'Wayanad Hills', oneWayKm: 625, roundTripKm: 1250, stateCode: 'KL', defaultDays: 3, isHillStation: true, corridor: 'nh48_dharmapuri', plazaIds: ['nemili-sriperumbudur', 'chennasamudram', 'pallikonda', 'vaniyambadi', 'krishnagiri', 'attibele', 'nice-road-blr', 'kaniminike', 'ganangur'] },
   alleppey: { name: 'Alleppey Backwaters', oneWayKm: 703, roundTripKm: 1406, stateCode: 'KL', defaultDays: 4, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'ponnambalapatti', 'sevugampatti'] },
   sabarimala: { name: 'Sabarimala Pilgrimage', oneWayKm: 672, roundTripKm: 1344, stateCode: 'KL', defaultDays: 3, isHillStation: true, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'ponnambalapatti', 'sevugampatti'] },
   nilakkal: { name: 'Sabarimala (Nilakkal)', oneWayKm: 672, roundTripKm: 1344, stateCode: 'KL', defaultDays: 3, isHillStation: true, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'ponnambalapatti', 'sevugampatti'] },
@@ -1012,7 +1012,7 @@ export function estimateRoadKmFromCoords(originCoords, destCoords) {
 
 // ── In-memory + sessionStorage cache for free routing responses ──
 const routeMemoryCache = new Map();
-const CACHE_PREFIX = 'kt_route_km_v15:';
+const CACHE_PREFIX = 'kt_route_km_v17:';
 
 function readCachedRoute(cacheKey) {
   if (routeMemoryCache.has(cacheKey)) return routeMemoryCache.get(cacheKey);
@@ -1080,11 +1080,11 @@ function getKnownEntryCheckpost(matched) {
 }
 
 /**
- * Resolves exact one-way driving km with zero paid API calls:
- * 1. KNOWN_DESTINATIONS (for Chennai-area origins)
- * 2. sessionStorage / memory cache
- * 3. /api/route-distance (free OSRM / optional free ORS)
- * 4. Haversine × 1.28 fallback when coordinates exist
+ * Resolves exact one-way driving km for the user's specific pickup & destination:
+ * 1. sessionStorage / memory cache
+ * 2. /api/route-distance (Google Routes API v2 + 24h Cloudflare Edge Cache)
+ * 3. Client OSRM fallback (when API endpoint is unavailable)
+ * 4. Haversine × 1.28 / KNOWN_DESTINATIONS offline fallback
  */
 export async function resolveExactRouteDistance({
   originText = 'Chennai',
@@ -1096,21 +1096,6 @@ export async function resolveExactRouteDistance({
   const cleanOrigin = String(originText || 'Chennai').trim() || 'Chennai';
 
   const matched = matchKnownDestination(cleanDest);
-  if (matched && isChennaiOrigin(cleanOrigin)) {
-    const knownPlazas = resolvePlazasByIds(matched.plazaIds);
-    return {
-      oneWayKm: matched.oneWayKm,
-      plazas: knownPlazas || [],
-      verified: Boolean(knownPlazas),
-      source: 'known',
-      matchedDest: matched,
-      routeLabel: getKnownRouteLabel(matched),
-      crossesStates: matched.crossesStates || (matched.stateCode && matched.stateCode !== 'TN' ? [matched.stateCode] : []),
-      entryCheckpost: getKnownEntryCheckpost(matched),
-      isHillStation: Boolean(matched.isHillStation),
-      alternatives: [],
-    };
-  }
 
   if (!cleanDest && !(originCoords && destCoords)) {
     return { oneWayKm: null, plazas: [], verified: false, source: 'none', matchedDest: null };
@@ -1132,13 +1117,15 @@ export async function resolveExactRouteDistance({
       if (originCoords) {
         params.set('originLat', String(originCoords.lat));
         params.set('originLng', String(originCoords.lng));
-      } else {
+      }
+      if (cleanOrigin) {
         params.set('originText', cleanOrigin);
       }
       if (destCoords) {
         params.set('destLat', String(destCoords.lat));
         params.set('destLng', String(destCoords.lng));
-      } else {
+      }
+      if (cleanDest) {
         params.set('destText', cleanDest);
       }
 
@@ -1158,12 +1145,12 @@ export async function resolveExactRouteDistance({
             durationMinutes: data.durationMinutes || null,
             plazas: Array.isArray(data.plazas) ? data.plazas : [],
             verified: Boolean(data.verified),
-            source: data.source || 'osrm',
+            source: data.source || 'google_routes',
             routeLabel: data.routeLabel || null,
             crossesStates: Array.isArray(data.crossesStates) ? data.crossesStates : [],
             entryCheckpost: data.entryCheckpost || null,
             destCoords: data.destCoords || destCoords || null,
-            isHillStation: Boolean(data.isHillStation),
+            isHillStation: Boolean(data.isHillStation || matched?.isHillStation),
             hillElevationM: data.hillElevationM ?? null,
             hillClimbM: data.hillClimbM ?? null,
             alternatives: Array.isArray(data.alternatives) ? data.alternatives : [],
