@@ -6,6 +6,8 @@ import {
   ClipboardCopy,
   Edit3,
   ExternalLink,
+  FolderOpen,
+  Image as ImageIcon,
   LayoutGrid,
   List,
   Lock,
@@ -16,6 +18,7 @@ import {
   RefreshCw,
   Search,
   Trash2,
+  Upload,
   UserPlus,
   X
 } from 'lucide-react';
@@ -41,12 +44,15 @@ import {
 import {
   VEHICLE_CATEGORIES,
   ALL_STANDARDIZED_MODELS,
-  CHENNAI_ZONES,
   ALL_CHENNAI_LOCALITIES,
   formatIndianPlateNumber,
-  inferZoneFromAddress,
   normalizeVehicleCategory,
-  matchChennaiLocality
+  matchChennaiLocality,
+  cleanPlaceName,
+  extractPincode,
+  lookupPincodeByPlace,
+  lookupPlaceByPincode,
+  formatPlaceWithPincode
 } from '../../data/chennaiFleetStandards.js';
 
 const DISMISSED_LEADS_KEY = 'kt_dismissed_leads_v2';
@@ -73,37 +79,67 @@ function buildWaLink(phone, text = '') {
 }
 
 /**
- * Splits "Medavakkam (South & OMR)" into { area: "Medavakkam", zone: "South & OMR" }
- * without ever duplicating the zone text.
+ * Extracts clean Place name and 6-digit Pincode (strips legacy zone text like "(South & OMR)").
  */
-function parseAreaAndZone(rawArea = '', rawZone = '') {
-  let area = String(rawArea || '').trim();
-  let zone = String(rawZone || '').trim();
+function parsePlaceAndPincode(rawArea = '', rawPincode = '') {
+  const area = cleanPlaceName(rawArea);
+  const pincode = extractPincode(rawPincode) || extractPincode(rawArea) || lookupPincodeByPlace(area);
+  return {
+    area: area || (pincode ? lookupPlaceByPincode(pincode) : '') || 'Chennai',
+    pincode
+  };
+}
 
-  const parenMatch = area.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
-  if (parenMatch) {
-    area = parenMatch[1].trim();
-    if (!zone) zone = parenMatch[2].trim();
-  }
+/**
+ * Compresses an uploaded image file client-side to a clean JPEG base64 payload.
+ */
+function compressImageToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read file'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => {
+        const raw = String(reader.result || '');
+        resolve({ base64: raw.split(',')[1] || raw, mimeType: file.type || 'image/jpeg' });
+      };
+      img.onload = () => {
+        const MAX = 1280;
+        let { width, height } = img;
+        if (width > MAX || height > MAX) {
+          if (width >= height) {
+            height = Math.round((height * MAX) / width);
+            width = MAX;
+          } else {
+            width = Math.round((width * MAX) / height);
+            height = MAX;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+          resolve({ base64: dataUrl.split(',')[1] || '', mimeType: 'image/jpeg' });
+        } else {
+          const raw = String(reader.result || '');
+          resolve({ base64: raw.split(',')[1] || raw, mimeType: file.type || 'image/jpeg' });
+        }
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
-  // Strip trailing ", Chennai" if present
-  area = area.replace(/,\s*chennai$/i, '').trim();
-
-  // Match canonical zone ID
-  if (zone) {
-    const matchedZone = CHENNAI_ZONES.find(
-      (z) =>
-        z.id.toLowerCase() === zone.toLowerCase() ||
-        z.label.toLowerCase() === zone.toLowerCase()
-    );
-    if (matchedZone) zone = matchedZone.id;
-  }
-
-  if (!zone) {
-    zone = inferZoneFromAddress(area) || 'South & OMR';
-  }
-
-  return { area: area || 'Chennai', zone };
+function getRecordPhotos(item) {
+  const list = [];
+  if (item?.dlPhotoUrl) list.push({ key: 'dl', label: 'DL', fullLabel: 'Driving License', url: item.dlPhotoUrl });
+  if (item?.rcPhotoUrl) list.push({ key: 'rc', label: 'RC', fullLabel: 'RC Book', url: item.rcPhotoUrl });
+  if (item?.carPhotoUrl) list.push({ key: 'car', label: 'Car', fullLabel: 'Car Front', url: item.carPhotoUrl });
+  return list;
 }
 
 /**
@@ -217,7 +253,7 @@ function formatShortDate(ts, fallback = '') {
 function normalizeDriverRecord(d) {
   const vehicle = String(d?.vehicle || '').trim() || 'Swift Dzire';
   const category = d?.category || normalizeVehicleCategory(vehicle);
-  const { area, zone } = parseAreaAndZone(d?.area || d?.city || '', d?.zone || '');
+  const { area, pincode } = parsePlaceAndPincode(d?.area || d?.city || '', d?.pincode || '');
   return {
     id: String(d?.id || `DRV-${Date.now()}`),
     name: String(d?.name || '').trim() || 'Unnamed Driver',
@@ -225,10 +261,14 @@ function normalizeDriverRecord(d) {
     category,
     vehicle,
     plate: d?.plate ? formatIndianPlateNumber(String(d.plate)) || String(d.plate).toUpperCase() : '',
-    zone,
     area,
+    pincode,
     boardType: d?.boardType || (category === 'Acting Driver' ? '' : 'Yellow Board'),
     carrier: d?.carrier || '',
+    driveFolderUrl: String(d?.driveFolderUrl || d?.docUrl || '').trim(),
+    dlPhotoUrl: String(d?.dlPhotoUrl || '').trim(),
+    rcPhotoUrl: String(d?.rcPhotoUrl || '').trim(),
+    carPhotoUrl: String(d?.carPhotoUrl || '').trim(),
     notes: String(d?.notes || '').trim(),
     createdAt: d?.createdAt || '',
     updatedAt: d?.updatedAt || ''
@@ -247,7 +287,7 @@ function getNextDriverId(existing, offset = 0) {
   return `KT-DRV-${maxNum + 1 + offset}`;
 }
 
-function matchesSearch(haystack, rawQuery, itemZone) {
+function matchesSearch(haystack, rawQuery) {
   const q = String(rawQuery || '').trim().toLowerCase();
   if (!q) return true;
   const tokens = q.split(/\s+/).filter(Boolean);
@@ -257,11 +297,11 @@ function matchesSearch(haystack, rawQuery, itemZone) {
       return true;
     }
     const locHits = matchChennaiLocality(tok);
-    if (locHits.length > 0 && itemZone) {
+    if (locHits.length > 0) {
       return locHits.some(
         (loc) =>
           haystack.includes(loc.name.toLowerCase()) ||
-          loc.zoneId.toLowerCase() === String(itemZone).toLowerCase()
+          (loc.pincode && haystack.includes(loc.pincode))
       );
     }
     return false;
@@ -275,10 +315,14 @@ const EMPTY_FORM = {
   category: 'Sedan',
   vehicle: 'Swift Dzire',
   plate: '',
-  zone: 'South & OMR',
   area: '',
+  pincode: '',
   boardType: 'Yellow Board',
   carrier: 'With Carrier',
+  driveFolderUrl: '',
+  dlPhotoUrl: '',
+  rcPhotoUrl: '',
+  carPhotoUrl: '',
   notes: ''
 };
 
@@ -317,13 +361,15 @@ export default function FleetDirectoryDesk() {
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [modelFilter, setModelFilter] = useState('all');
-  const [zoneFilter, setZoneFilter] = useState('all');
-  const [areaFilter, setAreaFilter] = useState('');
+  const [placeFilter, setPlaceFilter] = useState('all');
+  const [pincodeFilter, setPincodeFilter] = useState('');
 
-  // Modal state
+  // Modal & Lightbox state
   const [modalOpen, setModalOpen] = useState(false);
   const [editingDriverId, setEditingDriverId] = useState(null);
   const [formState, setFormState] = useState(EMPTY_FORM);
+  const [uploadingDoc, setUploadingDoc] = useState('');
+  const [docViewer, setDocViewer] = useState(null);
 
   const showToast = useCallback((msg, type = 'success') => {
     setToast({ msg, type });
@@ -358,28 +404,20 @@ export default function FleetDirectoryDesk() {
   }, [sheetUrl]);
 
   const fetchPendingLeads = useCallback(async () => {
-    let rawLeads = [];
-    try {
-      const res = await fetch('/api/record-driver-lead', { cache: 'no-store' });
-      if (res.ok) {
-        const data = await res.json();
-        if (data && Array.isArray(data.leads) && data.leads.length > 0) {
-          rawLeads = data.leads;
-        }
-      }
-    } catch (_) {}
+    const [apiRes, sheetRes] = await Promise.allSettled([
+      fetch('/api/record-driver-lead', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)),
+      DRIVER_LEADS_WEBHOOK_URL
+        ? fetch(DRIVER_LEADS_WEBHOOK_URL, { redirect: 'follow' }).then((r) => (r.ok ? r.json() : null))
+        : Promise.resolve(null)
+    ]);
 
-    if (rawLeads.length === 0 && DRIVER_LEADS_WEBHOOK_URL) {
-      try {
-        const gRes = await fetch(DRIVER_LEADS_WEBHOOK_URL, { redirect: 'follow' });
-        if (gRes.ok) {
-          const gData = await gRes.json();
-          if (gData && Array.isArray(gData.leads)) {
-            rawLeads = gData.leads;
-          }
-        }
-      } catch (_) {}
-    }
+    const supabaseLeads =
+      apiRes.status === 'fulfilled' && Array.isArray(apiRes.value?.leads) ? apiRes.value.leads : [];
+    const sheetLeads =
+      sheetRes.status === 'fulfilled' && Array.isArray(sheetRes.value?.leads) ? sheetRes.value.leads : [];
+
+    // Combine both sources so Google Drive folder links from the Sheet are preserved alongside Supabase rows
+    const rawLeads = [...supabaseLeads, ...sheetLeads];
 
     let dismissed = [];
     try {
@@ -401,18 +439,19 @@ export default function FleetDirectoryDesk() {
       if (dismissedSet.has(phone)) return;
 
       const vehicles = parseLeadVehicles(l);
-      const { area, zone } = parseAreaAndZone(l.area || l.city || '', l.zone || '');
+      const { area, pincode } = parsePlaceAndPincode(l.area || l.city || '', l.pincode || '');
       const ts = parseTimestamp(l.timestamp || l.date);
       const isActing = l.category === 'Driver Job Only' || vehicles.length === 0;
       const primaryCategory = isActing
         ? 'Acting Driver'
         : vehicles[0].category || normalizeVehicleCategory(vehicles[0].model);
 
-      // Only keep a real https:// URL if present (never fake search links)
       const rawFolder = String(l.driveFolderUrl || l.folderUrl || '').trim();
       const realDocUrl = rawFolder.startsWith('http') ? rawFolder : '';
+      const dlPhotoUrl = String(l.dlPhotoUrl || l.dlLocalUrl || '').trim();
+      const rcPhotoUrl = String(l.rcPhotoUrl || l.vehicles?.[0]?.rcUrl || '').trim();
+      const carPhotoUrl = String(l.carPhotoUrl || l.vehicles?.[0]?.carUrl || '').trim();
 
-      // Clean extra notes (avoid repeating the "#1: Model [Plate]" line already rendered cleanly)
       const cleanedNotes = isActing
         ? String(l.notes || l.details || '').trim()
         : String(l.notes || '')
@@ -426,12 +465,16 @@ export default function FleetDirectoryDesk() {
         name: name || 'Partner Driver',
         phone,
         area,
-        zone,
+        pincode,
         isActing,
         category: primaryCategory,
         vehicles,
         extraNotes: cleanedNotes,
         docUrl: realDocUrl,
+        driveFolderUrl: realDocUrl,
+        dlPhotoUrl,
+        rcPhotoUrl,
+        carPhotoUrl,
         ts,
         dateLabel: formatShortDate(ts, String(l.timestamp || l.date || ''))
       };
@@ -440,12 +483,34 @@ export default function FleetDirectoryDesk() {
       if (!existing) {
         byPhone.set(phone, item);
       } else {
-        // Keep the entry with more complete vehicle info, or newer timestamp
-        const itemScore = (item.vehicles.length > 0 ? 10 : 0) + (item.vehicles[0]?.plate ? 5 : 0);
-        const existingScore = (existing.vehicles.length > 0 ? 10 : 0) + (existing.vehicles[0]?.plate ? 5 : 0);
-        if (itemScore > existingScore || (itemScore === existingScore && item.ts > existing.ts)) {
-          byPhone.set(phone, item);
-        }
+        const itemScore =
+          (item.vehicles.length > 0 ? 10 : 0) +
+          (item.vehicles[0]?.plate ? 5 : 0) +
+          (item.dlPhotoUrl || item.rcPhotoUrl || item.carPhotoUrl ? 6 : 0) +
+          (item.docUrl ? 3 : 0);
+        const existingScore =
+          (existing.vehicles.length > 0 ? 10 : 0) +
+          (existing.vehicles[0]?.plate ? 5 : 0) +
+          (existing.dlPhotoUrl || existing.rcPhotoUrl || existing.carPhotoUrl ? 6 : 0) +
+          (existing.docUrl ? 3 : 0);
+
+        const primary =
+          itemScore > existingScore || (itemScore === existingScore && item.ts > existing.ts)
+            ? item
+            : existing;
+        const secondary = primary === item ? existing : item;
+
+        // Always keep any available photo URLs, Drive folder link, or pincode from either source
+        byPhone.set(phone, {
+          ...primary,
+          area: primary.area !== 'Chennai' ? primary.area : secondary.area,
+          pincode: primary.pincode || secondary.pincode,
+          docUrl: primary.docUrl || secondary.docUrl,
+          driveFolderUrl: primary.driveFolderUrl || secondary.driveFolderUrl,
+          dlPhotoUrl: primary.dlPhotoUrl || secondary.dlPhotoUrl,
+          rcPhotoUrl: primary.rcPhotoUrl || secondary.rcPhotoUrl,
+          carPhotoUrl: primary.carPhotoUrl || secondary.carPhotoUrl
+        });
       }
     });
 
@@ -473,13 +538,16 @@ export default function FleetDirectoryDesk() {
   }, [isUnlocked, syncAll]);
 
   useEffect(() => {
-    if (!modalOpen) return;
+    if (!modalOpen && !docViewer) return;
     const onKey = (e) => {
-      if (e.key === 'Escape') setModalOpen(false);
+      if (e.key === 'Escape') {
+        if (docViewer) setDocViewer(null);
+        else if (modalOpen) setModalOpen(false);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [modalOpen]);
+  }, [modalOpen, docViewer]);
 
   const handlePinSubmit = (e) => {
     e.preventDefault();
@@ -513,16 +581,22 @@ export default function FleetDirectoryDesk() {
     return counts;
   }, [activeDataset]);
 
-  const zoneCounts = useMemo(() => {
-    const counts = { all: activeDataset.length };
-    CHENNAI_ZONES.forEach((z) => {
-      counts[z.id] = 0;
-    });
+  // Dynamic Place list from current dataset (e.g. Tambaram, Pallavaram, Porur) with counts
+  const availablePlacesWithCounts = useMemo(() => {
+    const map = new Map();
     activeDataset.forEach((item) => {
-      const z = item.zone || 'South & OMR';
-      counts[z] = (counts[z] || 0) + 1;
+      const place = String(item.area || '').trim();
+      if (!place) return;
+      const key = place.toLowerCase();
+      const prev = map.get(key);
+      if (prev) {
+        prev.count += 1;
+        if (!prev.pincode && item.pincode) prev.pincode = item.pincode;
+      } else {
+        map.set(key, { name: place, pincode: item.pincode || lookupPincodeByPlace(place), count: 1 });
+      }
     });
-    return counts;
+    return Array.from(map.values()).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   }, [activeDataset]);
 
   const availableModels = useMemo(() => {
@@ -539,28 +613,35 @@ export default function FleetDirectoryDesk() {
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [activeDataset, activeTab]);
 
-  const availableAreas = useMemo(() => {
+  const placePincodeSuggestions = useMemo(() => {
     const map = new Map();
     activeDataset.forEach((item) => {
-      if (item.area) map.set(item.area.toLowerCase(), item.area);
+      if (item.area) map.set(item.area.toLowerCase(), { name: item.area, pincode: item.pincode || '' });
     });
     ALL_CHENNAI_LOCALITIES.forEach((loc) => {
-      if (!map.has(loc.name.toLowerCase())) map.set(loc.name.toLowerCase(), loc.name);
+      if (!map.has(loc.name.toLowerCase())) {
+        map.set(loc.name.toLowerCase(), { name: loc.name, pincode: loc.pincode });
+      }
     });
-    return Array.from(map.values()).sort((a, b) => a.localeCompare(b));
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
   }, [activeDataset]);
 
   // Filtered Active Fleet
   const filteredDrivers = useMemo(() => {
-    const areaQ = areaFilter.trim().toLowerCase();
+    const pinQ = pincodeFilter.trim().toLowerCase();
     return drivers.filter((d) => {
       if (categoryFilter !== 'all' && d.category !== categoryFilter) return false;
       if (modelFilter !== 'all' && d.vehicle.toLowerCase() !== modelFilter.toLowerCase()) return false;
-      if (zoneFilter !== 'all' && d.zone !== zoneFilter) return false;
-      if (areaQ) {
-        const areaHay = `${d.area} ${d.zone}`.toLowerCase();
-        const locHits = matchChennaiLocality(areaQ);
-        if (!areaHay.includes(areaQ) && !locHits.some((loc) => areaHay.includes(loc.name.toLowerCase()))) {
+      if (placeFilter !== 'all' && d.area.toLowerCase() !== placeFilter.toLowerCase()) return false;
+      if (pinQ) {
+        const areaHay = `${d.area} ${d.pincode || ''}`.toLowerCase();
+        const locHits = matchChennaiLocality(pinQ);
+        if (
+          !areaHay.includes(pinQ) &&
+          !locHits.some(
+            (loc) => areaHay.includes(loc.name.toLowerCase()) || (loc.pincode && areaHay.includes(loc.pincode))
+          )
+        ) {
           return false;
         }
       }
@@ -573,21 +654,21 @@ export default function FleetDirectoryDesk() {
           d.plate,
           String(d.plate || '').replace(/[^a-z0-9]/gi, ''),
           d.area,
-          d.zone,
+          d.pincode,
           d.notes
         ]
           .filter(Boolean)
           .join(' ')
           .toLowerCase();
-        if (!matchesSearch(hay, searchQuery, d.zone)) return false;
+        if (!matchesSearch(hay, searchQuery)) return false;
       }
       return true;
     });
-  }, [drivers, categoryFilter, modelFilter, zoneFilter, areaFilter, searchQuery]);
+  }, [drivers, categoryFilter, modelFilter, placeFilter, pincodeFilter, searchQuery]);
 
   // Filtered Pending Leads
   const filteredPending = useMemo(() => {
-    const areaQ = areaFilter.trim().toLowerCase();
+    const pinQ = pincodeFilter.trim().toLowerCase();
     return pendingLeads.filter((l) => {
       if (categoryFilter !== 'all') {
         const matchesCat =
@@ -601,11 +682,16 @@ export default function FleetDirectoryDesk() {
         );
         if (!matchesModel) return false;
       }
-      if (zoneFilter !== 'all' && l.zone !== zoneFilter) return false;
-      if (areaQ) {
-        const areaHay = `${l.area} ${l.zone}`.toLowerCase();
-        const locHits = matchChennaiLocality(areaQ);
-        if (!areaHay.includes(areaQ) && !locHits.some((loc) => areaHay.includes(loc.name.toLowerCase()))) {
+      if (placeFilter !== 'all' && l.area.toLowerCase() !== placeFilter.toLowerCase()) return false;
+      if (pinQ) {
+        const areaHay = `${l.area} ${l.pincode || ''}`.toLowerCase();
+        const locHits = matchChennaiLocality(pinQ);
+        if (
+          !areaHay.includes(pinQ) &&
+          !locHits.some(
+            (loc) => areaHay.includes(loc.name.toLowerCase()) || (loc.pincode && areaHay.includes(loc.pincode))
+          )
+        ) {
           return false;
         }
       }
@@ -613,29 +699,29 @@ export default function FleetDirectoryDesk() {
         const vehText = (l.vehicles || [])
           .map((v) => `${v.model} ${v.plate} ${String(v.plate || '').replace(/[^a-z0-9]/gi, '')}`)
           .join(' ');
-        const hay = [l.name, l.phone, l.category, l.area, l.zone, vehText, l.extraNotes]
+        const hay = [l.name, l.phone, l.category, l.area, l.pincode, vehText, l.extraNotes]
           .filter(Boolean)
           .join(' ')
           .toLowerCase();
-        if (!matchesSearch(hay, searchQuery, l.zone)) return false;
+        if (!matchesSearch(hay, searchQuery)) return false;
       }
       return true;
     });
-  }, [pendingLeads, categoryFilter, modelFilter, zoneFilter, areaFilter, searchQuery]);
+  }, [pendingLeads, categoryFilter, modelFilter, placeFilter, pincodeFilter, searchQuery]);
 
   const hasFilters =
     searchQuery.trim() !== '' ||
     categoryFilter !== 'all' ||
     modelFilter !== 'all' ||
-    zoneFilter !== 'all' ||
-    areaFilter.trim() !== '';
+    placeFilter !== 'all' ||
+    pincodeFilter.trim() !== '';
 
   const clearFilters = () => {
     setSearchQuery('');
     setCategoryFilter('all');
     setModelFilter('all');
-    setZoneFilter('all');
-    setAreaFilter('');
+    setPlaceFilter('all');
+    setPincodeFilter('');
   };
 
   // Add / Edit / Delete Driver
@@ -654,13 +740,64 @@ export default function FleetDirectoryDesk() {
       category: driver.category || 'Sedan',
       vehicle: driver.vehicle || 'Swift Dzire',
       plate: driver.plate || '',
-      zone: driver.zone || 'South & OMR',
       area: driver.area || '',
+      pincode: driver.pincode || '',
       boardType: driver.boardType || 'Yellow Board',
       carrier: driver.carrier || 'With Carrier',
+      driveFolderUrl: driver.driveFolderUrl || '',
+      dlPhotoUrl: driver.dlPhotoUrl || '',
+      rcPhotoUrl: driver.rcPhotoUrl || '',
+      carPhotoUrl: driver.carPhotoUrl || '',
       notes: driver.notes || ''
     });
     setModalOpen(true);
+  };
+
+  const openDocViewer = (record, initialIndex = 0) => {
+    const photos = getRecordPhotos(record);
+    const driveUrl = record.driveFolderUrl || record.docUrl || '';
+    if (photos.length === 0 && driveUrl) {
+      window.open(driveUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    setDocViewer({
+      title: record.name || 'Driver Documents',
+      subtitle: [
+        record.phone ? `+91 ${record.phone}` : '',
+        record.plate || '',
+        formatPlaceWithPincode(record.area, record.pincode)
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      driveFolderUrl: driveUrl,
+      photos,
+      activeIndex: Math.min(initialIndex, Math.max(0, photos.length - 1))
+    });
+  };
+
+  const handleUploadDoc = async (docType, file) => {
+    if (!file) return;
+    setUploadingDoc(docType);
+    try {
+      const { base64, mimeType } = await compressImageToBase64(file);
+      const driverId = editingDriverId || formState.id || getNextDriverId(drivers);
+      const res = await fetch('/api/admin/driver-docs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ driverId, docType, base64, mimeType })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok || !data.url) {
+        throw new Error(data.error || `Upload failed (${res.status})`);
+      }
+      const fieldMap = { dl: 'dlPhotoUrl', rc: 'rcPhotoUrl', car: 'carPhotoUrl' };
+      setFormState((prev) => ({ ...prev, [fieldMap[docType]]: data.url }));
+      showToast(`${docType.toUpperCase()} photo uploaded. Click Save to keep.`);
+    } catch (err) {
+      showToast(err?.message || 'Photo upload failed.', 'error');
+    } finally {
+      setUploadingDoc('');
+    }
   };
 
   const handleSaveDriver = (e) => {
@@ -704,7 +841,7 @@ export default function FleetDirectoryDesk() {
       `Driver: ${driver.name}`,
       `Phone: +91 ${driver.phone}`,
       `Vehicle: ${driver.vehicle}${driver.plate ? ` (${driver.plate})` : ''}`,
-      `Location: ${driver.area}, ${driver.zone}`
+      `Location: ${formatPlaceWithPincode(driver.area, driver.pincode)}`
     ].join('\n');
     try {
       await navigator.clipboard.writeText(text);
@@ -719,6 +856,14 @@ export default function FleetDirectoryDesk() {
     const nowIso = new Date().toISOString();
     const newCards = [];
 
+    const docFields = {
+      pincode: lead.pincode || '',
+      driveFolderUrl: lead.driveFolderUrl || lead.docUrl || '',
+      dlPhotoUrl: lead.dlPhotoUrl || '',
+      rcPhotoUrl: lead.rcPhotoUrl || '',
+      carPhotoUrl: lead.carPhotoUrl || ''
+    };
+
     if (lead.isActing || lead.vehicles.length === 0) {
       newCards.push(
         normalizeDriverRecord({
@@ -728,8 +873,8 @@ export default function FleetDirectoryDesk() {
           category: 'Acting Driver',
           vehicle: 'Acting Driver',
           plate: '',
-          zone: lead.zone,
           area: lead.area,
+          ...docFields,
           boardType: '',
           carrier: '',
           notes: lead.extraNotes || '',
@@ -747,8 +892,8 @@ export default function FleetDirectoryDesk() {
             category: v.category || normalizeVehicleCategory(v.model),
             vehicle: v.model,
             plate: v.plate,
-            zone: lead.zone,
             area: lead.area,
+            ...docFields,
             boardType: v.boardType || 'Yellow Board',
             carrier: v.carrier || '',
             notes: lead.extraNotes || '',
@@ -935,6 +1080,7 @@ export default function FleetDirectoryDesk() {
               onClick={() => {
                 setActiveTab('fleet');
                 setModelFilter('all');
+                setPlaceFilter('all');
               }}
               className={`min-h-[40px] px-4 rounded-lg text-xs font-bold inline-flex items-center gap-2 ${
                 activeTab === 'fleet' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
@@ -950,6 +1096,7 @@ export default function FleetDirectoryDesk() {
               onClick={() => {
                 setActiveTab('pending');
                 setModelFilter('all');
+                setPlaceFilter('all');
               }}
               className={`min-h-[40px] px-4 rounded-lg text-xs font-bold inline-flex items-center gap-2 ${
                 activeTab === 'pending' ? 'bg-amber-500 text-slate-950' : 'text-slate-600 hover:text-slate-900'
@@ -991,7 +1138,7 @@ export default function FleetDirectoryDesk() {
           <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
             <div className="md:col-span-5">
               <label htmlFor="fleet-search" className="block text-[11px] font-bold text-slate-600 mb-1">
-                Search (Name, Phone, Plate, Vehicle, Area)
+                Search (Name, Phone, Plate, Vehicle, Place, Pincode)
               </label>
               <div className="relative">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1003,7 +1150,7 @@ export default function FleetDirectoryDesk() {
                   autoCorrect="off"
                   autoCapitalize="none"
                   spellCheck={false}
-                  placeholder="Ertiga, TN 18, Medavakkam, Saravanan…"
+                  placeholder="Tambaram, Porur, 600045, Ertiga, TN 18…"
                   className="w-full min-h-[42px] pl-9 pr-8 py-1.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-base sm:text-sm"
                 />
                 {searchQuery && (
@@ -1020,40 +1167,42 @@ export default function FleetDirectoryDesk() {
             </div>
 
             <div className="md:col-span-3">
-              <label htmlFor="fleet-zone" className="block text-[11px] font-bold text-slate-600 mb-1">
-                Zone
+              <label htmlFor="fleet-place" className="block text-[11px] font-bold text-slate-600 mb-1">
+                Place
               </label>
               <select
-                id="fleet-zone"
-                value={zoneFilter}
-                onChange={(e) => setZoneFilter(e.target.value)}
+                id="fleet-place"
+                value={placeFilter}
+                onChange={(e) => setPlaceFilter(e.target.value)}
                 className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-base sm:text-sm"
               >
-                <option value="all">All Zones ({activeDataset.length})</option>
-                {CHENNAI_ZONES.map((z) => (
-                  <option key={z.id} value={z.id}>
-                    {z.label} ({zoneCounts[z.id] || 0})
+                <option value="all">All Places ({activeDataset.length})</option>
+                {availablePlacesWithCounts.map((p) => (
+                  <option key={p.name} value={p.name}>
+                    {p.name}{p.pincode ? ` · ${p.pincode}` : ''} ({p.count})
                   </option>
                 ))}
               </select>
             </div>
 
             <div className="md:col-span-2">
-              <label htmlFor="fleet-area" className="block text-[11px] font-bold text-slate-600 mb-1">
-                Location / Area
+              <label htmlFor="fleet-pincode" className="block text-[11px] font-bold text-slate-600 mb-1">
+                Pincode / Locality
               </label>
               <input
-                id="fleet-area"
+                id="fleet-pincode"
                 type="text"
-                list="fleet-areas-list"
-                value={areaFilter}
-                onChange={(e) => setAreaFilter(e.target.value)}
-                placeholder="Medavakkam…"
+                list="fleet-places-list"
+                value={pincodeFilter}
+                onChange={(e) => setPincodeFilter(e.target.value)}
+                placeholder="600045 / Porur…"
                 className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-base sm:text-sm"
               />
-              <datalist id="fleet-areas-list">
-                {availableAreas.map((a) => (
-                  <option key={a} value={a} />
+              <datalist id="fleet-places-list">
+                {placePincodeSuggestions.map((p) => (
+                  <option key={p.name} value={p.name}>
+                    {p.pincode ? `${p.name} — ${p.pincode}` : p.name}
+                  </option>
                 ))}
               </datalist>
             </div>
@@ -1170,9 +1319,52 @@ export default function FleetDirectoryDesk() {
                       <div className="flex items-center gap-1 text-slate-700">
                         <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                         <span className="font-semibold">{d.area}</span>
-                        <span className="text-slate-400">·</span>
-                        <span className="text-slate-500">{d.zone}</span>
+                        {d.pincode && (
+                          <>
+                            <span className="text-slate-400">·</span>
+                            <span className="font-mono text-[11px] text-slate-500">{d.pincode}</span>
+                          </>
+                        )}
                       </div>
+
+                      {(() => {
+                        const photos = getRecordPhotos(d);
+                        if (photos.length === 0 && !d.driveFolderUrl) return null;
+                        return (
+                          <div className="flex items-center flex-wrap gap-1.5 pt-1">
+                            {photos.map((photo, idx) => (
+                              <button
+                                key={photo.key}
+                                type="button"
+                                onClick={() => openDocViewer(d, idx)}
+                                className="group inline-flex items-center gap-1.5 pr-2 pl-1 py-0.5 rounded-lg border border-slate-200 bg-slate-50 hover:border-blue-400 hover:bg-blue-50 transition-colors"
+                                title={`View ${photo.fullLabel}`}
+                              >
+                                <img
+                                  src={photo.url}
+                                  alt={`${d.name} ${photo.fullLabel}`}
+                                  loading="lazy"
+                                  className="w-6 h-6 rounded object-cover bg-slate-200"
+                                />
+                                <span className="text-[11px] font-bold text-slate-700 group-hover:text-blue-700">
+                                  {photo.label}
+                                </span>
+                              </button>
+                            ))}
+                            {d.driveFolderUrl && (
+                              <a
+                                href={d.driveFolderUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold"
+                                title="Open Google Drive Folder"
+                              >
+                                <FolderOpen className="w-3.5 h-3.5" /> Drive
+                              </a>
+                            )}
+                          </div>
+                        );
+                      })()}
 
                       {d.notes && <p className="text-[11px] text-slate-500">{d.notes}</p>}
                     </div>
@@ -1260,10 +1452,22 @@ export default function FleetDirectoryDesk() {
                         </td>
                         <td className="py-2.5 px-3">
                           <div className="font-semibold text-slate-800">{d.area}</div>
-                          <div className="text-[11px] text-slate-500">{d.zone}</div>
+                          {d.pincode && <div className="font-mono text-[11px] text-slate-500">{d.pincode}</div>}
                         </td>
                         <td className="py-2.5 px-3">
                           <div className="flex items-center justify-end gap-1">
+                            {(getRecordPhotos(d).length > 0 || d.driveFolderUrl) && (
+                              <button
+                                type="button"
+                                onClick={() => openDocViewer(d, 0)}
+                                aria-label={`View documents for ${d.name}`}
+                                title="View Docs / Photos"
+                                className="min-h-[34px] px-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold inline-flex items-center gap-1"
+                              >
+                                <ImageIcon className="w-3.5 h-3.5" />
+                                <span>{getRecordPhotos(d).length || 'Drive'}</span>
+                              </button>
+                            )}
                             {d.phone && (
                               <>
                                 <a
@@ -1335,15 +1539,22 @@ export default function FleetDirectoryDesk() {
                           {lead.dateLabel ? ` · ${lead.dateLabel}` : ''}
                         </p>
                       </div>
-                      {lead.docUrl && (
-                        <a
-                          href={lead.docUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="shrink-0 text-[11px] font-bold px-2 py-1 rounded-lg bg-blue-50 text-blue-700 inline-flex items-center gap-1"
+                      {(getRecordPhotos(lead).length > 0 || lead.docUrl) && (
+                        <button
+                          type="button"
+                          onClick={() => openDocViewer(lead, 0)}
+                          className="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 inline-flex items-center gap-1"
                         >
-                          <ExternalLink className="w-3 h-3" /> Doc
-                        </a>
+                          {getRecordPhotos(lead).length > 0 ? (
+                            <>
+                              <ImageIcon className="w-3.5 h-3.5" /> Photos ({getRecordPhotos(lead).length})
+                            </>
+                          ) : (
+                            <>
+                              <FolderOpen className="w-3.5 h-3.5" /> Drive
+                            </>
+                          )}
+                        </button>
                       )}
                     </header>
 
@@ -1351,9 +1562,37 @@ export default function FleetDirectoryDesk() {
                       <div className="flex items-center gap-1 text-slate-700">
                         <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                         <span className="font-semibold">{lead.area}</span>
-                        <span className="text-slate-400">·</span>
-                        <span className="text-slate-500">{lead.zone}</span>
+                        {lead.pincode && (
+                          <>
+                            <span className="text-slate-400">·</span>
+                            <span className="font-mono text-[11px] text-slate-500">{lead.pincode}</span>
+                          </>
+                        )}
                       </div>
+
+                      {getRecordPhotos(lead).length > 0 && (
+                        <div className="flex items-center flex-wrap gap-1.5">
+                          {getRecordPhotos(lead).map((photo, idx) => (
+                            <button
+                              key={photo.key}
+                              type="button"
+                              onClick={() => openDocViewer(lead, idx)}
+                              className="group inline-flex items-center gap-1.5 pr-2 pl-1 py-0.5 rounded-lg border border-slate-200 bg-slate-50 hover:border-blue-400 hover:bg-blue-50 transition-colors"
+                              title={`View ${photo.fullLabel}`}
+                            >
+                              <img
+                                src={photo.url}
+                                alt={`${lead.name} ${photo.fullLabel}`}
+                                loading="lazy"
+                                className="w-6 h-6 rounded object-cover bg-slate-200"
+                              />
+                              <span className="text-[11px] font-bold text-slate-700 group-hover:text-blue-700">
+                                {photo.label}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
 
                       {lead.vehicles.length > 0 ? (
                         <div className="space-y-1.5">
@@ -1466,10 +1705,21 @@ export default function FleetDirectoryDesk() {
                         </td>
                         <td className="py-2.5 px-3">
                           <div className="font-semibold text-slate-800">{lead.area}</div>
-                          <div className="text-[11px] text-slate-500">{lead.zone}</div>
+                          {lead.pincode && <div className="font-mono text-[11px] text-slate-500">{lead.pincode}</div>}
                         </td>
                         <td className="py-2.5 px-3">
                           <div className="flex items-center justify-end gap-1">
+                            {(getRecordPhotos(lead).length > 0 || lead.docUrl) && (
+                              <button
+                                type="button"
+                                onClick={() => openDocViewer(lead, 0)}
+                                aria-label={`View documents for ${lead.name}`}
+                                className="min-h-[34px] px-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold inline-flex items-center gap-1"
+                              >
+                                <ImageIcon className="w-3.5 h-3.5" />
+                                <span>{getRecordPhotos(lead).length || 'Drive'}</span>
+                              </button>
+                            )}
                             <a
                               href={`tel:+91${lead.phone}`}
                               aria-label={`Call ${lead.name}`}
@@ -1630,7 +1880,7 @@ export default function FleetDirectoryDesk() {
 
                 <div>
                   <label htmlFor="drv-area" className="block text-xs font-bold text-slate-700 mb-1">
-                    Location / Area
+                    Place / Locality
                   </label>
                   <input
                     id="drv-area"
@@ -1639,35 +1889,43 @@ export default function FleetDirectoryDesk() {
                     value={formState.area}
                     onChange={(e) => {
                       const val = e.target.value;
-                      const inferred = inferZoneFromAddress(val);
-                      setFormState((p) => ({ ...p, area: val, zone: inferred || p.zone }));
+                      const autoPin = lookupPincodeByPlace(val);
+                      setFormState((p) => ({ ...p, area: val, pincode: autoPin || p.pincode }));
                     }}
-                    placeholder="Medavakkam"
+                    placeholder="Tambaram, Pallavaram, Porur…"
                     className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 text-base sm:text-sm"
                   />
                   <datalist id="modal-areas">
                     {ALL_CHENNAI_LOCALITIES.map((loc) => (
-                      <option key={loc.name} value={loc.name} />
+                      <option key={loc.name} value={loc.name}>
+                        {loc.name} — {loc.pincode}
+                      </option>
                     ))}
                   </datalist>
                 </div>
 
                 <div>
-                  <label htmlFor="drv-zone" className="block text-xs font-bold text-slate-700 mb-1">
-                    Zone
+                  <label htmlFor="drv-pincode" className="block text-xs font-bold text-slate-700 mb-1">
+                    Pincode
                   </label>
-                  <select
-                    id="drv-zone"
-                    value={formState.zone}
-                    onChange={(e) => setFormState((p) => ({ ...p, zone: e.target.value }))}
-                    className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-base sm:text-sm"
-                  >
-                    {CHENNAI_ZONES.map((z) => (
-                      <option key={z.id} value={z.id}>
-                        {z.label}
-                      </option>
-                    ))}
-                  </select>
+                  <input
+                    id="drv-pincode"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={formState.pincode}
+                    onChange={(e) => {
+                      const digits = e.target.value.replace(/\D/g, '').slice(0, 6);
+                      const matchedPlace = digits.length === 6 ? lookupPlaceByPincode(digits) : '';
+                      setFormState((p) => ({
+                        ...p,
+                        pincode: digits,
+                        area: matchedPlace && (!p.area || /^chennai$/i.test(p.area.trim())) ? matchedPlace : p.area
+                      }));
+                    }}
+                    placeholder="600045"
+                    className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 font-mono text-base sm:text-sm"
+                  />
                 </div>
 
                 <div>
@@ -1714,6 +1972,87 @@ export default function FleetDirectoryDesk() {
                 />
               </div>
 
+              {/* Documents & Photos Section */}
+              <div className="pt-2 border-t border-slate-100 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-700">Attached Photos (DL, RC, Car)</span>
+                  {uploadingDoc && (
+                    <span className="text-[11px] font-semibold text-blue-600">
+                      Uploading {uploadingDoc.toUpperCase()}…
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { key: 'dl', field: 'dlPhotoUrl', label: 'DL Photo' },
+                    { key: 'rc', field: 'rcPhotoUrl', label: 'RC Book' },
+                    { key: 'car', field: 'carPhotoUrl', label: 'Car Front' }
+                  ].map((doc) => {
+                    const url = formState[doc.field];
+                    return (
+                      <div
+                        key={doc.key}
+                        className="rounded-xl border border-slate-200 bg-slate-50 p-2 flex flex-col items-center gap-1.5 text-center"
+                      >
+                        {url ? (
+                          <div className="relative w-full h-16 rounded-lg overflow-hidden bg-slate-200">
+                            <img
+                              src={url}
+                              alt={doc.label}
+                              className="w-full h-full object-cover cursor-pointer"
+                              onClick={() => openDocViewer(formState, 0)}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setFormState((p) => ({ ...p, [doc.field]: '' }))}
+                              aria-label={`Remove ${doc.label}`}
+                              className="absolute top-1 right-1 w-5 h-5 rounded-full bg-slate-900/80 text-white flex items-center justify-center hover:bg-red-600"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="w-full h-16 rounded-lg border border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-400">
+                            <ImageIcon className="w-4 h-4" />
+                            <span className="text-[10px] mt-0.5">No photo</span>
+                          </div>
+                        )}
+                        <label className="w-full cursor-pointer text-[11px] font-bold py-1 px-2 rounded-lg bg-white border border-slate-200 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 inline-flex items-center justify-center gap-1">
+                          <Upload className="w-3 h-3" />
+                          <span>{url ? 'Replace' : doc.label}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="sr-only"
+                            disabled={Boolean(uploadingDoc)}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) handleUploadDoc(doc.key, file);
+                              e.target.value = '';
+                            }}
+                          />
+                        </label>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div>
+                  <label htmlFor="drv-drive-url" className="block text-[11px] font-bold text-slate-600 mb-1">
+                    Google Drive Folder Link (Optional)
+                  </label>
+                  <input
+                    id="drv-drive-url"
+                    type="url"
+                    value={formState.driveFolderUrl}
+                    onChange={(e) => setFormState((p) => ({ ...p, driveFolderUrl: e.target.value }))}
+                    placeholder="https://drive.google.com/drive/folders/…"
+                    className="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-300 text-xs"
+                  />
+                </div>
+              </div>
+
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
@@ -1724,12 +2063,119 @@ export default function FleetDirectoryDesk() {
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[40px] px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold"
+                  disabled={Boolean(uploadingDoc)}
+                  className="min-h-[40px] px-5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-bold"
                 >
                   Save
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Image / Document Lightbox Viewer Modal */}
+      {docViewer && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="doc-viewer-title"
+          onClick={() => setDocViewer(null)}
+          className="fixed inset-0 z-[60] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]"
+          >
+            <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h2 id="doc-viewer-title" className="font-bold text-sm text-slate-900 truncate">
+                  {docViewer.title}
+                </h2>
+                {docViewer.subtitle && (
+                  <p className="text-xs text-slate-500 truncate">{docViewer.subtitle}</p>
+                )}
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {docViewer.driveFolderUrl && (
+                  <a
+                    href={docViewer.driveFolderUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[34px] px-3 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold inline-flex items-center gap-1.5"
+                  >
+                    <FolderOpen className="w-3.5 h-3.5" /> Open Drive
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setDocViewer(null)}
+                  aria-label="Close viewer"
+                  className="min-h-[34px] min-w-[34px] rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {docViewer.photos.length > 0 ? (
+              <div className="p-4 flex flex-col gap-3 overflow-y-auto">
+                {docViewer.photos.length > 1 && (
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {docViewer.photos.map((photo, idx) => (
+                      <button
+                        key={photo.key}
+                        type="button"
+                        onClick={() => setDocViewer((prev) => (prev ? { ...prev, activeIndex: idx } : null))}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${
+                          docViewer.activeIndex === idx
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {photo.fullLabel}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <div className="bg-slate-100 rounded-xl border border-slate-200 p-2 flex items-center justify-center min-h-[260px] max-h-[62dvh]">
+                  <img
+                    src={docViewer.photos[docViewer.activeIndex]?.url}
+                    alt={docViewer.photos[docViewer.activeIndex]?.fullLabel || 'Attached document'}
+                    className="max-w-full max-h-[58dvh] object-contain rounded-lg"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between text-xs text-slate-500">
+                  <span className="font-semibold text-slate-700">
+                    {docViewer.photos[docViewer.activeIndex]?.fullLabel}
+                  </span>
+                  <a
+                    href={docViewer.photos[docViewer.activeIndex]?.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-bold text-blue-600 hover:underline"
+                  >
+                    Open Full Size <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              </div>
+            ) : (
+              <div className="p-8 text-center text-xs text-slate-500 space-y-3">
+                <p>No direct photos attached yet for this driver.</p>
+                {docViewer.driveFolderUrl && (
+                  <a
+                    href={docViewer.driveFolderUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white font-bold"
+                  >
+                    <FolderOpen className="w-4 h-4" /> Open Google Drive Folder
+                  </a>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

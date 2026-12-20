@@ -65,3 +65,62 @@ export async function supabaseRequest(env, path, { method = 'GET', body, headers
     };
   }
 }
+
+function decodeBase64ToBytes(rawBase64) {
+  const clean = String(rawBase64 || '').replace(/^data:[^;]+;base64,/, '').replace(/\s+/g, '');
+  if (!clean) return null;
+  const binary = atob(clean);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+export async function uploadSupabaseStorage(env, bucket, objectPath, base64Data, mimeType = 'image/jpeg') {
+  const { url, key, configured } = getSupabaseConfig(env);
+  if (!configured) {
+    return { ok: false, status: 503, publicUrl: '', error: 'Supabase not configured' };
+  }
+  const bytes = decodeBase64ToBytes(base64Data);
+  if (!bytes || bytes.length === 0) {
+    return { ok: false, status: 400, publicUrl: '', error: 'Empty file data' };
+  }
+  const cleanBucket = String(bucket || 'driver-docs').replace(/^\/+|\/+$/g, '');
+  const cleanPath = String(objectPath || '').replace(/^\/+/, '');
+  const endpoint = `${url}/storage/v1/object/${cleanBucket}/${cleanPath}`;
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        'Content-Type': mimeType || 'image/jpeg',
+        'x-upsert': 'true'
+      },
+      body: bytes
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      return {
+        ok: false,
+        status: res.status,
+        publicUrl: '',
+        error: errText || `Storage upload HTTP ${res.status}`
+      };
+    }
+    return {
+      ok: true,
+      status: res.status,
+      publicUrl: `${url}/storage/v1/object/public/${cleanBucket}/${cleanPath}`,
+      error: null
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      status: 500,
+      publicUrl: '',
+      error: err?.message || 'Storage upload failed'
+    };
+  }
+}

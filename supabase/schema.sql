@@ -73,11 +73,30 @@ CREATE TABLE IF NOT EXISTS public.rd_driver_leads (
   license_type TEXT DEFAULT '',
   experience TEXT DEFAULT '',
   city TEXT DEFAULT '',
+  pincode TEXT DEFAULT '',
+  status TEXT DEFAULT 'Pending',
   has_dl_photo BOOLEAN DEFAULT FALSE,
   has_rc_photo BOOLEAN DEFAULT FALSE,
+  drive_folder_url TEXT DEFAULT '',
+  dl_photo_url TEXT DEFAULT '',
+  rc_photo_url TEXT DEFAULT '',
+  car_photo_url TEXT DEFAULT '',
   notes TEXT DEFAULT '',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Safe idempotent upgrades for existing rd_driver_leads tables
+ALTER TABLE public.rd_driver_leads ADD COLUMN IF NOT EXISTS pincode TEXT DEFAULT '';
+ALTER TABLE public.rd_driver_leads ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'Pending';
+ALTER TABLE public.rd_driver_leads ADD COLUMN IF NOT EXISTS drive_folder_url TEXT DEFAULT '';
+ALTER TABLE public.rd_driver_leads ADD COLUMN IF NOT EXISTS dl_photo_url TEXT DEFAULT '';
+ALTER TABLE public.rd_driver_leads ADD COLUMN IF NOT EXISTS rc_photo_url TEXT DEFAULT '';
+ALTER TABLE public.rd_driver_leads ADD COLUMN IF NOT EXISTS car_photo_url TEXT DEFAULT '';
+
+-- Public Storage bucket for Driver Documents (DL, RC Book, Car Front photos)
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('driver-docs', 'driver-docs', true)
+ON CONFLICT (id) DO NOTHING;
 
 CREATE INDEX IF NOT EXISTS idx_rd_driver_leads_phone ON public.rd_driver_leads (phone);
 CREATE INDEX IF NOT EXISTS idx_rd_driver_leads_created_at ON public.rd_driver_leads (created_at DESC);

@@ -306,6 +306,72 @@ export function inferZoneFromAddress(address = '') {
 }
 
 /**
+ * Extracts a 6-digit Indian pincode (e.g. "600045") from any string.
+ */
+export function extractPincode(raw = '') {
+  const m = String(raw || '').match(/\b([1-9]\d{5})\b/);
+  return m ? m[1] : '';
+}
+
+/**
+ * Strips legacy zone suffixes like "Medavakkam (South & OMR)" or trailing ", Chennai".
+ */
+export function cleanPlaceName(raw = '') {
+  let place = String(raw || '').trim();
+  if (!place) return '';
+  place = place.replace(/\s*\([^)]*\)\s*$/, '').trim();
+  place = place.replace(/\b[1-9]\d{5}\b/g, '').replace(/[,·\-–\s]+$/g, '').trim();
+  if (!/^chennai$/i.test(place)) {
+    place = place.replace(/,\s*chennai$/i, '').trim();
+  }
+  return place;
+}
+
+/**
+ * Resolves a place/locality name (or alias) to its 6-digit pincode.
+ */
+export function lookupPincodeByPlace(place = '') {
+  const raw = String(place || '').trim();
+  if (!raw) return '';
+  const directPin = extractPincode(raw);
+  if (directPin) return directPin;
+  const cleaned = cleanPlaceName(raw).toLowerCase();
+  if (!cleaned || cleaned === 'chennai') return '';
+  const exact = ALL_CHENNAI_LOCALITIES.find(
+    (loc) =>
+      loc.name.toLowerCase() === cleaned ||
+      loc.aliases.some((a) => a.toLowerCase() === cleaned)
+  );
+  if (exact) return exact.pincode;
+  const partial = ALL_CHENNAI_LOCALITIES.find(
+    (loc) =>
+      cleaned.includes(loc.name.toLowerCase()) ||
+      loc.aliases.some((a) => a.length > 3 && cleaned.includes(a.toLowerCase()))
+  );
+  return partial ? partial.pincode : '';
+}
+
+/**
+ * Resolves a 6-digit pincode to its canonical Chennai locality name.
+ */
+export function lookupPlaceByPincode(pincode = '') {
+  const pin = extractPincode(pincode);
+  if (!pin) return '';
+  const match = ALL_CHENNAI_LOCALITIES.find((loc) => loc.pincode === pin);
+  return match ? match.name : '';
+}
+
+/**
+ * Formats Place + Pincode cleanly for display (e.g. "Tambaram · 600045").
+ */
+export function formatPlaceWithPincode(place = '', pincode = '') {
+  const cleanPlace = cleanPlaceName(place);
+  const cleanPin = extractPincode(pincode) || lookupPincodeByPlace(place);
+  if (cleanPlace && cleanPin) return `${cleanPlace} · ${cleanPin}`;
+  return cleanPlace || cleanPin || 'Chennai';
+}
+
+/**
  * Maps any vehicle string from a website booking to our canonical Vehicle Category ID.
  */
 export function normalizeVehicleCategory(vehicleStr = '') {

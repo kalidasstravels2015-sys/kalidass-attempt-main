@@ -8,7 +8,10 @@ import { buildCanonicalRouteString } from '../../../utils/tripSchema.js';
 import {
   formatIndianPlateNumber,
   inferZoneFromAddress,
-  normalizeVehicleCategory
+  normalizeVehicleCategory,
+  cleanPlaceName,
+  extractPincode,
+  lookupPincodeByPlace
 } from '../../../data/chennaiFleetStandards.js';
 
 export const PIN_KEY = 'kt_admin_pin_verified';
@@ -275,26 +278,38 @@ export function decodeRemoteTrips(rows, deletedSet) {
 export function decodeRemoteDrivers(rows, deletedSet) {
   return (rows || [])
     .filter((row) => row && row.id !== OFFICE_QR_RECORD_ID && (row.name || row.phone))
-    .map((row, idx) => ({
-      id: row.id || `DRV-${idx + 1}`,
-      name: String(row.name || '').trim(),
-      phone: String(row.phone || '').replace(/\D/g, '').slice(-10),
-      category: row.category || normalizeVehicleCategory(row.vehicle || ''),
-      vehicle: String(row.vehicle || '').trim() || 'Swift Dzire',
-      plate: row.plate ? formatIndianPlateNumber(String(row.plate)) : '',
-      zone: row.zone || inferZoneFromAddress(row.area || '') || 'South & OMR',
-      area: String(row.area || '').trim(),
-      languages: Array.isArray(row.languages)
-        ? row.languages
-        : String(row.languages || 'Tamil')
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean),
-      partnerType: row.partnerType || 'Owner-Driver',
-      notes: String(row.notes || '').trim(),
-      createdAt: row.createdAt || '',
-      updatedAt: row.updatedAt || ''
-    }))
+    .map((row, idx) => {
+      const rawArea = String(row.area || row.city || '').trim();
+      const area = cleanPlaceName(rawArea);
+      const pincode = extractPincode(row.pincode) || extractPincode(rawArea) || lookupPincodeByPlace(area);
+      return {
+        id: row.id || `DRV-${idx + 1}`,
+        name: String(row.name || '').trim(),
+        phone: String(row.phone || '').replace(/\D/g, '').slice(-10),
+        category: row.category || normalizeVehicleCategory(row.vehicle || ''),
+        vehicle: String(row.vehicle || '').trim() || 'Swift Dzire',
+        plate: row.plate ? formatIndianPlateNumber(String(row.plate)) : '',
+        zone: row.zone || inferZoneFromAddress(area) || '',
+        area,
+        pincode,
+        boardType: row.boardType || '',
+        carrier: row.carrier || '',
+        driveFolderUrl: String(row.driveFolderUrl || row.docUrl || '').trim(),
+        dlPhotoUrl: String(row.dlPhotoUrl || '').trim(),
+        rcPhotoUrl: String(row.rcPhotoUrl || '').trim(),
+        carPhotoUrl: String(row.carPhotoUrl || '').trim(),
+        languages: Array.isArray(row.languages)
+          ? row.languages
+          : String(row.languages || 'Tamil')
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean),
+        partnerType: row.partnerType || 'Owner-Driver',
+        notes: String(row.notes || '').trim(),
+        createdAt: row.createdAt || '',
+        updatedAt: row.updatedAt || ''
+      };
+    })
     .filter((d) => !deletedSet.has(normalizeIdKey(d.id)))
     .reverse();
 }

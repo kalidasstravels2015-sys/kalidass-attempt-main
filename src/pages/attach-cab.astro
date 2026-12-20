@@ -621,7 +621,9 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
     formatIndianPlateNumber,
     isValidIndianPlateNumber,
     matchChennaiLocality,
-    normalizeVehicleCategory
+    normalizeVehicleCategory,
+    extractPincode,
+    lookupPincodeByPlace
   } from '../data/chennaiFleetStandards.js';
   import { getNextDriverLeadId, STORAGE_KEYS } from '../utils/sequenceGenerator.js';
 
@@ -1430,6 +1432,9 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
               .join(' | ')
           : `License: ${licenseTypeVal} | Exp: ${experienceVal} | Duty: ${preferredDutyVal}`;
 
+      const pincode = extractPincode(rawArea) || lookupPincodeByPlace(area);
+      const formattedPlace = pincode ? `${area} - ${pincode}` : area;
+
       const leadPayload = {
         name,
         phone,
@@ -1437,7 +1442,8 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
         partnerType,
         zone,
         area,
-        city: `${area} (${zone})`,
+        pincode,
+        city: formattedPlace,
         carCount: category === 'Attach Car' ? `${vehiclesState.length} Vehicle(s)` : 'Driver Only',
         cars: category === 'Attach Car' ? vehiclesState.map((v) => v.model).join(', ') : 'Acting Driver',
         plateType: category === 'Attach Car' ? vehiclesState.map((v) => v.boardType).join(', ') : '',
@@ -1503,6 +1509,7 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
                 preferredDuty: leadPayload.preferredDuty,
                 zone: leadPayload.zone,
                 area: leadPayload.area,
+                pincode: leadPayload.pincode,
                 city: leadPayload.city,
                 notes: leadPayload.notes,
                 dlFile: dlFileData,
@@ -1519,7 +1526,7 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
       (document.getElementById('confName') as HTMLElement).textContent = name;
       (document.getElementById('confPhone') as HTMLElement).textContent = `+91 ${phone}`;
       (document.getElementById('confCategory') as HTMLElement).textContent = partnerType;
-      (document.getElementById('confCity') as HTMLElement).textContent = `${area} (${zone})`;
+      (document.getElementById('confCity') as HTMLElement).textContent = formattedPlace;
       (document.getElementById('confDetails') as HTMLElement).textContent =
         category === 'Attach Car'
           ? vehiclesState.map((v) => `${v.model} (${v.plate})`).join(', ')
@@ -1533,7 +1540,7 @@ const pageSchemas = [webPageSchema, serviceSchema, faqSchema];
           `Name: ${name}`,
           `Phone: +91 ${phone}`,
           `Type: ${partnerType}`,
-          `Base Area: ${area} (${zone})`,
+          `Base Area: ${formattedPlace}`,
           ...(category === 'Attach Car'
             ? vehiclesState.map(
                 (v, i) => `Vehicle ${i + 1}: ${v.model} | ${v.plate} | ${v.boardType} | ${v.carrier}`

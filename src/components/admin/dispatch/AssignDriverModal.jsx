@@ -60,7 +60,7 @@ export default function AssignDriverModal({
     if (vehicleFilter !== 'ALL' && cat !== vehicleFilter) return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      const hay = `${d.name || ''} ${d.phone || ''} ${d.plate || ''} ${d.vehicle || ''} ${d.area || ''}`.toLowerCase();
+      const hay = `${d.name || ''} ${d.phone || ''} ${d.plate || ''} ${d.vehicle || ''} ${d.area || ''} ${d.pincode || ''}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
