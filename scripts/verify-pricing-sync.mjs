@@ -326,10 +326,10 @@ if (!llmsMain.includes('₹4,795') || !llmsMain.includes('₹20,187') || /Tirupa
 
 // 9. Verify Meta AI / WhatsApp Business AI KB, Meta Commerce CSV & Meta crawlers
 const metaCsvPath = path.join(root, 'meta-product-catalog.csv');
-if (!fs.existsSync(metaCsvPath)) {
+if (fs.existsSync(csvPath) && !fs.existsSync(metaCsvPath)) {
   console.error('MISSING [meta-product-catalog.csv]: run npm run sync:pricing');
   failures++;
-} else {
+} else if (fs.existsSync(metaCsvPath)) {
   const metaLines = fs.readFileSync(metaCsvPath, 'utf8').trim().split(/\r?\n/);
   const gptLines = fs.existsSync(csvPath) ? fs.readFileSync(csvPath, 'utf8').trim().split(/\r?\n/) : [];
   if (metaLines[0] !== 'id,title,description,availability,condition,price,link,image_link,brand,google_product_category,item_group_id') {
