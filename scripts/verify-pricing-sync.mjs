@@ -16,8 +16,8 @@ function assertEq(label, actual, expected) {
 
 // 1. Verify Mahabalipuram (250km cars / 300km tempo) & Kanchipuram (250km cars / 300km tempo)
 const shortTourExpectations = [
-  { slug: 'mahabalipuram-ecr-temple-route', expectedKm: 250, expectedSedan: 4075, expectedTempo: 8255 },
-  { slug: 'kanchipuram-temple-trip', expectedKm: 250, expectedSedan: 4075, expectedTempo: 8255 },
+  { slug: 'mahabalipuram-ecr-temple-route', expectedKm: 250, expectedSedan: 4075, expectedTempo: 8075 },
+  { slug: 'kanchipuram-temple-trip', expectedKm: 250, expectedSedan: 4075, expectedTempo: 8075 },
 ];
 for (const { slug, expectedKm, expectedSedan, expectedTempo } of shortTourExpectations) {
   const s = sd.find((x) => x.slug === slug);
@@ -40,7 +40,7 @@ assertEq('hyderabad totalFare', hyd.totalFare, 21760);
 // 3. Verify Rameswaram 2-day alignment (includes est. tolls in estimate)
 const ram = computeOutstationRoundTripEstimate({ destinationText: 'rameswaram', vehicleKey: 'sedan', tariffConfig: tc });
 assertEq('rameswaram days', ram.days, 2);
-assertEq('rameswaram totalFare', ram.totalFare, 18152);
+assertEq('rameswaram totalFare', ram.totalFare, 18162);
 
 // 4. Verify chatgpt-product-catalog.csv sync & Rule 11 compliance
 function parseCsvLine(line) {
@@ -262,14 +262,14 @@ if (airportPageSrc.includes('₹650') || airportPageSrc.includes('Airport Parkin
 const optionAChecks = [
   ['tirupati-package', 'tirupati', 'sedan', 4795],
   ['thiruvannamalai-girivalam-trip', 'thiruvannamalai', 'sedan', 6280],
-  ['chidambaram-temple-trip', 'chidambaram', 'sedan', 7372],
-  ['vellore-golden-temple', 'vellore', 'sedan', 4575],
+  ['chidambaram-temple-trip', 'chidambaram', 'sedan', 7442],
+  ['vellore-golden-temple', 'vellore', 'sedan', 4565],
   ['navagraha-tour', 'navagraha', 'sedan', 10420],
-  ['sabarimala-trip', 'sabarimala', 'ertiga', 28378],
-  ['tiruchendur-temple-tour', 'tiruchendur', 'sedan', 20514],
-  ['madurai-meenakshi-temple-tour', 'madurai meenakshi', 'sedan', 15256],
-  ['chennai-to-munnar', 'munnar', 'sedan', 20177],
-  ['chennai-to-coorg', 'coorg', 'sedan', 20581],
+  ['sabarimala-trip', 'sabarimala', 'ertiga', 28388],
+  ['tiruchendur-temple-tour', 'tiruchendur', 'sedan', 20524],
+  ['madurai-meenakshi-temple-tour', 'madurai meenakshi', 'sedan', 15266],
+  ['chennai-to-munnar', 'munnar', 'sedan', 20187],
+  ['chennai-to-coorg', 'coorg', 'sedan', 20571],
 ];
 for (const [slug, dest, veh, expectedTotal] of optionAChecks) {
   const s = sd.find((x) => x.slug === slug);
@@ -319,7 +319,7 @@ for (const checkFile of [
 }
 
 const llmsMain = fs.readFileSync(path.join(root, 'public/llms.txt'), 'utf8');
-if (!llmsMain.includes('₹4,795') || !llmsMain.includes('₹20,177') || /Tirupati[^.\n]*₹6,000/.test(llmsMain)) {
+if (!llmsMain.includes('₹4,795') || !llmsMain.includes('₹20,187') || /Tirupati[^.\n]*₹6,000/.test(llmsMain)) {
   console.error('STALE PRICING [public/llms.txt]: Tirupati or Munnar not synced to Option A');
   failures++;
 }

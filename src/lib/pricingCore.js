@@ -505,13 +505,15 @@ export function formatCleanWhatsAppQuote(q, { customerName = '', travelDates = '
     }
   }
 
-  const displayTotal = q.mode !== 'local' && (q.estimatedToll > 0 || q.permitTotal > 0)
-    ? q.allInEstimatedTotal
-    : q.totalFare;
+  const tollNeedsReview = q.tollResult?.tollConfidence === 'NEEDS_REVIEW';
+  const includeEstimatedToll = q.mode !== 'local' && !tollNeedsReview && q.estimatedToll > 0;
+  const displayTotal = q.mode === 'local'
+    ? q.totalFare
+    : includeEstimatedToll
+      ? q.allInEstimatedTotal
+      : q.totalFare + (q.permitTotal || 0);
   const displayBalance = Math.max(0, displayTotal - q.advance);
-  const extraLabel = q.mode === 'local'
-    ? 'Toll & Parking'
-    : (q.estimatedToll > 0 ? 'Parking' : 'Toll & Parking');
+  const extraLabel = includeEstimatedToll ? 'Parking' : 'Toll & Parking';
 
   lines.push('');
   lines.push('*FARE DETAILS*');
@@ -532,7 +534,7 @@ export function formatCleanWhatsAppQuote(q, { customerName = '', travelDates = '
       ? `Driver Bata (${q.days} × ${rs(q.vehicle.driverBata)}): ${rs(q.driverBata)}`
       : `Driver Bata: ${rs(q.driverBata)}`;
     lines.push(bataLabel);
-    if (q.estimatedToll > 0) {
+    if (includeEstimatedToll) {
       const plazaWord = Number(q.plazaCount) === 1 ? 'Plaza' : 'Plazas';
       lines.push(`Tolls (${q.plazaCount} ${plazaWord}): ${rs(q.estimatedToll)} (approx)`);
     }

@@ -34,8 +34,8 @@ export default {
       "lng": 79.4012,
       "rates": {
         "car": {
-          "single": 50,
-          "return24h": 80
+          "single": 45,
+          "return24h": 70
         },
         "lcv": {
           "single": 85,
@@ -57,7 +57,7 @@ export default {
       "rates": {
         "car": {
           "single": 115,
-          "return24h": 170
+          "return24h": 175
         },
         "lcv": {
           "single": 185,
@@ -320,8 +320,8 @@ export default {
       "lng": 78.7441,
       "rates": {
         "car": {
-          "single": 55,
-          "return24h": 85
+          "single": 60,
+          "return24h": 90
         },
         "lcv": {
           "single": 125,
@@ -802,6 +802,7 @@ export default {
       "state": "Tamil Nadu",
       "lat": 13.043526,
       "lng": 80.149598,
+      "matchRadiusMeters": 15,
       "rates": {
         "car": {
           "single": 55,
@@ -1488,16 +1489,16 @@ export default {
       "lng": 79.71954,
       "rates": {
         "car": {
-          "single": 90,
-          "return24h": 135
+          "single": 135,
+          "return24h": 205
         },
         "lcv": {
-          "single": 145,
-          "return24h": 220
+          "single": 220,
+          "return24h": 330
         },
         "bus": {
-          "single": 305,
-          "return24h": 460
+          "single": 455,
+          "return24h": 685
         }
       }
     },
@@ -4014,8 +4015,8 @@ export default {
       "name": "Merlapaka Fee Plaza",
       "highway": "NH-71",
       "state": "Andhra Pradesh",
-      "lat": 13.703536,
-      "lng": 79.595097,
+      "lat": 13.69344,
+      "lng": 79.60091,
       "rates": {
         "car": {
           "single": 140,
@@ -4762,8 +4763,8 @@ export default {
       "name": "Elevated Section/ Electronic City",
       "highway": "NH-7 (NEW 44)",
       "state": "Karnataka",
-      "lat": 12.84563,
-      "lng": 77.667309,
+      "lat": 12.84741,
+      "lng": 77.67093,
       "rates": {
         "car": {
           "single": 60,

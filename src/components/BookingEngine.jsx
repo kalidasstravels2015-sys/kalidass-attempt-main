@@ -58,6 +58,7 @@ import {
 } from '../utils/routeDistanceAndToll';
 import {
   calculateAirportTransferFare,
+  getOfficialAirportParking,
   MAA_AIRPORT_COORDS,
   CHENNAI_AIRPORT_TERMINALS,
   detectChennaiAirportTerminal,
@@ -66,6 +67,11 @@ import {
 import { getEffectiveOutstationMinDailyKm } from '../utils/outstationFareHelper';
 import { getHillChargeForRoute, detectDestinationStateCode, getStatePermitBreakdown, getMultiStatePermitBreakdown } from '../utils/masterTariff';
 import { buildBookingRateSummarySchema } from '../utils/bookingRateSchema';
+import {
+  evaluateTripDurationFeasibility,
+  formatCompactDriveTime,
+  formatHalfHourNumber,
+} from '../utils/tripDurationFeasibility';
 
 // Local Chennai localities to prevent mistaken outstation bookings inside Chennai
 const CHENNAI_LOCAL_KEYWORDS = [
@@ -214,7 +220,7 @@ function getSmartDefaultReturnDateTime(pickupIso, days = 1, destKeyOrNames = '',
   return defaultRet;
 }
 
-function buildReturnPromptNotice({ targetReturn, days, destLabel, km, minHours, minDays, mode = 'auto' }) {
+function buildReturnPromptNotice({ targetReturn, days, destLabel, km, minHours, minDays, mode = 'auto', feasibility = null }) {
   const dateLabel = formatCompactDateTime(targetReturn) || formatDateTimeDisplay(targetReturn);
   const cleanDest = String(destLabel || 'This route').trim() || 'This route';
   const roundedKm = Number(km) > 0 ? Math.round(Number(km)) : 0;
@@ -222,14 +228,22 @@ function buildReturnPromptNotice({ targetReturn, days, destLabel, km, minHours, 
   const prefix = mode === 'adjusted' ? 'Adjusted to earliest return:' : 'Return auto-selected:';
 
   let reason;
-  if (minDays > 1 && days >= minDays && (!minHours || minHours <= minDays * 24 - 12)) {
+  if (feasibility?.isMultiStopPhysics && feasibility?.driveHours > 0) {
+    const hrs = Math.max(8, Number(minHours) || 8);
+    const driveStr = formatCompactDriveTime(feasibility.driveHours);
+    const dwellStr = formatHalfHourNumber(feasibility.dwellHours);
+    const kmShort = roundedKm > 0 ? `~${roundedKm.toLocaleString('en-IN')} km, ` : '';
+    const stopsCount = Math.max(2, Number(feasibility.stopCount) || 2);
+    reason = `${cleanDest} (${kmShort}~${driveStr} driving + ~${dwellStr}h across ${stopsCount} stops) needs at least ${hrs} hrs.`;
+  } else if (minDays > 1 && days >= minDays && (!minHours || minHours <= minDays * 24 - 12)) {
     reason = `${cleanDest}${kmPart} needs at least ${minDays} days for safe travel.`;
   } else {
     const hrs = Math.max(8, Number(minHours) || 8);
     reason = `${cleanDest}${kmPart} needs at least ${hrs} hrs of travel time.`;
   }
 
-  return { prefix, dateLabel, reason };
+  const tip = feasibility?.lateNightTip || '';
+  return { prefix, dateLabel, reason, tip };
 }
 
 // 5 Standard city packages
@@ -2118,32 +2132,19 @@ export default function BookingEngine({
     setValidationError('');
   };
 
-  // Minimum realistic days & return date/time (scales for multi-stop loop distance ~550 km/day)
-  const effectiveMinDaysForTrip = useMemo(() => {
-    let minD = minDaysForTrip || 1;
-    const chennaiStart = isChennaiOrigin(outstationPickup);
-    if (isMultiStopActive && effectiveRouteDistance?.isMultiStop && Number(effectiveRouteDistance?.totalKm) > 0) {
-      const loopKm = effectiveRouteDistance.tripType === 'oneway'
-        ? Number(effectiveRouteDistance.totalKm) * 2
-        : Number(effectiveRouteDistance.totalKm);
-      minD = Math.max(minD, Math.ceil(loopKm / 550));
-    } else if (!isMultiStopActive && Number(effectiveRouteDistance?.oneWayKm) > 0 && (!chennaiStart || !matchKnownDestination(outstationDrop || ''))) {
-      const estRoundKm = Number(effectiveRouteDistance.oneWayKm) * 2;
-      const singleDayLimitKm = chennaiStart ? 700 : 550;
-      if (estRoundKm > singleDayLimitKm) {
-        minD = Math.max(minD, Math.ceil(estRoundKm / 550));
-      }
-    }
-    return minD;
-  }, [minDaysForTrip, isMultiStopActive, effectiveRouteDistance, outstationPickup, outstationDrop]);
+  const isSelectedHeavyVehicle = useMemo(() => {
+    const vehMeta = findVehicleMeta(selectedVehicleKey);
+    return ['tempo', 'coach'].includes(vehMeta?.category) || Number(vehMeta?.seats || 0) >= 12;
+  }, [selectedVehicleKey, findVehicleMeta]);
 
   const allStopNamesForMin = useMemo(() => {
+    if (isMultiStopActive && activeMultiStops.length >= 2) {
+      return activeMultiStops.map((s) => s?.text).filter(Boolean);
+    }
     return [
-      resolvedDestination.name,
-      outstationDrop,
-      ...extraStops.map((s) => s?.text),
+      outstationDrop || detectedDestination || initialDrop || resolvedDestination.name,
     ].filter(Boolean);
-  }, [resolvedDestination.name, outstationDrop, extraStops]);
+  }, [isMultiStopActive, activeMultiStops, outstationDrop, detectedDestination, initialDrop, resolvedDestination.name]);
 
   const effectiveRoundKmForMin = useMemo(() => {
     if (isMultiStopActive) {
@@ -2158,18 +2159,70 @@ export default function BookingEngine({
     return Number(resolvedDestination.roundTripKm || 0);
   }, [isMultiStopActive, effectiveRouteDistance, resolvedDestination.roundTripKm]);
 
+  const effectiveDurationMinutesForMin = useMemo(() => {
+    if (isMultiStopActive) {
+      if (effectiveRouteDistance?.isMultiStop && Number(effectiveRouteDistance?.durationMinutes) > 0) {
+        return effectiveRouteDistance.tripType === 'oneway'
+          ? Number(effectiveRouteDistance.durationMinutes) * 2
+          : Number(effectiveRouteDistance.durationMinutes);
+      }
+      return 0;
+    }
+    if (Number(effectiveRouteDistance?.durationMinutes) > 0) {
+      return Number(effectiveRouteDistance.durationMinutes) * 2;
+    }
+    return 0;
+  }, [isMultiStopActive, effectiveRouteDistance]);
+
+  const effectiveLegsForMin = useMemo(() => {
+    if (
+      isMultiStopActive &&
+      effectiveRouteDistance?.isMultiStop &&
+      effectiveRouteDistance?.tripType !== 'oneway' &&
+      Array.isArray(effectiveRouteDistance?.legs) &&
+      effectiveRouteDistance.legs.length >= 2
+    ) {
+      return effectiveRouteDistance.legs;
+    }
+    return null;
+  }, [isMultiStopActive, effectiveRouteDistance]);
+
   const isChennaiPickupOrigin = useMemo(() => isChennaiOrigin(outstationPickup), [outstationPickup]);
 
+  const tripFeasibility = useMemo(() => {
+    return evaluateTripDurationFeasibility({
+      pickupIso: pickupDateTime,
+      originText: outstationPickup || 'Chennai',
+      stops: allStopNamesForMin,
+      totalKm: effectiveRoundKmForMin,
+      durationMinutes: effectiveDurationMinutesForMin,
+      legs: effectiveLegsForMin,
+      isMultiStop: isMultiStopActive,
+      isHeavyVehicle: isSelectedHeavyVehicle,
+      knownMinDays: minDaysForTrip || 1,
+    });
+  }, [
+    pickupDateTime,
+    outstationPickup,
+    allStopNamesForMin,
+    effectiveRoundKmForMin,
+    effectiveDurationMinutesForMin,
+    effectiveLegsForMin,
+    isMultiStopActive,
+    isSelectedHeavyVehicle,
+    minDaysForTrip,
+  ]);
+
+  const effectiveMinDaysForTrip = tripFeasibility.minDays;
+
   const minReturnDetails = useMemo(() => {
-    if (!pickupDateTime) return { iso: '', minHours: 8 };
-    return getMinReturnDetails(
-      pickupDateTime,
-      allStopNamesForMin,
-      effectiveRoundKmForMin,
-      effectiveMinDaysForTrip,
-      isChennaiPickupOrigin
-    );
-  }, [pickupDateTime, allStopNamesForMin, effectiveRoundKmForMin, effectiveMinDaysForTrip, isChennaiPickupOrigin]);
+    if (!pickupDateTime) return { iso: '', minHours: 8, feasibility: tripFeasibility };
+    return {
+      iso: tripFeasibility.minReturnIso,
+      minHours: tripFeasibility.minHours,
+      feasibility: tripFeasibility,
+    };
+  }, [pickupDateTime, tripFeasibility]);
 
   const minReturnDateTime = minReturnDetails.iso;
 
@@ -2226,6 +2279,7 @@ export default function BookingEngine({
               minHours: minReturnDetails.minHours,
               minDays: effectiveMinDaysForTrip,
               mode: 'auto',
+              feasibility: tripFeasibility,
             })
           );
           triggerReturnHighlight();
@@ -2240,14 +2294,10 @@ export default function BookingEngine({
       lastAutoAdjustedRef.current &&
       !userEditedReturnRef.current
     ) {
-      const smartRet = getSmartDefaultReturnDateTime(
-        pickupDateTime,
-        effectiveMinDaysForTrip,
-        allStopNamesForMin,
-        effectiveRoundKmForMin,
-        effectiveMinDaysForTrip,
-        isChennaiPickupOrigin
-      );
+      const defaultRet = getDefaultReturnDateTime(pickupDateTime, effectiveMinDaysForTrip);
+      const smartRet = minReturnDateTime && (!defaultRet || defaultRet < minReturnDateTime)
+        ? minReturnDateTime
+        : defaultRet;
       if (smartRet && (outstationDays > effectiveMinDaysForTrip || returnDateTime > smartRet)) {
         setReturnDateTime(smartRet);
         setOutstationDays(effectiveMinDaysForTrip);
@@ -2265,7 +2315,7 @@ export default function BookingEngine({
     minReturnDateTime,
     minReturnDetails.minHours,
     effectiveRoundKmForMin,
-    allStopNamesForMin,
+    tripFeasibility,
     getDisplayRouteLabel,
     triggerReturnHighlight,
   ]);
@@ -2284,12 +2334,22 @@ export default function BookingEngine({
       setValidationError('Pickup date & time cannot be in the past');
     }
 
-    const effectiveDays = Math.max(outstationDays || 1, effectiveMinDaysForTrip || 1);
+    const nextFeasibility = evaluateTripDurationFeasibility({
+      pickupIso: val,
+      originText: outstationPickup || 'Chennai',
+      stops: allStopNamesForMin,
+      totalKm: effectiveRoundKmForMin,
+      durationMinutes: effectiveDurationMinutesForMin,
+      legs: effectiveLegsForMin,
+      isMultiStop: isMultiStopActive,
+      isHeavyVehicle: isSelectedHeavyVehicle,
+      knownMinDays: minDaysForTrip || 1,
+    });
+    const effectiveDays = Math.max(outstationDays || 1, nextFeasibility.minDays || 1);
     const defaultShifted = getDefaultReturnDateTime(val, effectiveDays);
-    const nextMin = getMinReturnDetails(val, allStopNamesForMin, effectiveRoundKmForMin, effectiveMinDaysForTrip, isChennaiPickupOrigin);
-    const needsClamp = Boolean(nextMin.iso && (!defaultShifted || defaultShifted < nextMin.iso));
-    const shiftedReturn = needsClamp ? nextMin.iso : defaultShifted;
-    const nextDays = Math.max(effectiveMinDaysForTrip, getDaysBetween(val, shiftedReturn));
+    const needsClamp = Boolean(nextFeasibility.minReturnIso && (!defaultShifted || defaultShifted < nextFeasibility.minReturnIso));
+    const shiftedReturn = needsClamp ? nextFeasibility.minReturnIso : defaultShifted;
+    const nextDays = Math.max(nextFeasibility.minDays, getDaysBetween(val, shiftedReturn));
 
     setReturnDateTime(shiftedReturn);
     setOutstationDays(nextDays);
@@ -2301,9 +2361,10 @@ export default function BookingEngine({
           days: nextDays,
           destLabel: getDisplayRouteLabel(),
           km: effectiveRoundKmForMin,
-          minHours: nextMin.minHours,
-          minDays: effectiveMinDaysForTrip,
+          minHours: nextFeasibility.minHours,
+          minDays: nextFeasibility.minDays,
           mode: 'auto',
+          feasibility: nextFeasibility,
         })
       );
       triggerReturnHighlight();
@@ -2338,6 +2399,7 @@ export default function BookingEngine({
           minHours: minReturnDetails.minHours,
           minDays: effectiveMinDaysForTrip,
           mode: 'adjusted',
+          feasibility: tripFeasibility,
         })
       );
       triggerReturnHighlight();
@@ -2502,7 +2564,12 @@ export default function BookingEngine({
           effectiveRouteDistance
         );
         const hillCharge = hillInfo.hillCharge || 0;
-        const baseSubtotal = kmCost + totalBata + statePermit + includedToll + hillCharge;
+        const isOutstationAirportPickup = /\b(chennai\s+(international\s+)?airport|meenambakkam|maa\s+airport|t1\s+domestic|t2\s+intl|t4\s+domestic)\b/i.test(outstationPickup || '');
+        const outstationAirportPkg = isOutstationAirportPickup ? getOfficialAirportParking(vKey, tariffConfig) : null;
+        const airportParking = outstationAirportPkg ? outstationAirportPkg.amount : 0;
+        const airportParkingLabel = outstationAirportPkg ? outstationAirportPkg.slabLabel : '';
+        const airportParkingSourceUrl = outstationAirportPkg ? outstationAirportPkg.sourceUrl : OFFICIAL_MAA_MLCP_URL;
+        const baseSubtotal = kmCost + totalBata + statePermit + includedToll + hillCharge + airportParking;
         const taxableAmount = kmCost + totalBata + includedToll + hillCharge;
         const gstAmount = needGst ? Math.round(taxableAmount * 0.05) : 0;
         const totalFare = baseSubtotal + gstAmount;
@@ -2562,6 +2629,9 @@ export default function BookingEngine({
           hillCharge,
           isHillStation: hillInfo.isHillStation,
           hillAcPolicy: hillInfo.acPolicy,
+          airportParking,
+          airportParkingLabel,
+          airportParkingSourceUrl,
           baseSubtotal,
           taxableAmount,
           gstAmount,
@@ -2643,7 +2713,12 @@ export default function BookingEngine({
           effectiveRouteDistance
         );
         const hillCharge = hillInfo.hillCharge || 0;
-        const baseSubtotal = kmCost + totalBata + statePermit + includedToll + hillCharge;
+        const isOutstationAirportPickup = /\b(chennai\s+(international\s+)?airport|meenambakkam|maa\s+airport|t1\s+domestic|t2\s+intl|t4\s+domestic)\b/i.test(outstationPickup || '');
+        const outstationAirportPkg = isOutstationAirportPickup ? getOfficialAirportParking(vKey, tariffConfig) : null;
+        const airportParking = outstationAirportPkg ? outstationAirportPkg.amount : 0;
+        const airportParkingLabel = outstationAirportPkg ? outstationAirportPkg.slabLabel : '';
+        const airportParkingSourceUrl = outstationAirportPkg ? outstationAirportPkg.sourceUrl : OFFICIAL_MAA_MLCP_URL;
+        const baseSubtotal = kmCost + totalBata + statePermit + includedToll + hillCharge + airportParking;
         const taxableAmount = kmCost + totalBata + includedToll + hillCharge;
         const gstAmount = needGst ? Math.round(taxableAmount * 0.05) : 0;
         const totalFare = baseSubtotal + gstAmount;
@@ -2696,6 +2771,9 @@ export default function BookingEngine({
           hillCharge,
           isHillStation: hillInfo.isHillStation,
           hillAcPolicy: hillInfo.acPolicy,
+          airportParking,
+          airportParkingLabel,
+          airportParkingSourceUrl,
           baseSubtotal,
           taxableAmount,
           gstAmount,
@@ -3202,6 +3280,10 @@ Balance: *${balanceAmount}${airportBalanceSuffix}*`;
       ? `\nHill Charge: ₹${currentBreakdown.hillCharge.toLocaleString('en-IN')}`
       : '';
 
+    const outstationAirportParkingLine = Number(currentBreakdown.airportParking) > 0
+      ? `\nAirport Parking: ₹${currentBreakdown.airportParking.toLocaleString('en-IN')}`
+      : '';
+
     const acRuleLine = currentBreakdown.isHillStation
       ? '\nAC: Off on steep climbs'
       : '';
@@ -3240,7 +3322,7 @@ Cab: ${selectedVehicle.name} AC
 
 *FARE DETAILS*
 ${baseFareLines}
-Driver Bata: ₹${driverBata.toLocaleString('en-IN')}${tollBillingLine}${permitLine}${hillLine}${gstLine}${gstinLine}
+Driver Bata: ₹${driverBata.toLocaleString('en-IN')}${tollBillingLine}${permitLine}${hillLine}${outstationAirportParkingLine}${gstLine}${gstinLine}
 *Total Fare: ${fareFormatted}*
 ${extraBlock}${acRuleLine}
 
@@ -3328,6 +3410,7 @@ Balance: *${balanceAmount}${balSuffix}*`;
                 minHours: minReturnDetails.minHours,
                 minDays: effectiveMinDaysForTrip,
                 mode: isMissingReturn ? 'auto' : 'adjusted',
+                feasibility: tripFeasibility,
               })
             );
             triggerReturnHighlight();
@@ -3398,6 +3481,7 @@ Balance: *${balanceAmount}${balSuffix}*`;
 
       if (needsResolve) {
         setIsResolvingRoute(true);
+        let freshlyResolved = null;
         try {
           const res = isMultiReq
             ? await resolveMultiStopRoute({
@@ -3413,11 +3497,58 @@ Balance: *${balanceAmount}${balSuffix}*`;
                 destCoords,
               });
           if (res) {
+            freshlyResolved = res;
             setResolvedRouteDistance({ ...res, resolvedForKey: currentRouteKey });
             setSelectedRouteIndex(0);
           }
         } finally {
           setIsResolvingRoute(false);
+        }
+
+        // Re-check round-trip time feasibility against freshly resolved Google Routes driving time & km
+        if (freshlyResolved && outstationTripType === 'round' && pickupDateTime) {
+          const freshKm = isMultiReq
+            ? (freshlyResolved.tripType === 'oneway' ? Number(freshlyResolved.totalKm || 0) * 2 : Number(freshlyResolved.totalKm || 0))
+            : Number(freshlyResolved.oneWayKm || 0) * 2;
+          const freshDurMins = isMultiReq
+            ? (freshlyResolved.tripType === 'oneway' ? Number(freshlyResolved.durationMinutes || 0) * 2 : Number(freshlyResolved.durationMinutes || 0))
+            : Number(freshlyResolved.durationMinutes || 0) * 2;
+          const freshLegs = isMultiReq && freshlyResolved.tripType !== 'oneway' && Array.isArray(freshlyResolved.legs)
+            ? freshlyResolved.legs
+            : null;
+          const freshFeasibility = evaluateTripDurationFeasibility({
+            pickupIso: pickupDateTime,
+            originText: outstationPickup || 'Chennai',
+            stops: allStopNamesForMin,
+            totalKm: freshKm || effectiveRoundKmForMin,
+            durationMinutes: freshDurMins,
+            legs: freshLegs,
+            isMultiStop: isMultiReq,
+            isHeavyVehicle: isSelectedHeavyVehicle,
+            knownMinDays: minDaysForTrip || 1,
+          });
+          if (freshFeasibility.minReturnIso && (!returnDateTime || returnDateTime < freshFeasibility.minReturnIso)) {
+            const nextDays = Math.max(freshFeasibility.minDays, getDaysBetween(pickupDateTime, freshFeasibility.minReturnIso));
+            userEditedReturnRef.current = false;
+            lastAutoAdjustedRef.current = true;
+            setReturnDateTime(freshFeasibility.minReturnIso);
+            setOutstationDays(nextDays);
+            setValidationError('');
+            setClampedNotice(
+              buildReturnPromptNotice({
+                targetReturn: freshFeasibility.minReturnIso,
+                days: nextDays,
+                destLabel: getDisplayRouteLabel(),
+                km: freshKm || effectiveRoundKmForMin,
+                minHours: freshFeasibility.minHours,
+                minDays: freshFeasibility.minDays,
+                mode: 'adjusted',
+                feasibility: freshFeasibility,
+              })
+            );
+            triggerReturnHighlight();
+            return;
+          }
         }
       }
     }
@@ -4117,6 +4248,11 @@ Balance: *${balanceAmount}${balSuffix}*`;
                       </strong>
                       {' — '}
                       {clampedNotice.reason}
+                      {clampedNotice.tip && (
+                        <span className="block mt-1 text-[10.5px] sm:text-[11px] font-medium text-blue-800/90 dark:text-blue-200/90">
+                          {clampedNotice.tip}
+                        </span>
+                      )}
                     </span>
                   </div>
                   <button
@@ -5283,7 +5419,7 @@ Balance: *${balanceAmount}${balSuffix}*`;
                     </div>
                   )}
 
-                  {activeTab === 'airport' && currentBreakdown.airportParking > 0 && (
+                  {(activeTab === 'airport' || activeTab === 'outstation') && currentBreakdown.airportParking > 0 && (
                     <div
                       className="flex justify-between items-center py-0.5 text-slate-700 dark:text-gray-300"
                       itemProp="priceSpecification"
@@ -5621,7 +5757,7 @@ Balance: *${balanceAmount}${balSuffix}*`;
 
                   {renderStatePermitRow()}
 
-                  {activeTab === 'airport' && currentBreakdown.airportParking > 0 && (
+                  {(activeTab === 'airport' || activeTab === 'outstation') && currentBreakdown.airportParking > 0 && (
                     <div
                       className="flex justify-between items-center py-0.5"
                       itemProp="priceSpecification"

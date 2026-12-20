@@ -240,7 +240,7 @@ assertEq('S07 Mahabalipuram 1D Sedan: 4075', q7Mahab.totalFare, 4075);
 
 const q8MahabTempo = await calculateUnifiedQuote({ pickup: 'Chennai', stops: ['Mahabalipuram'], days: 1, vehicleKey: 'Tempo Traveller', tripType: 'round', offlineOnly: true }, tariffConfig);
 assertEq('S08 Mahabalipuram 1D Tempo: billedKm 300', q8MahabTempo.billedKm, 300);
-assertEq('S08 Mahabalipuram 1D Tempo: totalFare 8255', q8MahabTempo.totalFare, 8255);
+assertEq('S08 Mahabalipuram 1D Tempo: totalFare 8075', q8MahabTempo.totalFare, 8075);
 assertEq('S08 Mahabalipuram 1D Tempo: ₹1,000 advance', q8MahabTempo.advance, 1000);
 
 const q9Tirupati = await calculateUnifiedQuote({ pickup: 'Chennai', stops: ['Tirupati'], days: 1, vehicleKey: 'Swift Dzire', tripType: 'round', offlineOnly: true }, tariffConfig);

@@ -10,7 +10,7 @@ import nhaiTollData from '../data/nhaiTollPlazas.generated.js';
 
 const PLAZA_BY_ID = new Map((nhaiTollData?.plazas || []).map((p) => [p.id, p]));
 const ALL_PLAZAS = nhaiTollData?.plazas || [];
-const MATCH_RADIUS_METERS = 500;
+const MATCH_RADIUS_METERS = 150;
 
 const STATE_CHECKPOST_ANCHORS = [
   { state: 'PY', name: 'Kalapet / Kanagachettykulam (ECR)', lat: 12.0355, lng: 79.858, radiusMeters: 3000 },
@@ -47,27 +47,38 @@ function pointToSegmentDistanceMeters(pLat, pLng, aLat, aLng, bLat, bLng) {
   return Math.sqrt(dx * dx + dy * dy);
 }
 
+function minDistanceToPolylineMeters(lat, lng, coordinates) {
+  let minDist = Infinity;
+  let bestIdx = -1;
+  for (let i = 0; i < coordinates.length - 1; i++) {
+    const [aLng, aLat] = coordinates[i];
+    const [bLng, bLat] = coordinates[i + 1];
+    const minLat = Math.min(aLat, bLat) - 0.02;
+    const maxLat = Math.max(aLat, bLat) + 0.02;
+    const minLng = Math.min(aLng, bLng) - 0.02;
+    const maxLng = Math.max(aLng, bLng) + 0.02;
+    if (lat < minLat || lat > maxLat || lng < minLng || lng > maxLng) continue;
+    const d = pointToSegmentDistanceMeters(lat, lng, aLat, aLng, bLat, bLng);
+    if (d < minDist) {
+      minDist = d;
+      bestIdx = i;
+    }
+  }
+  return { minDist, bestIdx };
+}
+
 export function matchPlazasAlongRoute(coordinates) {
   if (!Array.isArray(coordinates) || coordinates.length < 2) return [];
   const matched = [];
   for (const plaza of ALL_PLAZAS) {
-    let minDist = Infinity;
-    let bestIdx = -1;
-    for (let i = 0; i < coordinates.length - 1; i++) {
-      const [aLng, aLat] = coordinates[i];
-      const [bLng, bLat] = coordinates[i + 1];
-      const minLat = Math.min(aLat, bLat) - 0.02;
-      const maxLat = Math.max(aLat, bLat) + 0.02;
-      const minLng = Math.min(aLng, bLng) - 0.02;
-      const maxLng = Math.max(aLng, bLng) + 0.02;
-      if (plaza.lat < minLat || plaza.lat > maxLat || plaza.lng < minLng || plaza.lng > maxLng) continue;
-      const d = pointToSegmentDistanceMeters(plaza.lat, plaza.lng, aLat, aLng, bLat, bLng);
-      if (d < minDist) {
-        minDist = d;
-        bestIdx = i;
-      }
-    }
+    const { minDist, bestIdx } = minDistanceToPolylineMeters(plaza.lat, plaza.lng, coordinates);
     if (minDist <= (plaza.matchRadiusMeters || MATCH_RADIUS_METERS) && bestIdx >= 0) {
+      if (plaza.gateLine?.before && plaza.gateLine?.after) {
+        const gateRadius = plaza.gateLine.radiusMeters || 60;
+        const bHit = minDistanceToPolylineMeters(plaza.gateLine.before[0], plaza.gateLine.before[1], coordinates);
+        const aHit = minDistanceToPolylineMeters(plaza.gateLine.after[0], plaza.gateLine.after[1], coordinates);
+        if (bHit.minDist > gateRadius || aHit.minDist > gateRadius) continue;
+      }
       matched.push({ plaza, segmentIndex: bestIdx });
     }
   }
@@ -1001,7 +1012,7 @@ export function estimateRoadKmFromCoords(originCoords, destCoords) {
 
 // ── In-memory + sessionStorage cache for free routing responses ──
 const routeMemoryCache = new Map();
-const CACHE_PREFIX = 'kt_route_km_v14:';
+const CACHE_PREFIX = 'kt_route_km_v15:';
 
 function readCachedRoute(cacheKey) {
   if (routeMemoryCache.has(cacheKey)) return routeMemoryCache.get(cacheKey);
@@ -1529,11 +1540,32 @@ export function getNhaiTollClass(vehicleNameOrId = '') {
     return { key: 'bus', label: 'Bus / Coach (Class 3)' };
   }
 
+  // 14S / 17S / 20S Tempo Travellers & Force Urbania carry Class 5 LCV FASTag.
+  // 12-Seater Tempo Traveller (Maxi Cab / LMV ≤7.5t, e.g. TN14AV9837) carries Class 4 (Car / Jeep / Van) FASTag.
+  if (
+    /\b(14|16|17|18|20)\s*-?\s*(seater|s\b)/i.test(v) ||
+    /tempo_(14|16|17|18|20)/i.test(v) ||
+    v.includes('urbania')
+  ) {
+    return { key: 'lcv', label: 'Tempo / LCV (Class 5)' };
+  }
+
+  if (
+    v === 'tempo' ||
+    v === 'tempo_12' ||
+    v.includes('12-seater') ||
+    v.includes('12 seater') ||
+    v.includes('tempo traveller') ||
+    v.includes('tempo traveler')
+  ) {
+    return { key: 'car', label: 'Car / Jeep / Van (Class 4)' };
+  }
+
   const cat = getVehiclePermitCategory(vehicleNameOrId);
   if (cat === 'tempo' || cat === 'coach') {
-    return { key: 'lcv', label: 'Tempo / LCV (Class 2)' };
+    return { key: 'lcv', label: 'Tempo / LCV (Class 5)' };
   }
-  return { key: 'car', label: 'Car / SUV / MUV (Class 1)' };
+  return { key: 'car', label: 'Car / Jeep / Van (Class 4)' };
 }
 
 /**
@@ -2188,13 +2220,11 @@ export function calculateMultiStopToll({
   const legBreakdowns = [];
   const tollAuditWarnings = [];
 
-  // Plazas that Google Routes IN_FASTAG does not track (local municipal/forest fees & Chennai Bypass/NICE).
-  // Kept intact in JSON ledger and excluded from Google overcharge reconciliation so we never underbill them.
+  // Plazas that Google Routes IN_FASTAG does not track (local municipal/forest fees & private NICE Rd).
+  // Note: Chennai Bypass (Vanagaram ₹55 & Surapattu ₹75) IS tracked by Google IN_FASTAG (verified ₹130 total).
   const isGoogleFastagExcludedPlaza = (plaza) => {
     const id = String(plaza?.id || '').toLowerCase();
     return (
-      id === 'vanagaram' ||
-      id === 'surapattu' ||
       id === 'nice-road-blr' ||
       /(munc|municipal|forest|check-post|entry)/.test(id)
     );
@@ -2289,37 +2319,26 @@ export function calculateMultiStopToll({
       !legHasReturn24hDiscount &&
       legFastagCarSingleSum - googleLegCar > 15
     ) {
-      const targetLegToll =
-        tollClass.key === 'car'
-          ? googleLegCar
-          : Math.max(5, Math.round(((googleLegCar / legFastagCarSingleSum) * legToll) / 5) * 5);
-      const delta = targetLegToll - legToll; // negative adjustment
-      if (delta < 0) {
-        legToll += delta;
-        exactToll = Math.max(0, exactToll + delta);
-        const syncItem = {
-          id: `google-fastag-reconcile-leg${i}`,
-          plazaId: 'google-fastag-reconcile',
-          name: 'Live Google FASTag Rate Adjustment',
-          highway: leg.summary || 'NHAI Highway',
-          approxKmInLeg: null,
-          single: delta,
-          return24h: delta,
-          applied: delta,
-          legIndex: i,
-          legLabel: `Leg ${i + 1}: ${String(leg.fromText || '').split(',')[0]} ➔ ${String(leg.toText || '').split(',')[0]}`,
-        };
-        legItems.push(syncItem);
-        flatBreakdown.push(syncItem);
-        tollAuditWarnings.push({
-          legIndex: i,
-          type: 'OVERCHARGE_RECONCILED',
-          googleLegCar,
-          jsonFastagCar: legFastagCarSingleSum,
-          diff: googleLegCar - legFastagCarSingleSum,
-          plazas: legPlazas.map((p) => p.id),
-        });
-      }
+      // Diagnostic warning only — never auto-subtract real verified NHAI plazas
+      // (Google IN_FASTAG omits some active NHAI plazas like Merlapaka NH-71 & Chennai Bypass).
+      tollAuditWarnings.push({
+        legIndex: i,
+        type: 'OVERCHARGE_DRIFT',
+        googleLegCar,
+        jsonFastagCar: legFastagCarSingleSum,
+        diff: googleLegCar - legFastagCarSingleSum,
+        plazas: legPlazas.map((p) => p.id),
+      });
+    } else if (leg?.hasTollRoadStep && legPlazas.length === 0 && googleLegCar === 0) {
+      tollAuditWarnings.push({
+        legIndex: i,
+        type: 'UNPRICED_TOLL_ROAD',
+        googleLegCar: 0,
+        jsonFastagCar: 0,
+        diff: 0,
+        plazas: [],
+        note: `Google flagged ${leg.tollRoadStepCount || 1} toll-road step(s) on Leg ${i + 1} with ₹0 priced`,
+      });
     }
 
     legBreakdowns.push({
@@ -2382,8 +2401,12 @@ export function calculateMultiStopToll({
     }
   }
 
+  const hasUnpricedTollRoad = tollAuditWarnings.some((w) => w.type === 'UNPRICED_TOLL_ROAD');
+  const tollConfidence = hasUnpricedTollRoad ? 'NEEDS_REVIEW' : 'VERIFIED';
+
   return {
     verified: totalCrossings > 0,
+    tollConfidence,
     isMultiStop: true,
     exactToll,
     singleWayToll: exactToll,

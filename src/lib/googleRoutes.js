@@ -168,7 +168,7 @@ async function callComputeRoutes(payload, apiKey, timeoutMs = DEFAULT_TIMEOUT_MS
         'Content-Type': 'application/json',
         'X-Goog-Api-Key': apiKey,
         'X-Goog-FieldMask':
-          'routes.distanceMeters,routes.duration,routes.description,routes.travelAdvisory.tollInfo,routes.legs.distanceMeters,routes.legs.duration,routes.legs.startLocation,routes.legs.endLocation,routes.legs.polyline.encodedPolyline,routes.legs.travelAdvisory.tollInfo',
+          'routes.distanceMeters,routes.duration,routes.description,routes.travelAdvisory.tollInfo,routes.legs.distanceMeters,routes.legs.duration,routes.legs.startLocation,routes.legs.endLocation,routes.legs.polyline.encodedPolyline,routes.legs.travelAdvisory.tollInfo,routes.legs.steps.navigationInstruction',
       },
       body: JSON.stringify(payload),
     });
@@ -317,6 +317,11 @@ export async function computeGoogleRoute({
     const legStates = Array.from(new Set([...(legBorder.crossesStates || []), ...textStates]));
     const legTollPrice = leg?.travelAdvisory?.tollInfo?.estimatedPrice?.[0];
     const googleFastagCarToll = legTollPrice ? Math.max(0, Math.round(Number(legTollPrice.units || 0))) : 0;
+    const rawSteps = Array.isArray(leg?.steps) ? leg.steps : [];
+    const tollRoadStepCount = rawSteps.filter((s) =>
+      /\btoll\b/i.test(String(s?.navigationInstruction?.instructions || ''))
+    ).length;
+    const hasTollRoadStep = tollRoadStepCount > 0;
     return {
       legIndex: i,
       fromText: fromPt.text || `Stop ${i}`,
@@ -331,6 +336,8 @@ export async function computeGoogleRoute({
       summary: route.description ? `Via ${route.description}` : '',
       plazas: legPlazas,
       googleFastagCarToll,
+      hasTollRoadStep,
+      tollRoadStepCount,
       crossesStates: legStates,
       entryCheckpost: legBorder.entryCheckpost || null,
       approachCoords: sampleClientTailApproach(legCoords, 10),

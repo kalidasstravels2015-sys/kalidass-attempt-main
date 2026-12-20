@@ -11,6 +11,7 @@
     "verify:quote-parser": "node scripts/verify-quote-parser.mjs",
     "verify:quote-validation": "node scripts/verify-quote-validation.mjs",
     "audit:tolls": "node --env-file=.env scripts/audit-tolls.mjs",
+    "verify:corridor-tolls": "node --env-file=.env scripts/verify-corridor-tolls.mjs",
     "simulate:quotes": "node scripts/simulate_real_quotes.mjs",
     "prebuild": "npm run sync:pricing && npm run verify:pricing && npm run verify:quote-parser && npm run verify:quote-validation && npm run simulate:quotes",
     "build": "astro build",
