@@ -145,7 +145,8 @@ export default function CustomerOfferControl({
             <input
               type="number"
               min="1"
-              value={discountKm || includedKm || 250}
+              value={discountKm || ''}
+              placeholder={String(includedKm || 250)}
               onChange={(e) => emit('per_km', Number(discountValue) || 1, Number(e.target.value) || 0)}
               className="w-full min-h-[38px] px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold"
             />

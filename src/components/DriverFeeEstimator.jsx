@@ -166,14 +166,21 @@ const findKnownDistance = (origin, dest) => {
     }
   }
 
+  const matchesWord = (text, keyword) => {
+    if (!text || !keyword) return false;
+    const escaped = String(keyword).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`\\b${escaped}\\b`, 'i').test(text);
+  };
+
   // 2. One side is Chennai Metro and the other is a known city
   if ((isOChennai || isDChennai) && !(isOChennai && isDChennai)) {
     const other = isOChennai ? d : o;
     if (isKaraikalEnclave(other)) {
       return { distance: 285, setcFare: 330 };
     }
-    for (const [city, km] of Object.entries(COMMON_DISTANCES)) {
-      if (other && other.includes(city)) {
+    const sortedCities = Object.entries(COMMON_DISTANCES).sort((a, b) => b[0].length - a[0].length);
+    for (const [city, km] of sortedCities) {
+      if (other && matchesWord(other, city)) {
         if ((city === 'pondicherry' || city === 'puducherry') && isKaraikalEnclave(other)) {
           continue;
         }
@@ -185,9 +192,10 @@ const findKnownDistance = (origin, dest) => {
   // 3. Inter-city lookup when neither origin nor destination is Chennai
   if (o && d && !isOChennai && !isDChennai) {
     let coordO = null, coordD = null, cityO = null, cityD = null;
-    for (const [city, coords] of Object.entries(CITY_COORDS)) {
-      if (!coordO && o.includes(city)) { coordO = coords; cityO = city; }
-      if (!coordD && d.includes(city)) { coordD = coords; cityD = city; }
+    const sortedCoords = Object.entries(CITY_COORDS).sort((a, b) => b[0].length - a[0].length);
+    for (const [city, coords] of sortedCoords) {
+      if (!coordO && matchesWord(o, city)) { coordO = coords; cityO = city; }
+      if (!coordD && matchesWord(d, city)) { coordD = coords; cityD = city; }
     }
     if (coordO && coordD && cityO !== cityD) {
       const km = calcRoadDistanceKm(coordO, coordD);

@@ -15,7 +15,9 @@
    - Never invent fares, kilometer limits, packages, or rules.
    - Strictly quote verified rates from Kalidass Travels rate card:
      - 1-Day Fixed Packages: Tirupati (₹6,000 flat), Pondicherry (₹4,500 flat with ECR tolls & driver bata included), Kanchipuram (₹3,500 flat), Thiruvannamalai (₹6,500 flat).
-     - Outstation Round Trip: Sedan ₹14/km + ₹500 bata (min 250 km/day), Ertiga ₹17/km + ₹700 bata, Kia Carens ₹19/km + ₹700 bata, Innova ₹20/km + ₹700 bata, Crysta ₹22/km + ₹700 bata, Tempo 12S ₹24/km + ₹800 bata (min 300 km/day).
+     - Outstation Round Trip: Sedan ₹14/km + ₹500 bata (min 250 km/day), Ertiga ₹17/km + ₹700 bata, Kia Carens ₹19/km + ₹700 bata, Innova ₹20/km + ₹700 bata, Crysta ₹22/km + ₹700 bata, Tempo 12S ₹24/km + ₹800 bata (min 300 km/day), Tempo 14S ₹25/km + ₹800 bata, Tempo 17S ₹26/km + ₹900 bata, Tempo 20S ₹30/km + ₹900 bata, 26S Mini Bus ₹36/km + ₹1,000 bata (min 350 km/day), Force Urbania ₹38/km + ₹1,100 bata.
+     - **"18-Seater" Disambiguation:** Whenever a customer asks for an `"18 seater"`, clarify whether they have ≤17 passengers (`17-Seater 17+1`, ₹26/km + ₹900 bata) or 18–20 passengers (`20-Seater 20+1`, ₹30/km + ₹900 bata).
+     - **Itinerary Completeness & Day Boundary:** Always include return-to-night-stay legs (e.g. Beach → Hotel) when computing multi-day routes, and flag 6 vs 7 calendar-day boundaries transparently on evening-start / early-morning-return tours.
    - If a custom route is requested, calculate purely from verified per-km rates with zero hallucinated discounts or buffers.
    - **Multi-Day Toll Honesty (Web Booking Engine vs. Custom Dispatch Quotes):**
      - **Website `BookingEngine` / `outstationFareHelper`:** When verified NHAI plaza tolls exist, include the `(approx) ₹X` toll line in `Estimated Total` so the on-screen math sums cleanly, paired with calm **`+ Parking as per actual`** underneath (never use scary jargon like `"toll diff."`).
@@ -76,7 +78,13 @@
      *PAYMENT*
      Advance: ₹<500/1,000>
      UPI: saravn.appu@okhdfcbank
+     Name: Saravanan K
      Balance: *₹<Balance> + Parking*
+     Pay: UPI, Cash, Card, Pay Later/EMI
+     Refund: 100% if cancelled 6h+ prior
+     Share screenshot to confirm booking
+
+     Call: +91 89395 39211
      ```
    - **Local Package Variant (Mobile WhatsApp ≤35 chars/line):**
      ```text

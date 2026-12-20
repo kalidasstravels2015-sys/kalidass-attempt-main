@@ -33,6 +33,7 @@ import QuickRepliesModal from './QuickRepliesModal.jsx';
 import WebhookSettingsPanel from './WebhookSettingsPanel.jsx';
 import CustomerOfferControl from './CustomerOfferControl.jsx';
 import { fireCustomWebhook } from './whatsappOpsStore.js';
+import { getStandardAdvanceForVehicle } from '../../../utils/tripSchema.js';
 import {
   PIN_KEY,
   PIN_REMEMBER_UNTIL_KEY,
@@ -587,7 +588,7 @@ export default function CleanOperationsDesk() {
       return;
     }
     const math = computeTripClosingMath(trip);
-    window.open(buildWhatsAppUrl(trip.driverPhone, buildEnhancedDriverDutySlipWA(trip, math)), '_blank');
+    window.open(buildWhatsAppUrl(trip.driverPhone, buildEnhancedDriverDutySlipWA(trip, math)), '_blank', 'noopener,noreferrer');
   };
 
   const handleSendGuestInfo = (trip) => {
@@ -596,7 +597,8 @@ export default function CleanOperationsDesk() {
       setEditingTrip(trip);
       return;
     }
-    window.open(buildWhatsAppUrl(trip.phone, buildCustomerConfirmationWA(trip)), '_blank');
+    const math = computeTripClosingMath(trip);
+    window.open(buildWhatsAppUrl(trip.phone, buildCustomerConfirmationWA(trip, math)), '_blank', 'noopener,noreferrer');
   };
 
   const handleSendQuoteReminder = (trip) => {
@@ -604,7 +606,7 @@ export default function CleanOperationsDesk() {
       showToast('Customer phone missing.', 'error');
       return;
     }
-    window.open(buildWhatsAppUrl(trip.phone, buildFollowUpReminderWA(trip)), '_blank');
+    window.open(buildWhatsAppUrl(trip.phone, buildFollowUpReminderWA(trip)), '_blank', 'noopener,noreferrer');
   };
 
   const handleTogglePaid = (trip) => {
@@ -966,7 +968,13 @@ export default function CleanOperationsDesk() {
                               setConfirmingQuoteTrip(t);
                               setConfirmBaseFareInput(origFare ? String(origFare) : '');
                               setConfirmFareInput(String(t.agreedRate || ''));
-                              setConfirmAdvInput(String(t.advance || '500'));
+                              setConfirmAdvInput(
+                                String(
+                                  Number(t.advance) > 0
+                                    ? t.advance
+                                    : t.suggestedAdvance || getStandardAdvanceForVehicle(t.vehicle)
+                                )
+                              );
                               setConfirmOffer({
                                 discountType: t.discountType || 'none',
                                 discountValue: Number(t.discountValue) || 0,
@@ -1171,24 +1179,28 @@ export default function CleanOperationsDesk() {
           />
         )}
 
-        {activeTab === 'settlements' && (
+        {activeTab === 'settlements' && (() => {
+          const allCompletedTrips = (trips || []).filter(
+            (t) => normalizeManifestStatus(t.manifestStatus) === 'Completed'
+          );
+          return (
           <div className="space-y-3 max-w-4xl mx-auto">
             <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
               <div>
                 <h2 className="font-bold text-sm text-slate-900">Settlements &amp; Reviews</h2>
-                <p className="text-xs text-slate-500">Completed trips &amp; Google review tracking</p>
+                <p className="text-xs text-slate-500">All completed trips &amp; Google review tracking</p>
               </div>
               <span className="text-xs font-mono font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">
-                {byStage.Completed.length} Trips
+                {allCompletedTrips.length} Trips
               </span>
             </div>
-            {byStage.Completed.length === 0 ? (
+            {allCompletedTrips.length === 0 ? (
               <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">
                 No completed trips yet.
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {byStage.Completed.map((trip) => (
+                {allCompletedTrips.map((trip) => (
                   <TripCard
                     key={trip.id}
                     trip={trip}
@@ -1208,7 +1220,8 @@ export default function CleanOperationsDesk() {
               </div>
             )}
           </div>
-        )}
+          );
+        })()}
 
         {activeTab === 'settings' && (
           <div className="space-y-4 max-w-xl mx-auto">
@@ -1458,7 +1471,9 @@ export default function CleanOperationsDesk() {
                       kmBasis: confirmOffer.discountKm || confirmingQuoteTrip.includedKm || 250
                     });
                     setConfirmOffer(calc);
-                    setConfirmFareInput(calc.finalFare ? String(calc.finalFare) : nextBase);
+                    setConfirmFareInput(
+                      calc.discountAmount > 0 ? String(calc.finalFare) : nextBase
+                    );
                   }}
                   className="w-full min-h-[44px] px-3 py-2 border border-slate-300 rounded-xl text-sm font-mono font-bold"
                 />

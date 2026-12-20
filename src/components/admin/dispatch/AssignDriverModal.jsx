@@ -2,7 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { X, Plus, CheckCircle2, Phone, MessageCircle } from 'lucide-react';
 import ContactPickerControl from '../ContactPickerControl.jsx';
 import { formatIndianPlateNumber, normalizeVehicleCategory } from '../../../data/chennaiFleetStandards.js';
-import { buildWhatsAppUrl, buildTripScheduleLine, formatTollSuffix } from '../../../utils/adminBookingHelper.js';
+import {
+  buildWhatsAppUrl,
+  buildTripScheduleLine,
+  formatTollSuffix,
+  isLocalPackageTrip,
+  formatTripRouteDisplay,
+  splitPickupAndMap
+} from '../../../utils/adminBookingHelper.js';
 import { computeTripClosingMath } from './dispatchStore.js';
 
 export default function AssignDriverModal({
@@ -69,7 +76,7 @@ export default function AssignDriverModal({
     if (phoneMatch) namePart = namePart.replace(phoneMatch[0], '');
     if (plateMatch) namePart = namePart.replace(plateMatch[0], '');
     namePart = namePart.replace(/[-:|,]+/g, ' ').trim();
-    if (namePart && !newName) setNewName(namePart);
+    if (namePart) setNewName(namePart);
   };
 
   const handleQuickAddSubmit = (e) => {
@@ -91,22 +98,27 @@ export default function AssignDriverModal({
   };
 
   const handleSendWaOffer = (d) => {
-    const bal = Math.max(0, (Number(trip.agreedRate) || 0) - (Number(trip.advance) || 0));
+    const offerMath = computeTripClosingMath(trip);
+    const bal = offerMath.customerBalanceToCollect;
     const driverMeta = [d.vehicle, d.plate].filter(Boolean).join(' - ');
     const schedLine = buildTripScheduleLine(trip) || `${trip.pickupDate || 'Today'} @ ${trip.pickupTime || 'ASAP'}`;
+    const { pickupText } = splitPickupAndMap(trip.pickupLocation, trip.pickupMapUrl);
+    const isLocal = isLocalPackageTrip(trip);
     const lines = [
       `*KALIDASS TRAVELS — DUTY CHECK*`,
       `Namaskaram ${d.name}${driverMeta ? ` (${driverMeta})` : ''},`,
       `Are you available?`,
       ``,
       `Date & Time: ${schedLine}`,
-      `Pickup: ${trip.pickupLocation || 'Chennai'}`,
-      `Destination: ${trip.dropLocation || trip.route || 'As directed'}`,
+      isLocal
+        ? formatTripRouteDisplay(trip)
+        : `Route: ${formatTripRouteDisplay(trip)}`,
+      `Pickup: ${pickupText}`,
       `Collect: *₹${bal.toLocaleString('en-IN')}${formatTollSuffix(trip.tollPolicy)}*`,
       ``,
       `Reply YES to confirm.`
     ];
-    window.open(buildWhatsAppUrl(d.phone, lines.join('\n')), '_blank');
+    window.open(buildWhatsAppUrl(d.phone, lines.join('\n')), '_blank', 'noopener,noreferrer');
   };
 
   const handleConfirmManual = (e) => {

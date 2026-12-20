@@ -110,4 +110,40 @@ test.describe('BookingEngine Auto-Select Minimum Return Date & User Psychology P
     await expect(engine.locator('label[for="return-datetime-input"]')).toContainText('1 Day');
     await expect(engine.locator('[data-testid="return-date-prompt"]')).toHaveCount(0);
   });
+
+  test('Vadapalani stop never falsely matches Palani: Vadapalani -> Thiruttani -> Mahabalipuram stays 1 Day', async ({ page }) => {
+    const pageErrors = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    const engine = page.locator('#fare-calculator[data-hydrated="true"]');
+    await engine.waitFor({ state: 'visible', timeout: 10000 });
+
+    const pickupInput = engine.locator('#pickup-datetime-input');
+    const returnInput = engine.locator('#return-datetime-input');
+    const dropInput = engine.locator('#drop-input');
+
+    await engine.locator('#pickup-input').fill('Keelkattalai, Chennai');
+    await pickupInput.fill('2026-12-26T05:00');
+    await dropInput.fill('Vadapalani, Chennai');
+
+    await engine.locator('[data-testid="add-stop-ghost-row"]').click();
+    await engine.locator('input[id^="extra-stop-"]').nth(0).fill('Thiruttani');
+
+    await engine.locator('[data-testid="add-stop-ghost-row"]').click();
+    await engine.locator('input[id^="extra-stop-"]').nth(1).fill('Mahabalipuram');
+
+    // Wait briefly for route resolution / auto-sync
+    await page.waitForTimeout(800);
+
+    // Must allow same-day 1 Day return (26 Dec 09:00 PM) and NOT clamp to 27 Dec 05:00 PM (Palani 36h)
+    await returnInput.fill('2026-12-26T21:00');
+    await expect(returnInput).toHaveValue('2026-12-26T21:00');
+    await expect(engine.locator('label[for="return-datetime-input"]')).toContainText('1 Day');
+    await expect(engine.locator('[data-testid="return-date-prompt"]')).toHaveCount(0);
+    await expect(engine.locator('#booking-validation-alert')).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+  });
 });

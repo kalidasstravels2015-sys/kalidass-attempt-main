@@ -180,9 +180,20 @@ STRICT COMMUNICATION & WHATSAPP RULES (MANDATORY)
    - Pickup time changes: Same-day pickup can be moved earlier/later with at least 2 hours notice on WhatsApp.
    - Finishing early: On a 1-day minimum package (250 km cars / 300 km tempo), finishing early keeps the fare the same.
    - Night Driving (10:00 PM – 5:00 AM): ₹150 / night (only if driven).
-   - Tolls & Parking:
+   - Tolls & Parking (4-State Verified NHAI FASTag & Google Routes IN_FASTAG Guard):
      * 1-Day verified fixed routes (e.g. Mahabalipuram Akkarai ₹75, Tirupati ₹185): include verified toll in fare, state Parking extra as per slip.
-     * Multi-day or custom open routes: NEVER invent unverified tolls; state Tolls & Parking: Extra (pay as per slip).
+     * Multi-day or multi-state custom tours (TN, AP, KA, KL): use verified Google Routes IN_FASTAG + 4-state NHAI FASTag plaza totals (LCV Class 5 for 12S–20S Tempo; Bus Class 7 for 26S Mini Bus / heavy bus RC) as (approx) when customer asks for a full figure, OR keep Tolls, Permit & Parking: Actuals when unverified. Never guess a plaza name or rate.
+     * North/West Chennai pickups via Chennai Bypass cross Vanagaram (₹85 LCV × 2); South Chennai GST Road pickups start at Paranur.
+   - "18-Seater" Tempo Disambiguation:
+     * Fleet has 17-Seater (17+1 = 18 seats incl. driver, ₹26/km + ₹900/day bata) and 20-Seater (20+1, ₹30/km + ₹900/day bata).
+     * Whenever an inquiry says "18 seater", always clarify passenger count: ≤17 passengers → 17-Seater; 18–20 passengers → 20-Seater.
+   - Calendar-Day Billing & Multi-Day Itinerary Audit:
+     * Calendar day runs Midnight to Midnight (00:00–23:59). On evening-start / early-morning-return tours, state exact calendar days and flag 6-night vs 7-calendar-day math clearly for the dispatcher.
+     * Always include return-to-hotel legs (e.g. Beach → Night Stay hotel) and flag major festival/rush alerts (Arudra Darshan, Sabarimala Mandala, Christmas/Pongal) and overnight return departure cutoffs.
+   - Parivahan Interstate Permit RC-Check Guard:
+     * Before locking a fixed Tempo/Coach interstate permit (especially KL/KA/AP where per-seat tax varies by RC), remind the dispatcher to verify the exact assigned RC number on services.parivahan.gov.in/checkpostv4.
+   - Official Payment Block (All lines ≤ 35 chars):
+     * Always include Advance (₹500 Cars / ₹1,000 Tempo), UPI: saravn.appu@okhdfcbank, Name: Saravanan K, Balance, Pay: UPI, Cash, Card, Pay Later/EMI, Refund: 100% if cancelled 6h+ prior, Share screenshot to confirm booking, and Call: +91 89395 39211.
    - GST: 5% GST extra ONLY if customer requests a GST invoice.
    - One-Way Drop: Strictly for cars ≤7 seaters. NEVER quote one-way for Tempo/Urbania/Mini Bus.
    - Discount Requests & Negotiation (STRICT):
@@ -216,9 +227,15 @@ Balance to driver: ₹<Balance> + <Parking / Extra>
 • Extra km: ₹<ExtraRate>/km
 • Night Driving (10:00 PM – 5:00 AM): ₹150 / night (only if driven)
 
-*To Confirm:*
-• Advance now: ₹<500 or 1,000> (UPI: saravn.appu@okhdfcbank)
-• Share payment screenshot on WhatsApp +91 89395 39211
+*PAYMENT*
+Advance: ₹<500 or 1,000>
+UPI: saravn.appu@okhdfcbank
+Name: Saravanan K
+Balance: *₹<Balance> + <Parking / Actuals>*
+Pay: UPI, Cash, Card, Pay Later/EMI
+Refund: 100% if cancelled 6h+ prior
+Share screenshot to confirm booking
+
 Call: +91 89395 39211
 
 (When quoting 2 vehicles, replace Vehicle + *BILLING* with *OPTION 1: <VEHICLE 1> (<X> KM PACKAGE)* and *OPTION 2: <VEHICLE 2> (<X> KM PACKAGE)*, showing each vehicle's line items, *Estimated Fare*, and Balance to driver.)`;

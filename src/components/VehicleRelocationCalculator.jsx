@@ -198,14 +198,21 @@ const findKnownRelocationDistance = (origin, dest) => {
     }
   }
 
+  const matchesWord = (text, keyword) => {
+    if (!text || !keyword) return false;
+    const escaped = String(keyword).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`\\b${escaped}\\b`, 'i').test(text);
+  };
+  const sortedDistances = Object.entries(COMMON_DISTANCES).sort((a, b) => b[0].length - a[0].length);
+
   // 2. Chennai metro to/from known city
   if (isOChennai || isDChennai) {
     const other = isOChennai ? d : o;
     if (isKaraikalEnclave(other)) {
       return { distance: 285, setcFare: 330 };
     }
-    for (const [city, km] of Object.entries(COMMON_DISTANCES)) {
-      if (other && other.includes(city)) {
+    for (const [city, km] of sortedDistances) {
+      if (other && matchesWord(other, city)) {
         if ((city === 'pondicherry' || city === 'puducherry') && isKaraikalEnclave(other)) {
           continue;
         }
@@ -220,9 +227,10 @@ const findKnownRelocationDistance = (origin, dest) => {
     let coordD = null;
     let cityO = null;
     let cityD = null;
-    for (const [city, coords] of Object.entries(CITY_COORDS)) {
-      if (!coordO && o.includes(city)) { coordO = coords; cityO = city; }
-      if (!coordD && d.includes(city)) { coordD = coords; cityD = city; }
+    const sortedCoords = Object.entries(CITY_COORDS).sort((a, b) => b[0].length - a[0].length);
+    for (const [city, coords] of sortedCoords) {
+      if (!coordO && matchesWord(o, city)) { coordO = coords; cityO = city; }
+      if (!coordD && matchesWord(d, city)) { coordD = coords; cityD = city; }
     }
     if (coordO && coordD) {
       if (cityO === cityD) return { distance: 35, setcFare: 300 };
@@ -234,8 +242,8 @@ const findKnownRelocationDistance = (origin, dest) => {
   // 4. Single-input fallback when only one field has a known city
   if (!o || !d) {
     const candidate = d || o;
-    for (const [city, km] of Object.entries(COMMON_DISTANCES)) {
-      if (candidate && candidate.includes(city)) {
+    for (const [city, km] of sortedDistances) {
+      if (candidate && matchesWord(candidate, city)) {
         return { distance: km, setcFare: estimateReturnBusFare(km) };
       }
     }

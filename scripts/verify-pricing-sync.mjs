@@ -35,12 +35,12 @@ for (const { slug, expectedKm, expectedSedan, expectedTempo } of shortTourExpect
 // 2. Verify Telangana (TS) permit on Hyderabad (multi-day: includes est. tolls in estimate)
 const hyd = computeOutstationRoundTripEstimate({ destinationText: 'hyderabad', vehicleKey: 'sedan', tariffConfig: tc });
 assertEq('hyderabad statePermit', hyd.statePermit, 500);
-assertEq('hyderabad totalFare', hyd.totalFare, 21750);
+assertEq('hyderabad totalFare', hyd.totalFare, 21760);
 
 // 3. Verify Rameswaram 2-day alignment (includes est. tolls in estimate)
 const ram = computeOutstationRoundTripEstimate({ destinationText: 'rameswaram', vehicleKey: 'sedan', tariffConfig: tc });
 assertEq('rameswaram days', ram.days, 2);
-assertEq('rameswaram totalFare', ram.totalFare, 18102);
+assertEq('rameswaram totalFare', ram.totalFare, 18152);
 
 // 4. Verify chatgpt-product-catalog.csv sync & Rule 11 compliance
 function parseCsvLine(line) {
@@ -260,7 +260,7 @@ if (airportPageSrc.includes('₹650') || airportPageSrc.includes('Airport Parkin
 
 // 8. Verify Option A route parity, 10-vehicle fleet coverage, structured travelGuide & anti-scary toll copy
 const optionAChecks = [
-  ['tirupati-package', 'tirupati', 'sedan', 4835],
+  ['tirupati-package', 'tirupati', 'sedan', 4795],
   ['thiruvannamalai-girivalam-trip', 'thiruvannamalai', 'sedan', 6280],
   ['chidambaram-temple-trip', 'chidambaram', 'sedan', 7372],
   ['vellore-golden-temple', 'vellore', 'sedan', 4575],
@@ -319,7 +319,7 @@ for (const checkFile of [
 }
 
 const llmsMain = fs.readFileSync(path.join(root, 'public/llms.txt'), 'utf8');
-if (!llmsMain.includes('₹4,835') || !llmsMain.includes('₹20,177') || /Tirupati[^.\n]*₹6,000/.test(llmsMain)) {
+if (!llmsMain.includes('₹4,795') || !llmsMain.includes('₹20,177') || /Tirupati[^.\n]*₹6,000/.test(llmsMain)) {
   console.error('STALE PRICING [public/llms.txt]: Tirupati or Munnar not synced to Option A');
   failures++;
 }

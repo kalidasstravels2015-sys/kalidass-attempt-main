@@ -93,7 +93,7 @@
                           "origin": { "type": "string", "example": "Chennai" },
                           "destination": { "type": "string", "example": "Tirupati & Tirumala" },
                           "overview": { "type": "string" },
-                          "starting_price_inr": { "type": "string", "example": "₹4,835" },
+                          "starting_price_inr": { "type": "string", "example": "₹4,795" },
                           "canonical_url": { "type": "string", "example": "https://kalidasstravels.in/services/tirupati-package/" },
                           "booking_whatsapp": { "type": "string" }
                         }

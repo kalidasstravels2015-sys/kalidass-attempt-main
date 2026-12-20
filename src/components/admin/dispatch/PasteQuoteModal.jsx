@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, ClipboardPaste, CheckCircle2 } from 'lucide-react';
+import { X, ClipboardPaste, CheckCircle2, MapPin, Check } from 'lucide-react';
 import ContactPickerControl from '../ContactPickerControl.jsx';
 import CustomerOfferControl from './CustomerOfferControl.jsx';
 import {
@@ -7,9 +7,19 @@ import {
   getTodayIsoIST,
   normalizePhoneNumber,
   computeTripDays,
-  computeCustomerDiscount,
   findLastCustomerOffer
 } from '../../../utils/adminBookingHelper.js';
+import {
+  TRIP_CATEGORY,
+  TRIP_CATEGORY_OPTIONS,
+  LOCAL_PACKAGE_PRESETS,
+  normalizeTripCategory,
+  isLocalPackageTrip,
+  formatLocalPackageLabel,
+  extractCleanLocationAndMap,
+  buildCanonicalRouteString,
+  getStandardAdvanceForVehicle
+} from '../../../utils/tripSchema.js';
 import { ALL_STANDARDIZED_MODELS } from '../../../data/chennaiFleetStandards.js';
 
 export default function PasteQuoteModal({
@@ -26,11 +36,15 @@ export default function PasteQuoteModal({
   const [phone, setPhone] = useState('');
   const [pickupDate, setPickupDate] = useState(getTodayIsoIST());
   const [returnDate, setReturnDate] = useState('');
+  const [returnTime, setReturnTime] = useState('');
   const [pickupTime, setPickupTime] = useState('06:00 AM');
   const [vehicle, setVehicle] = useState('');
-  const [tripCategory, setTripCategory] = useState('Outstation Round Trip');
+  const [tripCategory, setTripCategory] = useState(TRIP_CATEGORY.OUTSTATION_ROUND);
   const [pickupLocation, setPickupLocation] = useState('Chennai');
+  const [pickupMapUrl, setPickupMapUrl] = useState('');
   const [dropLocation, setDropLocation] = useState('');
+  const [flightNumber, setFlightNumber] = useState('');
+  const [terminal, setTerminal] = useState('');
   const [agreedRate, setAgreedRate] = useState('');
   const [quotedFare, setQuotedFare] = useState('');
   const [offer, setOffer] = useState({
@@ -41,28 +55,35 @@ export default function PasteQuoteModal({
     discountLabel: ''
   });
   const [advance, setAdvance] = useState('');
+  const [suggestedAdvance, setSuggestedAdvance] = useState(0);
+  const [includedHrs, setIncludedHrs] = useState('');
   const [includedKm, setIncludedKm] = useState('');
+  const [packageLabel, setPackageLabel] = useState('');
   const [extraKmRate, setExtraKmRate] = useState('');
+  const [extraHrRate, setExtraHrRate] = useState('');
   const [tollPolicy, setTollPolicy] = useState('Extra at Actuals');
   const [manifestStatus, setManifestStatus] = useState('Confirmed');
   const [notes, setNotes] = useState('');
   const [quoteRef, setQuoteRef] = useState('');
   const [extraTerms, setExtraTerms] = useState({});
   const [formError, setFormError] = useState('');
+  const [duplicateConfirmed, setDuplicateConfirmed] = useState(false);
 
-  // Reset form every time modal opens so previous customer data never leaks
-  useEffect(() => {
-    if (!isOpen) return;
+  const resetAllFields = () => {
     setRawText('');
     setCustomerName('');
     setPhone('');
     setPickupDate(getTodayIsoIST());
     setReturnDate('');
+    setReturnTime('');
     setPickupTime('06:00 AM');
     setVehicle('');
-    setTripCategory('Outstation Round Trip');
+    setTripCategory(TRIP_CATEGORY.OUTSTATION_ROUND);
     setPickupLocation('Chennai');
+    setPickupMapUrl('');
     setDropLocation('');
+    setFlightNumber('');
+    setTerminal('');
     setAgreedRate('');
     setQuotedFare('');
     setOffer({
@@ -73,59 +94,73 @@ export default function PasteQuoteModal({
       discountLabel: ''
     });
     setAdvance('');
+    setSuggestedAdvance(0);
+    setIncludedHrs('');
     setIncludedKm('');
+    setPackageLabel('');
     setExtraKmRate('');
+    setExtraHrRate('');
     setTollPolicy('Extra at Actuals');
     setManifestStatus('Confirmed');
     setNotes('');
     setQuoteRef('');
     setExtraTerms({});
     setFormError('');
+    setDuplicateConfirmed(false);
+  };
+
+  // Reset form every time modal opens so previous customer data never leaks
+  useEffect(() => {
+    if (!isOpen) return;
+    resetAllFields();
   }, [isOpen]);
 
+  // Escape key closes modal
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
+
+  const isLocal = tripCategory === TRIP_CATEGORY.LOCAL_PACKAGE;
+  const isAirport = tripCategory === TRIP_CATEGORY.AIRPORT_TRANSFER;
 
   const applyParsedText = (text) => {
     setRawText(text);
     setFormError('');
+    setDuplicateConfirmed(false);
     if (!text.trim()) {
-      setPickupDate(getTodayIsoIST());
-      setReturnDate('');
-      setPickupTime('06:00 AM');
-      setVehicle('');
-      setTripCategory('Outstation Round Trip');
-      setPickupLocation('Chennai');
-      setDropLocation('');
-      setAgreedRate('');
-      setQuotedFare('');
-      setOffer({
-        discountType: 'none',
-        discountValue: 0,
-        discountKm: 0,
-        discountAmount: 0,
-        discountLabel: ''
-      });
-      setAdvance('');
-      setIncludedKm('');
-      setExtraKmRate('');
-      setTollPolicy('Extra at Actuals');
-      setQuoteRef('');
-      setExtraTerms({});
+      resetAllFields();
       return;
     }
     const res = parseWhatsAppBookingText(text);
     const p = res?.parsed || res || {};
 
-    // Cleanly reset quote-derived fields so stale values from an earlier paste never leak in
+    const detectedCategory =
+      normalizeTripCategory(p.tripCategory, p) || TRIP_CATEGORY.OUTSTATION_ROUND;
+    const { text: cleanPickup, mapUrl } = extractCleanLocationAndMap(
+      p.pickupLocation || '',
+      p.pickupMapUrl || ''
+    );
+
     setPickupDate(p.pickupDate || getTodayIsoIST());
-    setReturnDate(p.returnDate || '');
+    setReturnDate(detectedCategory === TRIP_CATEGORY.LOCAL_PACKAGE ? '' : p.returnDate || '');
+    setReturnTime(detectedCategory === TRIP_CATEGORY.LOCAL_PACKAGE ? '' : p.returnTime || '');
     setPickupTime(p.pickupTime || '06:00 AM');
     setVehicle(p.vehicle || '');
-    setTripCategory(p.tripCategory || 'Outstation Round Trip');
-    setPickupLocation(p.pickupLocation || 'Chennai');
-    setDropLocation(p.dropLocation || '');
+    setTripCategory(detectedCategory);
+    setPickupLocation(cleanPickup || 'Chennai');
+    setPickupMapUrl(mapUrl || '');
+    setDropLocation(detectedCategory === TRIP_CATEGORY.LOCAL_PACKAGE ? '' : p.dropLocation || '');
+    setFlightNumber(p.flightNumber || '');
+    setTerminal(p.terminal || '');
     setAgreedRate(p.agreedRate ? String(p.agreedRate) : '');
-    setQuotedFare(p.agreedRate ? String(p.agreedRate) : '');
+    setQuotedFare(p.quotedFare ? String(p.quotedFare) : p.agreedRate ? String(p.agreedRate) : '');
     setOffer({
       discountType: 'none',
       discountValue: 0,
@@ -133,21 +168,42 @@ export default function PasteQuoteModal({
       discountAmount: 0,
       discountLabel: ''
     });
-    const advVal = p.advance ?? p.suggestedAdvance;
-    setAdvance(advVal !== undefined && advVal !== '' ? String(advVal) : '');
+
+    // Only pre-fill Advance Received when text explicitly confirms payment (never auto-book unpaid suggestedAdvance!)
+    setAdvance(p.advance !== undefined && p.advance !== '' ? String(p.advance) : '');
+    setSuggestedAdvance(Number(p.suggestedAdvance) || 0);
+
+    setIncludedHrs(p.includedHrs ? String(p.includedHrs) : '');
     setIncludedKm(p.includedKm ? String(p.includedKm) : '');
+    setPackageLabel(p.packageLabel || '');
     setExtraKmRate(p.extraKmRate ? String(p.extraKmRate) : '');
+    setExtraHrRate(p.extraHrRate ? String(p.extraHrRate) : '');
     setTollPolicy(p.tollPolicy || 'Extra at Actuals');
     setQuoteRef(p.quoteRef || '');
-    if (p.customerName) setCustomerName(p.customerName);
-    if (p.phone) setPhone(p.phone);
-    if (p.notes) setNotes(p.notes);
+    if (p.bookingStatus === 'Quotation') {
+      setManifestStatus('Quotation');
+    }
+
+    // Always overwrite customer fields on re-paste so previous customer info never leaks
+    setCustomerName(p.customerName || '');
+    setPhone(p.phone || '');
+    setNotes(p.notes || '');
+
     setExtraTerms({
       ...(p.driverBata ? { driverBata: p.driverBata } : {}),
       ...(p.statePermit ? { statePermit: p.statePermit } : {}),
+      ...(p.hillCharge ? { hillCharge: p.hillCharge } : {}),
+      ...(p.nightStayCharge ? { nightStayCharge: p.nightStayCharge } : {}),
+      ...(p.gstApplicable ? { gstApplicable: true, gstAmount: p.gstAmount || 0 } : {}),
+      ...(p.companyGstin ? { companyGstin: p.companyGstin } : {}),
+      ...(p.guestName ? { guestName: p.guestName } : {}),
+      ...(p.guestPhone ? { guestPhone: p.guestPhone } : {}),
+      ...(p.paxCount ? { paxCount: p.paxCount } : {}),
+      ...(p.hotelName ? { hotelName: p.hotelName } : {}),
+      ...(p.tourKey ? { tourKey: p.tourKey } : {}),
       ...(p.driverName ? { driverName: p.driverName } : {}),
       ...(p.driverPhone ? { driverPhone: p.driverPhone } : {}),
-      ...(p.dayPlan ? { dayPlan: p.dayPlan } : {})
+      ...(Array.isArray(p.dayPlan) && p.dayPlan.length > 0 ? { dayPlan: p.dayPlan } : {})
     });
   };
 
@@ -165,6 +221,22 @@ export default function PasteQuoteModal({
     }
   };
 
+  const handlePickupChange = (val) => {
+    const { text: cleanLoc, mapUrl, hasExplicitMap } = extractCleanLocationAndMap(val, '');
+    if (hasExplicitMap && mapUrl) {
+      setPickupLocation(cleanLoc || 'Google Maps Pin');
+      setPickupMapUrl(mapUrl);
+    } else {
+      setPickupLocation(val);
+    }
+  };
+
+  const handleSelectLocalPreset = (preset) => {
+    setIncludedHrs(String(preset.hrs));
+    setIncludedKm(String(preset.km));
+    setPackageLabel(preset.label);
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     setFormError('');
@@ -176,30 +248,67 @@ export default function PasteQuoteModal({
       setFormError('Enter or verify Vehicle (never left blank or defaulted).');
       return;
     }
+    if (!pickupDate) {
+      setFormError('Select Pickup Date.');
+      return;
+    }
+    if (!isLocal && !dropLocation.trim()) {
+      setFormError('Enter Drop / Destination (or switch Trip Type to Local Package).');
+      return;
+    }
     const fareNum = Number(agreedRate) || 0;
     if (agreedRate === '' || fareNum <= 0) {
       setFormError('Enter Final Agreed Fare (₹).');
       return;
     }
+
+    const tripId = quoteRef || `KT-${Date.now().toString().slice(-6)}`;
+    const existingDuplicate = quoteRef
+      ? (trips || []).find((t) => String(t.id || '').trim().toLowerCase() === quoteRef.trim().toLowerCase())
+      : null;
+    if (existingDuplicate && !duplicateConfirmed) {
+      setDuplicateConfirmed(true);
+      setFormError(
+        `Ref #${quoteRef} already exists (${existingDuplicate.customerName}). Tap Save Booking again to overwrite, or edit the Ref.`
+      );
+      return;
+    }
+
     const advNum = Number(advance) || 0;
     const cleanPhone = normalizePhoneNumber(phone) || phone.trim();
-    const days = returnDate && pickupDate ? computeTripDays(pickupDate, returnDate) : 1;
-    const finalDrop = dropLocation.trim() || tripCategory.trim() || 'Outstation';
+    const days = !isLocal && returnDate && pickupDate ? computeTripDays(pickupDate, returnDate) : 1;
+    const { text: cleanPickup, mapUrl: extractedMap } = extractCleanLocationAndMap(pickupLocation, pickupMapUrl);
+    const finalPickup = cleanPickup || 'Chennai';
+    const finalMapUrl = extractedMap || pickupMapUrl.trim();
+    const finalDrop = isLocal ? '' : dropLocation.trim();
+    const hrsNum = Number(includedHrs) || 0;
+    const kmNum = Number(includedKm) || 0;
+    const finalPkgLabel = isLocal
+      ? formatLocalPackageLabel({ includedHrs: hrsNum, includedKm: kmNum, packageLabel })
+      : packageLabel.trim();
 
-    onSaveTrip({
-      id: quoteRef || `KT-${Date.now().toString().slice(-6)}`,
+    const draftTrip = {
+      id: tripId,
       quoteRef: quoteRef || '',
       customerName: customerName.trim() || 'Customer',
       phone: cleanPhone,
       pickupDate: pickupDate || getTodayIsoIST(),
-      returnDate: returnDate || '',
+      returnDate: isLocal ? '' : returnDate || '',
+      returnTime: isLocal ? '' : returnTime.trim(),
       days,
       pickupTime: pickupTime.trim() || '06:00 AM',
       vehicle: vehicle.trim(),
-      tripCategory: tripCategory.trim() || 'Outstation',
-      pickupLocation: pickupLocation.trim() || 'Chennai',
+      tripCategory,
+      pickupLocation: finalPickup,
+      pickupMapUrl: finalMapUrl,
       dropLocation: finalDrop,
-      route: `${pickupLocation.trim() || 'Chennai'} -> ${finalDrop}`,
+      flightNumber: flightNumber.trim(),
+      terminal: terminal.trim(),
+      packageLabel: finalPkgLabel,
+      includedHrs: hrsNum,
+      includedKm: kmNum,
+      extraKmRate: Number(extraKmRate) || 0,
+      extraHrRate: Number(extraHrRate) || 0,
       agreedRate: fareNum,
       quotedFare: offer.discountAmount > 0 ? Number(quotedFare) || fareNum + offer.discountAmount : 0,
       discountType: offer.discountAmount > 0 ? offer.discountType : 'none',
@@ -207,10 +316,9 @@ export default function PasteQuoteModal({
       discountKm: offer.discountAmount > 0 ? Number(offer.discountKm) || 0 : 0,
       discountAmount: offer.discountAmount > 0 ? Number(offer.discountAmount) || 0 : 0,
       discountLabel: offer.discountAmount > 0 ? offer.discountLabel || '' : '',
+      suggestedAdvance: suggestedAdvance || getStandardAdvanceForVehicle(vehicle),
       advance: advNum,
       balance: Math.max(0, fareNum - advNum),
-      includedKm: Number(includedKm) || 0,
-      extraKmRate: Number(extraKmRate) || 0,
       tollPolicy: tollPolicy || 'Extra at Actuals',
       manifestStatus,
       commissionPct: '',
@@ -218,13 +326,17 @@ export default function PasteQuoteModal({
       notes: notes.trim(),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
-    });
+    };
+
+    draftTrip.route = buildCanonicalRouteString(draftTrip);
+    onSaveTrip(draftTrip);
     onClose();
   };
 
   const fareNum = Number(agreedRate) || 0;
   const advNum = Number(advance) || 0;
   const balancePreview = Math.max(0, fareNum - advNum);
+  const quickAdvanceAmt = suggestedAdvance || getStandardAdvanceForVehicle(vehicle);
 
   return (
     <div
@@ -241,7 +353,7 @@ export default function PasteQuoteModal({
         <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
           <div>
             <h3 className="font-bold text-base text-slate-900">Paste WhatsApp Quotation</h3>
-            <p className="text-[11px] text-slate-500">Paste customer quote, verify fare &amp; advance, save directly.</p>
+            <p className="text-[11px] text-slate-500">Paste customer quote, verify trip type &amp; rates, save directly.</p>
           </div>
           <button
             type="button"
@@ -275,6 +387,74 @@ export default function PasteQuoteModal({
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="space-y-3">
+          {/* Canonical Trip Category Selector (M3 Filled Tonal pills) */}
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 mb-1.5">Trip Type</label>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                TRIP_CATEGORY.LOCAL_PACKAGE,
+                TRIP_CATEGORY.OUTSTATION_ROUND,
+                TRIP_CATEGORY.OUTSTATION_ONEWAY,
+                TRIP_CATEGORY.AIRPORT_TRANSFER,
+                TRIP_CATEGORY.TOUR_PACKAGE
+              ].map((cat) => {
+                const active = tripCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => {
+                      setTripCategory(cat);
+                      if (cat === TRIP_CATEGORY.LOCAL_PACKAGE) {
+                        setDropLocation('');
+                        setReturnDate('');
+                      }
+                    }}
+                    className={`min-h-[34px] px-2.5 py-1 rounded-xl text-[11px] font-bold flex items-center gap-1 border transition ${
+                      active
+                        ? 'bg-blue-50 text-blue-900 border-blue-300 ring-1 ring-blue-200'
+                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {active && <Check className="w-3 h-3 text-blue-700" />}
+                    <span>{cat}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Local Package Quick Presets */}
+          {isLocal && (
+            <div className="bg-blue-50/60 border border-blue-200/80 rounded-xl p-2.5 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-blue-950">Local Hourly Package</span>
+                {packageLabel && (
+                  <span className="text-[11px] font-mono font-bold text-blue-800">{packageLabel}</span>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {LOCAL_PACKAGE_PRESETS.map((preset) => {
+                  const selected = Number(includedHrs) === preset.hrs && Number(includedKm) === preset.km;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => handleSelectLocalPreset(preset)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+                        selected
+                          ? 'bg-blue-600 text-white border-blue-600'
+                          : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
               <div className="flex items-center justify-between mb-1">
@@ -362,38 +542,85 @@ export default function PasteQuoteModal({
               </datalist>
             </div>
 
-            <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Return Date (if multi-day)</label>
-              <input
-                type="date"
-                value={returnDate}
-                onChange={(e) => setReturnDate(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium"
-              />
-            </div>
+            {!isLocal && (
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Return Date (if multi-day)</label>
+                <input
+                  type="date"
+                  value={returnDate}
+                  onChange={(e) => setReturnDate(e.target.value)}
+                  className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium"
+                />
+              </div>
+            )}
 
-            <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Pickup Location</label>
+            <div className={isLocal ? 'sm:col-span-2' : ''}>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Pickup Location / Address</label>
               <input
                 type="text"
                 value={pickupLocation}
-                onChange={(e) => setPickupLocation(e.target.value)}
-                placeholder="Chennai"
+                onChange={(e) => handlePickupChange(e.target.value)}
+                placeholder="Landmark, area, or paste Google Maps link"
                 className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium"
               />
+              {pickupMapUrl && (
+                <div className="mt-1 flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[10px] text-emerald-800">
+                  <span className="flex items-center gap-1 truncate font-medium">
+                    <MapPin className="w-3 h-3 shrink-0" />
+                    <span className="truncate">{pickupMapUrl}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPickupMapUrl('')}
+                    className="text-emerald-700 hover:text-emerald-950 font-bold shrink-0"
+                  >
+                    Clear
+                  </button>
+                </div>
+              )}
             </div>
 
-            <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Drop / Destination *</label>
-              <input
-                type="text"
-                required
-                value={dropLocation}
-                onChange={(e) => setDropLocation(e.target.value)}
-                placeholder="e.g. Tirupati / Pondicherry"
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium"
-              />
-            </div>
+            {!isLocal && (
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Drop / Destination *</label>
+                <input
+                  type="text"
+                  required
+                  value={dropLocation}
+                  onChange={(e) => setDropLocation(e.target.value)}
+                  placeholder="e.g. Tirupati / Pondicherry"
+                  className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium"
+                />
+              </div>
+            )}
+
+            {isAirport && (
+              <>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Terminal</label>
+                  <select
+                    value={terminal}
+                    onChange={(e) => setTerminal(e.target.value)}
+                    className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-800"
+                  >
+                    <option value="">Select Terminal</option>
+                    <option value="T1 Domestic">T1 Domestic</option>
+                    <option value="T4 Domestic">T4 Domestic</option>
+                    <option value="T2 Intl">T2 International</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Flight Number</label>
+                  <input
+                    type="text"
+                    value={flightNumber}
+                    onChange={(e) => setFlightNumber(e.target.value.toUpperCase())}
+                    placeholder="e.g. 6E 512 / EK 544"
+                    className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono uppercase"
+                  />
+                </div>
+              </>
+            )}
 
             <div>
               <label className="block text-[11px] font-bold text-slate-600 mb-1">Final Agreed Fare (₹) *</label>
@@ -415,19 +642,30 @@ export default function PasteQuoteModal({
                     });
                   }
                 }}
-                placeholder="e.g. 5500"
+                placeholder="e.g. 1800"
                 className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Advance Received (₹)</label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-[11px] font-bold text-slate-600">Advance Received (₹)</label>
+                {Number(advance) <= 0 && quickAdvanceAmt > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setAdvance(String(quickAdvanceAmt))}
+                    className="text-[10px] font-bold text-blue-700 hover:underline"
+                  >
+                    + Mark ₹{quickAdvanceAmt} Paid
+                  </button>
+                )}
+              </div>
               <input
                 type="number"
                 min="0"
                 value={advance}
                 onChange={(e) => setAdvance(e.target.value)}
-                placeholder="0"
+                placeholder="0 (if unpaid)"
                 className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold"
               />
             </div>
@@ -449,15 +687,38 @@ export default function PasteQuoteModal({
             }}
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div className={`grid grid-cols-2 ${isLocal ? 'sm:grid-cols-4' : 'sm:grid-cols-3'} gap-2.5`}>
+            {isLocal && (
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Included Hrs</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={includedHrs}
+                  onChange={(e) => {
+                    setIncludedHrs(e.target.value);
+                    if (e.target.value && includedKm) {
+                      setPackageLabel(`${e.target.value} Hr / ${includedKm} km`);
+                    }
+                  }}
+                  placeholder="e.g. 5"
+                  className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-medium"
+                />
+              </div>
+            )}
             <div>
               <label className="block text-[11px] font-bold text-slate-600 mb-1">Included KM</label>
               <input
                 type="number"
                 min="0"
                 value={includedKm}
-                onChange={(e) => setIncludedKm(e.target.value)}
-                placeholder="e.g. 390"
+                onChange={(e) => {
+                  setIncludedKm(e.target.value);
+                  if (isLocal && includedHrs && e.target.value) {
+                    setPackageLabel(`${includedHrs} Hr / ${e.target.value} km`);
+                  }
+                }}
+                placeholder={isLocal ? 'e.g. 50' : 'e.g. 300'}
                 className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-medium"
               />
             </div>
@@ -468,12 +729,41 @@ export default function PasteQuoteModal({
                 min="0"
                 value={extraKmRate}
                 onChange={(e) => setExtraKmRate(e.target.value)}
-                placeholder="e.g. 14"
+                placeholder="e.g. 15"
                 className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-medium"
               />
             </div>
+            {isLocal ? (
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Extra Hr (₹/hr)</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={extraHrRate}
+                  onChange={(e) => setExtraHrRate(e.target.value)}
+                  placeholder="e.g. 150"
+                  className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-medium"
+                />
+              </div>
+            ) : (
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Toll Policy</label>
+                <select
+                  value={tollPolicy}
+                  onChange={(e) => setTollPolicy(e.target.value)}
+                  className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-800"
+                >
+                  <option value="Extra at Actuals">Toll &amp; Parking Extra</option>
+                  <option value="Toll Included, Parking Extra">Toll Included, Parking Extra</option>
+                  <option value="All-Inclusive">All-Inclusive</option>
+                </select>
+              </div>
+            )}
+          </div>
+
+          {isLocal && (
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Toll Policy</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Toll &amp; Parking Policy</label>
               <select
                 value={tollPolicy}
                 onChange={(e) => setTollPolicy(e.target.value)}
@@ -484,7 +774,7 @@ export default function PasteQuoteModal({
                 <option value="All-Inclusive">All-Inclusive</option>
               </select>
             </div>
-          </div>
+          )}
 
           <div className="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
             <span className="text-slate-600 font-medium">
@@ -504,12 +794,12 @@ export default function PasteQuoteModal({
             type="text"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Optional notes (e.g. Hindi speaking driver, toll extra)..."
+            placeholder="Optional notes (e.g. Hindi speaking driver, landmark)..."
             className="w-full min-h-[42px] px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs"
           />
 
           {formError && (
-            <div className="px-3 py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold">
+            <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold">
               {formError}
             </div>
           )}

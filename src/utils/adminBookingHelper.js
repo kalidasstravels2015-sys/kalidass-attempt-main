@@ -3,22 +3,23 @@
 // zero-breaking-change Google Sheet metadata encoding, and WA message builders.
 
 import { isVehicleEligibleForOneWay } from './routeDistanceAndToll.js';
+import {
+  TRIP_CATEGORY,
+  TRIP_CATEGORY_OPTIONS,
+  LOCAL_PACKAGE_PRESETS,
+  normalizeTripCategory,
+  isLocalPackageTrip,
+  formatLocalPackageLabel,
+  extractCleanLocationAndMap,
+  formatTripRouteDisplay
+} from './tripSchema.js';
 
-export const TRIP_CATEGORIES = [
-  'Local Chennai Rental',
-  'Outstation Round Trip',
-  'Outstation One-Way Drop',
-  'Multi-Day Custom Itinerary',
-  'Tour Package',
-  'Airport Transfer'
-];
+export { TRIP_CATEGORY, normalizeTripCategory, isLocalPackageTrip, formatLocalPackageLabel, formatTripRouteDisplay };
+
+export const TRIP_CATEGORIES = TRIP_CATEGORY_OPTIONS;
 
 export const LOCAL_PACKAGES = [
-  { id: '4hr_40km', key: 'local_4hr_pkg', label: '4 Hr / 40 Km', hrs: 4, km: 40 },
-  { id: '5hr_50km', key: 'local_5hr_pkg', label: '5 Hr / 50 Km', hrs: 5, km: 50 },
-  { id: '8hr_80km', key: 'local_8hr_pkg', label: '8 Hr / 80 Km', hrs: 8, km: 80 },
-  { id: '10hr_100km', key: 'local_10hr_pkg', label: '10 Hr / 100 Km', hrs: 10, km: 100 },
-  { id: '12hr_120km', key: 'local_12hr_pkg', label: '12 Hr / 120 Km', hrs: 12, km: 120 },
+  ...LOCAL_PACKAGE_PRESETS,
   { id: 'custom', key: '', label: 'Custom Package', hrs: 0, km: 0 }
 ];
 
@@ -131,6 +132,7 @@ export function getWhatsAppDigits(rawPhone) {
 
 export function stripWhatsAppIcons(text = '') {
   return String(text || '')
+    .replace(/\u2794/g, '→')
     .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0E}\u{FE0F}\u{200D}]/gu, '')
     .replace(/^[ \t]+/gm, '')
     .replace(/\n{3,}/g, '\n\n')
@@ -405,9 +407,10 @@ export function isOverdueWithoutDriver(trip, nowMs = Date.now()) {
   return nowMs >= pickupMs;
 }
 
-function parseNaturalDate(text, fallbackYear) {
-  const now = new Date();
-  const yearNow = fallbackYear || now.getFullYear();
+function parseNaturalDate(text, fallbackYear, explicitYearFound = false) {
+  const todayIst = getTodayIsoIST();
+  const [istYear, istMonth] = todayIst.split('-').map(Number);
+  const yearNow = fallbackYear || istYear;
   const s = String(text || '').trim();
 
   // DD-MM-YYYY or DD/MM/YYYY
@@ -432,11 +435,10 @@ function parseNaturalDate(text, fallbackYear) {
       const dd = String(dayNum).padStart(2, '0');
       const mm = String(mon).padStart(2, '0');
       let yyyy = m[3] ? Number(m[3]) : yearNow;
-      // Smart year rollover if no explicit year and month is >2 months behind today (e.g. quoting in Dec for Jan)
-      if (!m[3] && !fallbackYear) {
-        const currentMonth = now.getMonth() + 1;
-        if (mon < currentMonth - 2) {
-          yyyy = yearNow + 1;
+      // Smart year rollover if no explicit year in quote and month is >2 months behind today (e.g. quoting in Dec for Jan)
+      if (!m[3] && !explicitYearFound) {
+        if (mon < istMonth - 2) {
+          yyyy = istYear + 1;
         }
       }
       return `${yyyy}-${mm}-${dd}`;
@@ -452,10 +454,9 @@ function parseNaturalDate(text, fallbackYear) {
       const dd = String(dayNum).padStart(2, '0');
       const mm = String(mon).padStart(2, '0');
       let yyyy = m[3] ? Number(m[3]) : yearNow;
-      if (!m[3] && !fallbackYear) {
-        const currentMonth = now.getMonth() + 1;
-        if (mon < currentMonth - 2) {
-          yyyy = yearNow + 1;
+      if (!m[3] && !explicitYearFound) {
+        if (mon < istMonth - 2) {
+          yyyy = istYear + 1;
         }
       }
       return `${yyyy}-${mm}-${dd}`;
@@ -493,6 +494,8 @@ export function encodeTripForSheet(trip) {
   const cleanNotes = getCleanNotes(trip.notes);
   const meta = {};
   if (trip.returnDate && trip.returnDate !== trip.pickupDate) meta.returnDate = trip.returnDate;
+  if (trip.returnTime) meta.returnTime = String(trip.returnTime).trim();
+  if (trip.pickupMapUrl) meta.pickupMapUrl = String(trip.pickupMapUrl).trim();
   if (Number(trip.days) > 1) meta.days = Number(trip.days);
   if (trip.paxCount) meta.paxCount = String(trip.paxCount).trim();
   if (trip.guestName) meta.guestName = String(trip.guestName).trim();
@@ -508,6 +511,11 @@ export function encodeTripForSheet(trip) {
   if (Number(trip.extraKmRate) > 0) meta.extraKmRate = Number(trip.extraKmRate);
   if (Number(trip.extraHrRate) > 0) meta.extraHrRate = Number(trip.extraHrRate);
   if (Number(trip.nightStayCharge) > 0) meta.nightStayCharge = Number(trip.nightStayCharge);
+  if (Number(trip.hillCharge) > 0) meta.hillCharge = Number(trip.hillCharge);
+  if (trip.gstApplicable) meta.gstApplicable = true;
+  if (Number(trip.gstAmount) > 0) meta.gstAmount = Number(trip.gstAmount);
+  if (trip.companyGstin) meta.companyGstin = String(trip.companyGstin).trim();
+  if (Number(trip.suggestedAdvance) > 0) meta.suggestedAdvance = Number(trip.suggestedAdvance);
   if (trip.tollPolicy) meta.tollPolicy = String(trip.tollPolicy).trim();
   if (Number(trip.statePermit) > 0) meta.statePermit = Number(trip.statePermit);
   if (Number(trip.driverBata) > 0) meta.driverBata = Number(trip.driverBata);
@@ -596,12 +604,22 @@ export function decodeTripFromSheet(row) {
   const status = normalizeManifestStatus(row.manifestStatus);
   const agreed = Number(row.agreedRate) || 0;
   const adv = Number(row.advance) || 0;
-  const computedBalance = status === 'Completed' ? 0 : Math.max(0, agreed - adv);
+  const tollCh = Number(meta.tollCharges ?? row.tollCharges ?? 0) || 0;
+  const parkCh = Number(meta.parkingCharges ?? row.parkingCharges ?? 0) || 0;
+  const hasExplicitExtras = tollCh > 0 || parkCh > 0 || Number(meta.otherExtras ?? row.otherExtras ?? 0) > 0;
+  const otherEx = hasExplicitExtras
+    ? Number(meta.otherExtras ?? row.otherExtras ?? 0) || 0
+    : Number(meta.extraCharges ?? row.extraCharges ?? 0) || 0;
+  const custFuelAdv = Number(meta.customerFuelAdvance ?? row.customerFuelAdvance ?? 0) || 0;
+  const grossBill = agreed + tollCh + parkCh + otherEx;
+  const computedBalance = status === 'Completed' ? 0 : Math.max(0, grossBill - adv - custFuelAdv);
 
   return {
     ...row,
     pickupDate,
     returnDate,
+    returnTime: String(meta.returnTime ?? row.returnTime ?? ''),
+    pickupMapUrl: String(meta.pickupMapUrl ?? row.pickupMapUrl ?? ''),
     days,
     balance: computedBalance,
     paxCount: String(row.paxCount || meta.paxCount || ''),
@@ -618,6 +636,11 @@ export function decodeTripFromSheet(row) {
     extraKmRate: Number(meta.extraKmRate ?? row.extraKmRate) || 0,
     extraHrRate: Number(meta.extraHrRate ?? row.extraHrRate) || 0,
     nightStayCharge: Number(meta.nightStayCharge ?? row.nightStayCharge) || 0,
+    hillCharge: Number(meta.hillCharge ?? row.hillCharge) || 0,
+    gstApplicable: Boolean(meta.gstApplicable || row.gstApplicable),
+    gstAmount: Number(meta.gstAmount ?? row.gstAmount) || 0,
+    companyGstin: String(meta.companyGstin ?? row.companyGstin ?? ''),
+    suggestedAdvance: Number(meta.suggestedAdvance ?? row.suggestedAdvance) || 0,
     tollPolicy: String(meta.tollPolicy ?? row.tollPolicy ?? ''),
     statePermit: Number(meta.statePermit ?? row.statePermit) || 0,
     driverBata: Number(meta.driverBata ?? row.driverBata) || 0,
@@ -779,10 +802,13 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
   const lower = text.toLowerCase();
   const parsed = {};
   const highlights = [];
-  const defaultYear = (text.match(/\b(202\d)\b/) || [])[1] ? Number(text.match(/\b(202\d)\b/)[1]) : new Date().getFullYear();
+  const explicitYearMatch = text.match(/\b(202\d)\b/);
+  const explicitYearFound = Boolean(explicitYearMatch);
+  const defaultYear = explicitYearMatch ? Number(explicitYearMatch[1]) : Number(getTodayIsoIST().slice(0, 4));
 
   // 1. Quote Ref (e.g., Ref: Q-141126-4, Ref: KT/19NOV/02, Quote Ref: #...)
-  const refMatch = text.match(/(?:Quote\s*Ref|Ref)\s*[:#-]?\s*([A-Za-z0-9#/_-]{4,})/i);
+  // Require word boundary on both sides + separator so "Preferred:" or "Refundable" never falsely match!
+  const refMatch = text.match(/\b(?:Quote\s*Ref|Ref(?:\s*ID)?)\b\s*[:#-]\s*([A-Za-z0-9#/_-]{4,})/i);
   if (refMatch) {
     parsed.quoteRef = normalizeUnifiedTripId(refMatch[1].replace(/[)*.]+$/, '').trim());
     highlights.push(`Ref: ${parsed.quoteRef}`);
@@ -865,8 +891,8 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
     }
   }
 
-  // 3. Guest Name, Pax Count, Hotel
-  const guestMatch = text.match(/(?:Guest|Passenger|Customer|Name)\s*:\s*([^\n\r]+)/i);
+  // 3. Guest Name, Pax Count, Hotel (line-anchored so "Driver Name:" / "Hotel Name:" never hijack customerName)
+  const guestMatch = text.match(/^(?:[-•*]\s*)?(?:Guest|Passenger|Customer|Name)\s*:\s*([^\n\r]+)/im);
   if (guestMatch) {
     let rawGuest = guestMatch[1].trim();
     const paxInGuest = rawGuest.match(/\(?\s*(\d+\s*(?:pax|adults?|people|persons?|members?)(?:\s*\+\s*\d+\s*kids?)?)\s*\)?/i);
@@ -882,10 +908,41 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
     const paxMatch = text.match(/\b(\d+)\s*(?:pax|passengers?|persons?|people|adults?)\b/i);
     if (paxMatch) parsed.paxCount = `${paxMatch[1]} Pax`;
   }
-  const hotelMatch = text.match(/Hotel\s*:\s*([^\n\r]+)/i);
+  const hotelMatch = text.match(/^(?:[-•*]\s*)?Hotel\s*:\s*([^\n\r]+)/im);
   if (hotelMatch) {
     parsed.hotelName = hotelMatch[1].trim();
     parsed.pickupLocation = parsed.hotelName;
+  }
+
+  // 3b. Explicit Location: / Pickup Location: / Map: / Flight: / Terminal: lines
+  const mapLineMatch = text.match(/^(?:[-•*]\s*)?Map\s*:\s*(https?:\/\/[^\s\r\n]+)/im);
+  if (mapLineMatch) {
+    parsed.pickupMapUrl = mapLineMatch[1].trim();
+  }
+  const explicitLocationMatch = text.match(/^(?:[-•*]\s*)?(?:Pickup\s*Location|Location|Address)\s*:\s*([^\n\r]+)/im);
+  if (explicitLocationMatch) {
+    const { text: cleanLoc, mapUrl, hasExplicitMap } = extractCleanLocationAndMap(
+      explicitLocationMatch[1].trim(),
+      parsed.pickupMapUrl
+    );
+    if (cleanLoc) parsed.pickupLocation = cleanLoc;
+    if (hasExplicitMap && mapUrl) parsed.pickupMapUrl = mapUrl;
+  }
+  const flightLineMatch = text.match(/^(?:[-•*]\s*)?Flight\s*:\s*([^\n\r]+)/im);
+  if (flightLineMatch) {
+    const fVal = flightLineMatch[1].trim();
+    const termInFlight = fVal.match(/\b(T[1-4](?:\s*(?:Domestic|Intl|International))?)\b/i);
+    if (termInFlight) {
+      parsed.terminal = termInFlight[1].trim();
+      const cleanedFlight = fVal.replace(termInFlight[0], '').replace(/[()\-–]+/g, ' ').replace(/\s+/g, ' ').trim();
+      if (cleanedFlight) parsed.flightNumber = cleanedFlight;
+    } else {
+      parsed.flightNumber = fVal;
+    }
+  }
+  const terminalLineMatch = text.match(/^(?:[-•*]\s*)?Terminal\s*:\s*([^\n\r]+)/im);
+  if (terminalLineMatch && !parsed.terminal) {
+    parsed.terminal = terminalLineMatch[1].trim();
   }
 
   // 4. Vehicle detection
@@ -957,38 +1014,51 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
     const returnLineMatch = text.match(/^(?:[-•*]\s*)?(?:Return|Drop[\s-]?off|End|Drop\s*Date)\s*[:\-]\s*([^\n\r]+)/im);
 
     if (pickupLineMatch) {
-      const pDate = parseNaturalDate(pickupLineMatch[1], defaultYear);
+      const pDate = parseNaturalDate(pickupLineMatch[1], defaultYear, explicitYearFound);
       if (pDate) parsed.pickupDate = pDate;
       const pTime = pickupLineMatch[1].match(/(\d{1,2}\s*:\s*\d{2}\s*(?:AM|PM))/i);
       if (pTime) parsed.pickupTime = normalizeExtractedTime(pTime[1]);
+      // If Pickup: line contains a location/Maps URL (not a date/time), extract it
+      if (!pDate && !pTime && !parsed.pickupLocation) {
+        const { text: cleanLoc, mapUrl, hasExplicitMap } = extractCleanLocationAndMap(
+          pickupLineMatch[1].trim(),
+          parsed.pickupMapUrl
+        );
+        if (cleanLoc) parsed.pickupLocation = cleanLoc;
+        if (hasExplicitMap && mapUrl) parsed.pickupMapUrl = mapUrl;
+      }
     }
     if (returnLineMatch) {
-      const rDate = parseNaturalDate(returnLineMatch[1], defaultYear);
+      const rDate = parseNaturalDate(returnLineMatch[1], defaultYear, explicitYearFound);
       if (rDate) parsed.returnDate = rDate;
+      const rTime = returnLineMatch[1].match(/(\d{1,2}\s*:\s*\d{2}\s*(?:AM|PM))/i);
+      if (rTime) parsed.returnTime = normalizeExtractedTime(rTime[1]);
     }
 
     if (!parsed.pickupDate) {
       // Pattern A: "21-11-2026 06:00 AM – 23-11-2026 09:00 AM"
-      const rangeDmy = text.match(/(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})(?:\s+(\d{1,2}\s*:\s*\d{2}\s*(?:AM|PM)))?\s*[–—\-to]+\s*(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})/i);
+      const rangeDmy = text.match(/(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})(?:\s+(\d{1,2}\s*:\s*\d{2}\s*(?:AM|PM)))?\s*(?:[–—-]|\bto\b)\s*(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})/i);
       if (rangeDmy) {
-        parsed.pickupDate = parseNaturalDate(rangeDmy[1], defaultYear);
-        parsed.returnDate = parseNaturalDate(rangeDmy[3], defaultYear);
+        parsed.pickupDate = parseNaturalDate(rangeDmy[1], defaultYear, true);
+        parsed.returnDate = parseNaturalDate(rangeDmy[3], defaultYear, true);
         if (rangeDmy[2]) parsed.pickupTime = normalizeExtractedTime(rangeDmy[2]);
       } else {
         // Pattern B: "23 Nov - 25 Nov 2026" or "26th to 29th Nov"
-        const rangeNat1 = text.match(/(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})\s*(?:[-–—]|to)\s*(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})(?:\s+(\d{4}))?/i);
-        const rangeNat2 = text.match(/(\d{1,2})(?:st|nd|rd|th)?\s*(?:[-–—]|to)\s*(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})(?:\s+(\d{4}))?/i);
+        const rangeNat1 = text.match(/(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})\s*(?:[-–—]|\bto\b)\s*(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})(?:\s+(\d{4}))?/i);
+        const rangeNat2 = text.match(/(\d{1,2})(?:st|nd|rd|th)?\s*(?:[-–—]|\bto\b)\s*(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})(?:\s+(\d{4}))?/i);
         if (rangeNat1 && MONTH_MAP[rangeNat1[2].toLowerCase()] && MONTH_MAP[rangeNat1[4].toLowerCase()]) {
+          const hasYr = Boolean(rangeNat1[5]) || explicitYearFound;
           const yr = rangeNat1[5] ? Number(rangeNat1[5]) : defaultYear;
-          parsed.pickupDate = parseNaturalDate(`${rangeNat1[1]} ${rangeNat1[2]} ${yr}`, yr);
-          parsed.returnDate = parseNaturalDate(`${rangeNat1[3]} ${rangeNat1[4]} ${yr}`, yr);
+          parsed.pickupDate = parseNaturalDate(`${rangeNat1[1]} ${rangeNat1[2]}${rangeNat1[5] ? ` ${yr}` : ''}`, yr, hasYr);
+          parsed.returnDate = parseNaturalDate(`${rangeNat1[3]} ${rangeNat1[4]}${rangeNat1[5] ? ` ${yr}` : ''}`, yr, hasYr);
         } else if (rangeNat2 && MONTH_MAP[rangeNat2[3].toLowerCase()]) {
+          const hasYr = Boolean(rangeNat2[4]) || explicitYearFound;
           const yr = rangeNat2[4] ? Number(rangeNat2[4]) : defaultYear;
-          parsed.pickupDate = parseNaturalDate(`${rangeNat2[1]} ${rangeNat2[3]} ${yr}`, yr);
-          parsed.returnDate = parseNaturalDate(`${rangeNat2[2]} ${rangeNat2[3]} ${yr}`, yr);
+          parsed.pickupDate = parseNaturalDate(`${rangeNat2[1]} ${rangeNat2[3]}${rangeNat2[4] ? ` ${yr}` : ''}`, yr, hasYr);
+          parsed.returnDate = parseNaturalDate(`${rangeNat2[2]} ${rangeNat2[3]}${rangeNat2[4] ? ` ${yr}` : ''}`, yr, hasYr);
         } else {
-          // Single date: "Pickup: Thu, 17 Dec, 06:00 AM" or "26th Nov"
-          const singleDate = parseNaturalDate(text, defaultYear);
+          // Single date: "Date: Mon, 21 Dec, 06:00 AM" or "Pickup: Thu, 17 Dec, 06:00 AM" or "26th Nov"
+          const singleDate = parseNaturalDate(text, defaultYear, explicitYearFound);
           if (singleDate) parsed.pickupDate = singleDate;
         }
       }
@@ -1027,74 +1097,102 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
   }
 
   // 7. Trip Category detection (if not Multi-Day Custom)
+  // Check explicit Local Package line ("Local: 5h / 50 km", "5 Hr / 50 km", "8 Hours / 80 KM", "Local Rental") FIRST
+  const explicitLocalLineMatch = text.match(/^(?:[-•*]\s*)?Local\s*:\s*([^\n\r]+)/im);
+  const localPkgMatch = text.match(/\b(\d{1,2})\s*(?:hours?|hrs?|h)\s*(?:\/|&)\s*(\d{2,3})\s*(?:kms?|km)\b/i);
+  if (localPkgMatch) {
+    parsed.includedHrs = Number(localPkgMatch[1]);
+    parsed.includedKm = Number(localPkgMatch[2]);
+    parsed.packageLabel = `${parsed.includedHrs} Hr / ${parsed.includedKm} km`;
+  }
+
   if (!parsed.tripCategory) {
-    if (/tirupati|kanchipuram|navagraha|rameswaram|sabarimala|temple\s*trip|tour\s*package/i.test(lower)) {
-      parsed.tripCategory = 'Tour Package';
+    if (
+      explicitLocalLineMatch ||
+      localPkgMatch ||
+      /\b(?:chennai\s*local|local\s*(?:rental|package|sightseeing|trip|cab|usage)|hourly\s*rental|city\s*usage)\b/i.test(lower)
+    ) {
+      parsed.tripCategory = TRIP_CATEGORY.LOCAL_PACKAGE;
+      highlights.push(parsed.packageLabel ? `Local: ${parsed.packageLabel}` : 'Local Package');
+    } else if (/acting\s*driver|call\s*driver/i.test(lower)) {
+      parsed.tripCategory = TRIP_CATEGORY.ACTING_DRIVER;
+    } else if (/one[\s-]?way|drop\s*only/i.test(lower)) {
+      parsed.tripCategory = TRIP_CATEGORY.OUTSTATION_ONEWAY;
+    } else if (
+      (/airport\s*(?:pickup|drop|transfer)/i.test(lower) || Boolean(parsed.flightNumber || parsed.terminal)) &&
+      (!parsed.days || parsed.days === 1) &&
+      !/pondicherry|puducherry|madurai|tirupati/i.test(lower)
+    ) {
+      parsed.tripCategory = TRIP_CATEGORY.AIRPORT_TRANSFER;
+    } else if (/tirupati|kanchipuram|pondicherry|puducherry|navagraha|rameswaram|sabarimala|temple\s*trip|tour\s*package/i.test(lower)) {
+      parsed.tripCategory = TRIP_CATEGORY.TOUR_PACKAGE;
       if (/tirupati/i.test(lower)) parsed.tourKey = 'tirupati-package';
       else if (/kanchipuram/i.test(lower)) parsed.tourKey = 'kanchipuram-temple-trip';
       else if (/pondicherry|puducherry/i.test(lower)) parsed.tourKey = 'pondicherry-tour';
       else if (/rameswaram/i.test(lower)) parsed.tourKey = 'rameswaram-tour';
       else if (/navagraha/i.test(lower)) parsed.tourKey = 'navagraha-temple-tour';
-    } else if (/chennai\s*local|local\s*(?:rental|package)|\b(?:4|5|8|10|12)\s*hrs?\s*(?:\/|&)\s*(?:40|50|80|100|120)\s*kms?\b/i.test(lower)) {
-      parsed.tripCategory = 'Local Chennai Rental';
-    } else if (/one[\s-]?way|drop\s*only/i.test(lower)) {
-      parsed.tripCategory = 'Outstation One-Way Drop';
-    } else if (/airport\s*(?:pickup|drop|transfer)/i.test(lower) && (!parsed.days || parsed.days === 1) && !/pondicherry|puducherry|madurai|tirupati/i.test(lower)) {
-      parsed.tripCategory = 'Airport Transfer';
     } else if (/round\s*trip|outstation|driver\s*bata|state\s*permit/i.test(lower) || (parsed.days && parsed.days > 1)) {
-      parsed.tripCategory = 'Outstation Round Trip';
+      parsed.tripCategory = TRIP_CATEGORY.OUTSTATION_ROUND;
     }
   }
-  if (parsed.tripCategory === 'Outstation One-Way Drop' && parsed.vehicle && !isVehicleEligibleForOneWay(parsed.vehicle)) {
-    parsed.tripCategory = 'Outstation Round Trip';
+  if (parsed.tripCategory === TRIP_CATEGORY.OUTSTATION_ONEWAY && parsed.vehicle && !isVehicleEligibleForOneWay(parsed.vehicle)) {
+    parsed.tripCategory = TRIP_CATEGORY.OUTSTATION_ROUND;
   }
 
   // 8. Route / Pickup & Drop extraction
+  // Prioritize explicit "Route:" line BEFORE unanchored arrow scans so random notes with "->" don't hijack routes!
   if (!parsed.dropLocation) {
-    // e.g. "Chennai ⇄ Madurai..." or "Route: Chennai → Pondicherry" or "Route: Chennai to Madurai"
     const routeLineMatch = text.match(/^(?:[-•*]\s*)?Route\s*[:\-]\s*([^\n\r]+)/im);
-    const arrowLine = text.match(/([^\n\r•]+?)\s*(?:⇄|↔|➔|→|->)\s*([^\n\r•]+)/);
-    if (arrowLine) {
-      parsed.pickupLocation = parsed.pickupLocation || arrowLine[1].replace(/^(?:[-•*]\s*)?(?:Route\s*[:\-]\s*)?/i, '').trim();
+    const arrowLine = text.match(/^([^\n\r•:]+?)\s*(?:⇄|↔|➔|→|->)\s*([^\n\r•]+)/m);
+    if (routeLineMatch) {
+      const routeParts = routeLineMatch[1].split(/\s*(?:⇄|↔|➔|→|->|\bto\b|[–-])\s*/i).map(s => s.trim()).filter(Boolean);
+      if (routeParts.length >= 2) {
+        const { text: pText, mapUrl: pMap, hasExplicitMap } = extractCleanLocationAndMap(routeParts[0], parsed.pickupMapUrl);
+        parsed.pickupLocation = parsed.pickupLocation || pText;
+        if (hasExplicitMap && pMap) parsed.pickupMapUrl = pMap;
+        parsed.dropLocation = routeParts
+          .slice(1)
+          .join(' → ')
+          .replace(/\s*\(\s*(?:(?:Round\s*Trip|One[\s-]?Way(?:\s*Drop)?|Airport\s*Transfer)(?:\s*[-•–]\s*\d+\s*Days?)?|\d+\s*Days?)\s*\)\s*$/i, '')
+          .trim();
+      }
+    } else if (arrowLine && parsed.tripCategory !== TRIP_CATEGORY.LOCAL_PACKAGE) {
+      const { text: pText, mapUrl: pMap, hasExplicitMap } = extractCleanLocationAndMap(
+        arrowLine[1].replace(/^(?:[-•*]\s*)?(?:Route\s*[:\-]\s*)?/i, '').trim(),
+        parsed.pickupMapUrl
+      );
+      parsed.pickupLocation = parsed.pickupLocation || pText;
+      if (hasExplicitMap && pMap) parsed.pickupMapUrl = pMap;
       parsed.dropLocation = arrowLine[2]
         .replace(/\s*\(\s*(?:(?:Round\s*Trip|One[\s-]?Way(?:\s*Drop)?|Airport\s*Transfer)(?:\s*[-•–]\s*\d+\s*Days?)?|\d+\s*Days?)\s*\)\s*$/i, '')
         .trim();
-    } else if (routeLineMatch) {
-      const routeParts = routeLineMatch[1].split(/\s*(?:⇄|↔|➔|→|->|\bto\b|[–-])\s*/i).map(s => s.trim()).filter(Boolean);
-      if (routeParts.length >= 2) {
-        parsed.pickupLocation = parsed.pickupLocation || routeParts[0];
-        parsed.dropLocation = routeParts.slice(1).join(' → ');
-      }
     } else {
-      const parenRoute = text.match(/:\s*(Chennai[^)\n\r]+(?:–|-|to)[^)\n\r]+)/i);
-      if (parenRoute) {
-        const parts = parenRoute[1].split(/\s*[–-]\s*/).map(s => s.trim()).filter(Boolean);
+      const parenRoute = text.match(/:\s*(Chennai[^)\n\r]+(?:–|-|\bto\b)[^)\n\r]+)/i);
+      if (parenRoute && parsed.tripCategory !== TRIP_CATEGORY.LOCAL_PACKAGE) {
+        const parts = parenRoute[1].split(/\s*(?:[–-]|\bto\b)\s*/i).map(s => s.trim()).filter(Boolean);
         if (parts.length >= 2) {
           parsed.pickupLocation = parsed.pickupLocation || parts[0];
           parsed.dropLocation = parts.slice(1).join(' → ');
         }
-      } else if (parsed.tripCategory === 'Tour Package') {
+      } else if (parsed.tripCategory === TRIP_CATEGORY.TOUR_PACKAGE) {
         if (/tirupati/i.test(lower)) {
           parsed.pickupLocation = parsed.pickupLocation || 'Chennai';
           parsed.dropLocation = 'Tirupati Balaji Temple';
         } else if (/kanchipuram/i.test(lower)) {
           parsed.pickupLocation = parsed.pickupLocation || 'Chennai';
           parsed.dropLocation = 'Kanchipuram Temples';
+        } else if (/pondicherry|puducherry/i.test(lower)) {
+          parsed.pickupLocation = parsed.pickupLocation || 'Chennai';
+          parsed.dropLocation = 'Pondicherry';
         }
-      } else if (parsed.tripCategory === 'Local Chennai Rental') {
+      } else if (parsed.tripCategory === TRIP_CATEGORY.LOCAL_PACKAGE) {
         parsed.pickupLocation = parsed.pickupLocation || 'Chennai';
-        parsed.dropLocation = 'Chennai Local';
+        parsed.dropLocation = '';
       }
     }
   }
 
-  // 9. Local Package / Included Km / Hrs / Bata / Permit
-  const localPkgMatch = text.match(/\b(\d{1,2})\s*Hrs?\s*(?:\/|&)\s*(\d{2,3})\s*Kms?\b/i);
-  if (localPkgMatch) {
-    parsed.includedHrs = Number(localPkgMatch[1]);
-    parsed.includedKm = Number(localPkgMatch[2]);
-    parsed.packageLabel = `${parsed.includedHrs} Hr / ${parsed.includedKm} Km`;
-  }
+  // 9. Included Km / Bata / Permit / Hill Charge / GST
   if (!parsed.includedKm) {
     const kmIncMatch =
       text.match(/(?:Included|Includes|covers\s*up\s*to|minimum\s*billed[^=\n\r]*=|BILLING\s*\()\s*[^0-9\n\r]{0,15}([\d,]+)\s*km/i) ||
@@ -1106,15 +1204,27 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
   const bataMatch = text.match(/Driver\s*Bata[^\n\r:=]*[:=]\s*₹?\s*([\d,]+)/i);
   if (bataMatch) parsed.driverBata = Number(bataMatch[1].replace(/,/g, ''));
 
-  const permitMatch = text.match(/(?:(?:State|Interstate|TN|KA|AP|KL|PY|TS|GA|MH)\s*Permit|State\s*Entry\s*Tax)[^\n\r:=]*[:=]\s*₹?\s*([\d,]+)/i);
+  const permitMatch = text.match(/(?:(?:State|Interstate|TN|KA|AP|KL|PY|TS|GA|MH)\s*Permit|Permit\s*\([A-Z]{2}\)|State\s*Entry\s*Tax)[^\n\r:=]*[:=]\s*₹?\s*([\d,]+)/i);
   if (permitMatch) parsed.statePermit = Number(permitMatch[1].replace(/,/g, ''));
 
+  const hillMatch = text.match(/Hill\s*(?:Charge|Surcharge)[^\n\r:=]*[:=]\s*₹?\s*([\d,]+)/i);
+  if (hillMatch) parsed.hillCharge = Number(hillMatch[1].replace(/,/g, ''));
+
+  const gstMatch = text.match(/GST\s*\(\s*5%\s*\)[^\n\r:=]*[:=]\s*₹?\s*([\d,]+)/i);
+  if (gstMatch) {
+    parsed.gstApplicable = true;
+    parsed.gstAmount = Number(gstMatch[1].replace(/,/g, ''));
+  }
+  const gstinMatch = text.match(/GSTIN\s*:\s*([A-Z0-9]{15})/i);
+  if (gstinMatch) parsed.companyGstin = gstinMatch[1].toUpperCase();
+
   // 10. Fares: Quoted Base vs Final Negotiated, Advance, Over-limit, Toll Policy
+  // Require explicit Fare/Total/Package labels (never bare "Flat" which matches "Flat 204, Adyar"!)
   const fareCandidates = [];
   const farePatterns = [
-    /(?:Estimated\s*Total|Total\s*Amount|Estimated\s*Fare|Estimated\s*Base\s*Total|Total\s*Fare|Cab\s*\+\s*Driver\s*Total|Estimated\s*All-In\s*Trip\s*Cost|Package\s*=|Flat)\s*[:=]?\s*~?₹?\s*([\d,]+)/i,
+    /(?:Estimated\s*Total|Total\s*Amount|Estimated\s*Fare|Estimated\s*Base\s*Total|Total\s*Fare|Cab\s*\+\s*Driver\s*Total|Estimated\s*All-In\s*Trip\s*Cost|Package\s*=|Flat\s*(?:Fare|Rate|Package|Total))\s*[:=]?\s*~?₹?\s*([\d,]+)/i,
     /best\s*quote\s*(?:is|:)\s*~?₹?\s*([\d,]+)/i,
-    /(?:Package\s*Fare|Transfer\s*Fare)\s*[:=]?\s*~?₹?\s*([\d,]+)/i
+    /(?:Package\s*Fare|Transfer\s*Fare|^(?:[-•*]\s*)?Total|^(?:[-•*]\s*)?Fare)\s*[:=]\s*~?₹\s*([\d,]+)/im
   ];
   const baseFareMatch = text.match(farePatterns[0]) || text.match(farePatterns[2]);
   if (baseFareMatch) fareCandidates.push(Number(baseFareMatch[1].replace(/,/g, '')));
@@ -1148,22 +1258,32 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
     }
   }
 
-  // Over-limit rates
-  const exKmMatch =
-    text.match(/Extra\s*(?:km|kms|distance|running)[^₹\n\r]*₹\s*([\d,]+)\s*\/\s*km/i) ||
-    text.match(/₹\s*([\d,]+)\s*\/\s*Km/i);
-  if (exKmMatch) parsed.extraKmRate = Number(exKmMatch[1].replace(/,/g, ''));
-
-  const exHrMatch =
-    text.match(/Extra\s*hr[^₹\n\r]*₹\s*([\d,]+)\s*\/\s*hr/i) ||
-    text.match(/₹\s*([\d,]+)\s*\/\s*Hr/i);
-  if (exHrMatch) parsed.extraHrRate = Number(exHrMatch[1].replace(/,/g, ''));
+  // Over-limit rates (prefer explicit Extra: line so base ₹14/km never hijacks extraKmRate)
+  const extraLineMatch = text.match(/^(?:[-•*]\s*)?Extra(?:\s*(?:km|kms|hr|hrs|distance|running|charges?))?\s*[:\-]\s*([^\n\r]+)/im);
+  if (extraLineMatch) {
+    const exKmInLine = extraLineMatch[1].match(/₹\s*([\d,]+)\s*\/\s*km/i);
+    if (exKmInLine) parsed.extraKmRate = Number(exKmInLine[1].replace(/,/g, ''));
+    const exHrInLine = extraLineMatch[1].match(/₹\s*([\d,]+)\s*\/\s*(?:hr|hour)/i);
+    if (exHrInLine) parsed.extraHrRate = Number(exHrInLine[1].replace(/,/g, ''));
+  }
+  if (!parsed.extraKmRate) {
+    const exKmMatch =
+      text.match(/Extra\s*(?:km|kms|distance|running)[^₹\n\r]*₹\s*([\d,]+)\s*\/\s*km/i) ||
+      text.match(/(?:beyond|over-limit)[^\n\r]*₹\s*([\d,]+)\s*\/\s*km/i);
+    if (exKmMatch) parsed.extraKmRate = Number(exKmMatch[1].replace(/,/g, ''));
+  }
+  if (!parsed.extraHrRate) {
+    const exHrMatch =
+      text.match(/Extra\s*(?:hr|hour)[^₹\n\r]*₹\s*([\d,]+)\s*\/\s*(?:hr|hour)/i) ||
+      text.match(/₹\s*([\d,]+)\s*\/\s*(?:hr|hour)\b/i);
+    if (exHrMatch) parsed.extraHrRate = Number(exHrMatch[1].replace(/,/g, ''));
+  }
 
   const nightMatch = text.match(/Night\s*(?:stay|drive)[^₹\n\r]*₹\s*([\d,]+)/i);
   if (nightMatch) parsed.nightStayCharge = Number(nightMatch[1].replace(/,/g, ''));
 
   const hasBilledTollLine =
-    /(?:^|\n)\s*(?:[-•*]\s*)?(?:Est\.?\s*FASTag\s*)?Tolls?\b[^\n\r]*[:=]\s*(?:\(?\s*approx\.?\s*\)?\s*|~\s*)?₹\s*[\d,]+/i.test(text) ||
+    /(?:^|\n)\s*(?:[-•*]\s*)?Tolls?\s*(?:\([^)\n\r]*\))?\s*[:=]\s*(?:\(?\s*approx\.?\s*\)?\s*|~\s*)?₹\s*[\d,]+/i.test(text) ||
     /toll[s]?\s*(?:included|incl\.?)/i.test(lower);
   const hasParkingOnlyExtra =
     /(?:^|\n)\s*(?:[-•*]\s*)?Parking\s*:\s*(?:Actual|Extra|Pay)/i.test(text) ||
@@ -1175,9 +1295,11 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
 
   if (/all[-\s]?inclusive/i.test(lower)) {
     parsed.tollPolicy = 'All-Inclusive';
+  } else if (hasTollsAndParkingExtra) {
+    parsed.tollPolicy = 'Extra at Actuals';
   } else if (hasBilledTollLine) {
     parsed.tollPolicy = hasParkingOnlyExtra ? 'Toll Included, Parking Extra' : 'All-Inclusive';
-  } else if (hasParkingOnlyExtra && !hasTollsAndParkingExtra) {
+  } else if (hasParkingOnlyExtra) {
     parsed.tollPolicy = 'Toll Included, Parking Extra';
   } else if (/toll|parking/i.test(lower)) {
     parsed.tollPolicy = 'Extra at Actuals';
@@ -1196,22 +1318,32 @@ export function parseWhatsAppBookingText(rawText, tariffConfig = {}) {
 // WHATSAPP MESSAGE BUILDERS (ICON-FREE)
 // ==========================================
 
-export function splitPickupAndMap(rawPickup) {
+export function splitPickupAndMap(rawPickup, explicitMapUrl = '') {
   const loc = String(rawPickup || '').trim();
-  if (!loc || /^chennai$/i.test(loc)) {
-    return { pickupText: 'Chennai (Location pending)', mapUrl: '', hasExplicitMap: false };
-  }
-
+  const explicit = String(explicitMapUrl || '').trim();
   const urlRegex = /(https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.com|www\.google\.com\/maps)[^\s)]*)/i;
   const urlMatch = loc.match(urlRegex);
   if (urlMatch) {
-    const mapUrl = urlMatch[1];
+    const mapUrl = explicit || urlMatch[1];
     const cleanedText = loc.replace(urlMatch[0], '').replace(/[(),]+/g, ' ').replace(/\s+/g, ' ').trim();
     return {
       pickupText: cleanedText || 'Google Maps Pin',
       mapUrl,
       hasExplicitMap: true
     };
+  }
+
+  if (explicit) {
+    const cleanedLoc = !loc || /^chennai$/i.test(loc) ? 'Google Maps Pin' : loc;
+    return {
+      pickupText: cleanedLoc,
+      mapUrl: explicit,
+      hasExplicitMap: true
+    };
+  }
+
+  if (!loc || /^chennai$/i.test(loc)) {
+    return { pickupText: 'Chennai (Location pending)', mapUrl: '', hasExplicitMap: false };
   }
 
   const plusMatch = loc.match(/\b([23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,4})\b/i);
@@ -1262,10 +1394,9 @@ export function formatOneLinerNote(rawNotes) {
 
 export function buildReadableTermsLines(trip, { isDriver = false } = {}) {
   const items = [];
-  if (trip.packageLabel) {
-    items.push(`Included: ${trip.packageLabel}`);
-  } else if (Number(trip.includedHrs) > 0 && Number(trip.includedKm) > 0) {
-    items.push(`Included: ${trip.includedHrs}h / ${trip.includedKm} km`);
+  const localPkg = formatLocalPackageLabel(trip);
+  if (localPkg) {
+    items.push(`Included: ${localPkg}`);
   } else if (Number(trip.includedKm) > 0) {
     items.push(`Included: ${trip.includedKm} km`);
   }
@@ -1281,7 +1412,7 @@ export function buildReadableTermsLines(trip, { isDriver = false } = {}) {
   }
 
   const routeStr = `${trip.route || ''} ${trip.dropLocation || ''}`.toLowerCase();
-  const isHill = /\b(ooty|kodaikanal|yelagiri|yercaud|munnar|coonoor|valparai|kolli|kotagiri)\b/i.test(routeStr);
+  const isHill = Boolean(trip.isHillStation) || Number(trip.hillCharge) > 0 || /\b(ooty|kodaikanal|yelagiri|yercaud|munnar|coonoor|valparai|kolli|kotagiri)\b/i.test(routeStr);
   if (isHill) {
     items.push('AC: Off on steep climbs');
   }
@@ -1367,7 +1498,8 @@ function buildTripReturnLine(trip) {
   const ret = toIsoDate(trip?.returnDate) || trip?.returnDate || '';
   if (!ret || ret === pickup) return '';
   const days = trip?.days || computeTripDays(pickup, ret);
-  return `${formatShortDateWithWeekday(ret)} (${days} Days)`;
+  const timePart = trip?.returnTime ? `, ${trip.returnTime}` : '';
+  return `${formatShortDateWithWeekday(ret)}${timePart} (${days} Days)`;
 }
 
 export function formatTollSuffix(tollPolicy) {
@@ -1397,23 +1529,46 @@ function formatAmountWithPolicy(amount, tollPolicy, collector = 'Driver') {
   return `₹${amt.toLocaleString('en-IN')}${suffix}`;
 }
 
-export function buildCustomerConfirmationWA(trip) {
+function getSanitizedRouteForMessage(trip) {
+  const dropAddr = formatDropAddress(trip.dropLocation, trip.route);
+  const rawRoute = String(trip.route || '').trim();
+  const hasMapUrlInRoute = /https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.com|www\.google\.com\/maps)/i.test(rawRoute);
+  const hasCorruptedCategoryDrop = /->\s*(?:Outstation\s*Round\s*Trip|Outstation\s*One[\s-]?Way\s*Drop|Local\s*(?:Package|Chennai\s*Rental))\s*$/i.test(rawRoute);
+  if (rawRoute && !hasMapUrlInRoute && !hasCorruptedCategoryDrop) {
+    return rawRoute;
+  }
+  const cleanDrop = String(trip.dropLocation || '').trim();
+  const isCorruptedDrop =
+    !cleanDrop ||
+    /^outstation\s*round\s*trip$/i.test(cleanDrop) ||
+    /^outstation\s*one[\s-]?way\s*drop$/i.test(cleanDrop) ||
+    /^local\s*(?:package|chennai\s*rental)$/i.test(cleanDrop);
+  if (!isCorruptedDrop) {
+    return dropAddr;
+  }
+  return formatTripRouteDisplay(trip) || dropAddr;
+}
+
+export function buildCustomerConfirmationWA(trip, math = null) {
   const unifiedId = normalizeUnifiedTripId(trip.id || trip.quoteRef) || trip.id;
   const schedLine = buildTripScheduleLine(trip);
   const returnLine = buildTripReturnLine(trip);
-  const { pickupText, mapUrl, hasExplicitMap } = splitPickupAndMap(trip.pickupLocation);
-  const dropAddr = formatDropAddress(trip.dropLocation, trip.route);
+  const { pickupText, mapUrl, hasExplicitMap } = splitPickupAndMap(trip.pickupLocation, trip.pickupMapUrl);
+  const isLocal = isLocalPackageTrip(trip);
+  const localPkg = formatLocalPackageLabel(trip);
 
   const lines = [
     `*KALIDASS TRAVELS — CONFIRMED*`,
     `Ref: ${unifiedId}`,
     ``,
     `*TRIP*`,
-    `Route: ${trip.route || dropAddr}`,
+    isLocal
+      ? (localPkg ? `Local: ${localPkg}` : `Local Package`)
+      : `Route: ${getSanitizedRouteForMessage(trip)}`,
     `Date: ${schedLine}`,
   ];
 
-  if (returnLine) lines.push(`Return: ${returnLine}`);
+  if (!isLocal && returnLine) lines.push(`Return: ${returnLine}`);
   lines.push(`Pickup: ${pickupText}`);
   if (hasExplicitMap && mapUrl) lines.push(`Map: ${mapUrl}`);
   if (trip.flightNumber || trip.terminal) {
@@ -1450,7 +1605,15 @@ export function buildCustomerConfirmationWA(trip) {
   }
 
   if (Number(trip.agreedRate) > 0) {
-    const bal = Math.max(0, (Number(trip.agreedRate) || 0) - (Number(trip.advance) || 0));
+    const bal =
+      math && typeof math.customerBalanceToCollect === 'number'
+        ? Math.max(0, math.customerBalanceToCollect)
+        : Math.max(
+            0,
+            (Number(trip.agreedRate) || 0) -
+              (Number(trip.advance) || 0) -
+              (Number(trip.customerFuelAdvance) || 0)
+          );
     const routeStr = `${trip.route || ''} ${trip.dropLocation || ''}`.toLowerCase();
     const hasPermit = Number(trip.statePermit) > 0 || /\b(tirupati|tirumala|bangalore|bengaluru|mysore|pondicherry|puducherry|kerala|munnar|kochi|sabarimala|hyderabad|andhra|karnataka)\b/i.test(routeStr);
     const inclTag = trip.tollPolicy === 'All-Inclusive'
@@ -1460,7 +1623,29 @@ export function buildCustomerConfirmationWA(trip) {
         : '';
     lines.push(``);
     lines.push(`*PAYMENT*`);
-    lines.push(`Total: ₹${Number(trip.agreedRate).toLocaleString('en-IN')}${inclTag}`);
+    if (Number(trip.discountAmount) > 0) {
+      const origFare =
+        Number(trip.quotedFare) > Number(trip.agreedRate)
+          ? Number(trip.quotedFare)
+          : Number(trip.agreedRate) + Number(trip.discountAmount);
+      lines.push(`Standard Fare: ₹${origFare.toLocaleString('en-IN')}`);
+      lines.push(`${trip.discountLabel || 'Regular Customer Offer'}: -₹${Number(trip.discountAmount).toLocaleString('en-IN')}`);
+      lines.push(`Total Fare: *₹${Number(trip.agreedRate).toLocaleString('en-IN')}*${inclTag}`);
+    } else {
+      lines.push(`Total: ₹${Number(trip.agreedRate).toLocaleString('en-IN')}${inclTag}`);
+    }
+    // Always preserve Extra km / Extra hr rates on Local Packages (and whenever extraHrRate is set)
+    if (isLocal || Number(trip.extraHrRate) > 0) {
+      const hasExtraKm = Number(trip.extraKmRate) > 0;
+      const hasExtraHr = Number(trip.extraHrRate) > 0;
+      if (hasExtraKm && hasExtraHr) {
+        lines.push(`Extra: ₹${trip.extraKmRate}/km | ₹${trip.extraHrRate}/hr`);
+      } else if (hasExtraKm) {
+        lines.push(`Extra: ₹${trip.extraKmRate}/km`);
+      } else if (hasExtraHr) {
+        lines.push(`Extra: ₹${trip.extraHrRate}/hr`);
+      }
+    }
     if (Number(trip.advance) > 0) {
       lines.push(`Advance Paid: ₹${Number(trip.advance).toLocaleString('en-IN')}`);
     }
@@ -1470,25 +1655,28 @@ export function buildCustomerConfirmationWA(trip) {
   return lines.join('\n');
 }
 
-export function buildCustomerBookingSummaryWA(trip) {
-  return buildCustomerConfirmationWA(trip);
+export function buildCustomerBookingSummaryWA(trip, math = null) {
+  return buildCustomerConfirmationWA(trip, math);
 }
 
 export function buildEnhancedDriverDutySlipWA(trip, math = null) {
   const unifiedId = normalizeUnifiedTripId(trip.id || trip.quoteRef) || trip.id;
   const schedLine = buildTripScheduleLine(trip);
   const returnLine = buildTripReturnLine(trip);
-  const { pickupText, mapUrl } = splitPickupAndMap(trip.pickupLocation);
-  const dropAddr = formatDropAddress(trip.dropLocation, trip.route);
+  const { pickupText, mapUrl } = splitPickupAndMap(trip.pickupLocation, trip.pickupMapUrl);
+  const isLocal = isLocalPackageTrip(trip);
+  const localPkg = formatLocalPackageLabel(trip);
 
   const lines = [
     `*KALIDASS TRAVELS — DUTY SLIP*`,
     `Ref: ${unifiedId}`,
     ``,
     `*TRIP*`,
-    `Route: ${trip.route || dropAddr}`,
+    isLocal
+      ? (localPkg ? `Local: ${localPkg}` : `Local Package`)
+      : `Route: ${getSanitizedRouteForMessage(trip)}`,
     `Date: ${schedLine}`,
-    ...(returnLine ? [`Return: ${returnLine}`] : []),
+    ...(!isLocal && returnLine ? [`Return: ${returnLine}`] : []),
     `Pickup: ${pickupText}`,
     ...(mapUrl ? [`Map: ${mapUrl}`] : []),
     ...(trip.flightNumber || trip.terminal ? [`Flight: ${[trip.terminal, trip.flightNumber].filter(Boolean).join(' - ')}`] : []),
@@ -1584,16 +1772,13 @@ export function buildEnhancedDriverDutySlipWA(trip, math = null) {
 
 export function buildDriverCloseLinkWA(trip, closeUrl) {
   const unifiedId = normalizeUnifiedTripId(trip.id || trip.quoteRef) || trip.id;
-  const routeText =
-    trip.pickupLocation || trip.dropLocation
-      ? `${trip.pickupLocation || 'Chennai'} -> ${trip.dropLocation || trip.route || 'Destination'}`
-      : trip.route || '';
+  const routeText = formatTripRouteDisplay(trip);
 
   const lines = [
     `*KALIDASS TRAVELS — CLOSE TRIP LINK*`,
     `Ref: ${unifiedId}`,
     `Guest: ${trip.customerName || 'Customer'}`,
-    ...(routeText ? [`Route: ${routeText}`] : []),
+    ...(routeText ? [isLocalPackageTrip(trip) ? routeText : `Route: ${routeText}`] : []),
     ``,
     `Open this link after drop to enter Toll/Parking, collect customer balance, and close the trip:`,
     closeUrl,
@@ -1605,10 +1790,7 @@ export function buildDriverCloseLinkWA(trip, closeUrl) {
 
 export function buildCustomerFinalBillAndReviewWA(trip, math, reviewUrl = '') {
   const unifiedId = normalizeUnifiedTripId(trip.id || trip.quoteRef) || trip.id;
-  const routeText =
-    trip.pickupLocation || trip.dropLocation
-      ? `${trip.pickupLocation || 'Chennai'} -> ${trip.dropLocation || trip.route || 'Destination'}`
-      : trip.route || '';
+  const routeText = formatTripRouteDisplay(trip);
   const paidMethod = math.collector === 'Office' ? 'Office QR' : 'Driver Cash/UPI';
 
   const lines = [
@@ -1616,7 +1798,7 @@ export function buildCustomerFinalBillAndReviewWA(trip, math, reviewUrl = '') {
     `Ref: ${unifiedId}`,
     `Guest: ${trip.customerName || 'Customer'}`,
     `Vehicle: ${trip.vehicle || 'Cab'}${trip.vehicleNumber ? ` (${trip.vehicleNumber})` : ''}`,
-    ...(routeText ? [`Route: ${routeText}`] : []),
+    ...(routeText ? [isLocalPackageTrip(trip) ? routeText : `Route: ${routeText}`] : []),
     ``,
     `*BILL SUMMARY*`,
     ...(Number(trip.discountAmount) > 0

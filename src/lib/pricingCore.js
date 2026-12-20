@@ -528,7 +528,10 @@ export function formatCleanWhatsAppQuote(q, { customerName = '', travelDates = '
   } else {
     const kmStr = `${q.billedKm.toLocaleString('en-IN')} km`;
     lines.push(`Base (${kmStr} × ${rs(q.ratePerKm)}): ${rs(q.baseFare)}`);
-    lines.push(`Driver Bata: ${rs(q.driverBata)}`);
+    const bataLabel = q.days > 1
+      ? `Driver Bata (${q.days} × ${rs(q.vehicle.driverBata)}): ${rs(q.driverBata)}`
+      : `Driver Bata: ${rs(q.driverBata)}`;
+    lines.push(bataLabel);
     if (q.estimatedToll > 0) {
       const plazaWord = Number(q.plazaCount) === 1 ? 'Plaza' : 'Plazas';
       lines.push(`Tolls (${q.plazaCount} ${plazaWord}): ${rs(q.estimatedToll)} (approx)`);
@@ -573,7 +576,13 @@ export function formatCleanWhatsAppQuote(q, { customerName = '', travelDates = '
   lines.push('*PAYMENT*');
   lines.push(`Advance: ${rs(q.advance)}`);
   lines.push(`UPI: ${q.policies.upiId}`);
+  lines.push('Name: Saravanan K');
   lines.push(`Balance: *${rs(displayBalance)} + ${extraLabel}*`);
+  lines.push('Pay: UPI, Cash, Card, Pay Later/EMI');
+  lines.push('Refund: 100% if cancelled 6h+ prior');
+  lines.push('Share screenshot to confirm booking');
+  lines.push('');
+  lines.push(`Call: ${q.policies.helpline}`);
 
   return lines.join('\n');
 }
@@ -888,6 +897,14 @@ export function validateQuoteBeforeDelivery({ rawMessage = '', intent = null, qu
     // 5. One-way large-vehicle guardrail
     if (quote.vehicle?.isLargeVehicle && quote.tripType === 'oneway') {
       errors.push('ONEWAY_LARGE_VEHICLE_VIOLATION');
+    }
+
+    // 6. Live Google IN_FASTAG toll rate drift warning
+    const tollDriftWarnings = quote.tollResult?.tollAuditWarnings || [];
+    for (const w of tollDriftWarnings) {
+      warnings.push(
+        `TOLL_RATE_DRIFT_${w.type}: leg ${w.legIndex + 1} Google=₹${w.googleLegCar} vs JSON=₹${w.jsonFastagCar} (${w.plazas.join(', ')})`
+      );
     }
   }
 

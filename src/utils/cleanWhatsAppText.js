@@ -9,9 +9,8 @@ export function cleanWhatsAppText(text) {
 
   let clean = String(text);
 
-  // 1. Remove markdown headers (### Heading, ## Heading, # Heading) -> clean title
-  clean = clean.replace(/^#{1,6}\s*(?:\*\*)?([^*\n]+)(?:\*\*)?/gm, '$1');
-  clean = clean.replace(/^#{1,6}\s+/gm, '');
+  // 1. Remove markdown headers (### Heading, ## Heading, # Heading) -> clean title (require whitespace after # so #KT-101 is preserved)
+  clean = clean.replace(/^#{1,6}\s+(?:\*\*)?([^*\n]+)(?:\*\*)?/gm, '$1');
 
   // 2. Remove triple+ asterisks (***text*** -> *text*)
   clean = clean.replace(/\*{3,}([^*\n]+)\*{3,}/g, '*$1*');
@@ -58,7 +57,8 @@ export function cleanWhatsAppText(text) {
     return `KT/${dd}${mUpper}/${String(seq).padStart(2, '0')}`;
   });
 
-  // 10b. Strip all emojis and icon characters from WhatsApp messages
+  // 10b. Convert heavy arrow to clean → before stripping emojis and icon characters from WhatsApp messages
+  clean = clean.replace(/\u2794/g, '→');
   clean = clean.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0E}\u{FE0F}\u{200D}]/gu, '');
   clean = clean.replace(/^[ \t]+/gm, '');
 

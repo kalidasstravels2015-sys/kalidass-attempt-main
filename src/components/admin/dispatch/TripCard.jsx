@@ -16,7 +16,9 @@ import {
   formatPhoneForDisplay,
   normalizeManifestStatus,
   isOverdueWithoutDriver,
-  getCleanNotes
+  getCleanNotes,
+  isLocalPackageTrip,
+  formatTripRouteDisplay
 } from '../../../utils/adminBookingHelper.js';
 import { computeTripClosingMath } from './dispatchStore.js';
 
@@ -121,8 +123,21 @@ export default function TripCard({
             {formatShortDate(trip.pickupDate)} @ {trip.pickupTime || 'ASAP'}
           </span>
         </div>
-        <div className="text-slate-600 line-clamp-2">
-          {trip.pickupLocation || 'Chennai'} → {trip.dropLocation || trip.route || 'Destination'}
+        <div className="text-slate-600 line-clamp-2 flex items-center gap-1.5 flex-wrap">
+          {isLocalPackageTrip(trip) && (
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 shrink-0">
+              LOCAL
+            </span>
+          )}
+          <span>{formatTripRouteDisplay(trip)}</span>
+          {isLocalPackageTrip(trip) && (Number(trip.extraKmRate) > 0 || Number(trip.extraHrRate) > 0) && (
+            <span className="text-[10px] font-mono text-slate-500">
+              ({[
+                Number(trip.extraKmRate) > 0 ? `₹${trip.extraKmRate}/km` : '',
+                Number(trip.extraHrRate) > 0 ? `₹${trip.extraHrRate}/hr` : ''
+              ].filter(Boolean).join(' • ')})
+            </span>
+          )}
         </div>
 
         {hasDriver && (

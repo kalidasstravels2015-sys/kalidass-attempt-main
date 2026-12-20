@@ -20,10 +20,23 @@ export function sanitizeWhatsAppDate(str: string): string {
 
 export function stripWhatsAppIcons(text: string): string {
   return String(text || '')
+    .replace(/\u2794/g, '→')
     .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0E}\u{FE0F}\u{200D}]/gu, '')
     .replace(/^[ \t]+/gm, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+}
+
+function formatSafePhone(raw?: string): string {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (s.startsWith('+')) return s;
+  const digits = s.replace(/\D/g, '');
+  if (!digits) return s;
+  if (digits.length === 10 && /^[6-9]/.test(digits)) return `+91 ${digits}`;
+  if (digits.length === 12 && /^91[6-9]\d{9}$/.test(digits)) return `+91 ${digits.slice(2)}`;
+  if (digits.length === 11 && /^0[6-9]\d{9}$/.test(digits)) return `+91 ${digits.slice(1)}`;
+  return digits.length > 10 ? `+${digits}` : s;
 }
 
 export function buildWhatsAppUrl(phone: string, text: string): string {
@@ -76,7 +89,10 @@ export function buildDriverDutySlipMessage(params: {
   advancePaid?: number;
   collectionAmount: number;
   includedKm?: number;
+  includedHrs?: number;
+  packageLabel?: string;
   extraKmRate?: number;
+  extraHrRate?: number;
   extraLabel?: string;
   isHillStation?: boolean;
   isRoundTrip?: boolean;
@@ -88,7 +104,7 @@ export function buildDriverDutySlipMessage(params: {
   const { pickupText, mapUrl } = splitPickupAndMapTS(params.pickupAddress);
   const safePickupTime = sanitizeWhatsAppDate(params.travelDateTime);
   const safeReturnTime = params.returnDateTime ? sanitizeWhatsAppDate(params.returnDateTime) : '';
-  const guestPhone = params.guestPhone.startsWith('+') ? params.guestPhone : `+91 ${params.guestPhone}`;
+  const guestPhone = formatSafePhone(params.guestPhone);
   const extraLabel = params.extraLabel || 'Tolls & Parking';
   const totalFare = typeof params.totalFare === 'number' && params.totalFare > 0
     ? params.totalFare
@@ -132,15 +148,27 @@ export function buildDriverDutySlipMessage(params: {
     ...(params.vehiclePlate ? [`Car No: ${params.vehiclePlate}`] : []),
     ...(params.driverName ? [`Driver: ${params.driverName}`] : []),
     `Guest: ${params.guestName}`,
-    `Phone: ${guestPhone}`,
+    ...(guestPhone ? [`Phone: ${guestPhone}`] : []),
     ``,
     `*FARE DETAILS*`,
     ...(Array.isArray(params.fareLines) && params.fareLines.length > 0 ? params.fareLines : []),
     ...(totalFare > 0 ? [`*Total Fare: ₹${totalFare.toLocaleString('en-IN')}*`] : []),
     ``,
     `*IMPORTANT INFO*`,
-    ...(params.includedKm ? [`Included: ${params.includedKm} km`] : []),
-    ...(params.extraKmRate ? [`Extra km: ₹${params.extraKmRate}/km`] : []),
+    ...(params.packageLabel
+      ? [`Included: ${params.packageLabel}`]
+      : params.includedHrs && params.includedKm
+        ? [`Included: ${params.includedHrs} Hr / ${params.includedKm} km`]
+        : params.includedKm
+          ? [`Included: ${params.includedKm} km`]
+          : []),
+    ...(params.extraKmRate && params.extraHrRate
+      ? [`Extra: ₹${params.extraKmRate}/km | ₹${params.extraHrRate}/hr`]
+      : params.extraKmRate
+        ? [`Extra km: ₹${params.extraKmRate}/km`]
+        : params.extraHrRate
+          ? [`Extra hr: ₹${params.extraHrRate}/hr`]
+          : []),
     ...(params.isHillStation ? [`AC: ON (off on steep climbs)`] : []),
     `${extraLabel}: Show actual slip`,
     ...(autoNotes.length > 0 ? autoNotes : []),
@@ -171,7 +199,10 @@ export function buildCustomerCabDetailsMessage(params: {
   advancePaid?: number;
   collectionAmount: number;
   includedKm?: number;
+  includedHrs?: number;
+  packageLabel?: string;
   extraKmRate?: number;
+  extraHrRate?: number;
   extraLabel?: string;
   isHillStation?: boolean;
   isRoundTrip?: boolean;
@@ -180,7 +211,7 @@ export function buildCustomerCabDetailsMessage(params: {
   terminal?: string;
   pickupCue?: string;
 }): string {
-  const driverPhone = `+91 ${String(params.driverPhone || '').replace(/^\+?91\s*/, '')}`;
+  const driverPhone = formatSafePhone(params.driverPhone);
   const extraLabel = params.extraLabel || 'Tolls & Parking';
   const totalFare = typeof params.totalFare === 'number' && params.totalFare > 0
     ? params.totalFare
@@ -218,15 +249,27 @@ export function buildCustomerCabDetailsMessage(params: {
     `Vehicle: ${params.vehicleName}`,
     ...(params.vehiclePlate ? [`Car No: ${params.vehiclePlate}`] : []),
     `Driver: ${params.driverName}`,
-    `Phone: ${driverPhone}`,
+    ...(driverPhone ? [`Phone: ${driverPhone}`] : []),
     ``,
     `*FARE DETAILS*`,
     ...(Array.isArray(params.fareLines) && params.fareLines.length > 0 ? params.fareLines : []),
     ...(totalFare > 0 ? [`*Total Fare: ₹${totalFare.toLocaleString('en-IN')}*`] : []),
     ``,
     `*IMPORTANT INFO*`,
-    ...(params.includedKm ? [`Included: ${params.includedKm} km`] : []),
-    ...(params.extraKmRate ? [`Extra km: ₹${params.extraKmRate}/km`] : []),
+    ...(params.packageLabel
+      ? [`Included: ${params.packageLabel}`]
+      : params.includedHrs && params.includedKm
+        ? [`Included: ${params.includedHrs} Hr / ${params.includedKm} km`]
+        : params.includedKm
+          ? [`Included: ${params.includedKm} km`]
+          : []),
+    ...(params.extraKmRate && params.extraHrRate
+      ? [`Extra: ₹${params.extraKmRate}/km | ₹${params.extraHrRate}/hr`]
+      : params.extraKmRate
+        ? [`Extra km: ₹${params.extraKmRate}/km`]
+        : params.extraHrRate
+          ? [`Extra hr: ₹${params.extraHrRate}/hr`]
+          : []),
     ...(params.isHillStation ? [`AC: ON (off on steep climbs)`] : []),
     `${extraLabel}: Actual slip only`,
     ...airportCueLines,

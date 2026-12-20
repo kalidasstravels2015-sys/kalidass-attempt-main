@@ -5,6 +5,8 @@ import {
   computeRoundTripPackageKm,
   calculateExactRouteToll,
   isVehicleEligibleForOneWay,
+  matchKnownDestination,
+  matchesDestinationKeyword,
 } from './routeDistanceAndToll';
 import { getEffectiveOutstationMinDailyKm } from './outstationFareHelper';
 import { getStatePermitBreakdown, getHillChargeForRoute } from './masterTariff';
@@ -387,9 +389,10 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
   // ═════════════════════════════════════════════════════════════════════════
   if (service === 'airport' || service === 'chennai-airport-taxi') {
     const rawDestInput = req.dest || req.destination || req.airportAddress || 'Medavakkam';
-    const rawDest = rawDestInput.toLowerCase();
-    const matchedOutstation = Object.keys(KNOWN_DESTINATIONS).find(k => rawDest.includes(k));
-    const destObj = matchedOutstation ? KNOWN_DESTINATIONS[matchedOutstation] : null;
+    const matchedOutstation = Object.keys(KNOWN_DESTINATIONS)
+      .sort((a, b) => b.length - a.length)
+      .find((k) => matchesDestinationKeyword(rawDestInput, k));
+    const destObj = matchedOutstation ? KNOWN_DESTINATIONS[matchedOutstation] : matchKnownDestination(rawDestInput);
 
     const airportFare = calculateAirportTransferFare({
       vehicleKey: vehicle.key,
@@ -716,7 +719,9 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
   const destInput = (req.dest || req.destination || 'pondicherry').toLowerCase().trim();
   let dest = KNOWN_DESTINATIONS[destInput];
   if (!dest) {
-    const matchedKey = Object.keys(KNOWN_DESTINATIONS).find(k => destInput.includes(k) || k.includes(destInput));
+    const matchedKey = Object.keys(KNOWN_DESTINATIONS)
+      .sort((a, b) => b.length - a.length)
+      .find((k) => matchesDestinationKeyword(destInput, k));
     if (matchedKey) {
       dest = KNOWN_DESTINATIONS[matchedKey];
     } else if (req.oneWayKm && Number(req.oneWayKm) > 0) {
@@ -729,19 +734,21 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
         defaultDays: inferredDays,
       };
     } else {
-      dest = KNOWN_DESTINATIONS['pondicherry'];
+      const routeKnown = matchKnownDestination(destInput);
+      dest = routeKnown || KNOWN_DESTINATIONS['pondicherry'];
     }
   }
 
   const rawDays = req.days;
-  const parsedDays = typeof rawDays === 'number' ? rawDays : parseInt(String(rawDays || '1'), 10);
+  const hasExplicitDays = rawDays !== undefined && rawDays !== null && String(rawDays).trim() !== '';
+  const parsedDays = hasExplicitDays
+    ? (typeof rawDays === 'number' ? rawDays : parseInt(String(rawDays), 10))
+    : NaN;
   const days = Math.max(1, isNaN(parsedDays) ? (dest.defaultDays || 1) : parsedDays);
   const tripType = (req.type || req.tripType || 'round').toLowerCase();
   const isRound = tripType === 'round' || !isVehicleEligibleForOneWay(vehicle.key, vehicle);
 
-  const matchedRouteDest = (ROUTE_KNOWN_DESTINATIONS as Record<string, any>)[
-    Object.keys(ROUTE_KNOWN_DESTINATIONS).find((k) => destInput.toLowerCase().includes(k)) || ''
-  ];
+  const matchedRouteDest = matchKnownDestination(destInput);
   const effectiveMinDailyKm = getEffectiveOutstationMinDailyKm({
     destMinDailyKm: matchedRouteDest?.minDailyKm,
     vehicleMinDailyKm: vConfig.min_km_per_day,
@@ -852,6 +859,7 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
     `Driver Bata (${days} Day${days > 1 ? 's' : ''}):`.padEnd(52) + `₹${totalBata.toLocaleString('en-IN')}`,
     includedToll > 0 ? `Tolls (${tollResult.plazaCount} Plazas):`.padEnd(52) + `₹${includedToll.toLocaleString('en-IN')}` : null,
     statePermit > 0 ? `State Entry Tax (${stateCode}):`.padEnd(52) + `₹${statePermit.toLocaleString('en-IN')}` : null,
+    hillCharge > 0 ? `Hill Station Charge:`.padEnd(52) + `₹${hillCharge.toLocaleString('en-IN')}` : null,
     includedToll <= 0 ? `Toll Gate Fees (FASTag):`.padEnd(52) + `Extra as per slip` : null,
     `Parking Charges:`.padEnd(52) + `Extra as per slip`,
     needGst ? `GST Tax (5% ITC Invoice):`.padEnd(52) + `₹${gstAmount.toLocaleString('en-IN')}` : null,
@@ -874,7 +882,7 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
     service: 'outstation',
     vehicle,
     tripDetails: {
-      origin: 'Chennai',
+      origin: originLabel,
       destination: dest.name,
       tripType: isRound ? `Round Trip (${days} Day${days > 1 ? 's' : ''})` : 'One-Way Drop',
       days

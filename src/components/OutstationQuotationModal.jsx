@@ -211,7 +211,8 @@ const findKnownDistance = (origin, destination) => {
       };
     }
     for (const [city, km] of Object.entries(COMMON_DISTANCES_FROM_CHENNAI)) {
-      if (other.includes(city)) {
+      const escapedCity = city.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (new RegExp(`\\b${escapedCity}\\b`, 'i').test(other)) {
         if ((city === 'pondicherry' || city === 'puducherry') && isKaraikalEnclave(other)) {
           continue;
         }

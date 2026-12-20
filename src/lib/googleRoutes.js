@@ -168,7 +168,7 @@ async function callComputeRoutes(payload, apiKey, timeoutMs = DEFAULT_TIMEOUT_MS
         'Content-Type': 'application/json',
         'X-Goog-Api-Key': apiKey,
         'X-Goog-FieldMask':
-          'routes.distanceMeters,routes.duration,routes.description,routes.legs.distanceMeters,routes.legs.duration,routes.legs.startLocation,routes.legs.endLocation,routes.legs.polyline.encodedPolyline',
+          'routes.distanceMeters,routes.duration,routes.description,routes.travelAdvisory.tollInfo,routes.legs.distanceMeters,routes.legs.duration,routes.legs.startLocation,routes.legs.endLocation,routes.legs.polyline.encodedPolyline,routes.legs.travelAdvisory.tollInfo',
       },
       body: JSON.stringify(payload),
     });
@@ -274,6 +274,11 @@ export async function computeGoogleRoute({
     travelMode: 'DRIVE',
     routingPreference: 'TRAFFIC_UNAWARE',
     polylineQuality: 'HIGH_QUALITY',
+    extraComputations: ['TOLLS'],
+    routeModifiers: {
+      vehicleInfo: { emissionType: 'GASOLINE' },
+      tollPasses: ['IN_FASTAG'],
+    },
     languageCode: 'en-US',
     units: 'METRIC',
   };
@@ -310,6 +315,8 @@ export async function computeGoogleRoute({
     const legBorder = legCoords.length >= 2 ? detectRouteStateAndCheckpost(legCoords) : { crossesStates: [], entryCheckpost: null };
     const textStates = detectStatesFromText([fromPt.text, toPt.text]);
     const legStates = Array.from(new Set([...(legBorder.crossesStates || []), ...textStates]));
+    const legTollPrice = leg?.travelAdvisory?.tollInfo?.estimatedPrice?.[0];
+    const googleFastagCarToll = legTollPrice ? Math.max(0, Math.round(Number(legTollPrice.units || 0))) : 0;
     return {
       legIndex: i,
       fromText: fromPt.text || `Stop ${i}`,
@@ -323,6 +330,7 @@ export async function computeGoogleRoute({
       durationMinutes,
       summary: route.description ? `Via ${route.description}` : '',
       plazas: legPlazas,
+      googleFastagCarToll,
       crossesStates: legStates,
       entryCheckpost: legBorder.entryCheckpost || null,
       approachCoords: sampleClientTailApproach(legCoords, 10),
@@ -367,6 +375,11 @@ export async function computeGoogleRoute({
     isRound ? 'round' : 'oneway'
   );
 
+  const routeTollPrice = route?.travelAdvisory?.tollInfo?.estimatedPrice?.[0];
+  const googleFastagCarToll = routeTollPrice
+    ? Math.max(0, Math.round(Number(routeTollPrice.units || 0)))
+    : legs.reduce((s, l) => s + (Number(l.googleFastagCarToll) || 0), 0);
+
   const result = {
     ok: true,
     source: 'google_routes',
@@ -379,6 +392,7 @@ export async function computeGoogleRoute({
     roundTripKm,
     durationMinutes: totalDurationMinutes,
     totalDurationMinutes,
+    googleFastagCarToll,
     routeLabel: route.description ? `Via ${route.description}` : 'Google Fastest Highway Route',
     googleMapsUrl,
     origin: resolvedOrigin,

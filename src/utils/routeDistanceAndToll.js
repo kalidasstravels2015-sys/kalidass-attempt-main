@@ -537,6 +537,8 @@ export const CANONICAL_CITY_COORDS = {
   thiruvannamalai: { lat: 12.2253, lng: 79.0747 },
   tiruvannamalai: { lat: 12.2253, lng: 79.0747 },
   kanchipuram: { lat: 12.8342, lng: 79.7036 },
+  thiruttani: { lat: 13.1746, lng: 79.6117 },
+  tiruttani: { lat: 13.1746, lng: 79.6117 },
   kancheepuram: { lat: 12.8342, lng: 79.7036 },
   kanchi: { lat: 12.8342, lng: 79.7036 },
   kanchepuram: { lat: 12.8342, lng: 79.7036 },
@@ -725,6 +727,8 @@ export const KNOWN_DESTINATIONS = {
   kanhipuram: { name: 'Kanchipuram Temples', oneWayKm: 75, roundTripKm: 150, minDailyKm: 250, stateCode: 'TN', defaultDays: 1, corridor: 'nh48_kanchi', plazaIds: ['nemili-sriperumbudur'] },
   vellore: { name: 'Vellore Golden Temple & CMC', oneWayKm: 140, roundTripKm: 280, stateCode: 'TN', defaultDays: 1, corridor: 'nh48_vellore', plazaIds: ['nemili-sriperumbudur', 'chennasamudram'] },
   sholingur: { name: 'Sholingur Narasimhar', oneWayKm: 110, roundTripKm: 220, stateCode: 'TN', defaultDays: 1, corridor: 'nh48_kanchi', plazaIds: ['nemili-sriperumbudur'] },
+  thiruttani: { name: 'Thiruttani Murugan', oneWayKm: 85, roundTripKm: 170, minDailyKm: 250, stateCode: 'TN', defaultDays: 1, corridor: 'nh16_tirupati', plazaIds: ['pattaraiperumbudur'] },
+  tiruttani: { name: 'Thiruttani Murugan', oneWayKm: 85, roundTripKm: 170, minDailyKm: 250, stateCode: 'TN', defaultDays: 1, corridor: 'nh16_tirupati', plazaIds: ['pattaraiperumbudur'] },
   mahabalipuram: { name: 'Mahabalipuram Shore', oneWayKm: 55, roundTripKm: 110, minDailyKm: 250, stateCode: 'TN', defaultDays: 1, corridor: 'ecr_short', plazaIds: ['akkarai-ecr'] },
   mamallapuram: { name: 'Mahabalipuram Shore', oneWayKm: 55, roundTripKm: 110, minDailyKm: 250, stateCode: 'TN', defaultDays: 1, corridor: 'ecr_short', plazaIds: ['akkarai-ecr'] },
 
@@ -814,6 +818,8 @@ export const ROUTE_REALISTIC_HOURS = {
   kanhipuram: 8,
   vellore: 10,
   sholingur: 9,
+  thiruttani: 8,
+  tiruttani: 8,
   mahabalipuram: 8,
   mamallapuram: 8,
   chidambaram: 14,
@@ -854,7 +860,6 @@ export const ROUTE_REALISTIC_HOURS = {
   palani: 36,
   pollachi: 36,
   valparai: 48,
-  coimbatore: 24,
   erode: 24,
   karur: 24,
   tirupur: 24,
@@ -892,20 +897,42 @@ export function isChennaiOrigin(originText = '') {
   return CHENNAI_AREA_KEYWORDS.some((kw) => raw.includes(kw));
 }
 
+export function matchesDestinationKeyword(text = '', keyword = '') {
+  const raw = String(text || '').toLowerCase().trim();
+  const key = String(keyword || '').toLowerCase().trim();
+  if (!raw || !key) return false;
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`\\b${escaped}\\b`, 'i').test(raw);
+}
+
+const KNOWN_DESTINATION_KEYS_SORTED = Object.keys(KNOWN_DESTINATIONS).sort((a, b) => b.length - a.length);
+const ROUTE_REALISTIC_HOUR_KEYS_SORTED = Object.keys(ROUTE_REALISTIC_HOURS).sort((a, b) => b.length - a.length);
+
 export function matchKnownDestination(destinationText = '') {
   const raw = String(destinationText || '').toLowerCase().trim();
   if (!raw) return null;
 
   // Prefer longer keyword matches first (e.g. "thiruvannamalai" before "tiruvannamalai")
   // Use word boundaries so Chennai neighborhoods like "Vadapalani" never match "palani".
-  const keys = Object.keys(KNOWN_DESTINATIONS).sort((a, b) => b.length - a.length);
-  for (const key of keys) {
-    const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    if (new RegExp(`\\b${escaped}\\b`, 'i').test(raw)) {
+  for (const key of KNOWN_DESTINATION_KEYS_SORTED) {
+    if (matchesDestinationKeyword(raw, key)) {
       return { key, ...KNOWN_DESTINATIONS[key] };
     }
   }
   return null;
+}
+
+export function matchRouteRealisticHours(destinationText = '') {
+  const raw = String(destinationText || '').toLowerCase().trim();
+  if (!raw) return 0;
+
+  let maxHours = 0;
+  for (const key of ROUTE_REALISTIC_HOUR_KEYS_SORTED) {
+    if (matchesDestinationKeyword(raw, key)) {
+      maxHours = Math.max(maxHours, ROUTE_REALISTIC_HOURS[key] || 0);
+    }
+  }
+  return maxHours;
 }
 
 /**
@@ -974,7 +1001,7 @@ export function estimateRoadKmFromCoords(originCoords, destCoords) {
 
 // ── In-memory + sessionStorage cache for free routing responses ──
 const routeMemoryCache = new Map();
-const CACHE_PREFIX = 'kt_route_km_v13:';
+const CACHE_PREFIX = 'kt_route_km_v14:';
 
 function readCachedRoute(cacheKey) {
   if (routeMemoryCache.has(cacheKey)) return routeMemoryCache.get(cacheKey);
@@ -2159,20 +2186,46 @@ export function calculateMultiStopToll({
   const seenCounts = new Map();
   const flatBreakdown = [];
   const legBreakdowns = [];
+  const tollAuditWarnings = [];
+
+  // Plazas that Google Routes IN_FASTAG does not track (local municipal/forest fees & Chennai Bypass/NICE).
+  // Kept intact in JSON ledger and excluded from Google overcharge reconciliation so we never underbill them.
+  const isGoogleFastagExcludedPlaza = (plaza) => {
+    const id = String(plaza?.id || '').toLowerCase();
+    return (
+      id === 'vanagaram' ||
+      id === 'surapattu' ||
+      id === 'nice-road-blr' ||
+      /(munc|municipal|forest|check-post|entry)/.test(id)
+    );
+  };
 
   for (let i = 0; i < legs.length; i++) {
     const leg = legs[i];
     const legPlazas = Array.isArray(leg?.plazas) ? leg.plazas : [];
     const legItems = [];
     let legToll = 0;
+    let legCarSingleSum = 0;
+    let legFastagCarSingleSum = 0;
+    let legHasExcludedPlaza = false;
+    let legHasReturn24hDiscount = false;
 
     for (const plaza of legPlazas) {
       const rateObj = plaza?.rates?.[tollClass.key] || plaza?.rates?.car;
       if (!rateObj) continue;
+      const carSingle = Number(plaza?.rates?.car?.single) || 0;
+      legCarSingleSum += carSingle;
+      if (isGoogleFastagExcludedPlaza(plaza)) {
+        legHasExcludedPlaza = true;
+      } else {
+        legFastagCarSingleSum += carSingle;
+      }
       const s = Number(rateObj.single) || 0;
       const r24 = Number(rateObj.return24h) || Math.round((s * 1.5) / 5) * 5;
       const prevCount = seenCounts.get(plaza.id) || 0;
-      const applied = within24h && prevCount % 2 === 1 ? Math.max(0, r24 - s) : s;
+      const isReturn24hLeg = within24h && prevCount % 2 === 1;
+      if (isReturn24hLeg) legHasReturn24hDiscount = true;
+      const applied = isReturn24hLeg ? Math.max(0, r24 - s) : s;
       seenCounts.set(plaza.id, prevCount + 1);
 
       legToll += applied;
@@ -2193,6 +2246,80 @@ export function calculateMultiStopToll({
       };
       legItems.push(item);
       flatBreakdown.push(item);
+    }
+
+    // Bidirectional Live Google Routes IN_FASTAG cross-check guard:
+    // 1. Underbilling guard (carGap > ₹20): add class-scaled adjustment for newly commissioned / unlisted plazas.
+    // 2. Overbilling guard (overcharge > ₹15 on pure single-pass FASTag legs): auto-reconcile down to live
+    //    Google IN_FASTAG so stale JSON rates never overcharge customers, and log a tollAuditWarning.
+    const googleLegCar = Number(leg?.googleFastagCarToll) || 0;
+    const carGap = googleLegCar - legFastagCarSingleSum;
+    if (googleLegCar > 0 && carGap > 20) {
+      const classMult = tollClass.key === 'bus' ? 3.38 : tollClass.key === 'lcv' ? 1.62 : 1;
+      const adjSingle = Math.max(5, Math.round((carGap * classMult) / 5) * 5);
+      const adjRet = Math.max(5, Math.round((adjSingle * 1.5) / 5) * 5);
+      legToll += adjSingle;
+      exactToll += adjSingle;
+      totalCrossings += 1;
+      const adjItem = {
+        id: `google-fastag-adj-leg${i}`,
+        plazaId: 'google-fastag-adj',
+        name: 'Additional NHAI Plaza (Google FASTag Sync)',
+        highway: leg.summary || 'NHAI Highway',
+        approxKmInLeg: null,
+        single: adjSingle,
+        return24h: adjRet,
+        applied: adjSingle,
+        legIndex: i,
+        legLabel: `Leg ${i + 1}: ${String(leg.fromText || '').split(',')[0]} ➔ ${String(leg.toText || '').split(',')[0]}`,
+      };
+      legItems.push(adjItem);
+      flatBreakdown.push(adjItem);
+      tollAuditWarnings.push({
+        legIndex: i,
+        type: 'UNDERCHARGE_RECONCILED',
+        googleLegCar,
+        jsonFastagCar: legFastagCarSingleSum,
+        diff: carGap,
+        plazas: legPlazas.map((p) => p.id),
+      });
+    } else if (
+      googleLegCar > 0 &&
+      !legHasExcludedPlaza &&
+      !legHasReturn24hDiscount &&
+      legFastagCarSingleSum - googleLegCar > 15
+    ) {
+      const targetLegToll =
+        tollClass.key === 'car'
+          ? googleLegCar
+          : Math.max(5, Math.round(((googleLegCar / legFastagCarSingleSum) * legToll) / 5) * 5);
+      const delta = targetLegToll - legToll; // negative adjustment
+      if (delta < 0) {
+        legToll += delta;
+        exactToll = Math.max(0, exactToll + delta);
+        const syncItem = {
+          id: `google-fastag-reconcile-leg${i}`,
+          plazaId: 'google-fastag-reconcile',
+          name: 'Live Google FASTag Rate Adjustment',
+          highway: leg.summary || 'NHAI Highway',
+          approxKmInLeg: null,
+          single: delta,
+          return24h: delta,
+          applied: delta,
+          legIndex: i,
+          legLabel: `Leg ${i + 1}: ${String(leg.fromText || '').split(',')[0]} ➔ ${String(leg.toText || '').split(',')[0]}`,
+        };
+        legItems.push(syncItem);
+        flatBreakdown.push(syncItem);
+        tollAuditWarnings.push({
+          legIndex: i,
+          type: 'OVERCHARGE_RECONCILED',
+          googleLegCar,
+          jsonFastagCar: legFastagCarSingleSum,
+          diff: googleLegCar - legFastagCarSingleSum,
+          plazas: legPlazas.map((p) => p.id),
+        });
+      }
     }
 
     legBreakdowns.push({
@@ -2267,6 +2394,7 @@ export function calculateMultiStopToll({
     legBreakdowns,
     tollClass: tollClass.key,
     tollClassLabel: tollClass.label,
+    tollAuditWarnings,
     returnRule: safeDays > 1 ? `${safeDays}-Day Per-Leg FASTag` : '24h Multi-Stop FASTag',
   };
 }

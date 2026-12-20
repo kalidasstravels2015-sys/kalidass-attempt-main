@@ -166,7 +166,8 @@ CRITICAL MULTI-TURN & FOLLOW-UP RULES:
 2. EXACT VEHICLE MATCHING:
    - "12 seater tempo" -> 12-Seater Luxury Force Tempo (₹24/km, ₹800 bata, 300 km/day min)
    - "14 seater tempo" -> 14-Seater Executive Force Tempo (₹25/km, ₹800 bata, 300 km/day min)
-   - "17 seater tempo" -> 17-Seater Executive Force Tempo (₹26/km, ₹800 bata, 300 km/day min, coach permit)
+   - "17 seater tempo" -> 17-Seater Executive Force Tempo (₹26/km, ₹900 bata, 300 km/day min, coach permit)
+   - "18 seater tempo" -> Clarify passenger count: ≤17 pax = 17-Seater (17+1, ₹26/km, ₹900 bata); 18–20 pax = 20-Seater (20+1, ₹30/km, ₹900 bata)
    - "20 seater tempo" -> 20-Seater Grand Force Tempo (₹30/km, ₹900 bata, 300 km/day min, coach permit)
    - "26 seater" / "mini bus" -> 26-Seater Mini Bus / Force Tempo (₹36/km, ₹1,000 bata, 350 km/day min, coach permit)
    - "urbania" -> Force Urbania VIP Luxury (₹38/km, ₹1,100 bata, 300 km/day min, coach permit)

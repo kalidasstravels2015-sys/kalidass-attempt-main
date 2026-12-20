@@ -698,8 +698,9 @@ export function calculateUnifiedQuoteSync(params = {}, tariffOverride = null) {
   if (tripCategory === 'airport' || requestedTripType === 'airport') {
     const destText = drop || params.airportCityPlace || 'Chennai City';
     const cityFare = getCityAirportFlatFareFromMaster(destText, vehicle.vehicleKey, master);
-    const parkingInfo = getOfficialAirportParking(vehicle.vehicleKey, params.tariffConfig || baseTariffConfig);
-    const airportParking = parkingInfo.amount;
+    const isAirportDrop = String(params.airportDirection || '').toLowerCase() === 'to_airport';
+    const parkingInfo = getOfficialAirportParking(vehicle.vehicleKey, master);
+    const airportParking = isAirportDrop ? 0 : parkingInfo.amount;
     const nightCharge = nightDrivingNights * policies.nightDrivingCharge;
     const taxableAmount = cityFare + nightCharge;
     const baseSubtotal = taxableAmount + airportParking;
@@ -1255,7 +1256,12 @@ export function formatWhatsAppQuote(quoteOrList, options = {}) {
     }
     lines.push('');
     lines.push('*PAYMENT*');
-    lines.push(`Advance: ${fmt(primary.advance)}`);
+    const uniqueAdvances = [...new Set(quotes.map((q) => q.advance))];
+    if (uniqueAdvances.length > 1) {
+      lines.push(`Advance: ${uniqueAdvances.sort((a, b) => a - b).map(fmt).join(' / ')}`);
+    } else {
+      lines.push(`Advance: ${fmt(primary.advance)}`);
+    }
     lines.push(`UPI: ${p.upiId}`);
     lines.push(`Balance: *${fmt(primary.balanceToDriver)} + Toll & Parking*`);
     return lines.join('\n');
@@ -1320,7 +1326,12 @@ export function formatWhatsAppQuote(quoteOrList, options = {}) {
     }
     lines.push('');
     lines.push('*PAYMENT*');
-    lines.push(`Advance: ${fmt(primary.advance)}`);
+    const uniqueAdvances = [...new Set(quotes.map((q) => q.advance))];
+    if (uniqueAdvances.length > 1) {
+      lines.push(`Advance: ${uniqueAdvances.sort((a, b) => a - b).map(fmt).join(' / ')}`);
+    } else {
+      lines.push(`Advance: ${fmt(primary.advance)}`);
+    }
     lines.push(`UPI: ${p.upiId}`);
     return lines.join('\n');
   }

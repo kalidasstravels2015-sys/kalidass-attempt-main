@@ -4,6 +4,7 @@ import {
   normalizeManifestStatus,
   toIsoDate
 } from '../../../utils/adminBookingHelper.js';
+import { buildCanonicalRouteString } from '../../../utils/tripSchema.js';
 import {
   formatIndianPlateNumber,
   inferZoneFromAddress,
@@ -237,21 +238,19 @@ export function decodeRemoteTrips(rows, deletedSet) {
       const agreed = Number(row.agreedRate) || 0;
       const adv = Number(row.advance) || 0;
       const status = normalizeManifestStatus(row.manifestStatus);
-      return decodeTripFromSheet({
+      const decoded = decodeTripFromSheet({
         ...row,
         id: row.id || `KT-BK-${Date.now()}-${idx}`,
         customerName: row.customerName || 'Customer',
         phone: String(row.phone || ''),
-        tripCategory: row.tripCategory || 'Outstation',
+        tripCategory: row.tripCategory || 'Outstation Round Trip',
         vehicle: row.vehicle || 'Sedan',
-        route: row.route || `${row.pickupLocation || ''} -> ${row.dropLocation || ''}`,
         pickupDate: row.pickupDate ? toIsoDate(row.pickupDate) || String(row.pickupDate) : '',
         pickupTime: cleanSheetTime(row.pickupTime),
         pickupLocation: row.pickupLocation || '',
         dropLocation: row.dropLocation || '',
         agreedRate: agreed,
         advance: adv,
-        balance: status === 'Completed' ? 0 : Math.max(0, agreed - adv),
         driverName: row.driverName || '',
         driverPhone: String(row.driverPhone || ''),
         vehicleNumber: row.vehicleNumber || '',
@@ -260,6 +259,10 @@ export function decodeRemoteTrips(rows, deletedSet) {
         createdAt: row.createdAt || new Date().toISOString(),
         updatedAt: row.updatedAt || new Date().toISOString()
       });
+      return {
+        ...decoded,
+        route: decoded.route || buildCanonicalRouteString(decoded)
+      };
     })
     .filter((trip) => {
       if (isAutoWebsiteLead(trip)) return false;
@@ -322,7 +325,7 @@ export function mergeTripsByTimestamp(remoteTrips, localTrips, deletedSet, onReP
     const key = normalizeIdKey(t.id);
     if (!key || isAutoWebsiteLead(t) || deletedSet.has(key) || remoteKeys.has(key)) return false;
     const ts = Date.parse(t.updatedAt || t.createdAt || 0) || 0;
-    return Date.now() - ts < 15 * 60 * 1000;
+    return Date.now() - ts < 7 * 24 * 60 * 60 * 1000;
   });
   return [...recentLocalOnly, ...merged];
 }

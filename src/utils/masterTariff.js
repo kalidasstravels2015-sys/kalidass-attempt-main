@@ -121,22 +121,26 @@ export function detectDestinationStateCode(routeTextOrCode = '', tariffOverride 
   const master = tariffOverride || getMasterTariff();
   const permits = master.state_permits || baseTariffConfig.state_permits;
 
-  // Check interstate codes in priority order
+  // Check interstate codes in priority order using word boundaries so short keywords never false-match substrings
+  const hasKeyword = (kw) => {
+    const escaped = String(kw || '').toLowerCase().trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return Boolean(escaped) && new RegExp(`\\b${escaped}\\b`, 'i').test(lower);
+  };
   for (const code of ['AP', 'KA', 'PY', 'KL', 'TS']) {
     const stateEntry = permits[code];
     if (!stateEntry) continue;
     const keywords = stateEntry.keywords || [];
-    if (keywords.some((kw) => lower.includes(kw.toLowerCase()))) {
+    if (keywords.some(hasKeyword)) {
       return code;
     }
   }
 
   // Fallback: match full state names from Google Places / Nominatim addresses
-  if (lower.includes('karnataka')) return 'KA';
-  if (lower.includes('kerala')) return 'KL';
-  if (lower.includes('andhra pradesh')) return 'AP';
-  if (lower.includes('telangana')) return 'TS';
-  if (lower.includes('puducherry') || lower.includes('pondicherry')) return 'PY';
+  if (hasKeyword('karnataka')) return 'KA';
+  if (hasKeyword('kerala')) return 'KL';
+  if (hasKeyword('andhra pradesh')) return 'AP';
+  if (hasKeyword('telangana')) return 'TS';
+  if (hasKeyword('puducherry') || hasKeyword('pondicherry')) return 'PY';
 
   return 'TN';
 }

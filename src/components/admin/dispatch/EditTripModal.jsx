@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, CheckCircle2, Trash2, Unlock } from 'lucide-react';
+import { X, CheckCircle2, Trash2, Unlock, MapPin } from 'lucide-react';
 import { formatIndianPlateNumber } from '../../../data/chennaiFleetStandards.js';
 import {
   normalizeManifestStatus,
@@ -8,6 +8,15 @@ import {
   parseTripPickupTimestampIST,
   findLastCustomerOffer
 } from '../../../utils/adminBookingHelper.js';
+import {
+  TRIP_CATEGORY,
+  TRIP_CATEGORY_OPTIONS,
+  LOCAL_PACKAGE_PRESETS,
+  normalizeTripCategory,
+  formatLocalPackageLabel,
+  extractCleanLocationAndMap,
+  buildCanonicalRouteString
+} from '../../../utils/tripSchema.js';
 import { computeTripClosingMath } from './dispatchStore.js';
 import CustomerOfferControl from './CustomerOfferControl.jsx';
 
@@ -20,8 +29,16 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
       return;
     }
     const m = computeTripClosingMath(trip);
+    const detectedCategory = normalizeTripCategory(trip.tripCategory, trip) || TRIP_CATEGORY.OUTSTATION_ROUND;
+    const { text: cleanPickup, mapUrl } = extractCleanLocationAndMap(trip.pickupLocation, trip.pickupMapUrl);
     setForm({
       ...trip,
+      tripCategory: detectedCategory,
+      pickupLocation: cleanPickup || trip.pickupLocation || '',
+      pickupMapUrl: mapUrl || trip.pickupMapUrl || '',
+      includedHrs: Number(trip.includedHrs) || 0,
+      extraHrRate: Number(trip.extraHrRate) || 0,
+      packageLabel: formatLocalPackageLabel(trip) || trip.packageLabel || '',
       quotedFare:
         Number(trip.quotedFare) > Number(trip.agreedRate)
           ? Number(trip.quotedFare)
@@ -36,12 +53,25 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
       tollCharges: m.tollCharges,
       parkingCharges: m.parkingCharges,
       otherExtras: m.otherExtras,
+      paymentCollector: m.collector,
       customerFuelAdvance: m.customerFuelAdvance,
       officeFuelAdvance: m.officeFuelAdvance
     });
   }, [trip]);
 
+  useEffect(() => {
+    if (!form) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [form, onClose]);
+
   if (!form) return null;
+
+  const isLocal = normalizeTripCategory(form.tripCategory, form) === TRIP_CATEGORY.LOCAL_PACKAGE;
+  const isAirport = normalizeTripCategory(form.tripCategory, form) === TRIP_CATEGORY.AIRPORT_TRANSFER;
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -55,12 +85,33 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
     const status = normalizeManifestStatus(form.manifestStatus);
     const math = computeTripClosingMath(
       { ...form, agreedRate: agreed, advance: adv },
-      { tollCharges, parkingCharges, otherExtras, customerFuelAdvance, officeFuelAdvance }
+      {
+        tollCharges,
+        parkingCharges,
+        otherExtras,
+        customerFuelAdvance,
+        officeFuelAdvance,
+        paymentCollector: form.paymentCollector
+      }
     );
     const days =
-      form.returnDate && form.pickupDate ? computeTripDays(form.pickupDate, form.returnDate) : Number(form.days) || 1;
-    const pickupLoc = String(form.pickupLocation || '').trim();
-    const dropLoc = String(form.dropLocation || '').trim();
+      !isLocal && form.returnDate && form.pickupDate
+        ? computeTripDays(form.pickupDate, form.returnDate)
+        : isLocal
+        ? 1
+        : Number(form.days) || 1;
+    const { text: cleanPickup, mapUrl: extractedMap } = extractCleanLocationAndMap(
+      form.pickupLocation,
+      form.pickupMapUrl
+    );
+    const pickupLoc = cleanPickup || String(form.pickupLocation || '').trim();
+    const finalMapUrl = extractedMap || String(form.pickupMapUrl || '').trim();
+    const dropLoc = isLocal ? '' : String(form.dropLocation || '').trim();
+    const hrsNum = Number(form.includedHrs) || 0;
+    const kmNum = Number(form.includedKm) || 0;
+    const finalPkgLabel = isLocal
+      ? formatLocalPackageLabel({ includedHrs: hrsNum, includedKm: kmNum, packageLabel: form.packageLabel })
+      : String(form.packageLabel || '').trim();
     const pickupMs = parseTripPickupTimestampIST(form.pickupDate, form.pickupTime);
     const isPastPickup = pickupMs !== null && Date.now() >= pickupMs;
     const prevStatus = normalizeManifestStatus(trip?.manifestStatus);
@@ -68,17 +119,18 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
     const nextDisableAutoStart =
       status === 'Confirmed' ? (isPastPickup || movedBackToConfirmed ? true : false) : false;
 
-    onSave({
+    const updatedTrip = {
       ...form,
+      tripCategory: form.tripCategory || TRIP_CATEGORY.OUTSTATION_ROUND,
       manifestStatus: status,
       disableAutoStart: nextDisableAutoStart,
       ...(status === 'Confirmed' && prevStatus === 'On Trip' ? { startedAt: '' } : {}),
       customerName: String(form.customerName || '').trim() || 'Customer',
       phone: normalizePhoneNumber(form.phone) || String(form.phone || '').trim(),
       pickupLocation: pickupLoc,
+      pickupMapUrl: finalMapUrl,
       dropLocation: dropLoc,
       days,
-      route: pickupLoc || dropLoc ? `${pickupLoc || 'Chennai'} -> ${dropLoc || 'Destination'}` : form.route || '',
       vehicleNumber: formatIndianPlateNumber(form.vehicleNumber || '') || String(form.vehicleNumber || '').toUpperCase(),
       agreedRate: agreed,
       quotedFare: Number(form.discountAmount) > 0 ? Number(form.quotedFare) || agreed + Number(form.discountAmount) : 0,
@@ -88,20 +140,27 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
       discountAmount: Number(form.discountAmount) > 0 ? Number(form.discountAmount) || 0 : 0,
       discountLabel: Number(form.discountAmount) > 0 ? String(form.discountLabel || '').trim() : '',
       advance: adv,
-      includedKm: Number(form.includedKm) || 0,
+      packageLabel: finalPkgLabel,
+      includedHrs: hrsNum,
+      includedKm: kmNum,
       extraKmRate: Number(form.extraKmRate) || 0,
+      extraHrRate: Number(form.extraHrRate) || 0,
       tollPolicy: form.tollPolicy || 'Extra at Actuals',
-      returnDate: form.returnDate || '',
+      returnDate: isLocal ? '' : form.returnDate || '',
       tollCharges,
       parkingCharges,
       otherExtras,
       extraCharges: math.totalExtras,
+      paymentCollector: math.collector,
       customerFuelAdvance,
       officeFuelAdvance,
       finalCollected: status === 'Completed' ? math.customerBalanceToCollect : form.finalCollected,
       balance: status === 'Completed' ? 0 : math.customerBalanceToCollect,
       updatedAt: new Date().toISOString()
-    });
+    };
+
+    updatedTrip.route = buildCanonicalRouteString(updatedTrip);
+    onSave(updatedTrip);
   };
 
   return (
@@ -146,6 +205,26 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
               </select>
             </div>
             <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Trip Type</label>
+              <select
+                value={form.tripCategory || TRIP_CATEGORY.OUTSTATION_ROUND}
+                onChange={(e) => {
+                  const nextCat = e.target.value;
+                  setForm({
+                    ...form,
+                    tripCategory: nextCat,
+                    ...(nextCat === TRIP_CATEGORY.LOCAL_PACKAGE ? { dropLocation: '', returnDate: '' } : {})
+                  });
+                }}
+                className="w-full min-h-[44px] px-3 py-2 bg-blue-50/70 border border-blue-200 rounded-xl text-xs font-bold text-blue-950"
+              >
+                {TRIP_CATEGORY_OPTIONS.map((cat) => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="sm:col-span-2">
               <label className="block text-[11px] font-bold text-slate-600 mb-1">Vehicle</label>
               <input
                 type="text"
@@ -193,16 +272,18 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
               />
             </div>
 
-            <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Return Date (if multi-day)</label>
-              <input
-                type="date"
-                value={form.returnDate || ''}
-                onChange={(e) => setForm({ ...form, returnDate: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs"
-              />
-            </div>
-            <div>
+            {!isLocal && (
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Return Date (if multi-day)</label>
+                <input
+                  type="date"
+                  value={form.returnDate || ''}
+                  onChange={(e) => setForm({ ...form, returnDate: e.target.value })}
+                  className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs"
+                />
+              </div>
+            )}
+            <div className={isLocal ? 'sm:col-span-2' : ''}>
               <label className="block text-[11px] font-bold text-slate-600 mb-1">Toll Policy</label>
               <select
                 value={form.tollPolicy || 'Extra at Actuals'}
@@ -215,12 +296,51 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
               </select>
             </div>
 
+            {isLocal && (
+              <div className="sm:col-span-2 bg-blue-50/60 border border-blue-200 rounded-xl p-2 flex flex-wrap gap-1.5">
+                {LOCAL_PACKAGE_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() =>
+                      setForm({
+                        ...form,
+                        includedHrs: preset.hrs,
+                        includedKm: preset.km,
+                        packageLabel: preset.label
+                      })
+                    }
+                    className={`px-2 py-1 rounded-lg text-[11px] font-bold border ${
+                      Number(form.includedHrs) === preset.hrs && Number(form.includedKm) === preset.km
+                        ? 'bg-blue-600 text-white border-blue-600'
+                        : 'bg-white text-slate-700 border-slate-200'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {isLocal && (
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Included Hrs</label>
+                <input
+                  type="number"
+                  min="0"
+                  placeholder="e.g. 5"
+                  value={form.includedHrs || ''}
+                  onChange={(e) => setForm({ ...form, includedHrs: e.target.value })}
+                  className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono"
+                />
+              </div>
+            )}
             <div>
               <label className="block text-[11px] font-bold text-slate-600 mb-1">Included KM</label>
               <input
                 type="number"
                 min="0"
-                placeholder="e.g. 390"
+                placeholder={isLocal ? 'e.g. 50' : 'e.g. 390'}
                 value={form.includedKm || ''}
                 onChange={(e) => setForm({ ...form, includedKm: e.target.value })}
                 className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono"
@@ -231,31 +351,92 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
               <input
                 type="number"
                 min="0"
-                placeholder="e.g. 14"
+                placeholder="e.g. 15"
                 value={form.extraKmRate || ''}
                 onChange={(e) => setForm({ ...form, extraKmRate: e.target.value })}
                 className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono"
               />
             </div>
+            {isLocal && (
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Extra Hr (₹/hr)</label>
+                <input
+                  type="number"
+                  min="0"
+                  placeholder="e.g. 150"
+                  value={form.extraHrRate || ''}
+                  onChange={(e) => setForm({ ...form, extraHrRate: e.target.value })}
+                  className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono"
+                />
+              </div>
+            )}
 
-            <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Pickup</label>
+            <div className={isLocal ? 'sm:col-span-2' : ''}>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Pickup Location</label>
               <input
                 type="text"
                 value={form.pickupLocation || ''}
-                onChange={(e) => setForm({ ...form, pickupLocation: e.target.value })}
+                onChange={(e) => {
+                  const { text: cleanLoc, mapUrl, hasExplicitMap } = extractCleanLocationAndMap(e.target.value, '');
+                  if (hasExplicitMap && mapUrl) {
+                    setForm({ ...form, pickupLocation: cleanLoc || 'Google Maps Pin', pickupMapUrl: mapUrl });
+                  } else {
+                    setForm({ ...form, pickupLocation: e.target.value });
+                  }
+                }}
                 className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs"
               />
+              {form.pickupMapUrl && (
+                <div className="mt-1 flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[10px] text-emerald-800">
+                  <span className="flex items-center gap-1 truncate">
+                    <MapPin className="w-3 h-3 shrink-0" />
+                    <span className="truncate">{form.pickupMapUrl}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, pickupMapUrl: '' })}
+                    className="font-bold shrink-0"
+                  >
+                    Clear
+                  </button>
+                </div>
+              )}
             </div>
-            <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Destination</label>
-              <input
-                type="text"
-                value={form.dropLocation || ''}
-                onChange={(e) => setForm({ ...form, dropLocation: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs"
-              />
-            </div>
+            {!isLocal && (
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Destination</label>
+                <input
+                  type="text"
+                  value={form.dropLocation || ''}
+                  onChange={(e) => setForm({ ...form, dropLocation: e.target.value })}
+                  className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs"
+                />
+              </div>
+            )}
+            {isAirport && (
+              <>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Terminal</label>
+                  <input
+                    type="text"
+                    value={form.terminal || ''}
+                    onChange={(e) => setForm({ ...form, terminal: e.target.value })}
+                    placeholder="T1 Domestic / T2 Intl"
+                    className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Flight Number</label>
+                  <input
+                    type="text"
+                    value={form.flightNumber || ''}
+                    onChange={(e) => setForm({ ...form, flightNumber: e.target.value.toUpperCase() })}
+                    placeholder="6E 512"
+                    className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono uppercase"
+                  />
+                </div>
+              </>
+            )}
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -309,6 +490,53 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
                 onChange={(e) => setForm({ ...form, officeFuelAdvance: e.target.value })}
                 className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold"
               />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-slate-100">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Toll (₹)</label>
+              <input
+                type="number"
+                min="0"
+                placeholder="0"
+                value={form.tollCharges ?? ''}
+                onChange={(e) => setForm({ ...form, tollCharges: e.target.value })}
+                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Parking (₹)</label>
+              <input
+                type="number"
+                min="0"
+                placeholder="0"
+                value={form.parkingCharges ?? ''}
+                onChange={(e) => setForm({ ...form, parkingCharges: e.target.value })}
+                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Other / Extra (₹)</label>
+              <input
+                type="number"
+                min="0"
+                placeholder="0"
+                value={form.otherExtras ?? ''}
+                onChange={(e) => setForm({ ...form, otherExtras: e.target.value })}
+                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Collected By</label>
+              <select
+                value={form.paymentCollector || 'Driver'}
+                onChange={(e) => setForm({ ...form, paymentCollector: e.target.value })}
+                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-800"
+              >
+                <option value="Driver">Driver</option>
+                <option value="Office">Office QR</option>
+              </select>
             </div>
           </div>
 
