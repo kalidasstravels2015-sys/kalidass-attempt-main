@@ -557,6 +557,9 @@ export function encodeTripForSheet(trip) {
   if (trip.startedAt) meta.startedAt = String(trip.startedAt);
   if (trip.completedAt) meta.completedAt = String(trip.completedAt);
   if (trip.disableAutoStart) meta.disableAutoStart = true;
+  if (trip.bookedBy) meta.bookedBy = String(trip.bookedBy).trim();
+  if (trip.updatedBy) meta.updatedBy = String(trip.updatedBy).trim();
+  if (trip.isServiceBlock) meta.isServiceBlock = true;
   if (Array.isArray(trip.dayPlan) && trip.dayPlan.length > 0) {
     meta.dayPlan = trip.dayPlan.map((d, i) => ({
       day: d.day || i + 1,
@@ -678,6 +681,9 @@ export function decodeTripFromSheet(row) {
     startedAt: String(meta.startedAt || row.startedAt || ''),
     completedAt: String(meta.completedAt || row.completedAt || ''),
     disableAutoStart: Boolean(meta.disableAutoStart || row.disableAutoStart),
+    bookedBy: String(meta.bookedBy || row.bookedBy || ''),
+    updatedBy: String(meta.updatedBy || row.updatedBy || ''),
+    isServiceBlock: Boolean(meta.isServiceBlock || row.isServiceBlock),
     manifestStatus: status,
     dayPlan,
     notes: getCleanNotes(row.notes)

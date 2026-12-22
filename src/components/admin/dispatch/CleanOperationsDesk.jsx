@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, lazy, Suspense, useRef } from 'react';
 import {
   LayoutGrid,
   Users,
@@ -13,27 +13,58 @@ import {
   ClipboardPaste,
   Bot,
   Calculator,
-  IndianRupee,
   FilePlus2,
   MessageSquareText,
+  MessageCircle,
   QrCode,
-  Upload
+  Upload,
+  CalendarDays,
+  UserCircle2,
+  ChevronRight,
+  ArrowLeft,
+  X,
+  Activity,
+  Star,
+  Menu,
+  ArrowUp,
+  ArrowDown
 } from 'lucide-react';
-import ContactPickerControl from '../ContactPickerControl.jsx';
-import MobileDispatchCopilot from '../MobileDispatchCopilot.jsx';
-import FastQuoteDesk from '../FastQuoteDesk.jsx';
-import DirectBookingIntakeForm from '../DirectBookingIntakeForm.jsx';
-import tariffConfig from '../../../data/tariff_config.json' with { type: 'json' };
-import PasteQuoteModal from './PasteQuoteModal.jsx';
-import AssignDriverModal from './AssignDriverModal.jsx';
 import TripCard from './TripCard.jsx';
-import EditTripModal from './EditTripModal.jsx';
-import CompleteTripModal from './CompleteTripModal.jsx';
-import QuickRepliesModal from './QuickRepliesModal.jsx';
-import WebhookSettingsPanel from './WebhookSettingsPanel.jsx';
-import CustomerOfferControl from './CustomerOfferControl.jsx';
+import { DEFAULT_TURNAROUND_BUFFER_MINS, getVehicleTripsForDate, getVehicleMatchKey } from '../../../utils/vehicleCalendarHelper.js';
 import { fireCustomWebhook } from './whatsappOpsStore.js';
 import { getStandardAdvanceForVehicle } from '../../../utils/tripSchema.js';
+
+// Lazy-loaded heavy tabs & modals (cuts initial mobile JS payload dramatically)
+const ContactPickerControl = lazy(() => import('../ContactPickerControl.jsx'));
+const MobileDispatchCopilot = lazy(() => import('../MobileDispatchCopilot.jsx'));
+const FastQuoteDesk = lazy(() => import('../FastQuoteDesk.jsx'));
+const DirectBookingIntakeForm = lazy(() => import('../DirectBookingIntakeForm.jsx'));
+const FleetDirectoryDesk = lazy(() => import('../FleetDirectoryDesk.jsx'));
+const PasteQuoteModal = lazy(() => import('./PasteQuoteModal.jsx'));
+const AssignDriverModal = lazy(() => import('./AssignDriverModal.jsx'));
+const EditTripModal = lazy(() => import('./EditTripModal.jsx'));
+const CompleteTripModal = lazy(() => import('./CompleteTripModal.jsx'));
+const QuickRepliesModal = lazy(() => import('./QuickRepliesModal.jsx'));
+const WebhookSettingsPanel = lazy(() => import('./WebhookSettingsPanel.jsx'));
+const CustomerOfferControl = lazy(() => import('./CustomerOfferControl.jsx'));
+const VehicleCalendarView = lazy(() => import('./VehicleCalendarView.jsx'));
+
+function LazyFallback({ label = 'Loading…' }) {
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs font-bold text-slate-500 animate-pulse">
+      {label}
+    </div>
+  );
+}
+
+function DirectBookingWithTariff(props) {
+  const [tariff, setTariff] = useState(null);
+  useEffect(() => {
+    import('../../../data/tariff_config.json').then((m) => setTariff(m.default || m));
+  }, []);
+  if (!tariff) return <LazyFallback label="Loading booking form…" />;
+  return <DirectBookingIntakeForm {...props} tariffConfig={tariff} />;
+}
 import {
   PIN_KEY,
   PIN_REMEMBER_UNTIL_KEY,
@@ -47,6 +78,10 @@ import {
   DEFAULT_GOOGLE_SHEET_URL,
   SYNC_OUTBOX_KEY,
   OFFICE_QR_STORAGE_KEY,
+  ACTIVE_ADMIN_KEY,
+  ADMIN_NAMES_KEY,
+  TURNAROUND_BUFFER_KEY,
+  DEFAULT_ADMIN_NAMES,
   isAutoWebsiteLead,
   sanitizeSheetUrl,
   normalizeIdKey,
@@ -101,7 +136,49 @@ export default function CleanOperationsDesk() {
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState(false);
 
-  const [activeTab, setActiveTab] = useState('dispatch'); // 'dispatch' | 'drivers' | 'settings'
+  const resolveInitialTab = () => {
+    if (typeof window === 'undefined') return 'dispatch';
+    const hash = String(window.location.hash || '').replace(/^#/, '').toLowerCase();
+    if (hash === 'calendar') return 'calendar';
+    if (hash === 'fleet' || hash === 'drivers') return 'drivers';
+    if (hash === 'quotes' || hash === 'quote') return 'quotes';
+    if (hash === 'copilot') return 'copilot';
+    if (hash === 'new-booking') return 'new-booking';
+    if (hash === 'more' || hash === 'settings') return 'settings';
+    return 'dispatch';
+  };
+
+  const [activeTab, setActiveTab] = useState(resolveInitialTab); // Primary: 'dispatch' | 'calendar' | 'drivers' | 'settings'; Sub: 'quotes' | 'copilot' | 'new-booking'
+  const [fleetSubTab, setFleetSubTab] = useState(() =>
+    typeof window !== 'undefined' && window.location.hash === '#fleet-attachments' ? 'directory' : 'roster'
+  );
+  const [showSearchBar, setShowSearchBar] = useState(false);
+  const [showFabMenu, setShowFabMenu] = useState(false);
+  const [showMobileDrawer, setShowMobileDrawer] = useState(false);
+  const [showAddFleetModal, setShowAddFleetModal] = useState(false);
+  const [tripsSegment, setTripsSegment] = useState('action'); // 'action' | 'active' | 'closed'
+  const lastSyncRef = useRef(0);
+  const [adminNames, setAdminNames] = useState(() => {
+    const saved = loadJsonArray(ADMIN_NAMES_KEY);
+    return saved.length === 3 ? saved : DEFAULT_ADMIN_NAMES;
+  });
+  const [activeAdmin, setActiveAdmin] = useState(() => {
+    if (typeof window === 'undefined') return DEFAULT_ADMIN_NAMES[0];
+    try {
+      return window.localStorage?.getItem(ACTIVE_ADMIN_KEY) || DEFAULT_ADMIN_NAMES[0];
+    } catch (_) {
+      return DEFAULT_ADMIN_NAMES[0];
+    }
+  });
+  const [turnaroundBufferMins, setTurnaroundBufferMins] = useState(() => {
+    if (typeof window === 'undefined') return DEFAULT_TURNAROUND_BUFFER_MINS;
+    try {
+      const val = Number(window.localStorage?.getItem(TURNAROUND_BUFFER_KEY));
+      return Number.isFinite(val) && val >= 30 ? val : DEFAULT_TURNAROUND_BUFFER_MINS;
+    } catch (_) {
+      return DEFAULT_TURNAROUND_BUFFER_MINS;
+    }
+  });
   const [mobileStage, setMobileStage] = useState('Confirmed'); // 'Quotation' | 'Confirmed' | 'On Trip' | 'Completed'
   const [dateFilter, setDateFilter] = useState('all'); // 'all' | 'today' | 'tomorrow' | 'needs_cab'
   const [hideClosed, setHideClosed] = useState(false);
@@ -148,6 +225,7 @@ export default function CleanOperationsDesk() {
   });
 
   // Quick Add Driver in Drivers Tab
+  const [newDrvType, setNewDrvType] = useState('owner'); // 'company' | 'owner' | 'acting'
   const [newDrvName, setNewDrvName] = useState('');
   const [newDrvPhone, setNewDrvPhone] = useState('');
   const [newDrvVehicle, setNewDrvVehicle] = useState('Swift Dzire');
@@ -240,11 +318,36 @@ export default function CleanOperationsDesk() {
 
   useEffect(() => {
     if (!isUnlocked) return;
-    syncFromSheet();
-    const handleOnline = () => syncFromSheet();
+    const runSync = (force = false) => {
+      const now = Date.now();
+      if (!force && now - lastSyncRef.current < 10000) return;
+      lastSyncRef.current = now;
+      syncFromSheet();
+    };
+    runSync(true);
+    const handleOnline = () => runSync(true);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') runSync(false);
+    };
+    const bgTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') runSync(false);
+    }, 45000);
     window.addEventListener('online', handleOnline);
-    return () => window.removeEventListener('online', handleOnline);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      clearInterval(bgTimer);
+      window.removeEventListener('online', handleOnline);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [isUnlocked]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setActiveTab(resolveInitialTab());
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   // Auto-move Confirmed trips with an assigned driver to On Trip at IST pickup time
   const [nowTick, setNowTick] = useState(() => Date.now());
@@ -366,10 +469,15 @@ export default function CleanOperationsDesk() {
 
   // Actions
   const saveTrip = (trip) => {
-    const withTs = { ...trip, updatedAt: new Date().toISOString() };
-    const key = normalizeIdKey(withTs.id);
+    const key = normalizeIdKey(trip.id);
     const existingTrip = trips.find((t) => normalizeIdKey(t.id) === key);
     const isNew = !existingTrip;
+    const withTs = {
+      ...trip,
+      bookedBy: trip.bookedBy || (isNew ? activeAdmin : existingTrip?.bookedBy || ''),
+      updatedBy: activeAdmin,
+      updatedAt: new Date().toISOString()
+    };
     const prevStatus = existingTrip ? normalizeManifestStatus(existingTrip.manifestStatus) : '';
     const nextStatus = normalizeManifestStatus(withTs.manifestStatus);
     setTrips((prev) => {
@@ -665,20 +773,30 @@ export default function CleanOperationsDesk() {
   const handleAddDriverTab = (e) => {
     e.preventDefault();
     const cleanPhone = newDrvPhone.replace(/\D/g, '').slice(-10);
-    if (!newDrvName.trim() || cleanPhone.length < 10) {
-      showToast('Enter Name & 10-digit Phone', 'error');
+    const isActing = newDrvType === 'acting';
+    const isCompany = newDrvType === 'company';
+    if (!newDrvName.trim() || (!isCompany && cleanPhone.length < 10)) {
+      showToast(isCompany ? 'Enter Vehicle / Label Name' : 'Enter Name & 10-digit Phone', 'error');
       return;
     }
+    const ownRanks = drivers
+      .filter((d) => d.isOwnVehicle)
+      .map((d) => Number(d.priorityRank) || 9999)
+      .filter((r) => r < 9999);
     const drv = {
       id: `DRV-${Date.now()}`,
       name: newDrvName.trim(),
       phone: cleanPhone,
-      vehicle: newDrvVehicle.trim() || 'Swift Dzire',
-      category: normalizeVehicleCategory(newDrvVehicle || 'Swift Dzire'),
-      plate: formatIndianPlateNumber(newDrvPlate) || newDrvPlate.trim().toUpperCase(),
+      vehicle: isActing ? 'Acting Driver' : newDrvVehicle.trim() || 'Swift Dzire',
+      category: isActing
+        ? 'Acting Driver'
+        : normalizeVehicleCategory(newDrvVehicle || 'Swift Dzire'),
+      plate: isActing ? '' : formatIndianPlateNumber(newDrvPlate) || newDrvPlate.trim().toUpperCase(),
       zone: 'South & OMR',
       languages: ['Tamil'],
-      partnerType: 'Owner-Driver',
+      partnerType: isCompany ? 'Company Own' : isActing ? 'Acting Driver' : 'Owner-Driver',
+      isOwnVehicle: isCompany,
+      priorityRank: isCompany ? (ownRanks.length > 0 ? Math.max(...ownRanks) + 1 : 1) : 9999,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
@@ -691,7 +809,7 @@ export default function CleanOperationsDesk() {
     setNewDrvName('');
     setNewDrvPhone('');
     setNewDrvPlate('');
-    showToast(`Added ${drv.name} to Roster!`);
+    showToast(`Added ${drv.name} to Fleet!`);
   };
 
   const handleDeleteDriver = (id) => {
@@ -704,6 +822,113 @@ export default function CleanOperationsDesk() {
     });
     postWithOutbox(googleSheetUrl, { action: 'DELETE_DRIVER', id });
     showToast('Driver removed.');
+  };
+
+  const persistDriverRecord = (drvRecord) => {
+    setDrivers((prev) => {
+      const exists = prev.some((d) => normalizeIdKey(d.id) === normalizeIdKey(drvRecord.id));
+      const next = exists
+        ? prev.map((d) => (normalizeIdKey(d.id) === normalizeIdKey(drvRecord.id) ? drvRecord : d))
+        : [drvRecord, ...prev];
+      saveJsonArray(DRIVERS_STORAGE_KEY, next);
+      return next;
+    });
+    postWithOutbox(googleSheetUrl, {
+      action: 'SAVE_DRIVER',
+      driver: {
+        ...drvRecord,
+        languages: Array.isArray(drvRecord.languages)
+          ? drvRecord.languages.join(', ')
+          : drvRecord.languages || 'Tamil'
+      }
+    });
+  };
+
+  const findOrBuildDriverForVehicle = (v) => {
+    const byId = v.driverId
+      ? drivers.find((d) => normalizeIdKey(d.id) === normalizeIdKey(v.driverId))
+      : null;
+    if (byId) return byId;
+    const byKey = drivers.find(
+      (d) => getVehicleMatchKey({ plate: d.plate, phone: d.phone, name: d.name }) === v.key
+    );
+    if (byKey) return byKey;
+    return {
+      id: `DRV-${Date.now()}`,
+      name: v.driverName || v.vehicle || 'Company Driver',
+      phone: String(v.driverPhone || '').replace(/\D/g, '').slice(-10),
+      vehicle: v.vehicle || 'Cab',
+      category: v.category || normalizeVehicleCategory(v.vehicle || ''),
+      plate: formatIndianPlateNumber(v.plate) || String(v.plate || '').trim().toUpperCase(),
+      zone: 'South & OMR',
+      languages: ['Tamil'],
+      partnerType: 'Company Own',
+      isOwnVehicle: false,
+      priorityRank: 9999,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+  };
+
+  const handleToggleOwnVehicle = (v) => {
+    const existing = findOrBuildDriverForVehicle(v);
+    const nextOwn = !Boolean(existing.isOwnVehicle);
+    const ownRanks = drivers
+      .filter((d) => d.isOwnVehicle && normalizeIdKey(d.id) !== normalizeIdKey(existing.id))
+      .map((d) => Number(d.priorityRank) || 9999)
+      .filter((r) => r < 9999);
+    const nextRank = nextOwn ? (ownRanks.length > 0 ? Math.max(...ownRanks) + 1 : 1) : 9999;
+    const updated = {
+      ...existing,
+      isOwnVehicle: nextOwn,
+      priorityRank: nextRank,
+      partnerType: nextOwn ? 'Company Own' : existing.partnerType || 'Owner-Driver',
+      updatedAt: new Date().toISOString()
+    };
+    persistDriverRecord(updated);
+    showToast(
+      nextOwn
+        ? `Pinned ${updated.plate || updated.vehicle} as ★ Own Company Car!`
+        : `Unpinned ${updated.plate || updated.vehicle} from Own Cars.`
+    );
+  };
+
+  const handleSwapVehiclePriority = (v, direction, visibleRoster = []) => {
+    const idx = visibleRoster.findIndex((item) => item.key === v.key);
+    const swapIdx = direction === 'up' ? idx - 1 : idx + 1;
+    if (idx < 0 || swapIdx < 0 || swapIdx >= visibleRoster.length) return;
+
+    const aItem = visibleRoster[idx];
+    const bItem = visibleRoster[swapIdx];
+    const aDrv = findOrBuildDriverForVehicle(aItem);
+    const bDrv = findOrBuildDriverForVehicle(bItem);
+
+    // Assign clean sequential ranks based on current visible order, then swap the pair
+    const nowIso = new Date().toISOString();
+    const rankA = swapIdx + 1;
+    const rankB = idx + 1;
+
+    const updatedA = { ...aDrv, priorityRank: rankA, updatedAt: nowIso };
+    const updatedB = { ...bDrv, priorityRank: rankB, updatedAt: nowIso };
+
+    setDrivers((prev) => {
+      const map = new Map(prev.map((d) => [normalizeIdKey(d.id), d]));
+      map.set(normalizeIdKey(updatedA.id), updatedA);
+      map.set(normalizeIdKey(updatedB.id), updatedB);
+      const next = Array.from(map.values());
+      saveJsonArray(DRIVERS_STORAGE_KEY, next);
+      return next;
+    });
+    [updatedA, updatedB].forEach((drv) => {
+      postWithOutbox(googleSheetUrl, {
+        action: 'SAVE_DRIVER',
+        driver: {
+          ...drv,
+          languages: Array.isArray(drv.languages) ? drv.languages.join(', ') : drv.languages || 'Tamil'
+        }
+      });
+    });
+    showToast(`Swapped order: ${updatedA.plate || updatedA.vehicle} ↔ ${updatedB.plate || updatedB.vehicle}`);
   };
 
   // PIN Lock Screen
@@ -755,15 +980,101 @@ export default function CleanOperationsDesk() {
     );
   }
 
-  const STAGES = [
-    { id: 'Quotation', label: '1. Quotes', dot: 'bg-amber-500' },
-    { id: 'Confirmed', label: '2. Confirmed', dot: 'bg-blue-600' },
-    { id: 'On Trip', label: '3. On Trip', dot: 'bg-emerald-600' },
-    { id: 'Completed', label: '4. Pay & Review', dot: 'bg-slate-600' }
-  ];
+  const todayIso = getTodayIsoIST(0);
+
+  // Clean 3-segment grouping for fast industrial Trips execution
+  const tripsBySegment = useMemo(() => {
+    const action = []; // Quotes + Confirmed needing car
+    const active = []; // Confirmed with car + On Trip
+    const closed = []; // Completed
+    for (const t of filteredTrips) {
+      const s = normalizeManifestStatus(t.manifestStatus);
+      const hasCar = Boolean(String(t.driverName || '').trim() || String(t.vehicleNumber || '').trim());
+      if (s === 'Completed') {
+        const settled = Boolean(t.driverSettledOffline || t.commissionSettled);
+        if (hideClosed && settled && t.reviewSent) continue;
+        closed.push(t);
+      } else if (s === 'Quotation' || (s === 'Confirmed' && !hasCar)) {
+        action.push(t);
+      } else {
+        active.push(t);
+      }
+    }
+    action.sort(compareTripsByUpcomingNext);
+    active.sort(compareTripsByUpcomingNext);
+    closed.sort((a, b) => {
+      const aClosed = (a.driverSettledOffline || a.commissionSettled) && a.reviewSent ? 1 : 0;
+      const bClosed = (b.driverSettledOffline || b.commissionSettled) && b.reviewSent ? 1 : 0;
+      if (aClosed !== bClosed) return aClosed - bClosed;
+      return getTripSortTimestampIST(b) - getTripSortTimestampIST(a);
+    });
+    return { action, active, closed };
+  }, [filteredTrips, hideClosed]);
+
+  const activeScreenTitle = (() => {
+    switch (activeTab) {
+      case 'calendar':
+        return 'Vehicle Calendar';
+      case 'drivers':
+        return 'Fleet & Drivers';
+      case 'settings':
+        return 'Tools & Settings';
+      case 'quotes':
+        return 'Rate & Quote';
+      case 'copilot':
+        return 'AI Co-Pilot';
+      case 'new-booking':
+        return 'New Booking';
+      default:
+        return 'Kalidass Trips';
+    }
+  })();
+
+  const isSubScreen = activeTab === 'quotes' || activeTab === 'copilot' || activeTab === 'new-booking';
+  const pendingOutboxCount = loadJsonArray(SYNC_OUTBOX_KEY).length;
+
+  const renderTripCard = (trip) => (
+    <TripCard
+      key={trip.id}
+      trip={trip}
+      onConfirmAdvance={(t) => {
+        const origFare =
+          Number(t.quotedFare) > Number(t.agreedRate)
+            ? Number(t.quotedFare)
+            : Number(t.agreedRate) || 0;
+        setConfirmingQuoteTrip(t);
+        setConfirmBaseFareInput(origFare ? String(origFare) : '');
+        setConfirmFareInput(String(t.agreedRate || ''));
+        setConfirmAdvInput(
+          String(
+            Number(t.advance) > 0
+              ? t.advance
+              : t.suggestedAdvance || getStandardAdvanceForVehicle(t.vehicle)
+          )
+        );
+        setConfirmOffer({
+          discountType: t.discountType || 'none',
+          discountValue: Number(t.discountValue) || 0,
+          discountKm: Number(t.discountKm) || 0,
+          discountAmount: Number(t.discountAmount) || 0,
+          discountLabel: t.discountLabel || ''
+        });
+      }}
+      onAssignDriver={(t) => setAssigningTrip(t)}
+      onStartTrip={handleStartTrip}
+      onCompleteTrip={(t) => setCompletingTrip(t)}
+      onSendCloseLink={handleSendCloseLink}
+      onEditTrip={(t) => setEditingTrip(t)}
+      onSendDutySlip={handleSendDutySlip}
+      onSendGuestInfo={handleSendGuestInfo}
+      onSendQuoteReminder={handleSendQuoteReminder}
+      onTogglePaid={handleTogglePaid}
+      onSendReview={handleSendReview}
+    />
+  );
 
   return (
-    <div className="min-h-[100dvh] bg-slate-100 text-slate-900 pb-20 md:pb-6">
+    <div className="min-h-[100dvh] bg-slate-100 text-slate-900 pb-24 md:pb-8">
       {/* Toast */}
       {toast && (
         <div
@@ -775,54 +1086,82 @@ export default function CleanOperationsDesk() {
         </div>
       )}
 
-      {/* Top Header */}
-      <header className="sticky top-0 z-30 bg-slate-950 text-white px-3 sm:px-5 py-3 shadow-md">
+      {/* Slim Android Material 3 Top App Bar */}
+      <header className="sticky top-0 z-30 bg-slate-950 text-white px-3 sm:px-5 py-2.5 shadow-md">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
+            {isSubScreen ? (
+              <button
+                type="button"
+                onClick={() => setActiveTab('settings')}
+                className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center shrink-0"
+                aria-label="Back to More"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowMobileDrawer(true)}
+                className="md:hidden w-9 h-9 -ml-1 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 flex items-center justify-center shrink-0"
+                aria-label="Open menu"
+              >
+                <Menu className="w-5 h-5 text-white" />
+              </button>
+            )}
             <span className="font-extrabold text-sm sm:text-base tracking-tight truncate">
-              Kalidass Dispatch
+              {activeScreenTitle}
             </span>
-            <span
-              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                syncStatus === 'syncing'
-                  ? 'bg-amber-500/20 text-amber-300'
-                  : syncStatus === 'error'
-                  ? 'bg-red-500/20 text-red-300'
-                  : 'bg-emerald-500/20 text-emerald-300'
-              }`}
-            >
-              {syncStatus === 'syncing'
-                ? 'Syncing…'
-                : (() => {
-                    const pending = loadJsonArray(SYNC_OUTBOX_KEY).length;
-                    return pending > 0 ? `Pending (${pending})` : syncMessage || 'Ready';
-                  })()}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => syncFromSheet()}
-              className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold flex items-center gap-1"
-              title="Sync with Google Sheet"
+              className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-900 border border-slate-800 text-[10px] font-bold shrink-0"
+              title="Tap to sync with Supabase"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Sync</span>
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  syncStatus === 'syncing'
+                    ? 'bg-amber-400 animate-pulse'
+                    : syncStatus === 'error'
+                    ? 'bg-red-400'
+                    : 'bg-emerald-400'
+                }`}
+              />
+              <span className="text-slate-300">
+                {syncStatus === 'syncing'
+                  ? 'Syncing'
+                  : pendingOutboxCount > 0
+                  ? `${pendingOutboxCount} Pending`
+                  : syncStatus === 'error'
+                  ? 'Offline'
+                  : 'Live'}
+              </span>
             </button>
-            <button
-              type="button"
-              onClick={() => setShowQuickReplies(true)}
-              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs font-extrabold flex items-center gap-1"
-              title="Open WhatsApp Quick Replies"
-            >
-              <MessageSquareText className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Quick Replies</span>
-            </button>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {activeTab === 'dispatch' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSearchBar((v) => !v);
+                  if (showSearchBar) setSearchQuery('');
+                }}
+                className={`min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center transition ${
+                  showSearchBar || searchQuery
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
+                }`}
+                aria-label="Search trips"
+              >
+                {showSearchBar ? <X className="w-4 h-4" /> : <Search className="w-4 h-4" />}
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setShowPasteModal(true)}
-              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold flex items-center gap-1"
+              className="hidden sm:flex min-h-[36px] px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold items-center gap-1"
             >
               <ClipboardPaste className="w-3.5 h-3.5" />
               <span>+ Paste Quote</span>
@@ -830,29 +1169,33 @@ export default function CleanOperationsDesk() {
           </div>
         </div>
 
-        {/* Desktop Nav */}
-        <div className="hidden md:flex max-w-7xl mx-auto mt-2.5 gap-1.5 flex-wrap">
+        {/* Desktop 4-Tab Nav (Matches Mobile 1:1) */}
+        <div className="hidden md:flex max-w-7xl mx-auto mt-2 gap-1.5">
           {[
-            { id: 'dispatch', label: 'Live Dispatch', icon: LayoutGrid },
-            { id: 'copilot', label: 'AI Co-Pilot', icon: Bot },
-            { id: 'quotes', label: 'Rate & Quote', icon: Calculator },
-            { id: 'new-booking', label: 'New Booking', icon: FilePlus2 },
-            { id: 'drivers', label: `Drivers (${drivers.length})`, icon: Users },
-            { id: 'settlements', label: 'Settlements', icon: IndianRupee },
-            { id: 'settings', label: 'Settings & Webhooks', icon: Settings }
+            { id: 'dispatch', label: 'Trips', icon: LayoutGrid, badge: tripsBySegment.action.length },
+            { id: 'calendar', label: 'Calendar', icon: CalendarDays, badge: needsCabCount },
+            { id: 'drivers', label: `Fleet (${drivers.length})`, icon: Users, badge: 0 },
+            { id: 'settings', label: 'More & Tools', icon: Settings, badge: 0 }
           ].map((nav) => {
             const Icon = nav.icon;
+            const active =
+              activeTab === nav.id || (nav.id === 'settings' && isSubScreen);
             return (
               <button
                 key={nav.id}
                 type="button"
                 onClick={() => setActiveTab(nav.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${
-                  activeTab === nav.id ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${
+                  active ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
                 <span>{nav.label}</span>
+                {nav.badge > 0 && (
+                  <span className="text-[10px] font-mono font-extrabold px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950">
+                    {nav.badge}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -861,148 +1204,190 @@ export default function CleanOperationsDesk() {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto p-3 sm:p-5 space-y-3">
+        {activeTab === 'calendar' && (
+          <Suspense fallback={<LazyFallback label="Loading Vehicle Calendar…" />}>
+            <VehicleCalendarView
+              trips={trips}
+              drivers={drivers}
+              activeAdmin={activeAdmin}
+              bufferMinutes={turnaroundBufferMins}
+              onBufferMinutesChange={(mins) => {
+                setTurnaroundBufferMins(mins);
+                try {
+                  window.localStorage?.setItem(TURNAROUND_BUFFER_KEY, String(mins));
+                } catch (_) {}
+              }}
+              onSaveTrip={(trip) => saveTrip(trip)}
+              onEditTrip={(trip) => setEditingTrip(trip)}
+              onAssignTrip={(trip) => setAssigningTrip(trip)}
+              onOpenPasteModal={() => setShowPasteModal(true)}
+              onToggleOwnVehicle={handleToggleOwnVehicle}
+              onSwapVehiclePriority={handleSwapVehiclePriority}
+              showToast={showToast}
+            />
+          </Suspense>
+        )}
+
         {activeTab === 'dispatch' && (
           <>
-            {/* Search & IST Date Filter */}
-            <div className="flex flex-col sm:flex-row gap-2">
-              <div className="relative flex-1">
+            {/* Expandable Search Bar (Mobile) / Inline (Desktop) */}
+            {(showSearchBar || searchQuery) && (
+              <div className="relative">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
+                  autoFocus
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search name, phone, ID, driver, plate..."
-                  className="w-full min-h-[44px] pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:border-blue-500"
+                  placeholder="Search guest, phone, ID, driver, plate..."
+                  className="w-full min-h-[42px] pl-9 pr-9 py-2 bg-white border border-blue-300 rounded-xl text-xs font-medium focus:outline-none focus:border-blue-500 shadow-xs"
                 />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
               </div>
-              <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200 shrink-0 overflow-x-auto">
+            )}
+
+            {/* Compact 3 Date Filter Pills (zero duplicate Needs Car pill) */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                 {[
                   { id: 'all', label: 'All' },
                   { id: 'today', label: 'Today' },
-                  { id: 'tomorrow', label: 'Tomorrow' },
-                  { id: 'needs_cab', label: `Needs Cab (${needsCabCount})` }
+                  { id: 'tomorrow', label: 'Tomorrow' }
                 ].map((df) => (
                   <button
                     key={df.id}
                     type="button"
-                    onClick={() => {
-                      setDateFilter(df.id);
-                      if (df.id === 'needs_cab') setMobileStage('Confirmed');
-                    }}
-                    className={`min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition ${
+                    onClick={() => setDateFilter(df.id)}
+                    className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap border transition ${
                       dateFilter === df.id
-                        ? df.id === 'needs_cab'
-                          ? 'bg-amber-500 text-slate-950'
-                          : 'bg-blue-600 text-white'
-                        : 'text-slate-600 hover:bg-slate-100'
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                     }`}
                   >
                     {df.label}
                   </button>
                 ))}
+              </div>
+              {tripsSegment === 'closed' && (
                 <button
                   type="button"
                   onClick={() => setHideClosed((v) => !v)}
-                  className={`min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition ${
-                    hideClosed ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
+                  className={`md:hidden min-h-[32px] px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap border transition ${
+                    hideClosed
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-white text-slate-600 border-slate-200'
                   }`}
                 >
-                  {hideClosed ? 'Closed Hidden' : 'Hide Closed'}
+                  {hideClosed ? 'Settled Hidden' : 'Hide Settled'}
                 </button>
-              </div>
+              )}
             </div>
 
-            {/* Mobile Stage Tabs (< md) */}
-            <div className="grid grid-cols-4 gap-1.5 md:hidden sticky top-[62px] z-20 bg-slate-100 py-1">
-              {STAGES.map((st) => (
+            {/* Mobile 3-Segment Switcher (< md) */}
+            <div className="grid grid-cols-3 gap-1.5 md:hidden sticky top-[54px] z-20 bg-slate-100/95 backdrop-blur-xs py-1">
+              {[
+                { id: 'action', label: 'Action', count: tripsBySegment.action.length, dot: 'bg-amber-500' },
+                { id: 'active', label: 'Active', count: tripsBySegment.active.length, dot: 'bg-blue-600' },
+                { id: 'closed', label: 'Closed', count: tripsBySegment.closed.length, dot: 'bg-emerald-600' }
+              ].map((seg) => (
                 <button
-                  key={st.id}
+                  key={seg.id}
                   type="button"
-                  onClick={() => setMobileStage(st.id)}
-                  className={`min-h-[42px] px-1.5 py-1.5 rounded-xl text-[11px] font-bold border flex flex-col items-center justify-center transition ${
-                    mobileStage === st.id
+                  onClick={() => setTripsSegment(seg.id)}
+                  className={`min-h-[40px] px-2 py-1.5 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 transition ${
+                    tripsSegment === seg.id
                       ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
                       : 'bg-white text-slate-700 border-slate-200'
                   }`}
                 >
-                  <span className="truncate max-w-full">{st.label.replace(/^\d+\.\s*/, '')}</span>
-                  <span className="text-[10px] opacity-80">({byStage[st.id].length})</span>
+                  <span className={`w-2 h-2 rounded-full ${seg.dot}`} />
+                  <span>{seg.label}</span>
+                  <span className="text-[11px] opacity-80">({seg.count})</span>
                 </button>
               ))}
             </div>
 
-            {/* 4-Stage Board (Single Stage on Mobile unless Searching, 4 Columns on Desktop) */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-              {STAGES.map((st) => {
-                const list = byStage[st.id];
+            {/* 3-Column Board on Desktop, Single Segment on Mobile */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {[
+                {
+                  id: 'action',
+                  title: '1. Needs Action (Quotes & No Car)',
+                  dot: 'bg-amber-500',
+                  list: tripsBySegment.action,
+                  empty: 'All caught up! No pending quotes or unassigned trips.'
+                },
+                {
+                  id: 'active',
+                  title: '2. Upcoming & On Trip',
+                  dot: 'bg-blue-600',
+                  list: tripsBySegment.active,
+                  empty: 'No assigned or live trips in this filter.'
+                },
+                {
+                  id: 'closed',
+                  title: '3. Closed & Settlement',
+                  dot: 'bg-emerald-600',
+                  list: tripsBySegment.closed,
+                  empty: 'No completed trips to settle.'
+                }
+              ].map((col) => {
                 const isSearching = Boolean(searchQuery.trim());
-                const isVisibleOnMobile = isSearching ? list.length > 0 : mobileStage === st.id;
+                const visibleOnMobile = isSearching ? col.list.length > 0 : tripsSegment === col.id;
                 return (
                   <section
-                    key={st.id}
-                    className={`${isVisibleOnMobile ? 'block' : 'hidden'} md:block space-y-2.5`}
+                    key={col.id}
+                    className={`${visibleOnMobile ? 'block' : 'hidden'} md:block space-y-2.5`}
                   >
-                    <div className={`${isSearching ? 'flex' : 'hidden md:flex'} items-center justify-between bg-white px-3 py-2 rounded-xl border border-slate-200`}>
+                    <div
+                      className={`${
+                        isSearching ? 'flex' : 'hidden md:flex'
+                      } items-center justify-between bg-white px-3 py-2 rounded-xl border border-slate-200`}
+                    >
                       <div className="flex items-center gap-2">
-                        <span className={`w-2.5 h-2.5 rounded-full ${st.dot}`} />
-                        <h2 className="font-bold text-xs text-slate-800 uppercase">{st.label}</h2>
+                        <span className={`w-2.5 h-2.5 rounded-full ${col.dot}`} />
+                        <h2 className="font-bold text-xs text-slate-800 uppercase">{col.title}</h2>
                       </div>
-                      <span className="text-xs font-mono font-bold text-slate-600">{list.length}</span>
+                      <div className="flex items-center gap-2">
+                        {col.id === 'closed' && (
+                          <button
+                            type="button"
+                            onClick={() => setHideClosed((v) => !v)}
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                              hideClosed
+                                ? 'bg-slate-900 text-white border-slate-900'
+                                : 'bg-slate-50 text-slate-600 border-slate-200'
+                            }`}
+                          >
+                            {hideClosed ? 'Settled Hidden' : 'Hide Settled'}
+                          </button>
+                        )}
+                        <span className="text-xs font-mono font-bold text-slate-600">{col.list.length}</span>
+                      </div>
                     </div>
 
-                    {list.length === 0 ? (
+                    {col.list.length === 0 ? (
                       <div className="bg-white/70 border border-dashed border-slate-300 rounded-2xl p-6 text-center text-xs text-slate-500">
-                        No trips in {st.label}
+                        {col.empty}
                       </div>
                     ) : (
-                      <div className="space-y-2.5">
-                        {list.map((trip) => (
-                          <TripCard
-                            key={trip.id}
-                            trip={trip}
-                            onConfirmAdvance={(t) => {
-                              const origFare =
-                                Number(t.quotedFare) > Number(t.agreedRate)
-                                  ? Number(t.quotedFare)
-                                  : Number(t.agreedRate) || 0;
-                              setConfirmingQuoteTrip(t);
-                              setConfirmBaseFareInput(origFare ? String(origFare) : '');
-                              setConfirmFareInput(String(t.agreedRate || ''));
-                              setConfirmAdvInput(
-                                String(
-                                  Number(t.advance) > 0
-                                    ? t.advance
-                                    : t.suggestedAdvance || getStandardAdvanceForVehicle(t.vehicle)
-                                )
-                              );
-                              setConfirmOffer({
-                                discountType: t.discountType || 'none',
-                                discountValue: Number(t.discountValue) || 0,
-                                discountKm: Number(t.discountKm) || 0,
-                                discountAmount: Number(t.discountAmount) || 0,
-                                discountLabel: t.discountLabel || ''
-                              });
-                            }}
-                            onAssignDriver={(t) => setAssigningTrip(t)}
-                            onStartTrip={handleStartTrip}
-                            onCompleteTrip={(t) => setCompletingTrip(t)}
-                            onSendCloseLink={handleSendCloseLink}
-                            onEditTrip={(t) => setEditingTrip(t)}
-                            onSendDutySlip={handleSendDutySlip}
-                            onSendGuestInfo={handleSendGuestInfo}
-                            onSendQuoteReminder={handleSendQuoteReminder}
-                            onTogglePaid={handleTogglePaid}
-                            onSendReview={handleSendReview}
-                          />
-                        ))}
-                      </div>
+                      <div className="space-y-2">{col.list.map(renderTripCard)}</div>
                     )}
                   </section>
                 );
               })}
+
               {searchQuery.trim() && filteredTrips.length === 0 && (
                 <div className="md:hidden bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">
-                  No trips match "{searchQuery}"
+                  No trips match &ldquo;{searchQuery}&rdquo;
                 </div>
               )}
             </div>
@@ -1010,239 +1395,426 @@ export default function CleanOperationsDesk() {
         )}
 
         {activeTab === 'drivers' && (
-          <div className="space-y-4 max-w-3xl mx-auto">
-            <div className="bg-slate-900 text-white rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
-              <div>
-                <h2 className="font-extrabold text-sm">Full Fleet &amp; Attachments Directory</h2>
-                <p className="text-xs text-slate-300 mt-0.5">
-                  Search drivers &amp; vehicles by Chennai location, model, plate, and approve pending <code>/attach-cab/</code> requests.
-                </p>
-              </div>
-              <a
-                href="/admin/fleet/"
-                className="shrink-0 min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition"
-              >
-                <Search className="w-4 h-4" />
-                <span>Open Fleet Directory</span>
-              </a>
-            </div>
-
-            <form
-              onSubmit={handleAddDriverTab}
-              className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-bold text-sm text-slate-900">Add Driver to Roster</h2>
-                <ContactPickerControl
-                  contacts={savedContacts}
-                  onImportedContactsChange={setImportedContacts}
-                  showToast={showToast}
-                  defaultFilter="Phonebook"
-                  buttonLabel="Pick Phone Contact"
-                  onSelect={({ name, phone }) => {
-                    if (name) setNewDrvName(name);
-                    if (phone) setNewDrvPhone(String(phone).replace(/\D/g, '').slice(-10));
-                  }}
-                />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <input
-                  type="text"
-                  required
-                  value={newDrvName}
-                  onChange={(e) => setNewDrvName(e.target.value)}
-                  placeholder="Driver Name *"
-                  className="min-h-[44px] px-3 py-2 border border-slate-300 rounded-xl text-xs"
-                />
-                <input
-                  type="tel"
-                  required
-                  value={newDrvPhone}
-                  onChange={(e) => setNewDrvPhone(e.target.value.replace(/\D/g, '').slice(-10))}
-                  placeholder="10-Digit Mobile *"
-                  className="min-h-[44px] px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono"
-                />
-                <input
-                  type="text"
-                  list="clean-drv-models"
-                  value={newDrvVehicle}
-                  onChange={(e) => setNewDrvVehicle(e.target.value)}
-                  placeholder="Vehicle (e.g. Swift Dzire)"
-                  className="min-h-[44px] px-3 py-2 border border-slate-300 rounded-xl text-xs"
-                />
-                <datalist id="clean-drv-models">
-                  {ALL_STANDARDIZED_MODELS.map((m) => (
-                    <option key={m.model} value={m.model} />
-                  ))}
-                </datalist>
-                <input
-                  type="text"
-                  value={newDrvPlate}
-                  onChange={(e) => setNewDrvPlate(e.target.value.toUpperCase())}
-                  onBlur={(e) => setNewDrvPlate(formatIndianPlateNumber(e.target.value) || e.target.value.toUpperCase())}
-                  placeholder="Plate (TN 01 AB 1234)"
-                  className="min-h-[44px] px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono uppercase"
-                />
-              </div>
-              <button
-                type="submit"
-                className="w-full sm:w-auto min-h-[46px] px-5 py-2.5 bg-blue-600 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Save Driver</span>
-              </button>
-            </form>
-
-            <div className="space-y-2">
-              {drivers.map((d) => (
-                <div
-                  key={d.id}
-                  className="bg-white rounded-2xl border border-slate-200 p-3 flex items-center justify-between gap-2"
+          <div className="space-y-3 max-w-5xl mx-auto">
+            {/* Fleet Header: 2 Sub-Tabs + Clean "+ Add" Button */}
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="grid grid-cols-2 gap-1 bg-white p-1 rounded-2xl border border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setFleetSubTab('roster')}
+                  className={`min-h-[36px] px-3 rounded-xl text-xs font-extrabold transition ${
+                    fleetSubTab === 'roster' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'
+                  }`}
                 >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="font-bold text-xs text-slate-900">{d.name}</span>
-                      {d.plate && (
-                        <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200">
-                          {d.plate}
-                        </span>
-                      )}
-                      <span className="text-[10px] font-semibold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">
-                        {d.vehicle}
-                      </span>
-                    </div>
-                    <div className="text-xs font-mono text-slate-500 mt-0.5">{d.phone}</div>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {d.phone && (
-                      <a
-                        href={`tel:${d.phone}`}
-                        className="min-h-[40px] min-w-[40px] bg-slate-100 rounded-xl flex items-center justify-center text-slate-700"
-                      >
-                        <Phone className="w-4 h-4" />
-                      </a>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteDriver(d.id)}
-                      className="min-h-[40px] min-w-[40px] bg-red-50 text-red-600 rounded-xl flex items-center justify-center"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                  Roster ({drivers.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFleetSubTab('directory')}
+                  className={`min-h-[36px] px-3 rounded-xl text-xs font-extrabold transition ${
+                    fleetSubTab === 'directory' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  Attachments
+                </button>
+              </div>
+              {fleetSubTab === 'roster' && (
+                <button
+                  type="button"
+                  onClick={() => setShowAddFleetModal(true)}
+                  className="min-h-[38px] px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Add Car / Driver</span>
+                </button>
+              )}
             </div>
+
+            {fleetSubTab === 'directory' ? (
+              <Suspense fallback={<LazyFallback label="Loading Fleet Directory & Attachments…" />}>
+                <FleetDirectoryDesk />
+              </Suspense>
+            ) : (
+              <div className="space-y-2 max-w-3xl">
+                {(() => {
+                  const sortedDrivers = [...drivers].sort((a, b) => {
+                    if (Boolean(a.isOwnVehicle) !== Boolean(b.isOwnVehicle)) {
+                      return a.isOwnVehicle ? -1 : 1;
+                    }
+                    const rA = Number(a.priorityRank) || 9999;
+                    const rB = Number(b.priorityRank) || 9999;
+                    if (rA !== rB) return rA - rB;
+                    return String(a.name || '').localeCompare(String(b.name || ''));
+                  });
+                  const rosterRefs = sortedDrivers.map((d) => ({
+                    driverId: d.id,
+                    key: getVehicleMatchKey({ plate: d.plate, phone: d.phone, name: d.name }),
+                    plate: d.plate,
+                    vehicle: d.vehicle,
+                    driverName: d.name,
+                    driverPhone: d.phone
+                  }));
+                  return sortedDrivers.map((d, dIdx) => {
+                    const vKey = rosterRefs[dIdx].key;
+                    const todayTrips = vKey
+                      ? getVehicleTripsForDate(vKey, todayIso, trips, turnaroundBufferMins).filter(
+                          (e) => e.status !== 'Completed'
+                        )
+                      : [];
+                    return (
+                      <div
+                        key={d.id}
+                        className={`rounded-2xl border p-3 flex items-center justify-between gap-2 ${
+                          d.isOwnVehicle
+                            ? 'bg-white border-slate-400'
+                            : 'bg-white border-slate-200'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {d.isOwnVehicle && (
+                              <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-slate-900 text-white">
+                                Company
+                              </span>
+                            )}
+                            <span className="font-bold text-xs text-slate-900">{d.name}</span>
+                            {d.plate && (
+                              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200">
+                                {d.plate}
+                              </span>
+                            )}
+                            <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
+                              {d.vehicle}
+                            </span>
+                            <span className="text-[10px] font-semibold text-slate-500">
+                              {todayTrips.length > 0 ? `· ${todayTrips.length} Trip Today` : '· Free'}
+                            </span>
+                          </div>
+                          <div className="text-xs font-mono text-slate-500 mt-0.5">{d.phone}</div>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {d.isOwnVehicle && (
+                            <>
+                              <button
+                                type="button"
+                                disabled={dIdx === 0}
+                                onClick={() => handleSwapVehiclePriority(rosterRefs[dIdx], 'up', rosterRefs)}
+                                className="min-h-[36px] min-w-[32px] rounded-xl bg-slate-50 border border-slate-200 disabled:opacity-30 flex items-center justify-center text-slate-700"
+                                title="Move Up"
+                              >
+                                <ArrowUp className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={dIdx === sortedDrivers.length - 1 || !sortedDrivers[dIdx + 1]?.isOwnVehicle}
+                                onClick={() => handleSwapVehiclePriority(rosterRefs[dIdx], 'down', rosterRefs)}
+                                className="min-h-[36px] min-w-[32px] rounded-xl bg-slate-50 border border-slate-200 disabled:opacity-30 flex items-center justify-center text-slate-700"
+                                title="Move Down"
+                              >
+                                <ArrowDown className="w-3.5 h-3.5" />
+                              </button>
+                            </>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleToggleOwnVehicle(rosterRefs[dIdx])}
+                            className={`min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center border ${
+                              d.isOwnVehicle
+                                ? 'bg-slate-900 text-white border-slate-900'
+                                : 'bg-slate-50 text-slate-400 border-slate-200 hover:text-slate-900'
+                            }`}
+                            title={d.isOwnVehicle ? 'Unpin Company Car' : 'Pin as Company Car'}
+                            aria-label="Toggle Company Car"
+                          >
+                            <Star className={`w-3.5 h-3.5 ${d.isOwnVehicle ? 'fill-white' : ''}`} />
+                          </button>
+                          {d.phone && (
+                            <>
+                              <a
+                                href={buildWhatsAppUrl(d.phone, '')}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="min-h-[36px] min-w-[36px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl flex items-center justify-center"
+                                title={`WhatsApp ${d.name}`}
+                                aria-label={`WhatsApp ${d.name}`}
+                              >
+                                <MessageCircle className="w-4 h-4" />
+                              </a>
+                              <a
+                                href={`tel:${d.phone}`}
+                                className="min-h-[36px] min-w-[36px] bg-slate-100 hover:bg-slate-200 rounded-xl flex items-center justify-center text-slate-700"
+                                title={`Call ${d.name}`}
+                                aria-label={`Call ${d.name}`}
+                              >
+                                <Phone className="w-4 h-4" />
+                              </a>
+                            </>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteDriver(d.id)}
+                            className="min-h-[36px] min-w-[36px] bg-red-50 text-red-600 rounded-xl flex items-center justify-center"
+                            aria-label={`Delete ${d.name}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  });
+                })()}
+              </div>
+            )}
+
+            {/* Add Car / Driver Modal (only opens when tapping + Add) */}
+            {showAddFleetModal && (
+              <div
+                className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+                onClick={() => setShowAddFleetModal(false)}
+              >
+                <form
+                  onSubmit={(e) => {
+                    handleAddDriverTab(e);
+                    setShowAddFleetModal(false);
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="bg-white rounded-t-3xl sm:rounded-2xl border border-slate-200 p-4 sm:p-5 pb-safe max-w-md w-full space-y-3 shadow-2xl"
+                >
+                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                    <h2 className="font-extrabold text-sm text-slate-900">Add Vehicle or Driver</h2>
+                    <div className="flex items-center gap-1.5">
+                      <Suspense fallback={null}>
+                        <ContactPickerControl
+                          contacts={savedContacts}
+                          onImportedContactsChange={setImportedContacts}
+                          showToast={showToast}
+                          defaultFilter="Phonebook"
+                          buttonLabel="Phonebook"
+                          onSelect={({ name, phone }) => {
+                            if (name) setNewDrvName(name);
+                            if (phone) setNewDrvPhone(String(phone).replace(/\D/g, '').slice(-10));
+                          }}
+                        />
+                      </Suspense>
+                      <button
+                        type="button"
+                        onClick={() => setShowAddFleetModal(false)}
+                        className="p-1.5 rounded-full bg-slate-100 text-slate-600"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
+                    {[
+                      { id: 'company', label: 'Company Car' },
+                      { id: 'owner', label: 'Owner-Driver' },
+                      { id: 'acting', label: 'Acting Driver' }
+                    ].map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setNewDrvType(t.id)}
+                        className={`min-h-[34px] rounded-lg text-xs font-bold transition ${
+                          newDrvType === t.id ? 'bg-slate-900 text-white' : 'text-slate-600'
+                        }`}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="space-y-2">
+                    <input
+                      type="text"
+                      required
+                      value={newDrvName}
+                      onChange={(e) => setNewDrvName(e.target.value)}
+                      placeholder={
+                        newDrvType === 'company'
+                          ? 'Label / Default Driver *'
+                          : newDrvType === 'acting'
+                          ? 'Driver Name (e.g. Hari / Karthik) *'
+                          : 'Owner-Driver Name *'
+                      }
+                      className="w-full min-h-[42px] px-3 py-2 border border-slate-300 rounded-xl text-xs"
+                    />
+                    <input
+                      type="tel"
+                      required={newDrvType !== 'company'}
+                      value={newDrvPhone}
+                      onChange={(e) => setNewDrvPhone(e.target.value.replace(/\D/g, '').slice(-10))}
+                      placeholder={newDrvType === 'company' ? 'Phone (Optional)' : '10-Digit Mobile *'}
+                      className="w-full min-h-[42px] px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono"
+                    />
+                    {newDrvType !== 'acting' && (
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          list="clean-drv-models"
+                          value={newDrvVehicle}
+                          onChange={(e) => setNewDrvVehicle(e.target.value)}
+                          placeholder="Vehicle (Swift Dzire / Tempo)"
+                          className="min-h-[42px] px-3 py-2 border border-slate-300 rounded-xl text-xs"
+                        />
+                        <datalist id="clean-drv-models">
+                          {ALL_STANDARDIZED_MODELS.map((m) => (
+                            <option key={m.model} value={m.model} />
+                          ))}
+                        </datalist>
+                        <input
+                          type="text"
+                          value={newDrvPlate}
+                          onChange={(e) => setNewDrvPlate(e.target.value.toUpperCase())}
+                          onBlur={(e) =>
+                            setNewDrvPlate(formatIndianPlateNumber(e.target.value) || e.target.value.toUpperCase())
+                          }
+                          placeholder="TN 14 AM 6796"
+                          className="min-h-[42px] px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono uppercase"
+                        />
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-full min-h-[44px] bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl"
+                  >
+                    Save to Fleet
+                  </button>
+                </form>
+              </div>
+            )}
           </div>
         )}
 
         {activeTab === 'copilot' && (
-          <MobileDispatchCopilot
-            onPushToDispatch={(tripData) => {
-              const newTrip = {
-                ...tripData,
-                id: tripData.id || `KT-${Date.now().toString().slice(-6)}`,
-                manifestStatus: normalizeManifestStatus(tripData.manifestStatus || 'Confirmed'),
-                commissionPct: '',
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString()
-              };
-              saveTrip(newTrip);
-              setActiveTab('dispatch');
-              showToast(`Added #${newTrip.id} to Dispatch!`);
-            }}
-          />
+          <Suspense fallback={<LazyFallback label="Loading AI Co-Pilot…" />}>
+            <MobileDispatchCopilot
+              onPushToDispatch={(tripData) => {
+                const newTrip = {
+                  ...tripData,
+                  id: tripData.id || `KT-${Date.now().toString().slice(-6)}`,
+                  manifestStatus: normalizeManifestStatus(tripData.manifestStatus || 'Confirmed'),
+                  commissionPct: '',
+                  createdAt: new Date().toISOString(),
+                  updatedAt: new Date().toISOString()
+                };
+                saveTrip(newTrip);
+                setActiveTab('dispatch');
+                showToast(`Added #${newTrip.id} to Trips!`);
+              }}
+            />
+          </Suspense>
         )}
 
-        {activeTab === 'quotes' && <FastQuoteDesk />}
+        {activeTab === 'quotes' && (
+          <Suspense fallback={<LazyFallback label="Loading Rate & Quote Desk…" />}>
+            <FastQuoteDesk />
+          </Suspense>
+        )}
 
         {activeTab === 'new-booking' && (
-          <DirectBookingIntakeForm
-            tariffConfig={tariffConfig}
-            savedContacts={savedContacts}
-            onImportedContactsChange={setImportedContacts}
-            onSaveBooking={(newTrip) => {
-              const prepared = {
-                ...newTrip,
-                id: newTrip.id || `KT-${Date.now().toString().slice(-6)}`,
-                manifestStatus: normalizeManifestStatus(newTrip.manifestStatus || 'Confirmed'),
-                commissionPct: newTrip.commissionPct ?? '',
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString()
-              };
-              saveTrip(prepared);
-              setActiveTab('dispatch');
-              showToast(`Saved #${prepared.id} to Dispatch!`);
-            }}
-            onCancel={() => setActiveTab('dispatch')}
-            showToast={showToast}
-          />
+          <Suspense fallback={<LazyFallback label="Loading New Booking Form…" />}>
+            <DirectBookingWithTariff
+              savedContacts={savedContacts}
+              onImportedContactsChange={setImportedContacts}
+              onSaveBooking={(newTrip) => {
+                const prepared = {
+                  ...newTrip,
+                  id: newTrip.id || `KT-${Date.now().toString().slice(-6)}`,
+                  manifestStatus: normalizeManifestStatus(newTrip.manifestStatus || 'Confirmed'),
+                  commissionPct: newTrip.commissionPct ?? '',
+                  createdAt: new Date().toISOString(),
+                  updatedAt: new Date().toISOString()
+                };
+                saveTrip(prepared);
+                setActiveTab('dispatch');
+                showToast(`Saved #${prepared.id} to Trips!`);
+              }}
+              onCancel={() => setActiveTab('dispatch')}
+              showToast={showToast}
+            />
+          </Suspense>
         )}
-
-        {activeTab === 'settlements' && (() => {
-          const allCompletedTrips = (trips || []).filter(
-            (t) => normalizeManifestStatus(t.manifestStatus) === 'Completed'
-          );
-          return (
-          <div className="space-y-3 max-w-4xl mx-auto">
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
-              <div>
-                <h2 className="font-bold text-sm text-slate-900">Settlements &amp; Reviews</h2>
-                <p className="text-xs text-slate-500">All completed trips &amp; Google review tracking</p>
-              </div>
-              <span className="text-xs font-mono font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">
-                {allCompletedTrips.length} Trips
-              </span>
-            </div>
-            {allCompletedTrips.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">
-                No completed trips yet.
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {allCompletedTrips.map((trip) => (
-                  <TripCard
-                    key={trip.id}
-                    trip={trip}
-                    onConfirmAdvance={() => {}}
-                    onAssignDriver={(t) => setAssigningTrip(t)}
-                    onStartTrip={handleStartTrip}
-                    onCompleteTrip={(t) => setCompletingTrip(t)}
-                    onSendCloseLink={handleSendCloseLink}
-                    onEditTrip={(t) => setEditingTrip(t)}
-                    onSendDutySlip={handleSendDutySlip}
-                    onSendGuestInfo={handleSendGuestInfo}
-                    onSendQuoteReminder={handleSendQuoteReminder}
-                    onTogglePaid={handleTogglePaid}
-                    onSendReview={handleSendReview}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-          );
-        })()}
 
         {activeTab === 'settings' && (
           <div className="space-y-4 max-w-xl mx-auto">
-            <div className="grid grid-cols-2 gap-2 md:hidden">
-              <button
-                type="button"
-                onClick={() => setActiveTab('new-booking')}
-                className="min-h-[48px] bg-white border border-slate-200 rounded-2xl p-3 text-xs font-bold text-slate-800 flex items-center justify-center gap-1.5"
+            {/* Android Operations Tools Hub */}
+            <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 overflow-hidden shadow-xs">
+              <div className="px-4 py-2.5 bg-slate-50 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                Operations Tools
+              </div>
+              {[
+                {
+                  title: 'Rate & Quote Calculator',
+                  desc: 'Calculate outstation/local fares & send WhatsApp quote',
+                  icon: Calculator,
+                  color: 'text-blue-600 bg-blue-50',
+                  onClick: () => setActiveTab('quotes')
+                },
+                {
+                  title: 'AI Dispatch Co-Pilot',
+                  desc: 'Parse complex itineraries or multi-day trips with AI',
+                  icon: Bot,
+                  color: 'text-indigo-600 bg-indigo-50',
+                  onClick: () => setActiveTab('copilot')
+                },
+                {
+                  title: 'WhatsApp Quick Replies',
+                  desc: 'One-tap templates for airport, toll, and advance messages',
+                  icon: MessageSquareText,
+                  color: 'text-emerald-600 bg-emerald-50',
+                  onClick: () => setShowQuickReplies(true)
+                },
+                {
+                  title: 'Manual New Booking Form',
+                  desc: 'Full booking form when creating without a WhatsApp paste',
+                  icon: FilePlus2,
+                  color: 'text-amber-700 bg-amber-50',
+                  onClick: () => setActiveTab('new-booking')
+                }
+              ].map((tool) => {
+                const Icon = tool.icon;
+                return (
+                  <button
+                    key={tool.title}
+                    type="button"
+                    onClick={tool.onClick}
+                    className="w-full px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 active:bg-slate-100 text-left transition"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${tool.color}`}>
+                        <Icon className="w-4 h-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-bold text-xs text-slate-900">{tool.title}</div>
+                        <div className="text-[11px] text-slate-500 truncate">{tool.desc}</div>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                  </button>
+                );
+              })}
+
+              <a
+                href="/admin/rnd/"
+                className="w-full px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 active:bg-slate-100 text-left transition"
               >
-                <FilePlus2 className="w-4 h-4 text-blue-600" />
-                <span>New Booking Entry</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('settlements')}
-                className="min-h-[48px] bg-white border border-slate-200 rounded-2xl p-3 text-xs font-bold text-slate-800 flex items-center justify-center gap-1.5"
-              >
-                <IndianRupee className="w-4 h-4 text-emerald-600" />
-                <span>Settlements &amp; Reviews</span>
-              </button>
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-purple-600 bg-purple-50">
+                    <Activity className="w-4 h-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="font-bold text-xs text-slate-900">Website Activity &amp; R&amp;D Leads</div>
+                    <div className="text-[11px] text-slate-500 truncate">
+                      Inspect website fare calculations &amp; AI chat queries
+                    </div>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+              </a>
             </div>
+
+            {/* Office Payment QR */}
             <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -1256,7 +1828,7 @@ export default function CleanOperationsDesk() {
                 )}
               </div>
               <p className="text-xs text-slate-600">
-                Upload your official Kalidass Travels QR scanner image. Drivers can display it on their Close Link so customers scan &amp; pay Kalidass directly (no raw UPI text).
+                Upload your official Kalidass Travels QR scanner image so drivers can display it on their Close Link.
               </p>
               {officeQrUrl && (
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col items-center gap-2">
@@ -1275,7 +1847,7 @@ export default function CleanOperationsDesk() {
                   </button>
                 </div>
               )}
-              <label className="min-h-[46px] px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer">
+              <label className="min-h-[44px] px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer">
                 <Upload className="w-4 h-4" />
                 <span>{qrSaving ? 'Saving QR...' : officeQrUrl ? 'Replace QR Image' : 'Upload Office QR Image'}</span>
                 <input
@@ -1288,42 +1860,222 @@ export default function CleanOperationsDesk() {
               </label>
             </div>
 
+            {/* Supabase Sync Endpoint */}
             <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-            <h2 className="font-bold text-sm text-slate-900">Supabase Sync Endpoint</h2>
-            <input
-              type="url"
-              value={sheetInputUrl}
-              onChange={(e) => setSheetInputUrl(e.target.value)}
-              className="w-full min-h-[44px] px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono"
-            />
-            <button
-              type="button"
-              onClick={() => {
-                const clean = sanitizeSheetUrl(sheetInputUrl);
-                setGoogleSheetUrl(clean);
-                localStorage.setItem(GOOGLE_SHEET_URL_KEY, clean);
-                syncFromSheet(clean);
-                showToast('Sheet URL saved & synced!');
-              }}
-              className="min-h-[44px] px-4 py-2 bg-blue-600 text-white font-bold text-xs rounded-xl flex items-center gap-1.5"
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>Save &amp; Sync Now</span>
-            </button>
+              <h2 className="font-bold text-sm text-slate-900">Supabase Sync Endpoint</h2>
+              <input
+                type="url"
+                value={sheetInputUrl}
+                onChange={(e) => setSheetInputUrl(e.target.value)}
+                className="w-full min-h-[42px] px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const clean = sanitizeSheetUrl(sheetInputUrl);
+                  setGoogleSheetUrl(clean);
+                  localStorage.setItem(GOOGLE_SHEET_URL_KEY, clean);
+                  syncFromSheet(clean);
+                  showToast('Endpoint saved & synced!');
+                }}
+                className="min-h-[42px] px-4 py-2 bg-blue-600 text-white font-bold text-xs rounded-xl flex items-center gap-1.5"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Save &amp; Sync Now</span>
+              </button>
             </div>
-            <WebhookSettingsPanel showToast={showToast} />
+
+            <Suspense fallback={<LazyFallback label="Loading Webhooks…" />}>
+              <WebhookSettingsPanel showToast={showToast} />
+            </Suspense>
           </div>
         )}
       </main>
 
-      {/* Mobile Bottom Nav */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-5 pb-safe">
+      {/* Mobile Slide-Out Hamburger Navigation Drawer */}
+      {showMobileDrawer && (
+        <div
+          className="md:hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex"
+          onClick={() => setShowMobileDrawer(false)}
+        >
+          <aside
+            onClick={(e) => e.stopPropagation()}
+            className="w-72 max-w-[82vw] bg-white h-full shadow-2xl flex flex-col overflow-y-auto pb-safe"
+          >
+            <div className="bg-slate-950 text-white px-4 py-4 flex items-center justify-between">
+              <div>
+                <div className="font-extrabold text-sm tracking-tight">KT Ops</div>
+                <div className="text-[11px] text-slate-400">Kalidass Travels Dispatch</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowMobileDrawer(false)}
+                className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-slate-200"
+                aria-label="Close menu"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 space-y-4 flex-1">
+              <div className="space-y-1">
+                <div className="px-2.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                  Tools
+                </div>
+                {[
+                  {
+                    label: 'Rate & Quote Calculator',
+                    icon: Calculator,
+                    onClick: () => {
+                      setActiveTab('quotes');
+                      setShowMobileDrawer(false);
+                    }
+                  },
+                  {
+                    label: 'AI Co-Pilot',
+                    icon: Bot,
+                    onClick: () => {
+                      setActiveTab('copilot');
+                      setShowMobileDrawer(false);
+                    }
+                  },
+                  {
+                    label: 'WhatsApp Quick Replies',
+                    icon: MessageSquareText,
+                    onClick: () => {
+                      setShowMobileDrawer(false);
+                      setShowQuickReplies(true);
+                    }
+                  }
+                ].map((tool) => {
+                  const Icon = tool.icon;
+                  return (
+                    <button
+                      key={tool.label}
+                      type="button"
+                      onClick={tool.onClick}
+                      className="w-full min-h-[44px] px-3 rounded-xl text-xs font-bold text-slate-800 hover:bg-slate-100 flex items-center gap-3"
+                    >
+                      <Icon className="w-4 h-4 text-slate-500" />
+                      <span>{tool.label}</span>
+                    </button>
+                  );
+                })}
+                <a
+                  href="/admin/rnd/"
+                  className="w-full min-h-[44px] px-3 rounded-xl text-xs font-bold text-slate-800 hover:bg-slate-100 flex items-center gap-3"
+                >
+                  <Activity className="w-4 h-4 text-slate-500" />
+                  <span>Website R&amp;D Leads</span>
+                </a>
+              </div>
+
+              <div className="space-y-1 border-t border-slate-100 pt-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    syncFromSheet();
+                    setShowMobileDrawer(false);
+                  }}
+                  className="w-full min-h-[44px] px-3 rounded-xl text-xs font-bold text-slate-800 hover:bg-slate-100 flex items-center gap-3"
+                >
+                  <RefreshCw className={`w-4 h-4 text-slate-500 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
+                  <span>Sync Now</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('settings');
+                    setShowMobileDrawer(false);
+                  }}
+                  className="w-full min-h-[44px] px-3 rounded-xl text-xs font-bold text-slate-800 hover:bg-slate-100 flex items-center gap-3"
+                >
+                  <Settings className="w-4 h-4 text-slate-500" />
+                  <span>Settings &amp; Webhooks</span>
+                </button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Thumb-Zone Android Floating Action Button (Mobile only — Desktop uses top bar) */}
+      <button
+        type="button"
+        onClick={() => setShowFabMenu(true)}
+        className="md:hidden fixed right-4 bottom-20 z-30 w-14 h-14 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white shadow-lg flex items-center justify-center transition"
+        aria-label="Add Booking or Paste Quote"
+        title="Paste Quote / New Booking"
+      >
+        <Plus className="w-6 h-6" />
+      </button>
+
+      {/* FAB Bottom Sheet */}
+      {showFabMenu && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setShowFabMenu(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl p-4 pb-safe shadow-2xl space-y-2 border border-slate-200"
+          >
+            <div className="w-10 h-1 bg-slate-300 rounded-full mx-auto sm:hidden mb-1" />
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <h3 className="font-extrabold text-sm text-slate-900">Quick Action</h3>
+              <button
+                type="button"
+                onClick={() => setShowFabMenu(false)}
+                className="p-1.5 rounded-full bg-slate-100 text-slate-600"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowFabMenu(false);
+                setShowPasteModal(true);
+              }}
+              className="w-full min-h-[52px] px-3.5 py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-left flex items-center gap-3 transition"
+            >
+              <span className="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0">
+                <ClipboardPaste className="w-4 h-4" />
+              </span>
+              <div>
+                <div className="font-extrabold text-xs text-slate-950">Paste WhatsApp Quote</div>
+                <div className="text-[11px] text-slate-600">Auto-parses &amp; adds to Trips + Calendar</div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowFabMenu(false);
+                setActiveTab('new-booking');
+              }}
+              className="w-full min-h-[52px] px-3.5 py-2.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left flex items-center gap-3 transition"
+            >
+              <span className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+                <FilePlus2 className="w-4 h-4" />
+              </span>
+              <div>
+                <div className="font-extrabold text-xs text-slate-900">New Manual Booking</div>
+                <div className="text-[11px] text-slate-500">Enter guest, route, car &amp; fare directly</div>
+              </div>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Clean 3-Tab Android Bottom Navigation (Trips · Calendar · Fleet — Tools live in ☰) */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-3 pb-safe shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
         {[
-          { id: 'dispatch', label: 'Dispatch', icon: LayoutGrid },
-          { id: 'quotes', label: 'Quote', icon: Calculator },
-          { id: 'copilot', label: 'Co-Pilot', icon: Bot },
-          { id: 'drivers', label: 'Drivers', icon: Users },
-          { id: 'settings', label: 'More', icon: Settings }
+          { id: 'dispatch', label: 'Trips', icon: LayoutGrid, badge: tripsBySegment.action.length },
+          { id: 'calendar', label: 'Calendar', icon: CalendarDays, badge: needsCabCount },
+          { id: 'drivers', label: 'Fleet', icon: Users, badge: 0 }
         ].map((nav) => {
           const Icon = nav.icon;
           const active = activeTab === nav.id;
@@ -1332,67 +2084,97 @@ export default function CleanOperationsDesk() {
               key={nav.id}
               type="button"
               onClick={() => setActiveTab(nav.id)}
-              className={`min-h-[54px] flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold ${
-                active ? 'text-blue-600' : 'text-slate-500'
+              className={`min-h-[60px] flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition ${
+                active ? 'text-slate-950' : 'text-slate-400'
               }`}
             >
-              <Icon className="w-4 h-4" />
+              <span
+                className={`relative px-5 py-1 rounded-full transition ${
+                  active ? 'bg-slate-900 text-white' : ''
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                {nav.badge > 0 && (
+                  <span className="absolute -top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-slate-950 text-[9px] font-extrabold flex items-center justify-center">
+                    {nav.badge > 9 ? '9+' : nav.badge}
+                  </span>
+                )}
+              </span>
               <span>{nav.label}</span>
             </button>
           );
         })}
       </nav>
 
-      {/* Modals */}
-      <PasteQuoteModal
-        isOpen={showPasteModal}
-        onClose={() => setShowPasteModal(false)}
-        onSaveTrip={(trip) => {
-          saveTrip(trip);
-          showToast(`Saved #${trip.id}!`);
-        }}
-        savedContacts={savedContacts}
-        trips={trips}
-        onImportedContactsChange={setImportedContacts}
-        showToast={showToast}
-      />
+      {/* Lazy Modals (Only mounted & downloaded when opened) */}
+      <Suspense fallback={null}>
+        {showPasteModal && (
+          <PasteQuoteModal
+            isOpen={showPasteModal}
+            onClose={() => setShowPasteModal(false)}
+            onSaveTrip={(trip) => {
+              saveTrip(trip);
+              showToast(`Saved #${trip.id}!`);
+            }}
+            savedContacts={savedContacts}
+            trips={trips}
+            onImportedContactsChange={setImportedContacts}
+            showToast={showToast}
+          />
+        )}
 
-      <AssignDriverModal
-        trip={assigningTrip}
-        drivers={drivers}
-        onClose={() => setAssigningTrip(null)}
-        onAssign={handleAssignDriver}
-        onSaveNewDriverAndAssign={handleSaveNewDriverAndAssign}
-        savedContacts={savedContacts}
-        trips={trips}
-        onImportedContactsChange={setImportedContacts}
-        showToast={showToast}
-      />
+        {assigningTrip && (
+          <AssignDriverModal
+            trip={assigningTrip}
+            drivers={drivers}
+            bufferMinutes={turnaroundBufferMins}
+            onClose={() => setAssigningTrip(null)}
+            onAssign={handleAssignDriver}
+            onSaveNewDriverAndAssign={handleSaveNewDriverAndAssign}
+            savedContacts={savedContacts}
+            trips={trips}
+            onImportedContactsChange={setImportedContacts}
+            showToast={showToast}
+          />
+        )}
 
-      <EditTripModal
-        trip={editingTrip}
-        trips={trips}
-        onClose={() => setEditingTrip(null)}
-        onSave={(updated) => {
-          saveTrip(updated);
-          setEditingTrip(null);
-          showToast(`Updated #${updated.id}!`);
-        }}
-        onDelete={handleDeleteTrip}
-      />
+        {editingTrip && (
+          <EditTripModal
+            trip={editingTrip}
+            trips={trips}
+            onClose={() => setEditingTrip(null)}
+            onSave={(updated) => {
+              saveTrip(updated);
+              setEditingTrip(null);
+              showToast(`Updated #${updated.id}!`);
+            }}
+            onDelete={handleDeleteTrip}
+          />
+        )}
 
-      <CompleteTripModal
-        trip={completingTrip}
-        onClose={() => setCompletingTrip(null)}
-        onSendCloseLink={handleSendCloseLink}
-        onCopyCloseLink={handleCopyCloseLink}
-        onConfirmComplete={(completed) => {
-          saveTrip(completed);
-          fireCustomWebhook('trip_completed', completed);
-          setCompletingTrip(null);
-          showToast(`Closed customer trip #${completed.id}!`);
-        }}
-      />
+        {completingTrip && (
+          <CompleteTripModal
+            trip={completingTrip}
+            onClose={() => setCompletingTrip(null)}
+            onSendCloseLink={handleSendCloseLink}
+            onCopyCloseLink={handleCopyCloseLink}
+            onConfirmComplete={(completed) => {
+              saveTrip(completed);
+              fireCustomWebhook('trip_completed', completed);
+              setCompletingTrip(null);
+              showToast(`Closed customer trip #${completed.id}!`);
+            }}
+          />
+        )}
+
+        {showQuickReplies && (
+          <QuickRepliesModal
+            isOpen={showQuickReplies}
+            onClose={() => setShowQuickReplies(false)}
+            showToast={showToast}
+          />
+        )}
+      </Suspense>
 
       {/* Post-Assign 1-Tap WhatsApp Dispatch Sheet */}
       {postAssignTrip && (
@@ -1501,22 +2283,24 @@ export default function CleanOperationsDesk() {
               </div>
             </div>
 
-            <CustomerOfferControl
-              baseFare={Number(confirmBaseFareInput) || Number(confirmFareInput) || 0}
-              includedKm={Number(confirmingQuoteTrip.includedKm) || 0}
-              discountType={confirmOffer.discountType}
-              discountValue={confirmOffer.discountValue}
-              discountKm={confirmOffer.discountKm}
-              suggestedOffer={findLastCustomerOffer(
-                trips.filter((t) => normalizeIdKey(t.id) !== normalizeIdKey(confirmingQuoteTrip.id)),
-                confirmingQuoteTrip.phone,
-                confirmingQuoteTrip.customerName
-              )}
-              onChange={(calc) => {
-                setConfirmOffer(calc);
-                setConfirmFareInput(String(calc.finalFare || 0));
-              }}
-            />
+            <Suspense fallback={null}>
+              <CustomerOfferControl
+                baseFare={Number(confirmBaseFareInput) || Number(confirmFareInput) || 0}
+                includedKm={Number(confirmingQuoteTrip.includedKm) || 0}
+                discountType={confirmOffer.discountType}
+                discountValue={confirmOffer.discountValue}
+                discountKm={confirmOffer.discountKm}
+                suggestedOffer={findLastCustomerOffer(
+                  trips.filter((t) => normalizeIdKey(t.id) !== normalizeIdKey(confirmingQuoteTrip.id)),
+                  confirmingQuoteTrip.phone,
+                  confirmingQuoteTrip.customerName
+                )}
+                onChange={(calc) => {
+                  setConfirmOffer(calc);
+                  setConfirmFareInput(String(calc.finalFare || 0));
+                }}
+              />
+            </Suspense>
 
             <div>
               <label className="block text-[11px] font-bold text-slate-600 mb-1">Advance Received (₹)</label>
@@ -1560,11 +2344,6 @@ export default function CleanOperationsDesk() {
         </div>
       )}
 
-      <QuickRepliesModal
-        isOpen={showQuickReplies}
-        onClose={() => setShowQuickReplies(false)}
-        showToast={showToast}
-      />
     </div>
   );
 }

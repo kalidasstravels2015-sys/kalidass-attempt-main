@@ -26,6 +26,10 @@ export const DELETED_DRIVER_IDS_KEY = 'kt_admin_deleted_driver_ids_v1';
 export const SYNC_OUTBOX_KEY = 'kt_admin_sync_outbox_v1';
 export const OFFICE_QR_STORAGE_KEY = 'kt_admin_office_qr_v1';
 export const OFFICE_QR_RECORD_ID = '__KT_OFFICE_QR__';
+export const ACTIVE_ADMIN_KEY = 'kt_admin_active_operator_v1';
+export const ADMIN_NAMES_KEY = 'kt_admin_operator_names_v1';
+export const TURNAROUND_BUFFER_KEY = 'kt_admin_turnaround_buffer_mins_v1';
+export const DEFAULT_ADMIN_NAMES = ['Admin 1', 'Admin 2', 'Admin 3'];
 export const GOOGLE_REVIEW_URL = 'https://share.google/1IOq41QwMkhDJvrLY';
 
 export const DEFAULT_GOOGLE_SHEET_URL = '/api/admin/dispatch';
@@ -305,6 +309,8 @@ export function decodeRemoteDrivers(rows, deletedSet) {
               .map((s) => s.trim())
               .filter(Boolean),
         partnerType: row.partnerType || 'Owner-Driver',
+        isOwnVehicle: Boolean(row.isOwnVehicle),
+        priorityRank: Number.isFinite(Number(row.priorityRank)) && Number(row.priorityRank) > 0 ? Number(row.priorityRank) : 9999,
         notes: String(row.notes || '').trim(),
         createdAt: row.createdAt || '',
         updatedAt: row.updatedAt || ''

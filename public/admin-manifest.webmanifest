@@ -1,7 +1,7 @@
 {
   "name": "KT Ops — Kalidass Travels Dispatch",
   "short_name": "KT Ops",
-  "description": "Mobile-first Operations & Dispatch Console for Kalidass Travels Chennai.",
+  "description": "Fast Android-first Operations, Vehicle Calendar & Dispatch App for Kalidass Travels Chennai.",
   "start_url": "/admin/",
   "scope": "/admin/",
   "display": "standalone",
@@ -24,10 +24,17 @@
   ],
   "shortcuts": [
     {
-      "name": "New Booking",
-      "short_name": "New Booking",
-      "description": "Create or paste a WhatsApp booking",
-      "url": "/admin/#new-booking",
+      "name": "Vehicle Calendar",
+      "short_name": "Calendar",
+      "description": "Check car availability and split-day trips",
+      "url": "/admin/#calendar",
+      "icons": [{ "src": "/images/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Fleet & Drivers",
+      "short_name": "Fleet",
+      "description": "Search drivers, plates & pending attachments",
+      "url": "/admin/#fleet",
       "icons": [{ "src": "/images/icon-192.png", "sizes": "192x192" }]
     },
     {
@@ -35,13 +42,6 @@
       "short_name": "Quote",
       "description": "Calculate fare and send WhatsApp quote",
       "url": "/admin/#quotes",
-      "icons": [{ "src": "/images/icon-192.png", "sizes": "192x192" }]
-    },
-    {
-      "name": "AI Co-Pilot",
-      "short_name": "Co-Pilot",
-      "description": "Open 24/7 Mobile AI Dispatch Co-Pilot",
-      "url": "/admin/#copilot",
       "icons": [{ "src": "/images/icon-192.png", "sizes": "192x192" }]
     }
   ]

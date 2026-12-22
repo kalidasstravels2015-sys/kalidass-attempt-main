@@ -11,10 +11,20 @@ import {
   splitPickupAndMap
 } from '../../../utils/adminBookingHelper.js';
 import { computeTripClosingMath } from './dispatchStore.js';
+import {
+  checkVehicleConflict,
+  checkDriverConflict,
+  isActingOrDriverOnlyRecord,
+  DEFAULT_TURNAROUND_BUFFER_MINS,
+  formatGapLabel
+} from '../../../utils/vehicleCalendarHelper.js';
+import { TRIP_CATEGORY } from '../../../utils/tripSchema.js';
 
 export default function AssignDriverModal({
   trip,
   drivers,
+  trips = [],
+  bufferMinutes = DEFAULT_TURNAROUND_BUFFER_MINS,
   onClose,
   onAssign,
   onSaveNewDriverAndAssign,
@@ -26,14 +36,34 @@ export default function AssignDriverModal({
   const [driverPhone, setDriverPhone] = useState('');
   const [vehicleNumber, setVehicleNumber] = useState('');
   const [officeFuelAdvance, setOfficeFuelAdvance] = useState('');
+  const [assignMode, setAssignMode] = useState('company'); // 'company' | 'attached' | 'acting'
+  const [selectedCompanyCarId, setSelectedCompanyCarId] = useState('');
+  const [selectedRotatingDriverId, setSelectedRotatingDriverId] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [vehicleFilter, setVehicleFilter] = useState('ALL');
   const [showQuickAdd, setShowQuickAdd] = useState(false);
+  const [showManualEdit, setShowManualEdit] = useState(false);
+  const [showFuelAdv, setShowFuelAdv] = useState(false);
 
   const [newName, setNewName] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [newVehicle, setNewVehicle] = useState('');
   const [newPlate, setNewPlate] = useState('');
+
+  const companyCars = (drivers || [])
+    .filter((d) => Boolean(d?.isOwnVehicle))
+    .sort((a, b) => (Number(a.priorityRank) || 9999) - (Number(b.priorityRank) || 9999));
+
+  const attachedOwners = (drivers || []).filter(
+    (d) => !d?.isOwnVehicle && !isActingOrDriverOnlyRecord(d)
+  );
+
+  const allSelectableDrivers = (drivers || []).slice().sort((a, b) => {
+    const aAct = isActingOrDriverOnlyRecord(a) || Boolean(a.isOwnVehicle) ? 0 : 1;
+    const bAct = isActingOrDriverOnlyRecord(b) || Boolean(b.isOwnVehicle) ? 0 : 1;
+    if (aAct !== bAct) return aAct - bAct;
+    return String(a.name || '').localeCompare(String(b.name || ''));
+  });
 
   useEffect(() => {
     if (!trip) return;
@@ -44,10 +74,21 @@ export default function AssignDriverModal({
     setSearchQuery('');
     setVehicleFilter('ALL');
     setShowQuickAdd(false);
+    setShowManualEdit(false);
+    setShowFuelAdv(Number(trip.officeFuelAdvance) > 0);
     setNewName('');
     setNewPhone('');
     setNewVehicle(trip.vehicle || 'Swift Dzire');
     setNewPlate('');
+    if (trip.tripCategory === TRIP_CATEGORY.ACTING_DRIVER) {
+      setAssignMode('acting');
+    } else if (companyCars.length > 0) {
+      setAssignMode('company');
+      setSelectedCompanyCarId(companyCars[0]?.id || '');
+    } else {
+      setAssignMode('attached');
+    }
+    setSelectedRotatingDriverId('');
   }, [trip]);
 
   if (!trip) return null;
@@ -55,16 +96,26 @@ export default function AssignDriverModal({
   const isChanging = Boolean(String(trip.driverName || '').trim());
   const math = computeTripClosingMath(trip, { officeFuelAdvance: Number(officeFuelAdvance) || 0 });
 
-  const filteredDrivers = (drivers || []).filter((d) => {
-    const cat = d.category || normalizeVehicleCategory(d.vehicle || '');
-    if (vehicleFilter !== 'ALL' && cat !== vehicleFilter) return false;
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      const hay = `${d.name || ''} ${d.phone || ''} ${d.plate || ''} ${d.vehicle || ''} ${d.area || ''} ${d.pincode || ''}`.toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
+  const filteredDrivers = (drivers || [])
+    .filter((d) => {
+      const cat = d.category || normalizeVehicleCategory(d.vehicle || '');
+      if (vehicleFilter !== 'ALL' && cat !== vehicleFilter) return false;
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const hay = `${d.name || ''} ${d.phone || ''} ${d.plate || ''} ${d.vehicle || ''} ${d.area || ''} ${d.pincode || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      if (Boolean(a.isOwnVehicle) !== Boolean(b.isOwnVehicle)) {
+        return a.isOwnVehicle ? -1 : 1;
+      }
+      const rA = Number(a.priorityRank) || 9999;
+      const rB = Number(b.priorityRank) || 9999;
+      if (rA !== rB) return rA - rB;
+      return String(a.name || '').localeCompare(String(b.name || ''));
+    });
 
   const handlePasteDriverText = (txt) => {
     if (!txt.trim()) return;
@@ -150,15 +201,18 @@ export default function AssignDriverModal({
         <div className="flex items-start justify-between border-b border-slate-100 pb-3">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
                 #{trip.id}
               </span>
               <h3 className="font-bold text-base text-slate-900">
-                {isChanging ? 'Change / Swap Driver' : 'Assign Driver & Cab'}
+                {isChanging ? 'Change / Swap Driver' : 'Assign Car & Driver'}
               </h3>
             </div>
             <p className="text-xs text-slate-600 mt-1">
-              <strong>{trip.customerName}</strong> • {trip.vehicle} • {trip.pickupDate} @ {trip.pickupTime}
+              <strong>{trip.customerName}</strong> • {trip.vehicle} • {trip.pickupDate} @ {trip.pickupTime} •{' '}
+              <span className="font-mono font-bold text-slate-900">
+                Bal ₹{math.customerBalanceToCollect.toLocaleString('en-IN')}
+              </span>
             </p>
           </div>
           <button
@@ -171,113 +225,250 @@ export default function AssignDriverModal({
           </button>
         </div>
 
-        {/* 1-Tap Phone Contact + Paste Driver Info */}
-        <div className="bg-blue-50/70 border border-blue-200 rounded-2xl p-3 space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-slate-900">Quick Add from Phone / WhatsApp</span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <ContactPickerControl
-                contacts={savedContacts}
-                onImportedContactsChange={onImportedContactsChange}
-                showToast={showToast}
-                defaultFilter="Phonebook"
-                buttonLabel="Pick Phone Contact"
-                onSelect={({ name, phone }) => {
-                  const digits = String(phone || '').replace(/\D/g, '').slice(-10);
-                  if (name) setNewName(name);
-                  if (digits) setNewPhone(digits);
-                  setShowQuickAdd(true);
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => setShowQuickAdd((v) => !v)}
-                className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white border border-blue-200 text-blue-800 text-xs font-bold flex items-center gap-1"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{showQuickAdd ? 'Hide' : 'Type New'}</span>
-              </button>
+        {/* 3-Mode Assignment Switcher (FIRST THING AT THE TOP!) */}
+        <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
+          {[
+            { id: 'company', label: `Company (${companyCars.length})` },
+            { id: 'attached', label: `Attached (${attachedOwners.length})` },
+            { id: 'acting', label: 'Acting Driver' }
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setAssignMode(tab.id)}
+              className={`min-h-[36px] rounded-lg text-xs font-bold transition ${
+                assignMode === tab.id ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* MODE 1: COMPANY CAR (Separate Vehicle + Rotating Driver) */}
+        {assignMode === 'company' && (
+          <div className="space-y-3 bg-slate-50 border border-slate-200 rounded-2xl p-3">
+            {companyCars.length === 0 ? (
+              <p className="text-xs text-slate-500 text-center py-2">
+                No Company Vehicles pinned yet. Pin your 2 company cars in <strong>Calendar → Options</strong> or <strong>Fleet</strong>.
+              </p>
+            ) : (
+              <>
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                    1. Select Company Vehicle
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {companyCars.map((car) => {
+                      const vConf = checkVehicleConflict(
+                        { ...trip, vehicleNumber: car.plate, driverName: '', driverPhone: '' },
+                        trips,
+                        { bufferMinutes }
+                      );
+                      const isSel = selectedCompanyCarId === car.id;
+                      return (
+                        <button
+                          key={car.id}
+                          type="button"
+                          onClick={() => setSelectedCompanyCarId(car.id)}
+                          className={`p-2.5 rounded-xl border text-left transition ${
+                            isSel
+                              ? 'bg-slate-900 text-white border-slate-900'
+                              : 'bg-white text-slate-900 border-slate-200 hover:border-slate-400'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="font-bold text-xs truncate">{car.vehicle}</span>
+                            <span
+                              className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                                vConf.level === 'overlap'
+                                  ? 'bg-red-100 text-red-700'
+                                  : vConf.level === 'tight'
+                                  ? 'bg-amber-100 text-amber-800'
+                                  : isSel
+                                  ? 'bg-slate-700 text-emerald-300'
+                                  : 'bg-slate-100 text-slate-700'
+                              }`}
+                            >
+                              {vConf.level === 'overlap'
+                                ? 'Busy'
+                                : vConf.level === 'tight'
+                                ? `Tight ${formatGapLabel(vConf.conflicts[0]?.gapMinutes)}`
+                                : 'Free'}
+                            </span>
+                          </div>
+                          <div className={`text-[11px] font-mono mt-0.5 ${isSel ? 'text-slate-300' : 'text-slate-500'}`}>
+                            {car.plate || 'No Plate'}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                    2. Select Rotating Driver (Hari / Karthik / Mani…)
+                  </div>
+                  <div className="max-h-40 overflow-y-auto space-y-1.5 pr-0.5">
+                    {allSelectableDrivers.map((d) => {
+                      const dConf = checkDriverConflict(
+                        { ...trip, driverName: d.name, driverPhone: d.phone, vehicleNumber: '' },
+                        trips,
+                        { bufferMinutes }
+                      );
+                      const isSel = selectedRotatingDriverId === d.id;
+                      return (
+                        <button
+                          key={d.id}
+                          type="button"
+                          onClick={() => setSelectedRotatingDriverId(d.id)}
+                          className={`w-full p-2 rounded-xl border flex items-center justify-between gap-2 text-left transition ${
+                            isSel
+                              ? 'bg-slate-900 text-white border-slate-900'
+                              : 'bg-white text-slate-900 border-slate-200 hover:border-slate-400'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold truncate">{d.name}</div>
+                            <div className={`text-[10px] font-mono ${isSel ? 'text-slate-300' : 'text-slate-500'}`}>
+                              {d.phone}
+                            </div>
+                          </div>
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded shrink-0 ${
+                              dConf.level === 'overlap'
+                                ? 'bg-red-100 text-red-700'
+                                : dConf.level === 'tight'
+                                ? 'bg-amber-100 text-amber-800'
+                                : isSel
+                                ? 'bg-slate-700 text-emerald-300'
+                                : 'bg-slate-100 text-slate-700'
+                            }`}
+                          >
+                            {dConf.level === 'overlap'
+                              ? `Busy (${dConf.conflicts[0]?.trip?.customerName || 'Trip'})`
+                              : dConf.level === 'tight'
+                              ? `Tight ${formatGapLabel(dConf.conflicts[0]?.gapMinutes)}`
+                              : 'Free'}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const car = companyCars.find((c) => c.id === selectedCompanyCarId);
+                    const drv = allSelectableDrivers.find((d) => d.id === selectedRotatingDriverId);
+                    if (!car) {
+                      showToast?.('Select a Company Vehicle first.', 'error');
+                      return;
+                    }
+                    if (!drv) {
+                      showToast?.('Select which driver will drive this trip.', 'error');
+                      return;
+                    }
+                    const vConf = checkVehicleConflict(
+                      { ...trip, vehicleNumber: car.plate, driverName: '', driverPhone: '' },
+                      trips,
+                      { bufferMinutes }
+                    );
+                    const dConf = checkDriverConflict(
+                      { ...trip, driverName: drv.name, driverPhone: drv.phone, vehicleNumber: '' },
+                      trips,
+                      { bufferMinutes }
+                    );
+                    if (vConf.level === 'overlap' || dConf.level === 'overlap') {
+                      const msg =
+                        vConf.level === 'overlap'
+                          ? `${car.vehicle} (${car.plate}) has an overlapping booking. Assign anyway?`
+                          : `Driver ${drv.name} already has an overlapping duty. Assign anyway?`;
+                      if (!window.confirm(msg)) return;
+                    }
+                    onAssign({
+                      driverName: drv.name,
+                      driverPhone: drv.phone,
+                      vehicleNumber: car.plate,
+                      officeFuelAdvance: Number(officeFuelAdvance) || 0
+                    });
+                  }}
+                  className="w-full min-h-[44px] rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold"
+                >
+                  Assign Company Car + Driver
+                </button>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* MODE 3: ACTING DRIVER ONLY (Customer's Own Car — No Plate) */}
+        {assignMode === 'acting' && (
+          <div className="space-y-2 bg-slate-50 border border-slate-200 rounded-2xl p-3">
+            <div className="text-[11px] font-bold text-slate-600">
+              Acting Driver Duty (Customer&apos;s own car — no vehicle plate attached)
+            </div>
+            <div className="max-h-52 overflow-y-auto space-y-1.5 pr-0.5">
+              {allSelectableDrivers.map((d) => {
+                const dConf = checkDriverConflict(
+                  { ...trip, driverName: d.name, driverPhone: d.phone, vehicleNumber: '' },
+                  trips,
+                  { bufferMinutes }
+                );
+                return (
+                  <div
+                    key={d.id}
+                    className="p-2.5 rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-bold text-xs text-slate-900">{d.name}</span>
+                        <span
+                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                            dConf.level === 'overlap'
+                              ? 'bg-red-100 text-red-700'
+                              : dConf.level === 'tight'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {dConf.level === 'overlap'
+                            ? `Busy: ${dConf.conflicts[0]?.trip?.customerName || 'Trip'}`
+                            : dConf.level === 'tight'
+                            ? `Tight ${formatGapLabel(dConf.conflicts[0]?.gapMinutes)}`
+                            : 'Free'}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-slate-500 font-mono mt-0.5">{d.phone}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (dConf.level === 'overlap') {
+                          if (!window.confirm(`${d.name} already has an overlapping duty. Assign anyway?`)) return;
+                        }
+                        onAssign({
+                          driverName: d.name,
+                          driverPhone: d.phone,
+                          vehicleNumber: '',
+                          officeFuelAdvance: Number(officeFuelAdvance) || 0
+                        });
+                      }}
+                      className="min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold shrink-0"
+                    >
+                      Assign Driver
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           </div>
+        )}
 
-          {showQuickAdd && (
-            <form onSubmit={handleQuickAddSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-blue-200/70">
-              <input
-                type="text"
-                placeholder="Paste WhatsApp info (e.g. Ramesh 9876543210 TN09AB1234)"
-                onChange={(e) => handlePasteDriverText(e.target.value)}
-                className="sm:col-span-2 min-h-[40px] px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-xl text-[11px] font-medium text-slate-800"
-              />
-              <input
-                type="text"
-                required
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                placeholder="Driver Name *"
-                className="min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium"
-              />
-              <input
-                type="tel"
-                required
-                value={newPhone}
-                onChange={(e) => setNewPhone(e.target.value.replace(/\D/g, '').slice(-10))}
-                placeholder="10-Digit Mobile *"
-                className="min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-medium"
-              />
-              <input
-                type="text"
-                value={newVehicle}
-                onChange={(e) => setNewVehicle(e.target.value)}
-                placeholder="Vehicle (e.g. Swift Dzire)"
-                className="min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium"
-              />
-              <input
-                type="text"
-                value={newPlate}
-                onChange={(e) => setNewPlate(e.target.value.toUpperCase())}
-                onBlur={(e) => setNewPlate(formatIndianPlateNumber(e.target.value) || e.target.value.toUpperCase())}
-                placeholder="Plate (e.g. TN 01 AB 1234)"
-                className="min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold uppercase"
-              />
-              <button
-                type="submit"
-                className="sm:col-span-2 min-h-[48px] py-2.5 px-4 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5"
-              >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Save to Roster &amp; Assign Now</span>
-              </button>
-            </form>
-          )}
-        </div>
-
-        {/* Fare & Optional Office Fuel Advance (Internal Only) */}
-        <div className="bg-slate-900 text-white rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div>
-            <span className="text-slate-400">Fare: </span>
-            <strong className="font-mono">₹{math.grossCustomerBill.toLocaleString('en-IN')}</strong>
-            <span className="text-slate-400 ml-2">Cust Bal: </span>
-            <strong className="font-mono text-emerald-300">
-              ₹{math.customerBalanceToCollect.toLocaleString('en-IN')}
-            </strong>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <label htmlFor="assign-office-fuel" className="text-[11px] text-slate-300">
-              Office Fuel Adv (₹):
-            </label>
-            <input
-              id="assign-office-fuel"
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              placeholder="0"
-              value={officeFuelAdvance}
-              onChange={(e) => setOfficeFuelAdvance(e.target.value.replace(/[^\d]/g, '').slice(0, 6))}
-              className="w-20 bg-slate-950 text-amber-300 font-mono font-bold text-xs px-2 py-1.5 rounded-lg border border-slate-700 text-center"
-            />
-          </div>
-        </div>
-
-        {/* Saved Roster Search */}
+        {/* MODE 2: ATTACHED OWNER-DRIVERS (Saved Roster Search) */}
+        {assignMode === 'attached' && (
         <div className="space-y-2">
           <div className="flex flex-wrap gap-1.5">
             {['ALL', 'Sedan', 'SUV / Ertiga', 'Innova Crysta', 'Tempo Traveller', 'Acting Driver'].map((cat) => (
@@ -310,13 +501,36 @@ export default function AssignDriverModal({
                 No matching drivers in roster. Use <strong>Pick Phone Contact</strong> or <strong>Type New</strong> above.
               </div>
             ) : (
-              filteredDrivers.map((d) => (
+              filteredDrivers.map((d) => {
+                const conflict = checkVehicleConflict(
+                  {
+                    ...trip,
+                    driverName: d.name,
+                    driverPhone: d.phone,
+                    vehicleNumber: d.plate
+                  },
+                  trips,
+                  { bufferMinutes }
+                );
+                const firstC = conflict.conflicts[0];
+                return (
                 <div
                   key={d.id}
-                  className="p-2.5 rounded-xl border border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2"
+                  className={`p-2.5 rounded-xl border flex flex-wrap items-center justify-between gap-2 ${
+                    conflict.level === 'overlap'
+                      ? 'border-red-300 bg-red-50/40'
+                      : conflict.level === 'tight'
+                      ? 'border-amber-300 bg-amber-50/40'
+                      : 'border-slate-200 bg-white'
+                  }`}
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
+                      {d.isOwnVehicle && (
+                        <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-400 text-slate-950">
+                          ★ OWN
+                        </span>
+                      )}
                       <span className="font-bold text-xs text-slate-900">{d.name}</span>
                       {d.plate && (
                         <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200">
@@ -326,6 +540,23 @@ export default function AssignDriverModal({
                       <span className="text-[10px] font-semibold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">
                         {d.vehicle}
                       </span>
+                      {conflict.level === 'clear' ? (
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          Free
+                        </span>
+                      ) : conflict.level === 'tight' ? (
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">
+                          ⚠ Tight ({formatGapLabel(firstC?.gapMinutes)} gap)
+                        </span>
+                      ) : conflict.level === 'hold' ? (
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                          Hold: {firstC?.trip?.customerName}
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-800 border border-red-300">
+                          🔴 Busy: {firstC?.trip?.customerName} ({firstC?.window?.startTimeLabel}–{firstC?.window?.endTimeLabel})
+                        </span>
+                      )}
                     </div>
                     <div className="text-[11px] text-slate-500 font-mono mt-0.5">{d.phone}</div>
                   </div>
@@ -349,72 +580,192 @@ export default function AssignDriverModal({
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        if (conflict.level === 'overlap') {
+                          const ok = window.confirm(
+                            `${d.name}${d.plate ? ` (${d.plate})` : ''} already has an overlapping trip (${firstC?.trip?.customerName || 'Booked'} ${firstC?.window?.startTimeLabel}–${firstC?.window?.endTimeLabel}). Assign anyway?`
+                          );
+                          if (!ok) return;
+                        }
                         onAssign({
                           driverName: d.name,
                           driverPhone: d.phone,
                           vehicleNumber: d.plate,
                           officeFuelAdvance: Number(officeFuelAdvance) || 0
-                        })
-                      }
-                      className="min-h-[38px] px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold"
+                        });
+                      }}
+                      className={`min-h-[38px] px-3 py-1.5 rounded-lg text-white text-[11px] font-bold ${
+                        conflict.level === 'overlap'
+                          ? 'bg-red-600 hover:bg-red-500'
+                          : 'bg-blue-600 hover:bg-blue-500'
+                      }`}
                     >
-                      Assign
+                      {conflict.level === 'overlap' ? 'Override' : 'Assign'}
                     </button>
                   </div>
                 </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>
+        )}
 
-        {/* Direct Edit / Override */}
-        <form onSubmit={handleConfirmManual} className="space-y-2.5 pt-2 border-t border-slate-100">
-          <span className="text-[11px] font-bold uppercase text-slate-400 block">
-            Or Edit Driver Details Directly
-          </span>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <input
-              type="text"
-              required
-              value={driverName}
-              onChange={(e) => setDriverName(e.target.value)}
-              placeholder="Driver Name *"
-              className="min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium"
-            />
-            <input
-              type="tel"
-              value={driverPhone}
-              onChange={(e) => setDriverPhone(e.target.value)}
-              placeholder="10-digit mobile"
-              className="min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono"
-            />
-            <input
-              type="text"
-              value={vehicleNumber}
-              onChange={(e) => setVehicleNumber(e.target.value.toUpperCase())}
-              onBlur={(e) => setVehicleNumber(formatIndianPlateNumber(e.target.value) || e.target.value.toUpperCase())}
-              placeholder="Plate (TN 01 AB 1234)"
-              className="min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold uppercase"
-            />
-          </div>
-          <div className="flex items-center justify-end gap-2">
+        {/* Secondary Collapsible Controls (Hidden by default — 1 tap when needed) */}
+        <div className="pt-2 border-t border-slate-100 space-y-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              onClick={onClose}
-              className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100"
+              onClick={() => setShowQuickAdd((v) => !v)}
+              className={`min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-bold border flex items-center gap-1 ${
+                showQuickAdd ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-700 border-slate-200'
+              }`}
             >
-              Cancel
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add New Driver</span>
             </button>
             <button
-              type="submit"
-              className="min-h-[46px] px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5"
+              type="button"
+              onClick={() => setShowFuelAdv((v) => !v)}
+              className={`min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+                showFuelAdv || Number(officeFuelAdvance) > 0
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-slate-50 text-slate-700 border-slate-200'
+              }`}
             >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>{isChanging ? 'Update Driver' : 'Confirm & Assign'}</span>
+              Office Fuel Adv{Number(officeFuelAdvance) > 0 ? `: ₹${officeFuelAdvance}` : ''}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowManualEdit((v) => !v)}
+              className={`min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+                showManualEdit ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-700 border-slate-200'
+              }`}
+            >
+              Manual Entry
             </button>
           </div>
-        </form>
+
+          {showFuelAdv && (
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+              <label htmlFor="assign-office-fuel" className="font-bold text-slate-700">
+                Office Fuel Advance to Driver (₹):
+              </label>
+              <input
+                id="assign-office-fuel"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                placeholder="0"
+                value={officeFuelAdvance}
+                onChange={(e) => setOfficeFuelAdvance(e.target.value.replace(/[^\d]/g, '').slice(0, 6))}
+                className="w-24 bg-white text-slate-900 font-mono font-bold text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 text-center"
+              />
+            </div>
+          )}
+
+          {showQuickAdd && (
+            <form
+              onSubmit={handleQuickAddSubmit}
+              className="bg-slate-50 border border-slate-200 rounded-2xl p-3 grid grid-cols-1 sm:grid-cols-2 gap-2"
+            >
+              <div className="sm:col-span-2 flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-slate-700">Save New Driver &amp; Assign</span>
+                <ContactPickerControl
+                  contacts={savedContacts}
+                  onImportedContactsChange={onImportedContactsChange}
+                  showToast={showToast}
+                  defaultFilter="Phonebook"
+                  buttonLabel="Phonebook"
+                  onSelect={({ name, phone }) => {
+                    const digits = String(phone || '').replace(/\D/g, '').slice(-10);
+                    if (name) setNewName(name);
+                    if (digits) setNewPhone(digits);
+                  }}
+                />
+              </div>
+              <input
+                type="text"
+                placeholder="Paste WhatsApp info (e.g. Ramesh 9876543210 TN09AB1234)"
+                onChange={(e) => handlePasteDriverText(e.target.value)}
+                className="sm:col-span-2 min-h-[38px] px-3 py-1.5 bg-white border border-slate-300 rounded-xl text-[11px]"
+              />
+              <input
+                type="text"
+                required
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="Driver Name *"
+                className="min-h-[40px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs"
+              />
+              <input
+                type="tel"
+                required
+                value={newPhone}
+                onChange={(e) => setNewPhone(e.target.value.replace(/\D/g, '').slice(-10))}
+                placeholder="10-Digit Mobile *"
+                className="min-h-[40px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono"
+              />
+              <input
+                type="text"
+                value={newVehicle}
+                onChange={(e) => setNewVehicle(e.target.value)}
+                placeholder="Vehicle (e.g. Swift Dzire)"
+                className="min-h-[40px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs"
+              />
+              <input
+                type="text"
+                value={newPlate}
+                onChange={(e) => setNewPlate(e.target.value.toUpperCase())}
+                onBlur={(e) => setNewPlate(formatIndianPlateNumber(e.target.value) || e.target.value.toUpperCase())}
+                placeholder="Plate (TN 01 AB 1234)"
+                className="min-h-[40px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono uppercase"
+              />
+              <button
+                type="submit"
+                className="sm:col-span-2 min-h-[44px] py-2 px-4 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl"
+              >
+                Save to Fleet &amp; Assign Now
+              </button>
+            </form>
+          )}
+
+          {showManualEdit && (
+            <form onSubmit={handleConfirmManual} className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input
+                  type="text"
+                  required
+                  value={driverName}
+                  onChange={(e) => setDriverName(e.target.value)}
+                  placeholder="Driver Name *"
+                  className="min-h-[40px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs"
+                />
+                <input
+                  type="tel"
+                  value={driverPhone}
+                  onChange={(e) => setDriverPhone(e.target.value)}
+                  placeholder="10-digit mobile"
+                  className="min-h-[40px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono"
+                />
+                <input
+                  type="text"
+                  value={vehicleNumber}
+                  onChange={(e) => setVehicleNumber(e.target.value.toUpperCase())}
+                  onBlur={(e) => setVehicleNumber(formatIndianPlateNumber(e.target.value) || e.target.value.toUpperCase())}
+                  placeholder="Plate (optional)"
+                  className="min-h-[40px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono uppercase"
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full min-h-[42px] bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold"
+              >
+                {isChanging ? 'Update Driver' : 'Confirm & Assign'}
+              </button>
+            </form>
+          )}
+        </div>
       </div>
     </div>
   );
