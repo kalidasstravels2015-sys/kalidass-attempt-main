@@ -410,7 +410,6 @@ const surfaceFiles = [
   'functions/api/admin/copilot.js',
   'src/lib/quoteAssistantEngine.ts',
   'src/components/admin/FastQuoteDesk.jsx',
-  'src/components/admin/solo/DeskPhoneQuoteEngine.jsx',
   'astro.config.mjs',
 ];
 for (const rel of surfaceFiles) {
@@ -426,8 +425,6 @@ for (const rel of surfaceFiles) {
 for (const rel of [
   'src/lib/quoteAssistantEngine.ts',
   'src/components/admin/FastQuoteDesk.jsx',
-  'src/components/admin/solo/DeskPhoneQuoteEngine.jsx',
-  'src/components/admin/solo/OperatorRateCalcWorkspace.jsx',
   'src/utils/unifiedQuoteEngine.js',
 ]) {
   const src = fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');
