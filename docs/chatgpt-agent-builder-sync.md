@@ -1,7 +1,7 @@
 # ChatGPT Business Agent Builder — Verified Copy-Paste Blocks
 
-> 100% verified against `src/data/tariff_config.json`, `src/utils/airportTransferFare.js`, `src/utils/outstationFareHelper.js`, `public/llms.txt`, Google Maps, and `RULES.md` (2026-12-16).
-> Paste Block 0 into **Edit business details → About**, Block 1 into **Instructions**, Block 2 into **Business info**, re-upload `chatgpt-product-catalog.csv` under **Products**, then click **Publish changes**.
+> 100% verified against `src/data/tariff_config.json`, `src/utils/airportTransferFare.js`, `src/utils/outstationFareHelper.js`, `public/llms.txt`, Google Maps, and `RULES.md` (2026-12-22).
+> Paste Block 0 into **Edit business details → About**, Block 1 into **Instructions**, Block 2 into **Business info**, connect the auto-synced hosted feed URL `https://kalidasstravels.in/chatgpt-product-catalog.csv` (or re-upload `chatgpt-product-catalog.csv`) under **Products**, then click **Publish changes**.
 
 ---
 

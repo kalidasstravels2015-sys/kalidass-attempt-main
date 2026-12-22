@@ -346,6 +346,21 @@ if (fs.existsSync(csvPath) && !fs.existsSync(metaCsvPath)) {
   }
 }
 
+// 9b. Verify public/ hosted CSV feed mirrors match repo-root CSVs byte-for-byte
+for (const feedFile of ['chatgpt-product-catalog.csv', 'meta-product-catalog.csv']) {
+  const srcFeed = path.join(root, feedFile);
+  const pubFeed = path.join(root, 'public', feedFile);
+  if (fs.existsSync(srcFeed)) {
+    if (!fs.existsSync(pubFeed)) {
+      console.error(`MISSING [public/${feedFile}]: run npm run sync:pricing`);
+      failures++;
+    } else if (fs.readFileSync(srcFeed, 'utf8') !== fs.readFileSync(pubFeed, 'utf8')) {
+      console.error(`DRIFT [public/${feedFile}]: out of sync with ${feedFile}; run npm run sync:pricing`);
+      failures++;
+    }
+  }
+}
+
 const metaChecks = [
   { file: 'public/robots.txt', mustInclude: ['Meta-WebIndexer', 'Meta-ExternalAgent', 'Meta-ExternalFetcher', 'FacebookBot', 'facebookexternalhit'] },
   { file: 'docs/meta-ai-business-sync.md', mustInclude: ['Kia Carens', '₹1,065', 'saravn.appu@okhdfcbank', '33COVPM0531D1Z4', 'meta-product-catalog.csv'], mustExclude: ['Established 2015', '₹650'] },

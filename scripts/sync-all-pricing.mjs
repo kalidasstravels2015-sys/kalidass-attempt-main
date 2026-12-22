@@ -634,7 +634,9 @@ if (fs.existsSync(csvPath)) {
     return serializeCsvLine(fields);
   });
   newCsvLines.push(...VINTAGE_WEDDING_CSV_ROWS, ...CARGO_BADA_DOST_CSV_ROWS);
-  fs.writeFileSync(csvPath, newCsvLines.join('\n') + '\n', 'utf8');
+  const chatgptCsvContent = newCsvLines.join('\n') + '\n';
+  fs.writeFileSync(csvPath, chatgptCsvContent, 'utf8');
+  fs.writeFileSync(path.join(root, 'public/chatgpt-product-catalog.csv'), chatgptCsvContent, 'utf8');
 
   // 2b. Generate meta-product-catalog.csv (Meta Commerce Manager / WhatsApp Business Catalog schema)
   const metaCsvPath = path.join(root, 'meta-product-catalog.csv');
@@ -658,9 +660,11 @@ if (fs.existsSync(csvPath)) {
       f[1] || '',                            // item_group_id
     ]));
   }
-  fs.writeFileSync(metaCsvPath, metaRows.join('\n') + '\n', 'utf8');
+  const metaCsvContent = metaRows.join('\n') + '\n';
+  fs.writeFileSync(metaCsvPath, metaCsvContent, 'utf8');
+  fs.writeFileSync(path.join(root, 'public/meta-product-catalog.csv'), metaCsvContent, 'utf8');
   console.log(
-    `Synced serviceDetails.json (${sdUpdated} services), chatgpt-product-catalog.csv & meta-product-catalog.csv (${metaRows.length - 1} SKUs: ${tourUpdated} tour + ${svcUpdated} svc + ${routeUpdated} route + ${airportCatalogUpdated} airport/hub + ${VINTAGE_WEDDING_CSV_ROWS.length} wedding + ${CARGO_BADA_DOST_CSV_ROWS.length} cargo rows).`
+    `Synced serviceDetails.json (${sdUpdated} services), chatgpt-product-catalog.csv & meta-product-catalog.csv (+ public/ hosted feeds; ${metaRows.length - 1} SKUs: ${tourUpdated} tour + ${svcUpdated} svc + ${routeUpdated} route + ${airportCatalogUpdated} airport/hub + ${VINTAGE_WEDDING_CSV_ROWS.length} wedding + ${CARGO_BADA_DOST_CSV_ROWS.length} cargo rows).`
   );
 }
 

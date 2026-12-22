@@ -60,6 +60,10 @@ Kalidass_*.csv
 Kalidass_*.json
 *.csv
 !brand/canva-palette.csv
+!chatgpt-product-catalog.csv
+!meta-product-catalog.csv
+!public/chatgpt-product-catalog.csv
+!public/meta-product-catalog.csv
 
 # Test & audit artifacts
 playwright-report/

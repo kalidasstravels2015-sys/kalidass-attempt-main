@@ -57,4 +57,16 @@
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=86400
 
+/chatgpt-product-catalog.csv
+  Content-Type: text/csv; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600
+  X-Robots-Tag: noindex
+
+/meta-product-catalog.csv
+  Content-Type: text/csv; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600
+  X-Robots-Tag: noindex
+
 
