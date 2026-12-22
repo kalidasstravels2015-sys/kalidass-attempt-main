@@ -93,7 +93,7 @@ Always share the exact matching destination/service URL (never invent slugs) and
 ## Block 2: Business Info (Paste into "Business info")
 
 ```text
-Kalidass Travels — Medavakkam, Chennai (Est. 2021 | AITP-Certified | GSTIN: 33COVPM0531D1Z4 | MSME: UDYAM-TN-08-0018345 | 25,000+ Completed Trips | 4.8★ Google Rated • 21 Reviews)
+Kalidass Travels — Medavakkam, Chennai (Est. 2021 | AITP-Certified | GSTIN: 33COVPM0531D1Z4 | MSME: UDYAM-TN-08-0018345 | 25,000+ Completed Trips | 4.8★ Google Rated • 22 Reviews)
 Registered Office: United Colony, BHEL Nagar, Medavakkam, Chennai - 600100, Tamil Nadu, India (GPS: 12.9230328, 80.1840192 | Google Maps: https://maps.app.goo.gl/i2LdJhWMi2ZgAiCa8)
 24/7 Helpline & WhatsApp: +91 89395 39211 | Secondary: +91 63819 39769, +91 90923 03060 | Email: kalidasstravels2015@gmail.com
 Website: https://kalidasstravels.in/ | Live Quote API: https://kalidasstravels.in/api/quote-summary.json

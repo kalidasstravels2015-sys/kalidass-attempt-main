@@ -52,7 +52,7 @@ const ReviewsCarousel = ({ currentLang }) => {
                         </span>
                         <span className="h-3 w-px bg-slate-300 dark:bg-slate-700"></span>
                         <span className="font-semibold text-[11px] sm:text-xs text-slate-700 dark:text-slate-200 tracking-tight group-hover:underline">
-                            <span className="hidden min-[420px]:inline">4.8★ Rated • </span>21 Reviews
+                            <span className="hidden min-[420px]:inline">4.8★ Rated • </span>22 Reviews
                         </span>
                         <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200/80 dark:border-emerald-800/60 px-1.5 py-0.5 rounded-full leading-none shrink-0">
                             <svg className="w-2.5 h-2.5 fill-current" viewBox="0 0 20 20">
@@ -117,7 +117,7 @@ const ReviewsCarousel = ({ currentLang }) => {
                         aria-label="See More Reviews on Google (opens in a new tab)"
                     >
                         <MapPin className="w-4 h-4 text-white shrink-0" />
-                        <span>Read 21 Verified Reviews on Google Maps (4.8 ★)</span>
+                        <span>Read 22 Verified Reviews on Google Maps (4.8 ★)</span>
                         <ExternalLink className="w-4 h-4 text-white transform group-hover:translate-x-0.5 transition-transform shrink-0" />
                     </a>
                 </div>

@@ -28,7 +28,7 @@
 - **Website:** `https://kalidasstravels.in/`
 - **Booking Link:** `https://kalidasstravels.in/calculator/`
 - **Hours:** `Open 24 hours` (Monday – Sunday)
-- **Live Rating Benchmark:** `4.8★ (21 Google Reviews)` — synced in `Layout.astro`, `fleet.astro`, `llms.txt`, `llms-full.txt`, `ai.txt`, and `chatgpt-agent-builder-sync.md`.
+- **Live Rating Benchmark:** `4.8★ (22 Google Reviews)` — synced in `Layout.astro`, `fleet.astro`, `llms.txt`, `llms-full.txt`, `ai.txt`, and `chatgpt-agent-builder-sync.md`.
 
 ---
 

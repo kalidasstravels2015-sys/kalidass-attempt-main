@@ -31,7 +31,6 @@ import {
 } from 'lucide-react';
 import TripCard from './TripCard.jsx';
 import { DEFAULT_TURNAROUND_BUFFER_MINS, getVehicleTripsForDate, getVehicleMatchKey } from '../../../utils/vehicleCalendarHelper.js';
-import { fireCustomWebhook } from './whatsappOpsStore.js';
 import { getStandardAdvanceForVehicle } from '../../../utils/tripSchema.js';
 
 // Lazy-loaded heavy tabs & modals (cuts initial mobile JS payload dramatically)
@@ -45,7 +44,6 @@ const AssignDriverModal = lazy(() => import('./AssignDriverModal.jsx'));
 const EditTripModal = lazy(() => import('./EditTripModal.jsx'));
 const CompleteTripModal = lazy(() => import('./CompleteTripModal.jsx'));
 const QuickRepliesModal = lazy(() => import('./QuickRepliesModal.jsx'));
-const WebhookSettingsPanel = lazy(() => import('./WebhookSettingsPanel.jsx'));
 const CustomerOfferControl = lazy(() => import('./CustomerOfferControl.jsx'));
 const VehicleCalendarView = lazy(() => import('./VehicleCalendarView.jsx'));
 
@@ -487,11 +485,6 @@ export default function CleanOperationsDesk() {
       return next;
     });
     postWithOutbox(googleSheetUrl, buildSheetTripPayload(withTs));
-    if (isNew) {
-      fireCustomWebhook('trip_created', withTs);
-    } else if (prevStatus !== 'Cancelled' && nextStatus === 'Cancelled') {
-      fireCustomWebhook('trip_cancelled', withTs);
-    }
   };
 
   const handleDeleteTrip = (id) => {
@@ -525,7 +518,6 @@ export default function CleanOperationsDesk() {
       updatedAt: new Date().toISOString()
     };
     saveTrip(updated);
-    fireCustomWebhook('driver_assigned', updated);
     setAssigningTrip(null);
     setPostAssignTrip(updated);
     showToast(`Assigned ${driverName}${vehicleNumber ? ` (${vehicleNumber})` : ''}!`);
@@ -1884,10 +1876,6 @@ export default function CleanOperationsDesk() {
                 <span>Save &amp; Sync Now</span>
               </button>
             </div>
-
-            <Suspense fallback={<LazyFallback label="Loading Webhooks…" />}>
-              <WebhookSettingsPanel showToast={showToast} />
-            </Suspense>
           </div>
         )}
       </main>
@@ -2160,7 +2148,6 @@ export default function CleanOperationsDesk() {
             onCopyCloseLink={handleCopyCloseLink}
             onConfirmComplete={(completed) => {
               saveTrip(completed);
-              fireCustomWebhook('trip_completed', completed);
               setCompletingTrip(null);
               showToast(`Closed customer trip #${completed.id}!`);
             }}

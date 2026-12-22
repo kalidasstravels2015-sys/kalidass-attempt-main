@@ -1,14 +1,12 @@
 /**
  * whatsappOpsStore.js
- * Manages Quick Replies and Custom Outbound Webhooks for Operations Control.
+ * Manages Quick Replies for Operations Control.
  * All default templates strictly follow Kalidass Travels tariff & tone rules.
  */
 
 import { GOOGLE_REVIEW_URL } from './dispatchStore.js';
 
 export const QUICK_REPLIES_KEY = 'kt_ops_quick_replies_v1';
-export const CUSTOM_WEBHOOK_CONFIG_KEY = 'kt_ops_custom_webhook_v1';
-export const CUSTOM_WEBHOOK_LOGS_KEY = 'kt_ops_custom_webhook_logs_v1';
 
 export const DEFAULT_QUICK_REPLIES = [
   {
@@ -149,18 +147,6 @@ Call anytime: +91 89395 39211`
   }
 ];
 
-export const DEFAULT_WEBHOOK_CONFIG = {
-  enabled: false,
-  url: '',
-  secretHeader: '',
-  events: {
-    trip_created: true,
-    driver_assigned: true,
-    trip_completed: true,
-    trip_cancelled: true
-  }
-};
-
 export function loadQuickReplies() {
   if (typeof window === 'undefined' || !window.localStorage) return DEFAULT_QUICK_REPLIES;
   try {
@@ -178,154 +164,4 @@ export function saveQuickReplies(list) {
   try {
     localStorage.setItem(QUICK_REPLIES_KEY, JSON.stringify(list));
   } catch (_) {}
-}
-
-export function loadWebhookConfig() {
-  if (typeof window === 'undefined' || !window.localStorage) return DEFAULT_WEBHOOK_CONFIG;
-  try {
-    const raw = localStorage.getItem(CUSTOM_WEBHOOK_CONFIG_KEY);
-    if (!raw) return DEFAULT_WEBHOOK_CONFIG;
-    const parsed = JSON.parse(raw);
-    return {
-      ...DEFAULT_WEBHOOK_CONFIG,
-      ...parsed,
-      events: {
-        ...DEFAULT_WEBHOOK_CONFIG.events,
-        ...(parsed?.events || {})
-      }
-    };
-  } catch (_) {
-    return DEFAULT_WEBHOOK_CONFIG;
-  }
-}
-
-export function saveWebhookConfig(cfg) {
-  if (typeof window === 'undefined' || !window.localStorage) return;
-  try {
-    localStorage.setItem(CUSTOM_WEBHOOK_CONFIG_KEY, JSON.stringify(cfg));
-  } catch (_) {}
-}
-
-export function loadWebhookLogs() {
-  if (typeof window === 'undefined' || !window.localStorage) return [];
-  try {
-    const raw = localStorage.getItem(CUSTOM_WEBHOOK_LOGS_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (_) {
-    return [];
-  }
-}
-
-function appendWebhookLog(entry) {
-  if (typeof window === 'undefined' || !window.localStorage) return [];
-  const next = [entry, ...loadWebhookLogs()].slice(0, 20);
-  try {
-    localStorage.setItem(CUSTOM_WEBHOOK_LOGS_KEY, JSON.stringify(next));
-  } catch (_) {}
-  return next;
-}
-
-export function clearWebhookLogs() {
-  if (typeof window === 'undefined' || !window.localStorage) return;
-  try {
-    localStorage.removeItem(CUSTOM_WEBHOOK_LOGS_KEY);
-  } catch (_) {}
-}
-
-export function buildWebhookEventPayload(eventName, trip = null) {
-  return {
-    event: eventName,
-    timestamp: new Date().toISOString(),
-    source: 'kalidass_operations_control',
-    trip: trip
-      ? {
-          id: trip.id || '',
-          status: trip.manifestStatus || '',
-          customerName: trip.customerName || '',
-          phone: trip.phone || '',
-          pickup: trip.pickupLocation || trip.pickupAddress || '',
-          drop: trip.dropLocation || trip.dropAddress || '',
-          pickupDate: trip.pickupDate || '',
-          pickupTime: trip.pickupTime || '',
-          vehicle: trip.vehicle || trip.vehicleName || '',
-          agreedRate: Number(trip.agreedRate ?? trip.estimatedFare ?? 0),
-          advance: Number(trip.advance ?? trip.advancePaid ?? 0),
-          driverName: trip.driverName || '',
-          driverPhone: trip.driverPhone || '',
-          vehicleNumber: trip.vehicleNumber || '',
-          notes: trip.notes || ''
-        }
-      : null
-  };
-}
-
-/**
- * Fires a custom outbound webhook if enabled & subscribed to the event.
- * Uses same-origin /api/admin/webhook-relay for https:// URLs to bypass browser CORS,
- * with direct fetch fallback for local/dev endpoints.
- */
-export async function fireCustomWebhook(eventName, trip = null, options = {}) {
-  const cfg = options.configOverride || loadWebhookConfig();
-  const isTest = eventName === 'webhook_test';
-
-  if (!isTest) {
-    if (!cfg.enabled || !cfg.url) return { skipped: true };
-    if (cfg.events && cfg.events[eventName] === false) return { skipped: true };
-  }
-
-  const targetUrl = String(cfg.url || '').trim();
-  if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) {
-    return { ok: false, error: 'Invalid webhook URL' };
-  }
-
-  const payload = buildWebhookEventPayload(eventName, trip);
-  const secret = cfg.secretHeader && String(cfg.secretHeader).trim() ? String(cfg.secretHeader).trim() : '';
-
-  const logAndReturn = (ok, status, error = '') => {
-    const logEntry = {
-      id: `wh_${Date.now()}`,
-      event: eventName,
-      tripId: trip?.id || '',
-      status,
-      ok,
-      timestamp: new Date().toISOString(),
-      error: ok ? '' : error || `HTTP ${status}`
-    };
-    appendWebhookLog(logEntry);
-    return { ok, status, error: logEntry.error, logEntry };
-  };
-
-  if (/^https:\/\//i.test(targetUrl) && typeof window !== 'undefined') {
-    try {
-      const relayRes = await fetch('/api/admin/webhook-relay', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ targetUrl, secret, payload })
-      });
-      if (relayRes.status !== 404) {
-        const data = await relayRes.json().catch(() => ({}));
-        if (typeof data.ok === 'boolean') {
-          return logAndReturn(data.ok, data.status || relayRes.status, data.error || '');
-        }
-      }
-    } catch (_) {
-      // Fall through to direct fetch if relay is unreachable
-    }
-  }
-
-  const headers = { 'Content-Type': 'application/json' };
-  if (secret) headers['X-Kalidass-Secret'] = secret;
-
-  try {
-    const res = await fetch(targetUrl, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(payload)
-    });
-    return logAndReturn(res.ok, res.status, res.ok ? '' : `HTTP ${res.status}`);
-  } catch (err) {
-    return logAndReturn(false, 0, err?.message || 'Network / CORS error');
-  }
 }

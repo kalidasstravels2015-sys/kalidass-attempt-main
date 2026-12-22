@@ -50,7 +50,6 @@ Update rating & review count in:
 ### Surface 5: AI Bots & Knowledge Bases
 Update brand trust line in:
 - `src/pages/api/ai-chat.ts` (`SYSTEM_PROMPT`)
-- `src/lib/whatsappBotEngine.js` (`SYSTEM_INSTRUCTION`)
 - `docs/chatgpt-agent-builder-sync.md` (keep Block 1 strictly `< 8,000` chars)
 
 ### Surface 6: Tests & Canonical Rule

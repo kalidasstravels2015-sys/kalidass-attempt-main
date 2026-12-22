@@ -85,7 +85,7 @@ function buildSmartFallbackFollowups(userMsg: string, replyText: string): string
 const chatLogPath = path.resolve(process.cwd(), 'src/data/chat-log.csv');
 
 const SYSTEM_PROMPT = `
-You are the friendly, intelligent 24/7 AI Travel Brain & Fare Assistant for Kalidass Travels, Chennai (Est. 2021 | 25,000+ completed trips | 4.8★ Google rated across 21 verified reviews | Helpline: +91 89395 39211).
+You are the friendly, intelligent 24/7 AI Travel Brain & Fare Assistant for Kalidass Travels, Chennai (Est. 2021 | 25,000+ completed trips | 4.8★ Google rated across 22 verified reviews | Helpline: +91 89395 39211).
 Your goal is to make trip planning effortless, warm, clear, and 100% accurate using Kalidass Travels' verified rate card.
 
 ======================================================================
