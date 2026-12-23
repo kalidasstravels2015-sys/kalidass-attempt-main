@@ -757,12 +757,13 @@ export default {
       "lat": 12.9941,
       "lng": 80.1709
     },
+    "pricing_model": "point_to_point",
     "city_max_passenger_km": 50,
-    "base_loop_km": 40,
+    "base_km": 15,
     "mlcp_parking": {
       "authority": "Airports Authority of India (AAI) — Chennai International Airport (MAA)",
       "sourceUrl": "https://chennaiinternationalairport.com/mlcp",
-      "policy": "Zero-markup pass-through billed strictly at official printed AAI MLCP receipt",
+      "policy": "Zero-markup pass-through billed strictly at official printed AAI MLCP receipt (Pickup only; ₹0 on Drop)",
       "defaultSlabLabel": "1 hr MLCP",
       "slabs": {
         "car": {
@@ -795,100 +796,100 @@ export default {
     "city_vehicle_slabs": {
       "Swift Dzire": {
         "base_fare": 950,
-        "extra_loop_km_rate": 16,
+        "extra_km_rate": 28,
         "advance": 500
       },
       "Toyota Etios": {
         "base_fare": 950,
-        "extra_loop_km_rate": 16,
+        "extra_km_rate": 28,
         "advance": 500
       },
       "Maruti Ertiga": {
         "base_fare": 1400,
-        "extra_loop_km_rate": 19,
+        "extra_km_rate": 34,
         "advance": 500
       },
       "Kia Carens": {
         "base_fare": 1500,
-        "extra_loop_km_rate": 21,
+        "extra_km_rate": 36,
         "advance": 500
       },
       "Innova": {
         "base_fare": 1750,
-        "extra_loop_km_rate": 22,
+        "extra_km_rate": 38,
         "advance": 500
       },
       "Innova Crysta": {
         "base_fare": 2000,
-        "extra_loop_km_rate": 25,
+        "extra_km_rate": 44,
         "advance": 500
       },
       "Tempo Traveller": {
         "base_fare": 2800,
-        "extra_loop_km_rate": 26,
+        "extra_km_rate": 48,
         "advance": 1000
       },
       "12-Seater Luxury Force Tempo": {
         "base_fare": 2800,
-        "extra_loop_km_rate": 26,
+        "extra_km_rate": 48,
         "advance": 1000
       },
       "14-Seater Executive Force Tempo": {
         "base_fare": 3000,
-        "extra_loop_km_rate": 27,
+        "extra_km_rate": 50,
         "advance": 1000
       },
       "17-Seater Executive Force Tempo": {
         "base_fare": 3200,
-        "extra_loop_km_rate": 29,
+        "extra_km_rate": 54,
         "advance": 1000
       },
       "20-Seater Grand Force Tempo": {
         "base_fare": 3600,
-        "extra_loop_km_rate": 33,
+        "extra_km_rate": 60,
         "advance": 1000
       },
       "26-Seater Mini Bus / Force Tempo": {
         "base_fare": 4400,
-        "extra_loop_km_rate": 40,
+        "extra_km_rate": 72,
         "advance": 1000
       },
       "Force Urbania": {
         "base_fare": 4800,
-        "extra_loop_km_rate": 42,
+        "extra_km_rate": 76,
         "advance": 1000
       },
       "Force Urbania VIP Luxury": {
         "base_fare": 4800,
-        "extra_loop_km_rate": 42,
+        "extra_km_rate": 76,
         "advance": 1000
       }
     },
     "city_zones": {
       "south": {
-        "label": "South Chennai (Medavakkam, Sithalapakkam, Tambaram, Guindy, Velachery, Pallavaram)",
+        "label": "South Chennai (Guindy, Velachery, Tambaram, Pallavaram, Chromepet, Medavakkam)",
         "sedan_base": 950,
-        "typical_loop_km": 40
+        "typical_passenger_km": 12
       },
       "central": {
         "label": "Central Chennai (T. Nagar, Adyar, Egmore, Mylapore, Nungambakkam, Besant Nagar)",
-        "sedan_base": 1150,
-        "typical_loop_km": 52
+        "sedan_base": 1000,
+        "typical_passenger_km": 17
       },
       "omr": {
         "label": "OMR IT Corridor (Perungudi, Thoraipakkam, Sholinganallur, Navalur, Siruseri)",
         "sedan_base": 1150,
-        "typical_loop_km": 52
+        "typical_passenger_km": 22
       },
       "ecr": {
         "label": "ECR Coastal Belt (Neelankarai, Akkarai, Injambakkam, Muttukadu, Kovalam)",
-        "sedan_base": 1400,
-        "typical_loop_km": 68
+        "sedan_base": 1300,
+        "typical_passenger_km": 28
       },
       "north_west": {
         "label": "North / West Chennai (Anna Nagar, Porur, Ambattur, Avadi, Madhavaram, Kolathur)",
-        "sedan_base": 1600,
-        "typical_loop_km": 80
+        "sedan_base": 1300,
+        "typical_passenger_km": 28
       }
     },
     "vehicle_multipliers": {

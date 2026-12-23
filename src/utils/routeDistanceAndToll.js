@@ -1222,7 +1222,8 @@ export async function resolveExactRouteDistance({
  * Returns `{ resolved: false }` when the destination text cannot be geocoded, preventing
  * fabricated cheap fallback quotes on unknown/invalid text.
  */
-export async function resolveAirportLoopDistance({ destText = '', destCoords = null } = {}) {
+export async function resolveAirportLoopDistance({ destText = '', destCoords = null, direction = 'from_airport' } = {}) {
+  const normDirection = String(direction || '').toLowerCase() === 'to_airport' ? 'to_airport' : 'from_airport';
   const cleanDest = String(destText || '').trim();
   const hasCoords = Boolean(
     destCoords &&
@@ -1293,20 +1294,20 @@ export async function resolveAirportLoopDistance({ destText = '', destCoords = n
     };
   }
 
-  const cacheKey = `airport_loop_v2|${
+  const cacheKey = `airport_p2p_v3|${normDirection}|${
     hasCoords
       ? `${Number(destCoords.lat).toFixed(3)},${Number(destCoords.lng).toFixed(3)}`
       : cleanDest.toLowerCase()
   }`;
   const cached = readCachedRoute(cacheKey);
-  if (cached && Number(cached.totalGarageLoopKm) > 0) {
+  if (cached && Number(cached.oneWayKm) > 0) {
     return { ...cached, resolved: true, source: 'cache', matchedDest: matchedOutstation };
   }
 
-  // 1. Server endpoint (/api/route-distance?airportLoop=1)
+  // 1. Server endpoint (/api/route-distance?airportLoop=1&direction=...)
   if (typeof fetch === 'function') {
     try {
-      const params = new URLSearchParams({ airportLoop: '1' });
+      const params = new URLSearchParams({ airportLoop: '1', direction: normDirection });
       if (hasCoords) {
         params.set('destLat', String(destCoords.lat));
         params.set('destLng', String(destCoords.lng));

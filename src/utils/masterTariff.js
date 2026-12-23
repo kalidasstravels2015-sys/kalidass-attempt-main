@@ -500,17 +500,17 @@ export function estimateRoadExtrasFromMaster(
 
 /**
  * Computes the flat Chennai city airport transfer fare from the Single Master Tariff
- * using Medavakkam garage-to-garage loop slabs (base 40 km loop + extra loop km).
+ * using point-to-point distance slabs (base 15 km + extra km rate, symmetric for Pickup & Drop).
  */
 export function getCityAirportFlatFareFromMaster(locText = '', selectedVeh = 'Swift Dzire', tariffOverride = null) {
   const master = tariffOverride || getMasterTariff();
   const airportConfig = master.airport_tariffs || baseTariffConfig.airport_tariffs;
   const zones = airportConfig?.city_zones || {};
   const slabs = airportConfig?.city_vehicle_slabs || {};
-  const baseLoopKm = Number(airportConfig?.base_loop_km) || 40;
+  const baseKm = Number(airportConfig?.base_km) || 15;
 
   const t = (locText || '').toLowerCase();
-  let loopKm = zones.south?.typical_loop_km || 40;
+  let passengerKm = zones.south?.typical_passenger_km || 12;
 
   if (
     t.includes('ambattur') ||
@@ -521,7 +521,7 @@ export function getCityAirportFlatFareFromMaster(locText = '', selectedVeh = 'Sw
     t.includes('kolathur') ||
     t.includes('puzhal')
   ) {
-    loopKm = zones.north_west?.typical_loop_km || 80;
+    passengerKm = zones.north_west?.typical_passenger_km || 28;
   } else if (
     t.includes('ecr') ||
     t.includes('kovalam') ||
@@ -530,7 +530,7 @@ export function getCityAirportFlatFareFromMaster(locText = '', selectedVeh = 'Sw
     t.includes('akkarai') ||
     t.includes('injambakkam')
   ) {
-    loopKm = zones.ecr?.typical_loop_km || 68;
+    passengerKm = zones.ecr?.typical_passenger_km || 28;
   } else if (
     t.includes('omr') ||
     t.includes('sholinganallur') ||
@@ -540,7 +540,7 @@ export function getCityAirportFlatFareFromMaster(locText = '', selectedVeh = 'Sw
     t.includes('thoraipakkam') ||
     t.includes('kelambakkam')
   ) {
-    loopKm = zones.omr?.typical_loop_km || 52;
+    passengerKm = zones.omr?.typical_passenger_km || 22;
   } else if (
     t.includes('central') ||
     t.includes('t nagar') ||
@@ -559,7 +559,7 @@ export function getCityAirportFlatFareFromMaster(locText = '', selectedVeh = 'Sw
     t.includes('royapettah') ||
     t.includes('thiruvanmiyur')
   ) {
-    loopKm = zones.central?.typical_loop_km || 52;
+    passengerKm = zones.central?.typical_passenger_km || 17;
   } else if (
     t.includes('tambaram') ||
     t.includes('guindy') ||
@@ -572,9 +572,9 @@ export function getCityAirportFlatFareFromMaster(locText = '', selectedVeh = 'Sw
     t.includes('madipakkam') ||
     t.includes('porur')
   ) {
-    loopKm = zones.south?.typical_loop_km || 40;
+    passengerKm = zones.south?.typical_passenger_km || 12;
   } else {
-    loopKm = zones.central?.typical_loop_km || 52;
+    passengerKm = zones.central?.typical_passenger_km || 17;
   }
 
   const v = String(selectedVeh || '').toLowerCase();
@@ -591,7 +591,8 @@ export function getCityAirportFlatFareFromMaster(locText = '', selectedVeh = 'Sw
     v.includes('ertiga') || v.includes('xl6') ? 'Maruti Ertiga' :
     'Swift Dzire';
 
-  const slab = slabs[slabKey] || { base_fare: 950, extra_loop_km_rate: 16 };
-  const extraKm = Math.max(0, loopKm - baseLoopKm);
-  return Math.round((slab.base_fare + extraKm * slab.extra_loop_km_rate) / 50) * 50;
+  const slab = slabs[slabKey] || { base_fare: 950, extra_km_rate: 28 };
+  const extraRate = Number(slab.extra_km_rate) || 28;
+  const extraKm = Math.max(0, passengerKm - baseKm);
+  return Math.round((slab.base_fare + extraKm * extraRate) / 50) * 50;
 }

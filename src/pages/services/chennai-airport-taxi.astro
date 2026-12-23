@@ -92,8 +92,8 @@ function buildAirportZoneRow({
   };
 }
 
-const title = "Chennai Airport Taxi (MAA) — Fixed All-In from ₹1,065";
-const description = "Book 24/7 Chennai airport arrival pickup taxi from ₹950 base (₹1,065 all-in with ₹115 official AAI MLCP parking). Fixed all-inclusive fares across Chennai city & highways, verified chauffeurs & ₹500 advance to lock cab. 4.8★ Google Maps rated (22 reviews).";
+const title = "Chennai Airport Taxi (MAA) — Fixed Pickup & Drop from ₹950";
+const description = "Book 24/7 Chennai airport pickup & drop taxi from ₹950 (₹0 airport parking on drops; ₹115 official AAI MLCP parking on pickups). Point-to-point fixed fares across Chennai city & highways, zero night charges, ₹500 advance to lock cab. 4.8★ Google Maps rated.";
 const keywords = "chennai airport taxi, chennai airport taxi fare, chennai airport taxi booking, book airport transfer taxi in chennai, taxi in chennai airport, airport taxi chennai, chennai airport arrival taxi, chennai airport taxi rates, taxi from chennai airport, taxi service at chennai airport, chennai airport cab service, chennai airport cab, chennai airport taxi charges, airport arrival pickup chennai, chennai airport arrival cab, chennai airport transfers, airport taxi in chennai, chennai airport pickup charges, chennai airport arrival pick up, chennai airport taxi service, cabs at chennai airport, taxi at chennai airport, chennai international airport prepaid taxi, prepaid taxi at chennai airport, chennai airport prepaid taxi, chennai prepaid taxi, chennai cab service airport, prepaid taxi chennai airport, chennai airport prepaid taxi booking, cab service in chennai airport, prepaid taxi in chennai airport, taxis in chennai airport, chennai international airport taxi service";
 
 const breadcrumbItems = [
@@ -106,13 +106,12 @@ const zoneTariffs = [
   buildAirportZoneRow({
     id: "zone-south",
     category: "city",
-    zone: "South Chennai (Medavakkam, Velachery & Tambaram)",
-    destinations: "Medavakkam, Sithalapakkam, Velachery, Tambaram, Guindy, Pallavaram, Chromepet",
-    destText: "Sithalapakkam",
-    passengerKm: 18,
-    totalGarageLoopKm: 40,
-    distance: "4–20 km",
-    eta: "15–40 mins",
+    zone: "South Chennai (Guindy, Velachery, Tambaram & Medavakkam)",
+    destinations: "Guindy, Pallavaram, Chromepet, Velachery, Tambaram, Medavakkam, Sithalapakkam",
+    destText: "Velachery",
+    passengerKm: 12,
+    distance: "4–15 km",
+    eta: "15–35 mins",
     popular: true,
   }),
   buildAirportZoneRow({
@@ -121,8 +120,7 @@ const zoneTariffs = [
     zone: "Central Chennai (T. Nagar, Adyar & Egmore)",
     destinations: "T. Nagar, Adyar, Besant Nagar, Mylapore, Nungambakkam, Egmore, Chennai Central",
     destText: "T. Nagar",
-    passengerKm: 16,
-    totalGarageLoopKm: 52,
+    passengerKm: 17,
     distance: "14–21 km",
     eta: "35–50 mins",
     popular: true,
@@ -134,7 +132,6 @@ const zoneTariffs = [
     destinations: "Perungudi, Thoraipakkam, Karapakkam, Sholinganallur, Navalur, Siruseri SIPCOT",
     destText: "Sholinganallur",
     passengerKm: 22,
-    totalGarageLoopKm: 52,
     distance: "16–31 km",
     eta: "35–55 mins",
     popular: true,
@@ -146,7 +143,6 @@ const zoneTariffs = [
     destinations: "Palavakkam, Neelankarai, Injambakkam, Akkarai, Muttukadu, Kovalam",
     destText: "Akkarai",
     passengerKm: 28,
-    totalGarageLoopKm: 68,
     distance: "18–39 km",
     eta: "45–65 mins",
     popular: false,
@@ -158,9 +154,8 @@ const zoneTariffs = [
     destinations: "Anna Nagar, Mogappair, Porur, Ambattur, Avadi, Kolathur, Madhavaram",
     destText: "Ambattur",
     passengerKm: 28,
-    totalGarageLoopKm: 80,
-    distance: "18–34 km",
-    eta: "45–70 mins",
+    distance: "12–34 km",
+    eta: "40–65 mins",
     popular: false,
   }),
   buildAirportZoneRow({
@@ -170,7 +165,6 @@ const zoneTariffs = [
     destinations: "Hyundai, Foxconn, Saint-Gobain, Renault-Nissan, Dell, Oragadam Tech Parks",
     destText: "Sriperumbudur",
     passengerKm: 36,
-    totalGarageLoopKm: 94,
     distance: "36–42 km",
     eta: "50–65 mins",
     popular: false,
@@ -332,7 +326,7 @@ Please share availability and confirmed fare.`
 const faqs = [
   {
     q: "What is the Chennai airport taxi fare to different parts of Chennai?",
-    a: "Chennai airport arrival pickup base cab fares with Kalidass Travels start from ₹950 for South Chennai (Medavakkam, Sithalapakkam, Velachery, Tambaram, Guindy, Pallavaram) in an AC Sedan (Dzire / Etios). Central Chennai (T. Nagar, Adyar, Egmore, Mylapore) and OMR IT Corridor (Perungudi, Sholinganallur, Siruseri) start from ₹1,150. ECR Coastal starts from ₹1,400, and North/West Chennai (Anna Nagar, Ambattur, Avadi) starts from ₹1,600. SUV options start from ₹1,400 (Ertiga), ₹1,750 (Innova), ₹2,000 (Innova Crysta), and ₹2,800 (12-Seater Tempo Traveller). Official AAI Chennai Airport MLCP parking (https://chennaiinternationalairport.com/mlcp) is passed through at zero markup as per the printed receipt: Cars ₹90 (≤30 mins), ₹115 (30 mins–1 hr default estimate), ₹175 (1–2 hrs); Tempo <16 Seater ₹345; Coach >16 Seater ₹695."
+    a: "Chennai airport pickup and drop base cab fares with Kalidass Travels are priced transparently point-to-point from Chennai Airport (MAA): AC Sedan (Dzire / Etios) starts from ₹950 (up to 15 km — Guindy, Velachery, Tambaram, Pallavaram, Medavakkam) plus ₹28/km beyond 15 km (e.g., Central Chennai from ₹1,000, OMR IT Corridor from ₹1,150, ECR & North/West Chennai from ₹1,300). SUV options start from ₹1,400 (Ertiga), ₹1,750 (Innova), ₹2,000 (Innova Crysta), and ₹2,800 (12-Seater Tempo Traveller). Zero night charges apply. Airport drops incur ₹0 airport parking; for airport pickups, official AAI Chennai Airport MLCP parking (https://chennaiinternationalairport.com/mlcp) is passed through at zero markup as per the printed receipt: Cars ₹90 (≤30 mins), ₹115 (30 mins–1 hr default estimate), ₹175 (1–2 hrs); Tempo <16 Seater ₹345; Coach >16 Seater ₹695."
   },
   {
     q: "Is prepaid taxi available at Chennai airport, and should I choose prepaid or pre-book online?",
@@ -340,7 +334,7 @@ const faqs = [
   },
   {
     q: "Do you provide airport taxi drop services from Chennai city to the airport?",
-    a: "No, Kalidass Travels focuses exclusively on Airport Arrival Pickups directly from Chennai International Airport (MAA Terminals 1, 2 & 4) to any destination across Chennai city, suburbs, or direct highway cities (Vellore, Pondicherry, Mahabalipuram, Sriperumbudur). We do not provide city-to-airport drops, ensuring our chauffeurs are dedicated to flight arrivals and reliable meet-and-greet pickup service."
+    a: "Yes! Kalidass Travels provides both Airport Arrival Pickups (from MAA Terminals 1, 2 & 4) and Airport Drops (from any pinpoint address in Chennai city, suburbs, or highway towns straight to your departure terminal gate). Airport drops use the same transparent point-to-point fare with ₹0 airport parking fee and zero night charges."
   },
   {
     q: "Where does the chauffeur meet me for Chennai airport arrival pick up?",

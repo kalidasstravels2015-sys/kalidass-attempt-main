@@ -63,6 +63,8 @@ import {
   CHENNAI_AIRPORT_TERMINALS,
   detectChennaiAirportTerminal,
   OFFICIAL_MAA_MLCP_URL,
+  isPointNearChennaiAirport,
+  isPointWithinChennaiAirportCityRadius,
 } from '../utils/airportTransferFare';
 import { getEffectiveOutstationMinDailyKm } from '../utils/outstationFareHelper';
 import { getHillChargeForRoute, detectDestinationStateCode, getStatePermitBreakdown, getMultiStatePermitBreakdown } from '../utils/masterTariff';
@@ -255,7 +257,7 @@ const LOCAL_PACKAGES = [
   { key: 'local_12hr_pkg', hours: 12, km: 120, label: '12 Hrs / 120 KM (Extended Day)', shortLabel: '12 Hr / 120 km' }
 ];
 
-// Chennai Airport Reference Zones (Medavakkam Garage-to-Garage Loop Minimums)
+// Chennai Airport Reference Zones (Point-to-Point MAA ↔ Pinpoint Minimums)
 const AIRPORT_ZONES = [
   { key: 'south', label: 'South Chennai (Medavakkam, Sithalapakkam, Tambaram, Guindy, Velachery)', sedan: 950, km: 15 },
   { key: 'central', label: 'Central Chennai (T. Nagar, Adyar, Egmore, Mylapore, Nungambakkam)', sedan: 1150, km: 20 },
@@ -1984,6 +1986,7 @@ export default function BookingEngine({
       const result = await resolveAirportLoopDistance({
         destText: addr,
         destCoords: airportCoords,
+        direction: airportDirection,
       });
       if (!cancelled && result) {
         setResolvedAirportDistance(result);
@@ -1995,7 +1998,7 @@ export default function BookingEngine({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [activeTab, airportDropAddress, airportCoords]);
+  }, [activeTab, airportDropAddress, airportCoords, airportDirection]);
 
   // Listen for airport page table/fleet quick-select events
   useEffect(() => {
@@ -2102,10 +2105,36 @@ export default function BookingEngine({
     };
   }, [isMultiStopActive, activeMultiStops, outstationPickup, outstationDrop, outstationDays, shortenPlaceName, effectiveRouteDistance]);
 
+  // Detect if Outstation pickup & drop are actually a local Chennai Airport pickup/drop (via pinpoint coords or text)
+  const outstationAirportPair = useMemo(() => {
+    if (activeTab !== 'outstation' || extraStops.length > 0) return null;
+    if (!outstationDrop && !destCoords) return null;
+    const pickupIsMaa = isPointNearChennaiAirport(originCoords, outstationPickup);
+    const dropIsMaa = isPointNearChennaiAirport(destCoords, outstationDrop);
+    if (pickupIsMaa && !dropIsMaa) {
+      const dropNearCity = destCoords
+        ? isPointWithinChennaiAirportCityRadius(destCoords)
+        : !matchKnownDestination(outstationDrop) && CHENNAI_LOCAL_KEYWORDS.some((loc) => (outstationDrop || '').toLowerCase().includes(loc));
+      if (dropNearCity) {
+        return { direction: 'from_airport', address: outstationDrop, coords: destCoords };
+      }
+    }
+    if (dropIsMaa && !pickupIsMaa) {
+      const pickupNearCity = originCoords
+        ? isPointWithinChennaiAirportCityRadius(originCoords)
+        : isChennaiOrigin(outstationPickup);
+      if (pickupNearCity) {
+        return { direction: 'to_airport', address: outstationPickup, coords: originCoords };
+      }
+    }
+    return null;
+  }, [activeTab, extraStops.length, outstationPickup, outstationDrop, originCoords, destCoords]);
+
   // Check if drop location entered for outstation is actually within Chennai (only when pickup is also in Chennai)
   const isDropInChennai = useMemo(() => {
+    if (outstationAirportPair) return true;
     if (!outstationDrop || activeTab !== 'outstation') return false;
-    if (!isChennaiOrigin(outstationPickup)) return false;
+    if (!isChennaiOrigin(outstationPickup) && !(originCoords && isPointWithinChennaiAirportCityRadius(originCoords))) return false;
     if (matchKnownDestination(outstationDrop)) return false;
     const raw = outstationDrop.toLowerCase().trim();
     const outstationCities = [
@@ -2122,8 +2151,9 @@ export default function BookingEngine({
       'thiruttani', 'tiruttani'
     ];
     if (outstationCities.some((city) => matchesDestinationKeyword(raw, city))) return false;
+    if (destCoords && isPointWithinChennaiAirportCityRadius(destCoords)) return true;
     return CHENNAI_LOCAL_KEYWORDS.some((loc) => raw.includes(loc));
-  }, [outstationPickup, outstationDrop, activeTab]);
+  }, [outstationAirportPair, outstationPickup, outstationDrop, originCoords, destCoords, activeTab]);
 
   // Destination select / change handler
   const handleDestinationSelect = (destination) => {
@@ -2564,7 +2594,7 @@ export default function BookingEngine({
           effectiveRouteDistance
         );
         const hillCharge = hillInfo.hillCharge || 0;
-        const isOutstationAirportPickup = /\b(chennai\s+(international\s+)?airport|meenambakkam|maa\s+airport|t1\s+domestic|t2\s+intl|t4\s+domestic)\b/i.test(outstationPickup || '');
+        const isOutstationAirportPickup = isPointNearChennaiAirport(originCoords, outstationPickup || '');
         const outstationAirportPkg = isOutstationAirportPickup ? getOfficialAirportParking(vKey, tariffConfig) : null;
         const airportParking = outstationAirportPkg ? outstationAirportPkg.amount : 0;
         const airportParkingLabel = outstationAirportPkg ? outstationAirportPkg.slabLabel : '';
@@ -2713,7 +2743,7 @@ export default function BookingEngine({
           effectiveRouteDistance
         );
         const hillCharge = hillInfo.hillCharge || 0;
-        const isOutstationAirportPickup = /\b(chennai\s+(international\s+)?airport|meenambakkam|maa\s+airport|t1\s+domestic|t2\s+intl|t4\s+domestic)\b/i.test(outstationPickup || '');
+        const isOutstationAirportPickup = isPointNearChennaiAirport(originCoords, outstationPickup || '');
         const outstationAirportPkg = isOutstationAirportPickup ? getOfficialAirportParking(vKey, tariffConfig) : null;
         const airportParking = outstationAirportPkg ? outstationAirportPkg.amount : 0;
         const airportParkingLabel = outstationAirportPkg ? outstationAirportPkg.slabLabel : '';
@@ -2825,7 +2855,7 @@ export default function BookingEngine({
         metaDateStr: `Pickup: ${formattedPickupDate} • City Rental • ${pkg.label}`
       };
     } else {
-      // Airport Tab — Unified Medavakkam Garage-to-Garage Loop Pricing (Band 1 <= 50 km city, Band 2 > 50 km highway)
+      // Airport Tab — Unified Point-to-Point Pricing (Band 1 <= 50 km city, Band 2 > 50 km highway round-trip)
       const matchedOutstation = matchKnownDestination(airportDropAddress || '');
       const liveOneWayKm = Number(effectiveAirportDistance?.oneWayKm) || 0;
       const effectivePassengerKm = (liveOneWayKm > 0 && effectiveAirportDistance?.source !== 'known')
@@ -2938,7 +2968,7 @@ export default function BookingEngine({
           destName,
           tripTypeTag: isAirportPickup ? 'Airport Transfer' : 'Airport Drop',
           routeSummary: `${originName} ➔ ${destName}`,
-          tripSubtext: `Includes ${airportFare.billedKm} km Full Transfer Loop • Extra: ₹${airportFare.ratePerKm}/km`,
+          tripSubtext: `Includes ${airportFare.billedKm} km Round-Trip Transfer • Extra: ₹${airportFare.ratePerKm}/km`,
           metaDateStr: `Pickup: ${formattedPickupDate} • Airport Transfer • ~${airportFare.passengerKm} km`
         };
       }
@@ -3437,7 +3467,15 @@ Balance: *${balanceAmount}${balSuffix}*`;
       }
     } else if (activeTab === 'airport') {
       if (!airportDropAddress || !airportDropAddress.trim()) {
-        const msg = 'Please enter your destination / hotel / area in Chennai';
+        const msg = airportDirection === 'to_airport'
+          ? 'Please enter your pickup area / hotel / address'
+          : 'Please enter your destination / hotel / area in Chennai';
+        setValidationError(msg);
+        focusFieldSafely(airportLocationInputRef, { allowTouchKeyboard: true, fieldKey: 'airport-dest', announce: msg });
+        return;
+      }
+      if (airportCoords && isPointNearChennaiAirport(airportCoords)) {
+        const msg = 'Your pinned location is inside Chennai Airport (MAA). Please pin your address outside the airport.';
         setValidationError(msg);
         focusFieldSafely(airportLocationInputRef, { allowTouchKeyboard: true, fieldKey: 'airport-dest', announce: msg });
         return;
@@ -3452,16 +3490,17 @@ Balance: *${balanceAmount}${balSuffix}*`;
       }
     }
 
-    // Ensure exact 3-leg Medavakkam garage loop distance is resolved before showing airport fare results
+    // Ensure exact point-to-point distance (MAA ↔ Pinpoint) is resolved before showing airport fare results
     if (activeTab === 'airport' && airportDropAddress.trim()) {
-      if (!resolvedAirportDistance?.resolved || !resolvedAirportDistance?.totalGarageLoopKm) {
+      if (!resolvedAirportDistance?.resolved || !resolvedAirportDistance?.oneWayKm) {
         setIsResolvingRoute(true);
         try {
           const res = await resolveAirportLoopDistance({
             destText: airportDropAddress.trim(),
             destCoords: airportCoords,
+            direction: airportDirection,
           });
-          if (!res || !res.resolved || !res.totalGarageLoopKm) {
+          if (!res || !res.resolved || !res.oneWayKm) {
             const msg = 'Could not locate this address. Please select a location from the suggestions list or message us on WhatsApp for an instant fare.';
             setValidationError(msg);
             focusFieldSafely(airportLocationInputRef, { allowTouchKeyboard: true, fieldKey: 'airport-dest', announce: msg });
@@ -3736,9 +3775,55 @@ Balance: *${balanceAmount}${balSuffix}*`;
                 </button>
               </div>
             ) : (
-              <div className="flex items-center justify-center gap-2 py-2.5 px-4 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 rounded-m3-full text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-300">
-                <Plane className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
-                <span>Airport Arrival Pickup (MAA Terminal 1, 2 &amp; 4)</span>
+              <div
+                role="radiogroup"
+                aria-label="Airport transfer direction"
+                className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100/90 dark:bg-slate-800/70 border border-m3-outline-variant/60 rounded-m3-full"
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={airportDirection === 'from_airport'}
+                  onClick={() => {
+                    setAirportDirection('from_airport');
+                    setResolvedAirportDistance({ resolved: false, oneWayKm: null, totalGarageLoopKm: null, plazas: [], verified: false, source: 'none' });
+                    setValidationError('');
+                  }}
+                  className={`min-h-[38px] px-3 py-1.5 rounded-m3-full text-xs sm:text-sm transition-all cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                    airportDirection === 'from_airport'
+                      ? 'bg-blue-50 dark:bg-blue-950/70 text-blue-900 dark:text-blue-100 border border-blue-400 dark:border-blue-500 font-semibold shadow-xs'
+                      : 'bg-transparent text-slate-600 dark:text-slate-300 border border-transparent hover:text-slate-900 dark:hover:text-white font-medium'
+                  }`}
+                >
+                  {airportDirection === 'from_airport' ? (
+                    <Check className="w-3.5 h-3.5 text-blue-700 dark:text-blue-300 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Plane className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>From Airport (Pickup)</span>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={airportDirection === 'to_airport'}
+                  onClick={() => {
+                    setAirportDirection('to_airport');
+                    setResolvedAirportDistance({ resolved: false, oneWayKm: null, totalGarageLoopKm: null, plazas: [], verified: false, source: 'none' });
+                    setValidationError('');
+                  }}
+                  className={`min-h-[38px] px-3 py-1.5 rounded-m3-full text-xs sm:text-sm transition-all cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                    airportDirection === 'to_airport'
+                      ? 'bg-blue-50 dark:bg-blue-950/70 text-blue-900 dark:text-blue-100 border border-blue-400 dark:border-blue-500 font-semibold shadow-xs'
+                      : 'bg-transparent text-slate-600 dark:text-slate-300 border border-transparent hover:text-slate-900 dark:hover:text-white font-medium'
+                  }`}
+                >
+                  {airportDirection === 'to_airport' ? (
+                    <Check className="w-3.5 h-3.5 text-blue-700 dark:text-blue-300 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Plane className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>To Airport (Drop)</span>
+                </button>
               </div>
             )
           )}
@@ -4091,19 +4176,44 @@ Balance: *${balanceAmount}${balSuffix}*`;
                       <div className="flex items-start gap-1.5">
                         <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                         <span>
-                          <strong>{outstationDrop.split(',')[0]}</strong> is inside Chennai city limits. Outstation fares require a minimum 250 km/day billing. For local travel within Chennai, switch to <strong>Local Package</strong> or <strong>Airport Transfer</strong>.
+                          {outstationAirportPair ? (
+                            <>
+                              This looks like a local <strong>Chennai Airport {outstationAirportPair.direction === 'to_airport' ? 'Drop' : 'Pickup'}</strong>. Switch to <strong>Airport Transfer</strong> for fixed point-to-point airport fares (from ₹950).
+                            </>
+                          ) : (
+                            <>
+                              <strong>{outstationDrop.split(',')[0]}</strong> is inside Chennai city limits. Outstation fares require a minimum 250 km/day billing. For local travel within Chennai, switch to <strong>Local Package</strong> or <strong>Airport Transfer</strong>.
+                            </>
+                          )}
                         </span>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveTab('local');
-                          setValidationError('');
-                        }}
-                        className="shrink-0 px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-m3-full text-[11px] transition-colors cursor-pointer text-center"
-                      >
-                        Switch to Local Package
-                      </button>
+                      {outstationAirportPair && allowedTabs.includes('airport') ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAirportDirection(outstationAirportPair.direction);
+                            setAirportDropAddress(outstationAirportPair.address || '');
+                            setAirportCoords(outstationAirportPair.coords || null);
+                            setResolvedAirportDistance({ resolved: false, oneWayKm: null, totalGarageLoopKm: null, plazas: [], verified: false, source: 'none' });
+                            setActiveTab('airport');
+                            setValidationError('');
+                          }}
+                          className="shrink-0 px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-m3-full text-[11px] transition-colors cursor-pointer text-center"
+                        >
+                          Switch to Airport {outstationAirportPair.direction === 'to_airport' ? 'Drop' : 'Pickup'}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveTab('local');
+                            setValidationError('');
+                          }}
+                          className="shrink-0 px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-m3-full text-[11px] transition-colors cursor-pointer text-center"
+                        >
+                          Switch to Local Package
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -4653,26 +4763,30 @@ Balance: *${balanceAmount}${balSuffix}*`;
           {/* 4. Airport Form Fields */}
           {activeTab === 'airport' && (
             <div className="space-y-3.5">
-              {/* Airport Origin */}
-              <div>
-                <label htmlFor="airport-origin-hub" className="flex items-center gap-1.5 text-xs font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
-                  <Plane className="w-3.5 h-3.5 text-blue-600" />
-                  <span>From (Airport Pickup Hub)</span>
-                </label>
-                <input
-                  id="airport-origin-hub"
-                  type="text"
-                  disabled
-                  value={activeAirportTerminal ? `Chennai International Airport (MAA) — ${activeAirportTerminal.fullLabel}` : 'Chennai International Airport (MAA)'}
-                  aria-label="From (Airport Pickup Hub)"
-                  className="w-full px-3.5 min-h-[48px] sm:min-h-[50px] text-xs sm:text-sm bg-slate-50 dark:bg-m3-surface-container-low border border-m3-outline-variant/60 rounded-m3-sm text-m3-on-surface dark:text-white font-medium cursor-not-allowed opacity-90"
-                />
-              </div>
+              {/* Airport Hub (From on Pickup, To on Drop) */}
+              {airportDirection === 'from_airport' && (
+                <div>
+                  <label htmlFor="airport-origin-hub" className="flex items-center gap-1.5 text-xs font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
+                    <Plane className="w-3.5 h-3.5 text-blue-600" />
+                    <span>From (Airport Pickup Hub)</span>
+                  </label>
+                  <input
+                    id="airport-origin-hub"
+                    type="text"
+                    disabled
+                    value={activeAirportTerminal ? `Chennai International Airport (MAA) — ${activeAirportTerminal.fullLabel}` : 'Chennai International Airport (MAA)'}
+                    aria-label="From (Airport Pickup Hub)"
+                    className="w-full px-3.5 min-h-[48px] sm:min-h-[50px] text-xs sm:text-sm bg-slate-50 dark:bg-m3-surface-container-low border border-m3-outline-variant/60 rounded-m3-sm text-m3-on-surface dark:text-white font-medium cursor-not-allowed opacity-90"
+                  />
+                </div>
+              )}
 
-              {/* Airport Destination */}
+              {/* Customer Pinpoint Location (Destination on Pickup, Pickup on Drop) */}
               <div>
                 <label htmlFor="airport-dest-input" className="block text-xs font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
-                  To (Your Destination / Hotel / City)
+                  {airportDirection === 'to_airport'
+                    ? 'From (Your Pickup Address / Hotel / Area)'
+                    : 'To (Your Destination / Hotel / City)'}
                 </label>
                 <div className="relative flex items-center">
                   <input
@@ -4689,7 +4803,7 @@ Balance: *${balanceAmount}${balSuffix}*`;
                       setResolvedAirportDistance({ resolved: false, oneWayKm: null, totalGarageLoopKm: null, plazas: [], verified: false, source: 'none' });
                       if (validationError) setValidationError('');
                     }}
-                    placeholder="Enter hotel / area / destination city"
+                    placeholder={airportDirection === 'to_airport' ? 'Enter pickup area / hotel / street' : 'Enter hotel / area / destination city'}
                     className={`w-full pl-3.5 pr-20 min-h-[48px] sm:min-h-[50px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border rounded-m3-sm text-m3-on-surface dark:text-white placeholder-slate-400 font-medium focus:outline-none focus:border-2 focus:ring-2 focus:ring-blue-600/20 transition-all ${
                       validationError && !airportDropAddress.trim()
                         ? 'border-2 border-red-500 ring-2 ring-red-400/40 bg-red-50/40 dark:bg-red-950/30 focus:border-red-600 focus:ring-red-500/30'
@@ -4706,10 +4820,10 @@ Balance: *${balanceAmount}${balSuffix}*`;
                           setAirportDropAddress('');
                           setAirportCoords(null);
                           setResolvedAirportDistance({ resolved: false, oneWayKm: null, totalGarageLoopKm: null, plazas: [], verified: false, source: 'none' });
-                          focusFieldSafely(airportLocationInputRef, { allowTouchKeyboard: true, announce: 'Destination cleared.' });
+                          focusFieldSafely(airportLocationInputRef, { allowTouchKeyboard: true, announce: 'Location cleared.' });
                         }}
                         className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white active:scale-90 transition-transform cursor-pointer text-xs"
-                        aria-label="Clear destination"
+                        aria-label="Clear location"
                       >
                         ✕
                       </button>
@@ -4718,7 +4832,7 @@ Balance: *${balanceAmount}${balSuffix}*`;
                       type="button"
                       onClick={() => openMapPicker('airport-dest', airportDropAddress)}
                       title="Choose on map"
-                      aria-label="Choose airport destination on map"
+                      aria-label={airportDirection === 'to_airport' ? 'Choose pickup location on map' : 'Choose airport destination on map'}
                       className="w-8 h-8 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 active:scale-90 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                     >
                       <MapPin className="w-4 h-4" aria-hidden="true" />
@@ -4758,6 +4872,23 @@ Balance: *${balanceAmount}${balSuffix}*`;
                   </div>
                 </div>
               </div>
+
+              {airportDirection === 'to_airport' && (
+                <div>
+                  <label htmlFor="airport-drop-hub" className="flex items-center gap-1.5 text-xs font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
+                    <Plane className="w-3.5 h-3.5 text-blue-600" />
+                    <span>To (Airport Drop Hub — ₹0 Parking)</span>
+                  </label>
+                  <input
+                    id="airport-drop-hub"
+                    type="text"
+                    disabled
+                    value={activeAirportTerminal ? `Chennai International Airport (MAA) — ${activeAirportTerminal.fullLabel}` : 'Chennai International Airport (MAA)'}
+                    aria-label="To (Airport Drop Hub)"
+                    className="w-full px-3.5 min-h-[48px] sm:min-h-[50px] text-xs sm:text-sm bg-slate-50 dark:bg-m3-surface-container-low border border-m3-outline-variant/60 rounded-m3-sm text-m3-on-surface dark:text-white font-medium cursor-not-allowed opacity-90"
+                  />
+                </div>
+              )}
 
               {/* 2-Column Date & Flight Info */}
               <div className="grid grid-cols-2 gap-2.5 pt-0.5">
@@ -4836,9 +4967,13 @@ Balance: *${balanceAmount}${balSuffix}*`;
                   <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-800 dark:text-slate-200">
                     <MapPin className="w-3 h-3 text-blue-600 shrink-0" aria-hidden="true" />
                     <span>
-                      {detectedAirportTerminal && !airportTerminalOverride
-                        ? 'Pickup Point (Auto-detected):'
-                        : 'Pickup Point (Choose Terminal):'}
+                      {airportDirection === 'to_airport'
+                        ? (detectedAirportTerminal && !airportTerminalOverride
+                            ? 'Departure Terminal (Auto-detected):'
+                            : 'Departure Terminal (Optional):')
+                        : (detectedAirportTerminal && !airportTerminalOverride
+                            ? 'Pickup Point (Auto-detected):'
+                            : 'Pickup Point (Choose Terminal):')}
                     </span>
                   </span>
                   <div
@@ -4870,7 +5005,14 @@ Balance: *${balanceAmount}${balSuffix}*`;
                   </div>
                 </div>
                 <p aria-live="polite" className="text-[11px] leading-snug text-slate-700 dark:text-slate-300">
-                  {activeAirportTerminal ? (
+                  {airportDirection === 'to_airport' ? (
+                    <>
+                      <span className="font-semibold text-slate-900 dark:text-white">Drop-off:</span>{' '}
+                      {activeAirportTerminal
+                        ? `Direct curbside drop at ${activeAirportTerminal.fullLabel} departure gate — ₹0 airport parking fee.`
+                        : 'Direct curbside drop at your departure terminal gate (T1 / T4 Domestic or T2 Intl) — ₹0 airport parking fee.'}
+                    </>
+                  ) : activeAirportTerminal ? (
                     <>
                       <span className="font-semibold text-slate-900 dark:text-white">Pickup:</span> {activeAirportTerminal.pickupCue}
                     </>
@@ -6018,7 +6160,13 @@ Balance: *${balanceAmount}${balSuffix}*`;
             }
             setMapPickerState({ open: false, target: null, initialAddress: '' });
           }}
-          type={mapPickerState.target === 'pickup' || mapPickerState.target === 'local-pickup' ? 'pickup' : 'drop'}
+          type={
+            mapPickerState.target === 'pickup' ||
+            mapPickerState.target === 'local-pickup' ||
+            (mapPickerState.target === 'airport-dest' && airportDirection === 'to_airport')
+              ? 'pickup'
+              : 'drop'
+          }
           initialAddress={mapPickerState.initialAddress}
         />
       )}

@@ -701,8 +701,8 @@ export function calculateUnifiedQuoteSync(params = {}, tariffOverride = null) {
     const isAirportDrop = String(params.airportDirection || '').toLowerCase() === 'to_airport';
     const parkingInfo = getOfficialAirportParking(vehicle.vehicleKey, master);
     const airportParking = isAirportDrop ? 0 : parkingInfo.amount;
-    const nightCharge = nightDrivingNights * policies.nightDrivingCharge;
-    const taxableAmount = cityFare + nightCharge;
+    const nightCharge = 0; // Zero night charges on airport transfers
+    const taxableAmount = cityFare;
     const baseSubtotal = taxableAmount + airportParking;
     const gstAmount = needGst ? Math.round(taxableAmount * policies.gstRate) : 0;
     const totalFare = customAgreedFare || (baseSubtotal + gstAmount);
@@ -730,9 +730,9 @@ export function calculateUnifiedQuoteSync(params = {}, tariffOverride = null) {
       ratePerKm: vehicle.oneWayRate,
       extraKmRate: vehicle.extraKmRate,
       extraHrRate: vehicle.extraHrRate,
-      minDailyKm: 40,
-      minPackageKm: 40,
-      estimatedRoadKm: 40,
+      minDailyKm: 15,
+      minPackageKm: 15,
+      estimatedRoadKm: 15,
       billedKm: 40,
       kmCost: cityFare,
       airportParking,

@@ -107,10 +107,11 @@ export const GET: APIRoute = async ({ request }) => {
     }
 
     if (isAirportLoop) {
+      const direction = url.searchParams.get('direction') === 'to_airport' ? 'to_airport' : 'from_airport';
       const loop = await computeGoogleAirportLoop({
-        garageCoords: MEDAVAKKAM_GARAGE_COORDS,
         airportCoords: MAA_AIRPORT_COORDS,
         dest,
+        direction,
         apiKey,
       });
       return json(loop, 200);

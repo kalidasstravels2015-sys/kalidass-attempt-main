@@ -141,14 +141,15 @@ export async function onRequestGet({ request, env, waitUntil }) {
     }
 
     if (isAirportLoop) {
-      const cacheReq = buildEdgeCacheRequest('airport', [pointKey(dest)]);
+      const direction = url.searchParams.get('direction') === 'to_airport' ? 'to_airport' : 'from_airport';
+      const cacheReq = buildEdgeCacheRequest('airport_p2p_v3', [direction, pointKey(dest)]);
       const cachedHit = await readEdgeCache(cacheReq);
       if (cachedHit) return cachedHit;
 
       const loop = await computeGoogleAirportLoop({
-        garageCoords: MEDAVAKKAM_GARAGE_COORDS,
         airportCoords: MAA_AIRPORT_COORDS,
         dest,
+        direction,
         apiKey,
       });
 

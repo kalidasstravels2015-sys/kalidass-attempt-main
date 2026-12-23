@@ -16,7 +16,10 @@ export const MAA_AIRPORT_COORDS = {
 
 export const DEFAULT_LEG1_GARAGE_TO_MAA_KM = 16;
 export const CITY_AIRPORT_MAX_PASSENGER_KM = 50;
-export const CITY_AIRPORT_BASE_LOOP_KM = 40;
+export const CITY_AIRPORT_BASE_KM = 15;
+export const CITY_AIRPORT_BASE_LOOP_KM = 40; // Legacy export kept for backwards compatibility
+export const MAA_AIRPORT_GEOFENCE_KM = 1.8;
+export const CHENNAI_AIRPORT_CITY_RADIUS_KM = 45;
 export const OFFICIAL_MAA_MLCP_URL = 'https://chennaiinternationalairport.com/mlcp';
 
 export const DEFAULT_MLCP_PARKING_BY_CATEGORY = {
@@ -203,20 +206,20 @@ export const KNOWN_CHENNAI_AIRPORT_PLACES = {
 };
 
 const DEFAULT_CITY_SLABS = {
-  'Swift Dzire': { base_fare: 950, extra_loop_km_rate: 16, advance: 500 },
-  'Toyota Etios': { base_fare: 950, extra_loop_km_rate: 16, advance: 500 },
-  'Maruti Ertiga': { base_fare: 1400, extra_loop_km_rate: 19, advance: 500 },
-  'Kia Carens': { base_fare: 1500, extra_loop_km_rate: 21, advance: 500 },
-  Innova: { base_fare: 1750, extra_loop_km_rate: 22, advance: 500 },
-  'Innova Crysta': { base_fare: 2000, extra_loop_km_rate: 25, advance: 500 },
-  'Tempo Traveller': { base_fare: 2800, extra_loop_km_rate: 26, advance: 1000 },
-  '12-Seater Luxury Force Tempo': { base_fare: 2800, extra_loop_km_rate: 26, advance: 1000 },
-  '14-Seater Executive Force Tempo': { base_fare: 3000, extra_loop_km_rate: 27, advance: 1000 },
-  '17-Seater Executive Force Tempo': { base_fare: 3200, extra_loop_km_rate: 29, advance: 1000 },
-  '20-Seater Grand Force Tempo': { base_fare: 3600, extra_loop_km_rate: 33, advance: 1000 },
-  '26-Seater Mini Bus / Force Tempo': { base_fare: 4400, extra_loop_km_rate: 40, advance: 1000 },
-  'Force Urbania': { base_fare: 4800, extra_loop_km_rate: 42, advance: 1000 },
-  'Force Urbania VIP Luxury': { base_fare: 4800, extra_loop_km_rate: 42, advance: 1000 },
+  'Swift Dzire': { base_fare: 950, extra_km_rate: 28, advance: 500 },
+  'Toyota Etios': { base_fare: 950, extra_km_rate: 28, advance: 500 },
+  'Maruti Ertiga': { base_fare: 1400, extra_km_rate: 34, advance: 500 },
+  'Kia Carens': { base_fare: 1500, extra_km_rate: 36, advance: 500 },
+  Innova: { base_fare: 1750, extra_km_rate: 38, advance: 500 },
+  'Innova Crysta': { base_fare: 2000, extra_km_rate: 44, advance: 500 },
+  'Tempo Traveller': { base_fare: 2800, extra_km_rate: 48, advance: 1000 },
+  '12-Seater Luxury Force Tempo': { base_fare: 2800, extra_km_rate: 48, advance: 1000 },
+  '14-Seater Executive Force Tempo': { base_fare: 3000, extra_km_rate: 50, advance: 1000 },
+  '17-Seater Executive Force Tempo': { base_fare: 3200, extra_km_rate: 54, advance: 1000 },
+  '20-Seater Grand Force Tempo': { base_fare: 3600, extra_km_rate: 60, advance: 1000 },
+  '26-Seater Mini Bus / Force Tempo': { base_fare: 4400, extra_km_rate: 72, advance: 1000 },
+  'Force Urbania': { base_fare: 4800, extra_km_rate: 76, advance: 1000 },
+  'Force Urbania VIP Luxury': { base_fare: 4800, extra_km_rate: 76, advance: 1000 },
 };
 
 function haversineKmInternal(lat1, lng1, lat2, lng2) {
@@ -229,6 +232,37 @@ function haversineKmInternal(lat1, lng1, lat2, lng2) {
     Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
     Math.sin(dLon / 2) * Math.sin(dLon / 2);
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+const CHENNAI_AIRPORT_TEXT_RE =
+  /\b(chennai\s+(international\s+)?airport|meenambakkam\s*airport|maa\s+airport|t1\s+domestic|t2\s+intl|t4\s+domestic|aerohub|airport\s+terminal)\b/i;
+
+/**
+ * Detects whether a pickup/drop location is inside Chennai International Airport (MAA).
+ * When pinpoint coordinates exist, uses a strict GPS geofence (<= 1.8 km from MAA)
+ * so reverse-geocoded "Airport Rd, Tirusulam" pins match while residential Meenambakkam homes outside the campus do not.
+ */
+export function isPointNearChennaiAirport(coords = null, text = '') {
+  const lat = Number(coords?.lat);
+  const lng = Number(coords?.lng);
+  if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) > 0.1 && Math.abs(lng) > 0.1) {
+    return haversineKmInternal(lat, lng, MAA_AIRPORT_COORDS.lat, MAA_AIRPORT_COORDS.lng) <= MAA_AIRPORT_GEOFENCE_KM;
+  }
+  const clean = String(text || '').trim();
+  if (!clean) return false;
+  return CHENNAI_AIRPORT_TEXT_RE.test(clean) || /\bmeenambakkam\b/i.test(clean);
+}
+
+/**
+ * Checks whether coordinates fall within the Chennai Airport city transfer radius (~45 km straight-line).
+ */
+export function isPointWithinChennaiAirportCityRadius(coords = null) {
+  const lat = Number(coords?.lat);
+  const lng = Number(coords?.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) <= 0.1 || Math.abs(lng) <= 0.1) {
+    return false;
+  }
+  return haversineKmInternal(lat, lng, MAA_AIRPORT_COORDS.lat, MAA_AIRPORT_COORDS.lng) <= CHENNAI_AIRPORT_CITY_RADIUS_KM;
 }
 
 export function estimateShortRoadKm(originCoords, destCoords) {
@@ -361,33 +395,32 @@ export function resolveGarageLoopMetrics({
     }
   }
 
-  // 3. Known Chennai neighborhood lookup (fast local coords & loop km)
-  const knownCityPlace = matchKnownChennaiAirportPlace(destText);
-  if (knownCityPlace && !(Number(passengerKm) > CITY_AIRPORT_MAX_PASSENGER_KM)) {
+  // 3. Explicit passengerKm provided (e.g., Google Routes API point-to-point distance or tariff table row)
+  if (Number(passengerKm) > 0) {
+    const pKm = Math.round(Number(passengerKm));
+    const knownCityPlace = matchKnownChennaiAirportPlace(destText);
     return {
       resolved: true,
-      leg1GarageToAirportKm: leg1,
-      passengerKm: knownCityPlace.passengerKm,
-      returnToGarageKm: knownCityPlace.returnToGarageKm,
-      totalGarageLoopKm: leg1 + knownCityPlace.passengerKm + knownCityPlace.returnToGarageKm,
-      destCoords: knownCityPlace.coords,
-      source: 'known-city',
+      leg1GarageToAirportKm: 0,
+      passengerKm: pKm,
+      returnToGarageKm: pKm,
+      totalGarageLoopKm: pKm * 2,
+      destCoords: knownCityPlace?.coords || null,
+      source: 'point-to-point',
     };
   }
 
-  // 4. Only passengerKm is known (e.g. KNOWN_DESTINATIONS outstation city without coords)
-  if (Number(passengerKm) > 0) {
-    const pKm = Math.round(Number(passengerKm));
-    const estReturnKm = pKm > CITY_AIRPORT_MAX_PASSENGER_KM
-      ? Math.max(10, pKm)
-      : Math.max(8, Math.round(pKm * 0.9));
+  // 4. Known Chennai neighborhood lookup (fast local coords & passenger km when no live route km is given)
+  const knownCityPlace = matchKnownChennaiAirportPlace(destText);
+  if (knownCityPlace) {
     return {
       resolved: true,
-      leg1GarageToAirportKm: leg1,
-      passengerKm: pKm,
-      returnToGarageKm: estReturnKm,
-      totalGarageLoopKm: leg1 + pKm + estReturnKm,
-      source: 'distance-estimate',
+      leg1GarageToAirportKm: 0,
+      passengerKm: knownCityPlace.passengerKm,
+      returnToGarageKm: knownCityPlace.passengerKm,
+      totalGarageLoopKm: knownCityPlace.passengerKm * 2,
+      destCoords: knownCityPlace.coords,
+      source: 'known-city',
     };
   }
 
@@ -403,14 +436,16 @@ export function resolveGarageLoopMetrics({
 }
 
 /**
- * Single Master Loss-Proof Airport Transfer Calculator.
+ * Single Master Point-to-Point Airport Transfer Calculator.
  *
- * Band 1 (passengerKm <= 50 km — Chennai City & Suburb Airport Transfers):
- *   Fare = roundToNearest50(base_fare + max(0, totalGarageLoopKm - 40) * extra_loop_km_rate)
+ * Band 1 (passengerKm <= 50 km — Chennai City & Suburb Airport Pickup/Drop):
+ *   Fare = roundToNearest50(base_fare + max(0, passengerKm - 15) * extra_km_rate)
+ *   + verifiedTolls + airportParking (Pickup ONLY; ₹0 on Drop) + optional 5% GST
  *
- * Band 2 (passengerKm > 50 km — Highway Airport Transfers, Option 2A Zero-Loss Full Garage Loop):
- *   billedKm = max(totalGarageLoopKm, isLarge ? min_km_per_day (300/350) : 130)
- *   Fare = billedKm * round_trip_rate + driver_bata + verifiedBothWayTolls + statePermit + hillCharge
+ * Band 2 (passengerKm > 50 km — Highway Airport Transfer, Point-to-Point Round-Trip):
+ *   billedKm = max(passengerKm * 2, isLarge ? min_km_per_day (300/350) : 130)
+ *   Fare = billedKm * round_trip_rate + driver_bata + verifiedBothWayTolls + statePermit + hillCharge + airportParking (Pickup ONLY)
+ *   No night charges.
  */
 export function calculateAirportTransferFare({
   vehicleKey = 'Swift Dzire',
@@ -435,7 +470,7 @@ export function calculateAirportTransferFare({
   const cfg = tariffConfig || baseTariffConfig;
   const airportCfg = cfg.airport_tariffs || baseTariffConfig.airport_tariffs || {};
   const cityMaxKm = Number(airportCfg.city_max_passenger_km) || CITY_AIRPORT_MAX_PASSENGER_KM;
-  const baseLoopKm = Number(airportCfg.base_loop_km) || CITY_AIRPORT_BASE_LOOP_KM;
+  const baseKm = Number(airportCfg.base_km) || CITY_AIRPORT_BASE_KM;
   const parkingInfo = getOfficialAirportParking(normKey, cfg);
   const airportParking = includeAirportParking ? parkingInfo.amount : 0;
 
@@ -450,6 +485,7 @@ export function calculateAirportTransferFare({
     DEFAULT_CITY_SLABS[normKey] ||
     DEFAULT_CITY_SLABS['Swift Dzire'];
 
+  const extraKmRate = Number(slab.extra_km_rate || DEFAULT_CITY_SLABS[normKey]?.extra_km_rate || 28);
   const advance = isLarge ? 1000 : (Number(slab.advance) || 500);
 
   const loop = resolveGarageLoopMetrics({
@@ -480,12 +516,12 @@ export function calculateAirportTransferFare({
   const isHighwayTransfer = loop.passengerKm > cityMaxKm;
 
   if (!isHighwayTransfer) {
-    // ── BAND 1: Chennai City & Suburb Airport Transfer (≤ 50 km passenger leg) ──
-    const extraLoopKm = Math.max(0, loop.totalGarageLoopKm - baseLoopKm);
-    const rawFare = Number(slab.base_fare) + extraLoopKm * Number(slab.extra_loop_km_rate);
+    // ── BAND 1: Chennai City & Suburb Airport Transfer (≤ 50 km point-to-point MAA ↔ Pinpoint) ──
+    const extraKm = Math.max(0, loop.passengerKm - baseKm);
+    const rawFare = Number(slab.base_fare) + extraKm * extraKmRate;
     const fare = roundToNearest50(rawFare);
     const includedToll = tollResult?.verified ? Number(tollResult.exactToll) || 0 : 0;
-    // Airport MLCP parking is an official AAI zero-markup pass-through (excluded from 5% GST taxableAmount)
+    // Airport MLCP parking is an official AAI zero-markup pass-through on Pickup only (excluded from 5% GST taxableAmount)
     const baseSubtotal = fare + includedToll + airportParking;
     const taxableAmount = fare + includedToll;
     const gstAmount = needGst ? Math.round(taxableAmount * 0.05) : 0;
@@ -498,16 +534,18 @@ export function calculateAirportTransferFare({
       vehicleKey: normKey,
       category,
       isLarge,
-      leg1GarageToAirportKm: loop.leg1GarageToAirportKm,
+      leg1GarageToAirportKm: 0,
       passengerKm: loop.passengerKm,
-      returnToGarageKm: loop.returnToGarageKm,
-      totalGarageLoopKm: loop.totalGarageLoopKm,
-      baseLoopKm,
-      extraLoopKm,
+      returnToGarageKm: 0,
+      totalGarageLoopKm: loop.passengerKm * 2,
+      baseKm,
+      baseLoopKm: baseKm,
+      extraKm,
+      extraLoopKm: extraKm,
       billedKm: loop.passengerKm,
       kmCost: fare,
       ratePerKm: null,
-      extraKmRate: Number(slab.extra_loop_km_rate),
+      extraKmRate,
       driverBata: 0,
       includedToll,
       tollResult: includedToll > 0 ? tollResult : null,
@@ -530,9 +568,10 @@ export function calculateAirportTransferFare({
     };
   }
 
-  // ── BAND 2: Highway Airport Transfer (> 50 km passenger leg — Full Garage Loop) ──
+  // ── BAND 2: Highway Airport Transfer (> 50 km passenger leg — Point-to-Point Round-Trip) ──
   const minLoopKm = isLarge ? (Number(vConfig.min_km_per_day) || 300) : 130;
-  const billedKm = Math.max(loop.totalGarageLoopKm, minLoopKm);
+  const roundTripKm = loop.passengerKm * 2;
+  const billedKm = Math.max(roundTripKm, minLoopKm);
   const remainingKm = Math.max(0, billedKm - minLoopKm);
   const ratePerKm = Number(vConfig.round_trip_rate) || 14;
   const minPackageCost = minLoopKm * ratePerKm;
@@ -562,10 +601,10 @@ export function calculateAirportTransferFare({
     vehicleKey: normKey,
     category,
     isLarge,
-    leg1GarageToAirportKm: loop.leg1GarageToAirportKm,
+    leg1GarageToAirportKm: 0,
     passengerKm: loop.passengerKm,
-    returnToGarageKm: loop.returnToGarageKm,
-    totalGarageLoopKm: loop.totalGarageLoopKm,
+    returnToGarageKm: loop.passengerKm,
+    totalGarageLoopKm: roundTripKm,
     minPackageKm: minLoopKm,
     remainingKm,
     minPackageCost,

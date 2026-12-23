@@ -424,27 +424,31 @@ export async function computeGoogleRoute({
 }
 
 /**
- * Computes the 3-leg Chennai Airport (MAA) transfer loop via Google Routes API:
- * Garage (Medavakkam) -> MAA Airport -> Destination -> Garage (Medavakkam)
+ * Computes a direction-aware Point-to-Point Chennai Airport (MAA) transfer via Google Routes API:
+ *  - Pickup ('from_airport'): MAA Airport -> Pinpoint / Customer Drop
+ *  - Drop ('to_airport'):     Pinpoint / Customer Pickup -> MAA Airport
  *
- * Decodes all 3 leg polylines to extract verified NHAI FASTag toll plazas,
- * interstate border crossings / checkposts, and a clean highway route label.
+ * Extracts exact driving distance, duration, verified NHAI FASTag toll plazas,
+ * interstate border crossings / checkposts, and highway route label.
  */
 export async function computeGoogleAirportLoop({
-  garageCoords,
   airportCoords,
   dest,
+  direction = 'from_airport',
   apiKey = '',
   env = null,
 }) {
   const key = apiKey || getGoogleRoutesApiKey(env);
+  const isDrop = String(direction || '').toLowerCase() === 'to_airport';
+  const normDirection = isDrop ? 'to_airport' : 'from_airport';
   const destText = typeof dest === 'string' ? dest.trim() : String(dest?.text || dest?.address || '').trim();
   const destLat = Number(dest?.lat);
   const destLng = Number(dest?.lng);
   const hasDestCoords = Number.isFinite(destLat) && Number.isFinite(destLng) && Math.abs(destLat) > 0.1 && Math.abs(destLng) > 0.1;
 
   const cacheKey = JSON.stringify({
-    t: 'airport_loop_v2',
+    t: 'airport_p2p_v3',
+    dir: normDirection,
     d: hasDestCoords ? `${destLat.toFixed(3)},${destLng.toFixed(3)}` : destText.toLowerCase(),
   });
   const cached = memCache.get(cacheKey);
@@ -452,62 +456,49 @@ export async function computeGoogleAirportLoop({
     return cached.value;
   }
 
+  const airportWp = toGoogleWaypoint(airportCoords);
+  const customerWp = toGoogleWaypoint(dest);
+
   const payload = {
-    origin: toGoogleWaypoint(garageCoords),
-    destination: toGoogleWaypoint(garageCoords),
-    intermediates: [toGoogleWaypoint(airportCoords), toGoogleWaypoint(dest)],
+    origin: isDrop ? customerWp : airportWp,
+    destination: isDrop ? airportWp : customerWp,
     travelMode: 'DRIVE',
     routingPreference: 'TRAFFIC_UNAWARE',
     polylineQuality: 'HIGH_QUALITY',
+    extraComputations: ['TOLLS'],
+    routeModifiers: {
+      vehicleInfo: { emissionType: 'GASOLINE' },
+      tollPasses: ['IN_FASTAG'],
+    },
     languageCode: 'en-US',
     units: 'METRIC',
   };
 
   const route = await callComputeRoutes(payload, key);
   const legs = Array.isArray(route.legs) ? route.legs : [];
-  const leg1Km = Math.max(1, Math.round(Number(legs[0]?.distanceMeters || 0) / 1000));
-  const leg2Km = Math.max(1, Math.round(Number(legs[1]?.distanceMeters || 0) / 1000));
-  const leg3Km = Math.max(1, Math.round(Number(legs[2]?.distanceMeters || 0) / 1000));
-  const totalLoopKm = leg1Km + leg2Km + leg3Km;
+  const passengerKm = Math.max(1, Math.round(Number(legs[0]?.distanceMeters || route.distanceMeters || 0) / 1000));
+  const roundTripKm = passengerKm * 2;
 
-  const leg1Coords = decodeGooglePolyline(legs[0]?.polyline?.encodedPolyline || '');
-  const leg2Coords = decodeGooglePolyline(legs[1]?.polyline?.encodedPolyline || '');
-  const leg3Coords = decodeGooglePolyline(legs[2]?.polyline?.encodedPolyline || '');
-  const allCoords = [...leg1Coords, ...leg2Coords, ...leg3Coords];
-
-  // Match plazas per leg so asymmetric loops (e.g. GST outbound, ECR return) charge
-  // single-way FASTag for 1-way plazas and 24h return FASTag for 2-way plazas.
-  const leg1Plazas = leg1Coords.length >= 2 ? matchPlazasAlongRoute(leg1Coords) : [];
-  const leg2Plazas = leg2Coords.length >= 2 ? matchPlazasAlongRoute(leg2Coords) : [];
-  const leg3Plazas = leg3Coords.length >= 2 ? matchPlazasAlongRoute(leg3Coords) : [];
-  const plazaMap = new Map();
-  for (const legPlazas of [leg1Plazas, leg2Plazas, leg3Plazas]) {
-    for (const p of legPlazas) {
-      const existing = plazaMap.get(p.id);
-      if (existing) {
-        existing.crossingCount += 1;
-      } else {
-        plazaMap.set(p.id, { ...p, crossingCount: 1 });
-      }
-    }
-  }
-  const plazas = Array.from(plazaMap.values());
-  const border = allCoords.length >= 2
-    ? detectRouteStateAndCheckpost(allCoords)
+  const legCoords = decodeGooglePolyline(legs[0]?.polyline?.encodedPolyline || '');
+  const plazas = legCoords.length >= 2 ? matchPlazasAlongRoute(legCoords) : [];
+  const border = legCoords.length >= 2
+    ? detectRouteStateAndCheckpost(legCoords)
     : { crossesStates: [], entryCheckpost: null };
-  const textStates = leg2Km > 50 ? detectStatesFromText([destText]) : [];
+  const textStates = passengerKm > 50 ? detectStatesFromText([destText]) : [];
   const crossesStates = Array.from(new Set([...(border.crossesStates || []), ...textStates]));
   const entryCheckpost = border.entryCheckpost || null;
   const hillMeta = detectHillFromText([destText]);
 
-  const leg2End = legs[1]?.endLocation?.latLng;
-  const resolvedDestCoords = leg2End
-    ? { lat: Number(leg2End.latitude), lng: Number(leg2End.longitude) }
+  const customerEndLatLng = isDrop
+    ? legs[0]?.startLocation?.latLng
+    : legs[0]?.endLocation?.latLng;
+  const resolvedDestCoords = customerEndLatLng
+    ? { lat: Number(customerEndLatLng.latitude), lng: Number(customerEndLatLng.longitude) }
     : hasDestCoords
       ? { lat: destLat, lng: destLng }
       : null;
 
-  const inferredLabel = inferRouteLabel(leg2Plazas.length > 0 ? leg2Plazas : plazas, entryCheckpost, null);
+  const inferredLabel = inferRouteLabel(plazas, entryCheckpost, null);
   const routeLabel =
     inferredLabel && inferredLabel !== 'Direct Highway Route'
       ? inferredLabel
@@ -518,16 +509,17 @@ export async function computeGoogleAirportLoop({
   const result = {
     ok: true,
     resolved: true,
-    leg1Km,
-    leg2Km,
-    leg3Km,
-    totalLoopKm,
-    leg1GarageToAirportKm: leg1Km,
-    leg2PassengerKm: leg2Km,
-    leg3DropToGarageKm: leg3Km,
-    totalGarageLoopKm: totalLoopKm,
-    oneWayKm: leg2Km,
-    durationMinutes: parseGoogleDurationMinutes(legs[1]?.duration || route.duration),
+    direction: normDirection,
+    leg1Km: 0,
+    leg2Km: passengerKm,
+    leg3Km: passengerKm,
+    totalLoopKm: roundTripKm,
+    leg1GarageToAirportKm: 0,
+    leg2PassengerKm: passengerKm,
+    leg3DropToGarageKm: passengerKm,
+    totalGarageLoopKm: roundTripKm,
+    oneWayKm: passengerKm,
+    durationMinutes: parseGoogleDurationMinutes(legs[0]?.duration || route.duration),
     destCoords: resolvedDestCoords,
     plazas,
     plazaCount: plazas.length,
@@ -535,7 +527,7 @@ export async function computeGoogleAirportLoop({
     entryCheckpost,
     routeLabel,
     ...hillMeta,
-    verified: allCoords.length >= 2,
+    verified: legCoords.length >= 2,
     source: 'google_routes',
   };
 
