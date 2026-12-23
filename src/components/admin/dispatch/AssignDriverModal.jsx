@@ -1,7 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, Plus, CheckCircle2, Phone, MessageCircle } from 'lucide-react';
 import ContactPickerControl from '../ContactPickerControl.jsx';
-import { formatIndianPlateNumber, normalizeVehicleCategory } from '../../../data/chennaiFleetStandards.js';
+import {
+  ALL_STANDARDIZED_MODELS,
+  formatIndianPlateNumber,
+  normalizeVehicleCategory
+} from '../../../data/chennaiFleetStandards.js';
 import {
   buildWhatsAppUrl,
   buildTripScheduleLine,
@@ -28,6 +32,7 @@ export default function AssignDriverModal({
   onClose,
   onAssign,
   onSaveNewDriverAndAssign,
+  onSaveNewDriverOnly,
   savedContacts,
   onImportedContactsChange,
   showToast
@@ -45,10 +50,22 @@ export default function AssignDriverModal({
   const [showManualEdit, setShowManualEdit] = useState(false);
   const [showFuelAdv, setShowFuelAdv] = useState(false);
 
+  const [quickAddType, setQuickAddType] = useState('owner'); // 'company' | 'owner' | 'acting'
   const [newName, setNewName] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [newVehicle, setNewVehicle] = useState('');
   const [newPlate, setNewPlate] = useState('');
+
+  const quickAddRef = useRef(null);
+  const manualEditRef = useRef(null);
+  const fuelAdvRef = useRef(null);
+
+  const scrollPanelIntoView = (ref) => {
+    if (typeof window === 'undefined') return;
+    window.requestAnimationFrame(() => {
+      ref.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    });
+  };
 
   const companyCars = (drivers || [])
     .filter((d) => Boolean(d?.isOwnVehicle))
@@ -130,22 +147,54 @@ export default function AssignDriverModal({
     if (namePart) setNewName(namePart);
   };
 
-  const handleQuickAddSubmit = (e) => {
-    e.preventDefault();
+  const buildQuickAddPayload = () => {
     const cleanName = newName.trim();
     const cleanPhone = newPhone.replace(/\D/g, '').slice(-10);
-    if (!cleanName || cleanPhone.length < 10) {
-      showToast?.('Enter Driver Name and 10-digit Mobile.', 'error');
-      return;
+    const isCompany = quickAddType === 'company';
+    const isActing = quickAddType === 'acting';
+    if (!cleanName || (!isCompany && cleanPhone.length < 10)) {
+      showToast?.(
+        isCompany ? 'Enter Vehicle / Default Driver Name.' : 'Enter Driver Name and 10-digit Mobile.',
+        'error'
+      );
+      return null;
     }
-    const cleanPlate = formatIndianPlateNumber(newPlate) || newPlate.trim().toUpperCase();
-    onSaveNewDriverAndAssign({
+    const cleanPlate = isActing
+      ? ''
+      : formatIndianPlateNumber(newPlate) || newPlate.trim().toUpperCase();
+    return {
       name: cleanName,
       phone: cleanPhone,
-      vehicle: newVehicle.trim() || trip.vehicle || 'Swift Dzire',
+      vehicle: isActing ? 'Acting Driver' : newVehicle.trim() || trip.vehicle || 'Swift Dzire',
       plate: cleanPlate,
+      driverType: quickAddType,
       officeFuelAdvance: Number(officeFuelAdvance) || 0
-    });
+    };
+  };
+
+  const handleQuickAddSubmit = (e) => {
+    e.preventDefault();
+    const payload = buildQuickAddPayload();
+    if (!payload) return;
+    onSaveNewDriverAndAssign(payload);
+  };
+
+  const handleQuickAddSaveOnly = () => {
+    const payload = buildQuickAddPayload();
+    if (!payload) return;
+    const saved = onSaveNewDriverOnly?.(payload);
+    setNewName('');
+    setNewPhone('');
+    setNewPlate('');
+    setShowQuickAdd(false);
+    if (payload.driverType === 'company' && saved?.id) {
+      setAssignMode('company');
+      setSelectedCompanyCarId(saved.id);
+    } else if (payload.driverType === 'acting') {
+      setAssignMode('acting');
+    } else {
+      setAssignMode('attached');
+    }
   };
 
   const handleSendWaOffer = (d) => {
@@ -616,17 +665,35 @@ export default function AssignDriverModal({
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setShowQuickAdd((v) => !v)}
+              onClick={() => {
+                setShowQuickAdd((prev) => {
+                  const next = !prev;
+                  if (next) {
+                    setShowManualEdit(false);
+                    setQuickAddType(
+                      assignMode === 'company' ? 'company' : assignMode === 'acting' ? 'acting' : 'owner'
+                    );
+                    scrollPanelIntoView(quickAddRef);
+                  }
+                  return next;
+                });
+              }}
               className={`min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-bold border flex items-center gap-1 ${
                 showQuickAdd ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-700 border-slate-200'
               }`}
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Add New Driver</span>
+              <span>Add Vehicle / Driver</span>
             </button>
             <button
               type="button"
-              onClick={() => setShowFuelAdv((v) => !v)}
+              onClick={() => {
+                setShowFuelAdv((prev) => {
+                  const next = !prev;
+                  if (next) scrollPanelIntoView(fuelAdvRef);
+                  return next;
+                });
+              }}
               className={`min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
                 showFuelAdv || Number(officeFuelAdvance) > 0
                   ? 'bg-slate-900 text-white border-slate-900'
@@ -637,7 +704,16 @@ export default function AssignDriverModal({
             </button>
             <button
               type="button"
-              onClick={() => setShowManualEdit((v) => !v)}
+              onClick={() => {
+                setShowManualEdit((prev) => {
+                  const next = !prev;
+                  if (next) {
+                    setShowQuickAdd(false);
+                    scrollPanelIntoView(manualEditRef);
+                  }
+                  return next;
+                });
+              }}
               className={`min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
                 showManualEdit ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-700 border-slate-200'
               }`}
@@ -647,7 +723,10 @@ export default function AssignDriverModal({
           </div>
 
           {showFuelAdv && (
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+            <div
+              ref={fuelAdvRef}
+              className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs"
+            >
               <label htmlFor="assign-office-fuel" className="font-bold text-slate-700">
                 Office Fuel Advance to Driver (₹):
               </label>
@@ -666,11 +745,12 @@ export default function AssignDriverModal({
 
           {showQuickAdd && (
             <form
+              ref={quickAddRef}
               onSubmit={handleQuickAddSubmit}
               className="bg-slate-50 border border-slate-200 rounded-2xl p-3 grid grid-cols-1 sm:grid-cols-2 gap-2"
             >
               <div className="sm:col-span-2 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-slate-700">Save New Driver &amp; Assign</span>
+                <span className="text-[11px] font-bold text-slate-700">Add New Vehicle / Driver</span>
                 <ContactPickerControl
                   contacts={savedContacts}
                   onImportedContactsChange={onImportedContactsChange}
@@ -684,6 +764,24 @@ export default function AssignDriverModal({
                   }}
                 />
               </div>
+              <div className="sm:col-span-2 grid grid-cols-3 gap-1 bg-white border border-slate-200 p-1 rounded-xl">
+                {[
+                  { id: 'company', label: 'Company Car' },
+                  { id: 'owner', label: 'Owner-Driver' },
+                  { id: 'acting', label: 'Acting Driver' }
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setQuickAddType(t.id)}
+                    className={`min-h-[32px] rounded-lg text-[11px] font-bold transition ${
+                      quickAddType === t.id ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
               <input
                 type="text"
                 placeholder="Paste WhatsApp info (e.g. Ramesh 9876543210 TN09AB1234)"
@@ -695,43 +793,74 @@ export default function AssignDriverModal({
                 required
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
-                placeholder="Driver Name *"
+                placeholder={
+                  quickAddType === 'company'
+                    ? 'Label / Default Driver *'
+                    : quickAddType === 'acting'
+                    ? 'Driver Name *'
+                    : 'Owner-Driver Name *'
+                }
                 className="min-h-[40px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs"
               />
               <input
                 type="tel"
-                required
+                required={quickAddType !== 'company'}
                 value={newPhone}
                 onChange={(e) => setNewPhone(e.target.value.replace(/\D/g, '').slice(-10))}
-                placeholder="10-Digit Mobile *"
+                placeholder={quickAddType === 'company' ? 'Phone (Optional)' : '10-Digit Mobile *'}
                 className="min-h-[40px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono"
               />
-              <input
-                type="text"
-                value={newVehicle}
-                onChange={(e) => setNewVehicle(e.target.value)}
-                placeholder="Vehicle (e.g. Swift Dzire)"
-                className="min-h-[40px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs"
-              />
-              <input
-                type="text"
-                value={newPlate}
-                onChange={(e) => setNewPlate(e.target.value.toUpperCase())}
-                onBlur={(e) => setNewPlate(formatIndianPlateNumber(e.target.value) || e.target.value.toUpperCase())}
-                placeholder="Plate (TN 01 AB 1234)"
-                className="min-h-[40px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono uppercase"
-              />
-              <button
-                type="submit"
-                className="sm:col-span-2 min-h-[44px] py-2 px-4 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl"
-              >
-                Save to Fleet &amp; Assign Now
-              </button>
+              {quickAddType !== 'acting' && (
+                <>
+                  <input
+                    type="text"
+                    list="assign-drv-models"
+                    value={newVehicle}
+                    onChange={(e) => setNewVehicle(e.target.value)}
+                    placeholder="Vehicle (e.g. Innova Crysta)"
+                    className="min-h-[40px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs"
+                  />
+                  <datalist id="assign-drv-models">
+                    {ALL_STANDARDIZED_MODELS.map((m) => (
+                      <option key={m.model} value={m.model} />
+                    ))}
+                  </datalist>
+                  <input
+                    type="text"
+                    value={newPlate}
+                    onChange={(e) => setNewPlate(e.target.value.toUpperCase())}
+                    onBlur={(e) => setNewPlate(formatIndianPlateNumber(e.target.value) || e.target.value.toUpperCase())}
+                    placeholder="Plate (TN 01 AB 1234)"
+                    className="min-h-[40px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono uppercase"
+                  />
+                </>
+              )}
+              <div className="sm:col-span-2 flex flex-wrap gap-2">
+                {onSaveNewDriverOnly && (
+                  <button
+                    type="button"
+                    onClick={handleQuickAddSaveOnly}
+                    className="flex-1 min-h-[44px] py-2 px-3 bg-white hover:bg-slate-100 text-slate-900 border border-slate-300 text-xs font-bold rounded-xl"
+                  >
+                    Save to Fleet Only
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  className="flex-1 min-h-[44px] py-2 px-4 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl"
+                >
+                  Save &amp; Assign Now
+                </button>
+              </div>
             </form>
           )}
 
           {showManualEdit && (
-            <form onSubmit={handleConfirmManual} className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+            <form
+              ref={manualEditRef}
+              onSubmit={handleConfirmManual}
+              className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2"
+            >
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <input
                   type="text"

@@ -293,7 +293,24 @@ export default function CleanOperationsDesk() {
           const byId = new Map(remoteDrivers.map((d) => [normalizeIdKey(d.id), d]));
           prev.forEach((d) => {
             const k = normalizeIdKey(d.id);
-            if (!deletedDrvSet.has(k) && !byId.has(k)) byId.set(k, d);
+            if (deletedDrvSet.has(k)) return;
+            const remote = byId.get(k);
+            if (!remote) {
+              byId.set(k, d);
+              return;
+            }
+            const localTs = Date.parse(d.updatedAt || 0) || 0;
+            const remoteTs = Date.parse(remote.updatedAt || 0) || 0;
+            if (localTs > remoteTs) {
+              byId.set(k, d);
+              postWithOutbox(url, {
+                action: 'SAVE_DRIVER',
+                driver: {
+                  ...d,
+                  languages: Array.isArray(d.languages) ? d.languages.join(', ') : d.languages || 'Tamil'
+                }
+              });
+            }
           });
           return Array.from(byId.values());
         });
@@ -523,32 +540,63 @@ export default function CleanOperationsDesk() {
     showToast(`Assigned ${driverName}${vehicleNumber ? ` (${vehicleNumber})` : ''}!`);
   };
 
-  const handleSaveNewDriverAndAssign = ({ name, phone, vehicle, plate, officeFuelAdvance }) => {
+  const createOrUpdateDriverRecord = ({ name, phone, vehicle, plate, driverType = 'owner' }) => {
     const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10);
-    const cleanPlate = formatIndianPlateNumber(plate) || plate;
-    const existing = drivers.find((d) => cleanPhone && String(d.phone || '').replace(/\D/g, '').slice(-10) === cleanPhone);
+    const isCompany = driverType === 'company';
+    const isActing = driverType === 'acting';
+    const cleanPlate = isActing ? '' : formatIndianPlateNumber(plate) || String(plate || '').trim().toUpperCase();
+    const cleanPlateKey = cleanPlate.replace(/\s+/g, '').toUpperCase();
+    const cleanVehicle = isActing ? 'Acting Driver' : String(vehicle || '').trim() || 'Swift Dzire';
+
+    const existing = drivers.find((d) => {
+      const dPlateKey = String(d.plate || '').replace(/\s+/g, '').toUpperCase();
+      const dPhone = String(d.phone || '').replace(/\D/g, '').slice(-10);
+      if (cleanPlateKey && dPlateKey) return dPlateKey === cleanPlateKey;
+      if (cleanPlateKey && !dPlateKey) return false;
+      if (!cleanPlateKey && dPlateKey) return false;
+      return Boolean(cleanPhone && dPhone === cleanPhone && Boolean(d.isOwnVehicle) === isCompany);
+    });
+
+    const ownRanks = drivers
+      .filter((d) => d.isOwnVehicle && (!existing || normalizeIdKey(d.id) !== normalizeIdKey(existing.id)))
+      .map((d) => Number(d.priorityRank) || 9999)
+      .filter((r) => r < 9999);
+
+    const nowIso = new Date().toISOString();
     const drvRecord = existing
       ? {
           ...existing,
           name: name || existing.name,
-          vehicle: vehicle || existing.vehicle,
-          category: normalizeVehicleCategory(vehicle || existing.vehicle || 'Swift Dzire'),
+          phone: cleanPhone || existing.phone,
+          vehicle: cleanVehicle || existing.vehicle,
+          category: isActing ? 'Acting Driver' : normalizeVehicleCategory(cleanVehicle || existing.vehicle || 'Swift Dzire'),
           plate: cleanPlate || existing.plate,
-          updatedAt: new Date().toISOString()
+          partnerType: isCompany ? 'Company Own' : isActing ? 'Acting Driver' : existing.partnerType || 'Owner-Driver',
+          isOwnVehicle: isCompany ? true : existing.isOwnVehicle,
+          priorityRank:
+            isCompany && !existing.isOwnVehicle
+              ? ownRanks.length > 0
+                ? Math.max(...ownRanks) + 1
+                : 1
+              : existing.priorityRank || 9999,
+          updatedAt: nowIso
         }
       : {
           id: `DRV-${Date.now()}`,
           name,
           phone: cleanPhone,
-          vehicle: vehicle || 'Swift Dzire',
-          category: normalizeVehicleCategory(vehicle || 'Swift Dzire'),
+          vehicle: cleanVehicle,
+          category: isActing ? 'Acting Driver' : normalizeVehicleCategory(cleanVehicle),
           plate: cleanPlate,
           zone: 'South & OMR',
           languages: ['Tamil'],
-          partnerType: 'Owner-Driver',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
+          partnerType: isCompany ? 'Company Own' : isActing ? 'Acting Driver' : 'Owner-Driver',
+          isOwnVehicle: isCompany,
+          priorityRank: isCompany ? (ownRanks.length > 0 ? Math.max(...ownRanks) + 1 : 1) : 9999,
+          createdAt: nowIso,
+          updatedAt: nowIso
         };
+
     setDrivers((prev) => {
       const next = existing
         ? prev.map((d) => (d.id === existing.id ? drvRecord : d))
@@ -556,7 +604,24 @@ export default function CleanOperationsDesk() {
       saveJsonArray(DRIVERS_STORAGE_KEY, next);
       return next;
     });
-    postWithOutbox(googleSheetUrl, { action: 'SAVE_DRIVER', driver: { ...drvRecord, languages: 'Tamil' } });
+    postWithOutbox(googleSheetUrl, {
+      action: 'SAVE_DRIVER',
+      driver: {
+        ...drvRecord,
+        languages: Array.isArray(drvRecord.languages) ? drvRecord.languages.join(', ') : drvRecord.languages || 'Tamil'
+      }
+    });
+    return drvRecord;
+  };
+
+  const handleSaveNewDriverOnly = (payload) => {
+    const drvRecord = createOrUpdateDriverRecord(payload);
+    showToast(`Added ${drvRecord.name}${drvRecord.plate ? ` (${drvRecord.plate})` : ''} to Fleet!`);
+    return drvRecord;
+  };
+
+  const handleSaveNewDriverAndAssign = ({ name, phone, vehicle, plate, officeFuelAdvance, driverType = 'owner' }) => {
+    const drvRecord = createOrUpdateDriverRecord({ name, phone, vehicle, plate, driverType });
     handleAssignDriver({
       driverName: drvRecord.name,
       driverPhone: drvRecord.phone,
@@ -769,7 +834,7 @@ export default function CleanOperationsDesk() {
     const isCompany = newDrvType === 'company';
     if (!newDrvName.trim() || (!isCompany && cleanPhone.length < 10)) {
       showToast(isCompany ? 'Enter Vehicle / Label Name' : 'Enter Name & 10-digit Phone', 'error');
-      return;
+      return false;
     }
     const ownRanks = drivers
       .filter((d) => d.isOwnVehicle)
@@ -802,6 +867,7 @@ export default function CleanOperationsDesk() {
     setNewDrvPhone('');
     setNewDrvPlate('');
     showToast(`Added ${drv.name} to Fleet!`);
+    return true;
   };
 
   const handleDeleteDriver = (id) => {
@@ -1566,11 +1632,12 @@ export default function CleanOperationsDesk() {
               >
                 <form
                   onSubmit={(e) => {
-                    handleAddDriverTab(e);
-                    setShowAddFleetModal(false);
+                    if (handleAddDriverTab(e)) {
+                      setShowAddFleetModal(false);
+                    }
                   }}
                   onClick={(e) => e.stopPropagation()}
-                  className="bg-white rounded-t-3xl sm:rounded-2xl border border-slate-200 p-4 sm:p-5 pb-safe max-w-md w-full space-y-3 shadow-2xl"
+                  className="bg-white rounded-t-3xl sm:rounded-2xl border border-slate-200 p-4 sm:p-5 pb-safe max-w-md w-full max-h-[90dvh] overflow-y-auto space-y-3 shadow-2xl"
                 >
                   <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
                     <h2 className="font-extrabold text-sm text-slate-900">Add Vehicle or Driver</h2>
@@ -2119,6 +2186,7 @@ export default function CleanOperationsDesk() {
             onClose={() => setAssigningTrip(null)}
             onAssign={handleAssignDriver}
             onSaveNewDriverAndAssign={handleSaveNewDriverAndAssign}
+            onSaveNewDriverOnly={handleSaveNewDriverOnly}
             savedContacts={savedContacts}
             trips={trips}
             onImportedContactsChange={setImportedContacts}

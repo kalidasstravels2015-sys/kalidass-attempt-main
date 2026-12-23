@@ -1528,6 +1528,17 @@ export function getNhaiTollClass(vehicleNameOrId = '') {
     return { key: 'bus', label: 'Bus / Coach (Class 3)' };
   }
 
+  // Ashok Leyland Bada Dost i4 (3,490 kg GVW) & Mini Trucks carry NHAI Class 5 LCV FASTag.
+  if (
+    v.includes('bada dost') ||
+    v.includes('mini truck') ||
+    v.includes('goods carrier') ||
+    v === 'lcv' ||
+    /\blcv\b/.test(v)
+  ) {
+    return { key: 'lcv', label: 'LCV / Mini Truck (Class 5)' };
+  }
+
   // 14S / 17S / 20S Tempo Travellers & Force Urbania carry Class 5 LCV FASTag.
   // 12-Seater Tempo Traveller (Maxi Cab / LMV ≤7.5t, e.g. TN14AV9837) carries Class 4 (Car / Jeep / Van) FASTag.
   if (
@@ -1999,6 +2010,7 @@ export async function resolveMultiStopRoute({
           crossesStates: [],
           entryCheckpost: null,
           approachCoords: [],
+          isApproxFallback: true,
         });
       }
       return {
@@ -2179,6 +2191,7 @@ export function calculateMultiStopToll({
   legs = [],
   vehicleNameOrId = '',
   days = 1,
+  isApproxFallback = false,
 } = {}) {
   const tollClass = getNhaiTollClass(vehicleNameOrId);
   const safeDays = Math.max(1, Number(days) || 1);
@@ -2340,15 +2353,32 @@ export function calculateMultiStopToll({
     });
   }
 
-  // Corridor fallback: if route geometry returned 0 plazas (e.g. local/Google polyline offset or Haversine fallback),
-  // resolve verified NHAI plazas from KNOWN_DESTINATIONS across all stops on Chennai-origin multi-stop trips.
-  if (totalCrossings === 0 && isChennaiOrigin(legs[0]?.fromText || '')) {
+  // Corridor fallback: ONLY when route geometry is unavailable (e.g. offline Haversine fallback),
+  // resolve verified NHAI plazas from KNOWN_DESTINATIONS across stops on Chennai-origin multi-stop trips.
+  // Never invent corridor tolls over a real routed polyline (Google Routes / OSRM / Valhalla) that genuinely
+  // used toll-free state/local roads.
+  const hasRealRouteGeometry =
+    !isApproxFallback &&
+    legs.some(
+      (l) =>
+        !l?.isApproxFallback &&
+        (l?.googleFastagCarToll !== undefined ||
+          l?.hasTollRoadStep !== undefined ||
+          (Array.isArray(l?.approachCoords) && l.approachCoords.length >= 2) ||
+          Boolean(l?.summary))
+    );
+  let isCorridorFallback = false;
+
+  if (!hasRealRouteGeometry && totalCrossings === 0 && isChennaiOrigin(legs[0]?.fromText || '')) {
     const uniquePlazaIds = [];
     const seenIds = new Set();
+    const corridorFamilies = new Set();
     for (const leg of legs) {
       if (isChennaiOrigin(leg?.toText || '')) continue;
       const matched = matchKnownDestination(leg?.toText || '');
       if (matched?.plazaIds?.length) {
+        const family = String(matched.corridor || matched.name || '').split('_')[0];
+        if (family) corridorFamilies.add(family);
         for (const pid of matched.plazaIds) {
           if (!seenIds.has(pid)) {
             seenIds.add(pid);
@@ -2364,15 +2394,18 @@ export function calculateMultiStopToll({
       const isRoundLoop =
         isChennaiOrigin(lastTo) ||
         (firstFrom && lastTo && firstFrom.split(',')[0].trim().toLowerCase() === lastTo.split(',')[0].trim().toLowerCase());
+      // Multi-corridor triangular loops (e.g. Kanchipuram NH-48 + Mahabalipuram ECR) exit on one
+      // corridor and return on another, so each corridor's plaza is crossed once (single-way), not both ways.
+      const chargeBothWays = isRoundLoop && corridorFamilies.size <= 1;
 
       for (const plaza of fallbackPlazas) {
         const rateObj = plaza?.rates?.[tollClass.key] || plaza?.rates?.car;
         if (!rateObj) continue;
         const s = Number(rateObj.single) || 0;
         const r24 = Number(rateObj.return24h) || Math.round((s * 1.5) / 5) * 5;
-        const applied = !isRoundLoop ? s : within24h ? r24 : s * 2;
+        const applied = !chargeBothWays ? s : within24h ? r24 : s * 2;
         exactToll += applied;
-        totalCrossings += isRoundLoop ? 2 : 1;
+        totalCrossings += chargeBothWays ? 2 : 1;
         flatBreakdown.push({
           id: `${plaza.id}-corridor`,
           plazaId: plaza.id,
@@ -2383,18 +2416,24 @@ export function calculateMultiStopToll({
           return24h: r24,
           applied,
           legIndex: 0,
-          legLabel: isRoundLoop ? `${plaza.name} (Both Ways)` : plaza.name,
+          legLabel: chargeBothWays ? `${plaza.name} (Both Ways)` : plaza.name,
         });
+      }
+      if (flatBreakdown.length > 0) {
+        isCorridorFallback = true;
+        // Clear empty per-leg breakdowns so the UI renders flatBreakdown instead of contradicting ₹0 legs
+        legBreakdowns.length = 0;
       }
     }
   }
 
   const hasUnpricedTollRoad = tollAuditWarnings.some((w) => w.type === 'UNPRICED_TOLL_ROAD');
-  const tollConfidence = hasUnpricedTollRoad ? 'NEEDS_REVIEW' : 'VERIFIED';
+  const tollConfidence = hasUnpricedTollRoad ? 'NEEDS_REVIEW' : isCorridorFallback ? 'ESTIMATED' : 'VERIFIED';
 
   return {
     verified: totalCrossings > 0,
     tollConfidence,
+    isCorridorFallback,
     isMultiStop: true,
     exactToll,
     singleWayToll: exactToll,

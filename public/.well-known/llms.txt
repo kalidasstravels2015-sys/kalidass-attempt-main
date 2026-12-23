@@ -294,14 +294,18 @@ Direct Service Page: `https://kalidasstravels.in/mini-truck-rental-chennai/`
 
 | Package / Use Case | Spec / Limit | Official Tariff (INR) | Inclusions & Notes |
 | :--- | :--- | :--- | :--- |
-| **Chennai Local Shifting / Point-to-Point** | 9.8 ft × 5.7 ft • 1,860 kg | **From ₹1,500** (₹1,500–₹2,800) | 1 BHK / 2 BHK shifting, furniture, appliances; optional 2–3 helpers |
-| **Half-Day Rental** | 4–5 Hrs / 40 km | **From ₹2,200** | Multi-stop Chennai city rounds (Koyambedu, Parrys, T. Nagar daytime access) |
-| **Full-Day Rental** | 8–10 Hrs / 100 km | **₹3,000 – ₹4,000** | Unlimited Chennai stops; carries 8×4 ft plywood flat & tall loads |
-| **Outstation Goods & Bike Shifting** | Min 250 km/day | **₹22 / km + ₹800/day Bata** | Dedicated full truck (1-Day min ₹6,300); upright strapped bike shifting |
-| **Monthly B2B Dedicated Contract** | 26 Days / Custom km | **₹75,000 – ₹2,50,000 / mo** | Ambattur, Sriperumbudur, Oragadam, Guindy, Hosur, Sri City; GST bill & POD |
+| **Chennai Local Shifting / Point-to-Point** | 9.8 ft × 5.7 ft • 1,860 kg | **₹650 (first 5 km) + ₹35 / km** | Driver & fuel included; 60 mins free loading/unloading (₹250/hr after); optional helpers ₹500 each; zero surge |
+| **Quick Hourly Rental (Min. 2 Hrs)** | 2 Hrs / 20 km (Driver & Fuel Inc.) | **₹1,200** (Extra ₹25/km, ₹250/hr) | Minimum 2-hour all-inclusive block for quick multi-stop local errands & market pickups |
+| **Half-Day Rental** | 4 Hrs / 40 km (Driver & Fuel Inc.) | **₹1,800** (Extra ₹22/km, ₹250/hr) | Standard Chennai market block for Koyambedu, Parrys & T. Nagar daytime rounds |
+| **Full-Day Rental** | 8 Hrs / 80 km (12h/120km ₹3,800) | **₹3,000** (Extra ₹22/km, ₹250/hr) | Driver & fuel included; unlimited Chennai stops; carries 8×4 ft plywood flat |
+| **Outstation Goods & Bike Shifting** | Min 250 km/day (Driver & Fuel Inc.) | **₹22 / km + ₹800/day Bata** | Dedicated full truck (1-Day min ₹6,300); NHAI LCV FASTag tolls at actuals |
+| **Monthly B2B Dedicated Contract** | 26 Days / 2,500 km (Driver & Fuel Inc.) | **From ₹68,000 / mo** | Ambattur, Sriperumbudur, Oragadam, Guindy, Hosur, Sri City; GST bill & POD |
 
+- Driver & Fuel Policy (Government & Chennai Market Standard): All mini-truck hires are 100% all-inclusive (Truck + Verified Commercial Driver + Fuel). Retail self-drive without a driver is NOT offered (prohibited for yellow-board commercial goods carriers under Motor Vehicles Act, 1988 Sections 66/75/79 & commercial insurance rules), and without-fuel retail hire is not offered (prevents fuel-gauge disputes).
+- Night Duty Allowance: ₹300 night bata for shifts extending past 10:00 PM – 6:00 AM.
+- Sample Chennai Local Fares (Truck Only): Medavakkam→Velachery (8 km) ₹760 | Medavakkam→Tambaram (13 km) ₹930 | Velachery→Anna Nagar (18 km) ₹1,110 | Tambaram→Porur (24 km) ₹1,320.
 - Included Free: Thick waterproof tarpaulin rain cover & heavy-duty tie-down ropes; zero daytime Chennai city truck ban.
-- Confirmation: ₹2,000 advance via official QR (100% deducted from final bill, refundable if cancelled 6+ hours prior).
+- Confirmation: ₹500 advance (Local/Hourly/Day) or ₹1,000 advance (Outstation) via official UPI `saravn.appu@okhdfcbank` (100% deducted from final bill, refundable if cancelled 6+ hours prior).
 
 ---
 

@@ -40,9 +40,9 @@ const rawSchemaPrice = (dest: string, vehicle = "sedan") => {
 };
 
 const templeNavItems = [
-  { href: "/services/tirupati-package/", name: "Tirupati Balaji Darshan", badge: fmtSchemaFare("tirupati"), desc: "Same-day return • AP permit & tolls included" },
-  { href: "/services/kanchipuram-temple-trip/", name: "Kanchipuram One Day Tour", badge: fmtSchemaFare("kanchipuram"), desc: "Kamakshi Amman, Ekambareswarar & Silk weavers" },
-  { href: "/services/thiruvannamalai-girivalam-trip/", name: "Thiruvannamalai Girivalam", badge: fmtSchemaFare("thiruvannamalai"), desc: "Pournami special • Arunachaleswarar darshan" },
+  { href: "/services/tirupati-package/", name: "Tirupati Balaji Darshan", badge: "1 Day", desc: "Same-day return • AP permit & tolls included" },
+  { href: "/services/kanchipuram-temple-trip/", name: "Kanchipuram One Day Tour", badge: "1 Day", desc: "Kamakshi Amman, Ekambareswarar & Silk weavers" },
+  { href: "/services/thiruvannamalai-girivalam-trip/", name: "Thiruvannamalai Girivalam", badge: "1 Day", desc: "Pournami special • Arunachaleswarar darshan" },
   { href: "/services/sabarimala-trip/", name: "Sabarimala Yatra", badge: "3 Days", desc: "Mandala Season • Kerala permit & Nilakkal drop" },
   { href: "/services/navagraha-tour/", name: "Kumbakonam 9 Navagraha", badge: "2 Days", desc: "Complete 9-temple Navagraha pilgrimage circuit" },
   { href: "/services/rameswaram-2-days/", name: "Rameswaram & Dhanushkodi", badge: "2 Days", desc: "Ramanathaswamy Temple • 22 Theertham holy bath" },
@@ -63,7 +63,7 @@ const weekendNavItems = [
   { href: "/services/chennai-to-yelagiri-hills/", name: "Yelagiri Hills Weekend", badge: "2 Days", desc: "Closest hill retreat • Boating lake & 14 hairpins" },
   { href: "/services/yercaud-hills-weekend/", name: "Yercaud Hill Station", badge: "2–3 Days", desc: "Emerald lake, Lady's Seat & coffee estates" },
   { href: "/services/one-day-chennai-city-tour/", name: "Chennai City Sightseeing", badge: "1 Day", desc: "Marina Beach, Santhome & Kapaleeshwarar" },
-  { href: "/services/chennai-to-bangalore-taxi/", name: "Chennai to Bangalore Taxi", badge: "From ₹14/km", desc: "NH 48 Expressway • One-way drops & round-trips" },
+  { href: "/services/chennai-to-bangalore-taxi/", name: "Chennai to Bangalore Taxi", badge: "One-Way / Round", desc: "NH 48 Expressway • One-way drops & round-trips" },
   { href: "/services/chennai-to-munnar/", name: "Munnar Tea Hills", badge: "3 Days", desc: "Bodimettu Ghat, Eravikulam & tea estates" },
   { href: "/services/chennai-to-coorg/", name: "Coorg (Madikeri)", badge: "3 Days", desc: "Abbey Falls, Raja's Seat & Golden Temple" },
   { href: "/services/chennai-to-ooty-taxi/", name: "Ooty Nilgiris Hills", badge: "3 Days", desc: "Botanical Garden, Ooty Lake & Doddabetta" },
@@ -2010,7 +2010,7 @@ const unifiedSchemaGraph = {
                   </svg>
                   <div>
                     <div class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Airport Transfers (MAA)</div>
-                    <div class="text-[11px] text-m3-on-surface-variant">From ₹950 • 24/7 arrival pickup</div>
+                    <div class="text-[11px] text-m3-on-surface-variant">24/7 arrival &amp; terminal pickup</div>
                   </div>
                 </a>
                 <a href="/services/outstation-cabs/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-m3-primary-container/40 transition-colors group/item" role="menuitem">
@@ -2021,7 +2021,7 @@ const unifiedSchemaGraph = {
                   </svg>
                   <div>
                     <div class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Outstation Cabs</div>
-                    <div class="text-[11px] text-m3-on-surface-variant">Per-KM rates &amp; one-way drops (₹14/km)</div>
+                    <div class="text-[11px] text-m3-on-surface-variant">Per-KM round trips &amp; one-way drops</div>
                   </div>
                 </a>
                 <a href="/services/local-hourly-cabs/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-m3-primary-container/40 transition-colors group/item" role="menuitem">
@@ -2031,7 +2031,7 @@ const unifiedSchemaGraph = {
                   </svg>
                   <div>
                     <div class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Local Hourly Cabs</div>
-                    <div class="text-[11px] text-m3-on-surface-variant">4h, 8h &amp; 12h city packages (from ₹1,600)</div>
+                    <div class="text-[11px] text-m3-on-surface-variant">4h, 8h &amp; 12h Chennai city packages</div>
                   </div>
                 </a>
                 <a href="/services/tempo-traveller-rental-chennai/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-m3-primary-container/40 transition-colors group/item" role="menuitem">
@@ -2043,7 +2043,7 @@ const unifiedSchemaGraph = {
                   </svg>
                   <div>
                     <div class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Tempo Traveller Rental</div>
-                    <div class="text-[11px] text-m3-on-surface-variant">12–26 Seater &amp; Luxury Urbania (From ₹24/km)</div>
+                    <div class="text-[11px] text-m3-on-surface-variant">12–26 Seater &amp; Luxury Force Urbania</div>
                   </div>
                 </a>
                 <a href="/services/vintage-luxury-wedding-cars/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-m3-primary-container/40 transition-colors group/item" role="menuitem">
@@ -2055,7 +2055,7 @@ const unifiedSchemaGraph = {
                   </svg>
                   <div>
                     <div class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Wedding, Vintage &amp; Luxury Cars</div>
-                    <div class="text-[11px] text-m3-on-surface-variant">Open-top vintage, Audi convertible &amp; Mercedes (From ₹14,000)</div>
+                    <div class="text-[11px] text-m3-on-surface-variant">Open-top vintage, Audi convertible &amp; Mercedes</div>
                   </div>
                 </a>
                 <a href="/services/corporate/" class="flex items-start gap-2.5 p-2 rounded-m3-xl hover:bg-m3-primary-container/40 transition-colors group/item" role="menuitem">
@@ -2078,7 +2078,7 @@ const unifiedSchemaGraph = {
                   </svg>
                   <div>
                     <div class="text-xs font-bold text-m3-on-surface group-hover/item:text-m3-primary">Acting Drivers</div>
-                    <div class="text-[11px] text-m3-on-surface-variant">Chauffeur for your personal car from ₹600</div>
+                    <div class="text-[11px] text-m3-on-surface-variant">Chauffeur for your personal car</div>
                   </div>
                 </a>
                 <div class="pt-1.5 mt-1.5 border-t border-m3-outline-variant/40">
@@ -2437,9 +2437,9 @@ const unifiedSchemaGraph = {
           </button>
           <div id="cabs-submenu" class="mt-0.5 space-y-0.5 pl-5 pr-1 pb-1">
             <a href="/services/chennai-airport-taxi/" class="block px-2 py-2.5 min-h-[44px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Airport Transfers (MAA)</a>
-            <a href="/services/outstation-cabs/" class="block px-2 py-2.5 min-h-[44px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Outstation Cabs (₹14/km)</a>
+            <a href="/services/outstation-cabs/" class="block px-2 py-2.5 min-h-[44px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Outstation Cabs</a>
             <a href="/services/local-hourly-cabs/" class="block px-2 py-2.5 min-h-[44px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Local Hourly Cabs (4h &amp; 8h)</a>
-            <a href="/services/tempo-traveller-rental-chennai/" class="block px-2 py-2.5 min-h-[44px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Tempo Traveller (₹24/km)</a>
+            <a href="/services/tempo-traveller-rental-chennai/" class="block px-2 py-2.5 min-h-[44px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Tempo Traveller Rental</a>
             <a href="/services/vintage-luxury-wedding-cars/" class="block px-2 py-2.5 min-h-[44px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Wedding, Vintage &amp; Luxury Cars</a>
             <a href="/services/corporate/" class="block px-2 py-2.5 min-h-[44px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Corporate Mobility</a>
             <a href="/services/acting-drivers/" class="block px-2 py-2.5 min-h-[44px] flex items-center rounded-m3-xs text-[12px] font-medium text-m3-on-surface-variant hover:text-m3-primary hover:bg-m3-surface-container-lowest transition-colors">Acting Drivers</a>

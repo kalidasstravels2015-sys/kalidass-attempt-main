@@ -1678,7 +1678,10 @@ export default function BookingEngine({
       : (tollResult.plazaCount === 1 ? 'Plaza' : 'Plazas');
     const labelText = `Tolls (${tollResult.plazaCount} ${unitWord})`;
 
-    const hasLegBreakdowns = Array.isArray(tollResult.legBreakdowns) && tollResult.legBreakdowns.length > 0;
+    const hasLegBreakdowns =
+      Array.isArray(tollResult.legBreakdowns) &&
+      tollResult.legBreakdowns.length > 0 &&
+      tollResult.legBreakdowns.some((l) => (Number(l?.plazaCount) || 0) > 0 || (Number(l?.legToll) || 0) > 0);
 
     return (
       <div
@@ -1755,6 +1758,11 @@ export default function BookingEngine({
                   </span>
                 </div>
               ))
+            )}
+            {tollResult.isCorridorFallback && (
+              <div className="text-[10px] text-slate-600 dark:text-slate-300 border-t border-blue-200/50 dark:border-slate-700/60 pt-1">
+                Estimated highway corridor FASTag tolls (live road routing unavailable).
+              </div>
             )}
             {isExtraEstimate && (
               <div className="text-[10px] text-slate-600 dark:text-slate-300 border-t border-blue-200/50 dark:border-slate-700/60 pt-1">
@@ -2529,6 +2537,7 @@ export default function BookingEngine({
               legs: effectiveRouteDistance.legs,
               vehicleNameOrId: vKey,
               days: effectiveRoundDays,
+              isApproxFallback: Boolean(effectiveRouteDistance?.isApproxFallback),
             })
           : calculateExactRouteToll({
               plazas: effectiveRouteDistance?.plazas,
@@ -2696,6 +2705,7 @@ export default function BookingEngine({
               legs: effectiveRouteDistance.legs,
               vehicleNameOrId: vKey,
               days: 1,
+              isApproxFallback: Boolean(effectiveRouteDistance?.isApproxFallback),
             })
           : calculateExactRouteToll({
               plazas: effectiveRouteDistance?.plazas,

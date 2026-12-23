@@ -603,14 +603,16 @@ function TollAndPermitFinderInner({
     const legs = Array.isArray(routeResult.legs) ? routeResult.legs : [];
     const safeDays = effectiveTripType === 'oneway' ? 1 : Math.max(1, Number(days) || 1);
 
+    const isApproxFallback = Boolean(routeResult?.isApproxFallback);
     const tollInfo = calculateMultiStopToll({
       legs,
       vehicleNameOrId: selectedVehicle.cabKey,
       days: safeDays,
+      isApproxFallback,
     });
 
-    const toll24hReturn = calculateMultiStopToll({ legs, vehicleNameOrId: selectedVehicle.cabKey, days: 1 });
-    const tollMultiDay = calculateMultiStopToll({ legs, vehicleNameOrId: selectedVehicle.cabKey, days: 2 });
+    const toll24hReturn = calculateMultiStopToll({ legs, vehicleNameOrId: selectedVehicle.cabKey, days: 1, isApproxFallback });
+    const tollMultiDay = calculateMultiStopToll({ legs, vehicleNameOrId: selectedVehicle.cabKey, days: 2, isApproxFallback });
 
     const legOffsetsKm = [];
     let accKm = 0;
@@ -671,6 +673,7 @@ function TollAndPermitFinderInner({
         legs,
         vehicleNameOrId: v.cabKey,
         days: safeDays,
+        isApproxFallback,
       });
       const vBoard = vIsLarge ? 'commercial' : effectiveBoardType;
       const vPermitInfo =
