@@ -2608,7 +2608,7 @@ export default function BookingEngine({
         const airportParking = outstationAirportPkg ? outstationAirportPkg.amount : 0;
         const airportParkingLabel = outstationAirportPkg ? outstationAirportPkg.slabLabel : '';
         const airportParkingSourceUrl = outstationAirportPkg ? outstationAirportPkg.sourceUrl : OFFICIAL_MAA_MLCP_URL;
-        const baseSubtotal = kmCost + totalBata + statePermit + includedToll + hillCharge + airportParking;
+        const baseSubtotal = kmCost + totalBata + statePermit + estimatedTollIncluded + hillCharge + airportParking;
         const taxableAmount = kmCost + totalBata + includedToll + hillCharge;
         const gstAmount = needGst ? Math.round(taxableAmount * 0.05) : 0;
         const totalFare = baseSubtotal + gstAmount;
