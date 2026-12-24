@@ -10,7 +10,7 @@ import { supabaseRequest } from './_supabase.js';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Accept, Authorization',
 };
 
@@ -290,6 +290,33 @@ export async function handleAiBookingRequest(payload, { request, env }) {
 
 export async function onRequestOptions() {
   return new Response(null, { status: 204, headers: CORS_HEADERS });
+}
+
+export async function onRequestGet() {
+  return jsonResponse({
+    endpoint: 'https://kalidasstravels.in/api/ai-booking-request',
+    method: 'POST',
+    contentType: 'application/json',
+    description:
+      'Submit a structured cab/Tempo Traveller booking inquiry from an AI assistant (ChatGPT Actions, Claude MCP, Gemini) and receive a Quote ID, live Google Routes fare, UPI advance details, and pre-filled WhatsApp confirmation link.',
+    requiredFields: ['customerName', 'phone'],
+    optionalFields: [
+      'service',
+      'pickup',
+      'destination',
+      'stops',
+      'pickupDate',
+      'pickupTime',
+      'days',
+      'tripType',
+      'vehicle',
+      'gst',
+      'notes',
+      'sourceAgent',
+    ],
+    openapi: 'https://kalidasstravels.in/openapi.json',
+    mcpEndpoint: 'https://kalidasstravels.in/api/mcp',
+  });
 }
 
 export async function onRequestPost(context) {
