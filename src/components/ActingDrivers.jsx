@@ -83,11 +83,11 @@ export default function ActingDrivers() {
         id: 'one-way-drop',
         name: 'Outstation One-Way Car Relocation',
         duration: 'Destination Drop',
-        rate: 'From ₹2,100',
+        rate: 'From ₹1,900',
         extraRate: 'Tiered Bata + Return Bus Ticket + Food',
         badge: 'Vehicle Relocation',
         icon: Car,
-        highlight: 'Safely move your car from Chennai to Pondicherry (₹2,100), Bangalore (₹3,150), or Madurai (₹4,200) with pre-trip inspection.',
+        highlight: 'Safely move your car from Chennai to Pondicherry (₹1,900), Bangalore (₹2,820), or Madurai (₹3,750) with pre-trip inspection.',
         inclusions: ['Pre-trip odometer & scratch video log', 'Live WhatsApp GPS sharing', 'Doorstep handover to recipient'],
         slug: 'acting-driver-outstation-one-way'
       }

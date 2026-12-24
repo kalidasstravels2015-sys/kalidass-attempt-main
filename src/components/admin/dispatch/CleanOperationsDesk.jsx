@@ -27,7 +27,10 @@ import {
   Star,
   Menu,
   ArrowUp,
-  ArrowDown
+  ArrowDown,
+  Sun,
+  Moon,
+  Monitor
 } from 'lucide-react';
 import TripCard from './TripCard.jsx';
 import { DEFAULT_TURNAROUND_BUFFER_MINS, getVehicleTripsForDate, getVehicleMatchKey } from '../../../utils/vehicleCalendarHelper.js';
@@ -155,6 +158,40 @@ export default function CleanOperationsDesk() {
   const [showMobileDrawer, setShowMobileDrawer] = useState(false);
   const [showAddFleetModal, setShowAddFleetModal] = useState(false);
   const [tripsSegment, setTripsSegment] = useState('action'); // 'action' | 'active' | 'closed'
+  const [themePref, setThemePref] = useState(() => {
+    if (typeof window === 'undefined') return 'system';
+    try {
+      const saved = window.localStorage?.getItem('kt_admin_theme');
+      if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+    } catch (_) {}
+    return 'system';
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const applyTheme = () => {
+      const resolved = themePref === 'dark' || (themePref === 'system' && mq.matches) ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', resolved);
+      document.documentElement.style.colorScheme = resolved;
+      const meta = document.getElementById('kt-theme-color-meta');
+      if (meta) meta.setAttribute('content', resolved === 'dark' ? '#1E1F20' : '#FFFFFF');
+    };
+    applyTheme();
+    try {
+      window.localStorage?.setItem('kt_admin_theme', themePref);
+    } catch (_) {}
+    const onSystemChange = () => {
+      if (themePref === 'system') applyTheme();
+    };
+    mq.addEventListener?.('change', onSystemChange);
+    return () => mq.removeEventListener?.('change', onSystemChange);
+  }, [themePref]);
+
+  const cycleTheme = () => {
+    setThemePref((prev) => (prev === 'system' ? 'light' : prev === 'light' ? 'dark' : 'system'));
+  };
+
   const lastSyncRef = useRef(0);
   const [adminNames, setAdminNames] = useState(() => {
     const saved = loadJsonArray(ADMIN_NAMES_KEY);
@@ -992,17 +1029,17 @@ export default function CleanOperationsDesk() {
   // PIN Lock Screen
   if (!isUnlocked) {
     return (
-      <div className="min-h-[100dvh] bg-slate-950 flex items-center justify-center p-4">
+      <div className="min-h-[100dvh] bg-slate-100 dark:bg-[#131314] flex items-center justify-center p-4">
         <form
           onSubmit={handlePinSubmit}
-          className="bg-white rounded-3xl p-6 max-w-xs w-full shadow-2xl space-y-4 text-center"
+          className="bg-white dark:bg-[#1E1F20] rounded-3xl p-6 max-w-xs w-full shadow-lg border border-slate-200 dark:border-[#3C4043] space-y-4 text-center"
         >
-          <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center mx-auto">
+          <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-[#0842A0]/50 text-blue-700 dark:text-[#A8C7FA] flex items-center justify-center mx-auto">
             <Lock className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="font-extrabold text-lg text-slate-900">Kalidass Ops Desk</h1>
-            <p className="text-xs text-slate-500">Enter 4-digit Admin PIN</p>
+            <h1 className="font-extrabold text-lg text-slate-900 dark:text-[#E3E3E3]">Kalidass Ops Desk</h1>
+            <p className="text-xs text-slate-500 dark:text-[#9AA0A6]">Enter 4-digit Admin PIN</p>
           </div>
           <input
             type="password"
@@ -1132,27 +1169,27 @@ export default function CleanOperationsDesk() {
   );
 
   return (
-    <div className="min-h-[100dvh] bg-slate-100 text-slate-900 pb-24 md:pb-8">
+    <div className="min-h-[100dvh] bg-slate-100 dark:bg-[#131314] text-slate-900 dark:text-[#E3E3E3] pb-24 md:pb-8 transition-colors duration-150">
       {/* Toast */}
       {toast && (
         <div
           className={`fixed top-3 left-1/2 -translate-x-1/2 z-[100] px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold text-white ${
-            toast.type === 'error' ? 'bg-red-600' : 'bg-slate-900'
+            toast.type === 'error' ? 'bg-red-600' : 'bg-slate-800 dark:bg-[#E3E3E3] dark:text-[#1E1F20]'
           }`}
         >
           {toast.msg}
         </div>
       )}
 
-      {/* Slim Android Material 3 Top App Bar */}
-      <header className="sticky top-0 z-30 bg-slate-950 text-white px-3 sm:px-5 py-2.5 shadow-md">
+      {/* Slim Google Material 3 Surface Top App Bar */}
+      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#1E1F20]/95 backdrop-blur-sm text-slate-900 dark:text-[#E3E3E3] px-3 sm:px-5 py-2.5 border-b border-slate-200/90 dark:border-[#3C4043] shadow-2xs transition-colors">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             {isSubScreen ? (
               <button
                 type="button"
                 onClick={() => setActiveTab('settings')}
-                className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center shrink-0"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#282A2C] dark:hover:bg-[#33363A] text-slate-700 dark:text-[#C4C7C5] flex items-center justify-center shrink-0 transition"
                 aria-label="Back to More"
               >
                 <ArrowLeft className="w-4 h-4" />
@@ -1161,31 +1198,31 @@ export default function CleanOperationsDesk() {
               <button
                 type="button"
                 onClick={() => setShowMobileDrawer(true)}
-                className="md:hidden w-9 h-9 -ml-1 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 flex items-center justify-center shrink-0"
+                className="md:hidden w-9 h-9 -ml-1 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#282A2C] dark:hover:bg-[#33363A] border border-slate-200/80 dark:border-[#3C4043] flex items-center justify-center shrink-0 transition"
                 aria-label="Open menu"
               >
-                <Menu className="w-5 h-5 text-white" />
+                <Menu className="w-5 h-5 text-slate-700 dark:text-[#E3E3E3]" />
               </button>
             )}
-            <span className="font-extrabold text-sm sm:text-base tracking-tight truncate">
+            <span className="font-extrabold text-sm sm:text-base tracking-tight text-slate-900 dark:text-[#E3E3E3] truncate">
               {activeScreenTitle}
             </span>
             <button
               type="button"
               onClick={() => syncFromSheet()}
-              className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-900 border border-slate-800 text-[10px] font-bold shrink-0"
+              className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200/80 dark:bg-[#282A2C] dark:hover:bg-[#33363A] border border-slate-200 dark:border-[#3C4043] text-[10px] font-bold shrink-0 transition"
               title="Tap to sync with Supabase"
             >
               <span
                 className={`w-2 h-2 rounded-full ${
                   syncStatus === 'syncing'
-                    ? 'bg-amber-400 animate-pulse'
+                    ? 'bg-amber-500 animate-pulse'
                     : syncStatus === 'error'
-                    ? 'bg-red-400'
-                    : 'bg-emerald-400'
+                    ? 'bg-red-500'
+                    : 'bg-emerald-500'
                 }`}
               />
-              <span className="text-slate-300">
+              <span className="text-slate-700 dark:text-[#C4C7C5]">
                 {syncStatus === 'syncing'
                   ? 'Syncing'
                   : pendingOutboxCount > 0
@@ -1198,6 +1235,23 @@ export default function CleanOperationsDesk() {
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={cycleTheme}
+              className="min-h-[36px] px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#282A2C] dark:hover:bg-[#33363A] text-slate-700 dark:text-[#C4C7C5] border border-slate-200/80 dark:border-[#3C4043] flex items-center justify-center gap-1.5 text-[11px] font-bold transition"
+              title={`Theme: ${themePref === 'system' ? 'System (Auto)' : themePref === 'dark' ? 'Dark' : 'Light'} — tap to switch`}
+              aria-label={`Switch theme (current: ${themePref})`}
+            >
+              {themePref === 'system' ? (
+                <Monitor className="w-3.5 h-3.5" />
+              ) : themePref === 'dark' ? (
+                <Moon className="w-3.5 h-3.5 text-[#A8C7FA]" />
+              ) : (
+                <Sun className="w-3.5 h-3.5 text-amber-500" />
+              )}
+              <span className="hidden sm:inline capitalize">{themePref}</span>
+            </button>
+
             {activeTab === 'dispatch' && (
               <button
                 type="button"
@@ -1207,8 +1261,8 @@ export default function CleanOperationsDesk() {
                 }}
                 className={`min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center transition ${
                   showSearchBar || searchQuery
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
+                    ? 'bg-[#D3E3FD] text-[#041E49] border border-blue-200 dark:bg-[#0842A0]/70 dark:text-[#D3E3FD] dark:border-[#A8C7FA]/30'
+                    : 'bg-slate-100 hover:bg-slate-200 dark:bg-[#282A2C] dark:hover:bg-[#33363A] text-slate-700 dark:text-[#C4C7C5] border border-slate-200/80 dark:border-[#3C4043]'
                 }`}
                 aria-label="Search trips"
               >
@@ -1219,7 +1273,7 @@ export default function CleanOperationsDesk() {
             <button
               type="button"
               onClick={() => setShowPasteModal(true)}
-              className="hidden sm:flex min-h-[36px] px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold items-center gap-1"
+              className="hidden sm:flex min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[#0B57D0] hover:bg-blue-700 dark:bg-[#A8C7FA] dark:hover:bg-[#C2D7FC] text-white dark:text-[#062E6F] text-xs font-extrabold items-center gap-1.5 shadow-xs transition"
             >
               <ClipboardPaste className="w-3.5 h-3.5" />
               <span>+ Paste Quote</span>
@@ -1227,7 +1281,7 @@ export default function CleanOperationsDesk() {
           </div>
         </div>
 
-        {/* Desktop 4-Tab Nav (Matches Mobile 1:1) */}
+        {/* Desktop 4-Tab Nav (Google M3 Tonal Active Pill) */}
         <div className="hidden md:flex max-w-7xl mx-auto mt-2 gap-1.5">
           {[
             { id: 'dispatch', label: 'Trips', icon: LayoutGrid, badge: tripsBySegment.action.length },
@@ -1243,14 +1297,16 @@ export default function CleanOperationsDesk() {
                 key={nav.id}
                 type="button"
                 onClick={() => setActiveTab(nav.id)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${
-                  active ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition ${
+                  active
+                    ? 'bg-[#D3E3FD] text-[#041E49] dark:bg-[#0842A0]/70 dark:text-[#D3E3FD]'
+                    : 'text-slate-600 dark:text-[#C4C7C5] hover:bg-slate-100 dark:hover:bg-[#282A2C] hover:text-slate-900 dark:hover:text-[#E3E3E3]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
                 <span>{nav.label}</span>
                 {nav.badge > 0 && (
-                  <span className="text-[10px] font-mono font-extrabold px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950">
+                  <span className="text-[10px] font-mono font-extrabold px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-900 border border-amber-200/80 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-800/60">
                     {nav.badge}
                   </span>
                 )}
@@ -1312,7 +1368,7 @@ export default function CleanOperationsDesk() {
               </div>
             )}
 
-            {/* Compact 3 Date Filter Pills (zero duplicate Needs Car pill) */}
+            {/* Compact 3 Date Filter Pills (Google M3 Tonal Filter Chips) */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                 {[
@@ -1324,10 +1380,10 @@ export default function CleanOperationsDesk() {
                     key={df.id}
                     type="button"
                     onClick={() => setDateFilter(df.id)}
-                    className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap border transition ${
+                    className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs font-bold whitespace-nowrap border transition ${
                       dateFilter === df.id
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                        ? 'bg-[#D3E3FD] text-[#041E49] border-blue-200 dark:bg-[#0842A0]/70 dark:text-[#D3E3FD] dark:border-[#A8C7FA]/30'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 dark:bg-[#1E1F20] dark:text-[#C4C7C5] dark:border-[#3C4043] dark:hover:bg-[#282A2C]'
                     }`}
                   >
                     {df.label}
@@ -1340,8 +1396,8 @@ export default function CleanOperationsDesk() {
                   onClick={() => setHideClosed((v) => !v)}
                   className={`md:hidden min-h-[32px] px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap border transition ${
                     hideClosed
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-white text-slate-600 border-slate-200'
+                      ? 'bg-[#D3E3FD] text-[#041E49] border-blue-200 dark:bg-[#0842A0]/70 dark:text-[#D3E3FD] dark:border-[#A8C7FA]/30'
+                      : 'bg-white text-slate-600 border-slate-200 dark:bg-[#1E1F20] dark:text-[#C4C7C5] dark:border-[#3C4043]'
                   }`}
                 >
                   {hideClosed ? 'Settled Hidden' : 'Hide Settled'}
@@ -1350,7 +1406,7 @@ export default function CleanOperationsDesk() {
             </div>
 
             {/* Mobile 3-Segment Switcher (< md) */}
-            <div className="grid grid-cols-3 gap-1.5 md:hidden sticky top-[54px] z-20 bg-slate-100/95 backdrop-blur-xs py-1">
+            <div className="grid grid-cols-3 gap-1.5 md:hidden sticky top-[54px] z-20 bg-slate-100/95 dark:bg-[#131314]/95 backdrop-blur-xs py-1">
               {[
                 { id: 'action', label: 'Action', count: tripsBySegment.action.length, dot: 'bg-amber-500' },
                 { id: 'active', label: 'Active', count: tripsBySegment.active.length, dot: 'bg-blue-600' },
@@ -1362,8 +1418,8 @@ export default function CleanOperationsDesk() {
                   onClick={() => setTripsSegment(seg.id)}
                   className={`min-h-[40px] px-2 py-1.5 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 transition ${
                     tripsSegment === seg.id
-                      ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
-                      : 'bg-white text-slate-700 border-slate-200'
+                      ? 'bg-[#D3E3FD] text-[#041E49] border-blue-200 dark:bg-[#0842A0]/70 dark:text-[#D3E3FD] dark:border-[#A8C7FA]/30 shadow-2xs'
+                      : 'bg-white text-slate-700 border-slate-200 dark:bg-[#1E1F20] dark:text-[#C4C7C5] dark:border-[#3C4043]'
                   }`}
                 >
                   <span className={`w-2 h-2 rounded-full ${seg.dot}`} />
@@ -1408,32 +1464,32 @@ export default function CleanOperationsDesk() {
                     <div
                       className={`${
                         isSearching ? 'flex' : 'hidden md:flex'
-                      } items-center justify-between bg-white px-3 py-2 rounded-xl border border-slate-200`}
+                      } items-center justify-between bg-white dark:bg-[#1E1F20] px-3 py-2 rounded-xl border border-slate-200 dark:border-[#3C4043]`}
                     >
                       <div className="flex items-center gap-2">
                         <span className={`w-2.5 h-2.5 rounded-full ${col.dot}`} />
-                        <h2 className="font-bold text-xs text-slate-800 uppercase">{col.title}</h2>
+                        <h2 className="font-bold text-xs text-slate-800 dark:text-[#E3E3E3] uppercase">{col.title}</h2>
                       </div>
                       <div className="flex items-center gap-2">
                         {col.id === 'closed' && (
                           <button
                             type="button"
                             onClick={() => setHideClosed((v) => !v)}
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border transition ${
                               hideClosed
-                                ? 'bg-slate-900 text-white border-slate-900'
-                                : 'bg-slate-50 text-slate-600 border-slate-200'
+                                ? 'bg-[#D3E3FD] text-[#041E49] border-blue-200 dark:bg-[#0842A0]/70 dark:text-[#D3E3FD] dark:border-[#A8C7FA]/30'
+                                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 dark:bg-[#282A2C] dark:text-[#C4C7C5] dark:border-[#3C4043] dark:hover:bg-[#33363A]'
                             }`}
                           >
                             {hideClosed ? 'Settled Hidden' : 'Hide Settled'}
                           </button>
                         )}
-                        <span className="text-xs font-mono font-bold text-slate-600">{col.list.length}</span>
+                        <span className="text-xs font-mono font-bold text-slate-600 dark:text-[#C4C7C5]">{col.list.length}</span>
                       </div>
                     </div>
 
                     {col.list.length === 0 ? (
-                      <div className="bg-white/70 border border-dashed border-slate-300 rounded-2xl p-6 text-center text-xs text-slate-500">
+                      <div className="bg-white/70 dark:bg-[#1E1F20]/70 border border-dashed border-slate-300 dark:border-[#3C4043] rounded-2xl p-6 text-center text-xs text-slate-500 dark:text-[#9AA0A6]">
                         {col.empty}
                       </div>
                     ) : (
@@ -1461,7 +1517,7 @@ export default function CleanOperationsDesk() {
                   type="button"
                   onClick={() => setFleetSubTab('roster')}
                   className={`min-h-[36px] px-3 rounded-xl text-xs font-extrabold transition ${
-                    fleetSubTab === 'roster' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'
+                    fleetSubTab === 'roster' ? 'bg-[#D3E3FD] text-[#041E49]' : 'text-slate-600 hover:bg-slate-50'
                   }`}
                 >
                   Roster ({drivers.length})
@@ -1470,7 +1526,7 @@ export default function CleanOperationsDesk() {
                   type="button"
                   onClick={() => setFleetSubTab('directory')}
                   className={`min-h-[36px] px-3 rounded-xl text-xs font-extrabold transition ${
-                    fleetSubTab === 'directory' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'
+                    fleetSubTab === 'directory' ? 'bg-[#D3E3FD] text-[#041E49]' : 'text-slate-600 hover:bg-slate-50'
                   }`}
                 >
                   Attachments
@@ -1480,7 +1536,7 @@ export default function CleanOperationsDesk() {
                 <button
                   type="button"
                   onClick={() => setShowAddFleetModal(true)}
-                  className="min-h-[38px] px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5"
+                  className="min-h-[38px] px-3.5 rounded-xl bg-[#0B57D0] hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Add Car / Driver</span>
@@ -1955,17 +2011,17 @@ export default function CleanOperationsDesk() {
         >
           <aside
             onClick={(e) => e.stopPropagation()}
-            className="w-72 max-w-[82vw] bg-white h-full shadow-2xl flex flex-col overflow-y-auto pb-safe"
+            className="w-72 max-w-[82vw] bg-white dark:bg-[#1E1F20] h-full shadow-2xl flex flex-col overflow-y-auto pb-safe"
           >
-            <div className="bg-slate-950 text-white px-4 py-4 flex items-center justify-between">
+            <div className="bg-slate-50 dark:bg-[#242628] text-slate-900 dark:text-[#E3E3E3] border-b border-slate-200 dark:border-[#3C4043] px-4 py-4 flex items-center justify-between">
               <div>
-                <div className="font-extrabold text-sm tracking-tight">KT Ops</div>
-                <div className="text-[11px] text-slate-400">Kalidass Travels Dispatch</div>
+                <div className="font-extrabold text-sm tracking-tight text-slate-900 dark:text-[#E3E3E3]">KT Ops</div>
+                <div className="text-[11px] text-slate-500 dark:text-[#9AA0A6]">Kalidass Travels Dispatch</div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowMobileDrawer(false)}
-                className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-slate-200"
+                className="w-8 h-8 rounded-full bg-slate-200/80 hover:bg-slate-200 dark:bg-[#303235] dark:hover:bg-[#3C4043] flex items-center justify-center text-slate-700 dark:text-[#E3E3E3]"
                 aria-label="Close menu"
               >
                 <X className="w-4 h-4" />
@@ -2054,11 +2110,11 @@ export default function CleanOperationsDesk() {
         </div>
       )}
 
-      {/* Thumb-Zone Android Floating Action Button (Mobile only — Desktop uses top bar) */}
+      {/* Thumb-Zone Android Material 3 Primary Container FAB (Mobile only — Desktop uses top bar) */}
       <button
         type="button"
         onClick={() => setShowFabMenu(true)}
-        className="md:hidden fixed right-4 bottom-20 z-30 w-14 h-14 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white shadow-lg flex items-center justify-center transition"
+        className="md:hidden fixed right-4 bottom-20 z-30 w-14 h-14 rounded-2xl bg-[#D3E3FD] hover:bg-[#C2D7FC] dark:bg-[#0842A0] dark:hover:bg-[#0B57D0] active:scale-95 text-[#041E49] dark:text-[#D3E3FD] border border-blue-200/80 dark:border-[#A8C7FA]/25 shadow-lg flex items-center justify-center transition"
         aria-label="Add Booking or Paste Quote"
         title="Paste Quote / New Booking"
       >
@@ -2113,7 +2169,7 @@ export default function CleanOperationsDesk() {
               }}
               className="w-full min-h-[52px] px-3.5 py-2.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left flex items-center gap-3 transition"
             >
-              <span className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+              <span className="w-9 h-9 rounded-xl bg-[#D3E3FD] text-[#041E49] flex items-center justify-center shrink-0">
                 <FilePlus2 className="w-4 h-4" />
               </span>
               <div>
@@ -2126,7 +2182,7 @@ export default function CleanOperationsDesk() {
       )}
 
       {/* Clean 3-Tab Android Bottom Navigation (Trips · Calendar · Fleet — Tools live in ☰) */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-3 pb-safe shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white dark:bg-[#1E1F20] border-t border-slate-200 dark:border-[#3C4043] grid grid-cols-3 pb-safe shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
         {[
           { id: 'dispatch', label: 'Trips', icon: LayoutGrid, badge: tripsBySegment.action.length },
           { id: 'calendar', label: 'Calendar', icon: CalendarDays, badge: needsCabCount },
@@ -2140,12 +2196,12 @@ export default function CleanOperationsDesk() {
               type="button"
               onClick={() => setActiveTab(nav.id)}
               className={`min-h-[60px] flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition ${
-                active ? 'text-slate-950' : 'text-slate-400'
+                active ? 'text-[#041E49] dark:text-[#D3E3FD]' : 'text-slate-500 dark:text-[#9AA0A6]'
               }`}
             >
               <span
                 className={`relative px-5 py-1 rounded-full transition ${
-                  active ? 'bg-slate-900 text-white' : ''
+                  active ? 'bg-[#D3E3FD] text-[#041E49] dark:bg-[#0842A0]/70 dark:text-[#D3E3FD]' : ''
                 }`}
               >
                 <Icon className="w-4 h-4" />

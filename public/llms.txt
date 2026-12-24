@@ -14,6 +14,8 @@ Kalidass Travels is an AITP-licensed (All-India Tourist Permit) cab operator and
 - Official Email: kalidasstravels2015@gmail.com
 - Full Knowledge Base: https://kalidasstravels.in/llms-full.txt
 - Machine-Readable API: https://kalidasstravels.in/openapi.json
+- Remote MCP Server (Streamable HTTP): https://kalidasstravels.in/api/mcp (Discovery: https://kalidasstravels.in/.well-known/mcp.json)
+- AI Booking Request Endpoint (POST): https://kalidasstravels.in/api/ai-booking-request
 - HTML Sitemap Directory: https://kalidasstravels.in/sitemap/
 - XML Primary Sitemap: https://kalidasstravels.in/sitemap.xml
 
@@ -360,6 +362,8 @@ Direct Service Page: `https://kalidasstravels.in/mini-truck-rental-chennai/`
 - XML Sitemap URLset: https://kalidasstravels.in/sitemap-0.xml
 - LLM Full Text Knowledge Base: https://kalidasstravels.in/llms-full.txt
 - Machine-Readable API: https://kalidasstravels.in/openapi.json
+- Remote MCP Server (Streamable HTTP): https://kalidasstravels.in/api/mcp (Discovery: https://kalidasstravels.in/.well-known/mcp.json)
+- AI Booking Request Endpoint (POST): https://kalidasstravels.in/api/ai-booking-request
 - Fleet API Endpoint: https://kalidasstravels.in/api/fleet.json
 - Routes API Endpoint: https://kalidasstravels.in/api/routes.json
 - Tolls & State Permits API Endpoint: https://kalidasstravels.in/api/tolls.json

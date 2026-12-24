@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Car, MapPin, Calendar, Check, ArrowUpDown,
   ChevronDown, Info, User, X, Minus, Plus,
-  CheckCircle2, Clock, AlertCircle, Phone
+  CheckCircle2, Clock, AlertCircle, Phone, Moon
 } from 'lucide-react';
 import LocationPicker from './LocationPicker';
 import WhatsAppButton from './react/WhatsAppButton.jsx';
@@ -15,7 +15,7 @@ import { trackCalculatorQuote, markQuoteConverted, trackEvent } from '../lib/ana
 import { getNextQuotationId, peekNextQuotationId } from '../utils/sequenceGenerator';
 import { useVirtualKeyboard } from '../hooks/useVirtualKeyboard';
 
-// ── Calibrated highway distances from Chennai (km) ────────────────────────
+// ── Calibrated highway distances from Chennai (km) — Offline fallback when Routes API is unavailable ──
 const COMMON_DISTANCES = {
   'pondicherry': 151, 'puducherry': 151, 'karaikal': 295, 'thiruvettakudy': 285, 'nitpy': 285, 'thirunallar': 295, 'bangalore': 346,
   'bengaluru': 346, 'tirupati': 135, 'tirupathi': 135, 'vellore': 137, 'kanchipuram': 75,
@@ -35,7 +35,7 @@ const COMMON_DISTANCES = {
   'cochin': 690, 'trivandrum': 750, 'thiruvananthapuram': 750, 'sabarimala': 650, 'guruvayur': 635,
 };
 
-// ── Coordinates for inter-city routes when neither origin nor dest is Chennai ──
+// ── Coordinates for inter-city routes when neither origin nor dest is Chennai (offline fallback) ──
 const CITY_COORDS = {
   'chennai': [13.0827, 80.2707], 'pondicherry': [11.9416, 79.8083], 'puducherry': [11.9416, 79.8083],
   'bangalore': [12.9716, 77.5946], 'bengaluru': [12.9716, 77.5946], 'tirupati': [13.6288, 79.4192],
@@ -71,12 +71,49 @@ const POPULAR_DESTINATIONS = [
 ];
 
 const LOCAL_PACKAGES = [
-  { key: '4h', label: '4 Hrs City Duty', hours: 4, fare: 750, extraHr: 120, note: 'Errands, airport drop, hospital visits' },
-  { key: '8h', label: '8 Hrs Full Day', hours: 8, fare: 1200, extraHr: 120, note: 'Meetings, functions, full-day city use' },
+  { key: '4h',  label: '4 Hrs City Duty',  hours: 4,  fare: 750,  extraHr: 120, note: 'Errands, airport drop, hospital visits' },
+  { key: '8h',  label: '8 Hrs Full Day',   hours: 8,  fare: 1200, extraHr: 120, note: 'Meetings, functions, full-day city use' },
+  { key: '12h', label: '12 Hrs Extended',  hours: 12, fare: 1650, extraHr: 120, note: 'Weddings, full-day multi-stop city use' },
 ];
 
-const ADVANCE_AMOUNT = 500;
-const OFFICIAL_UPI_ID = 'saravn.appu@okhdfcbank';
+const ADVANCE_AMOUNT   = tariffConfig.policies?.advance || 500;
+const OFFICIAL_UPI_ID  = tariffConfig.policies?.upi_id || 'saravn.appu@okhdfcbank';
+const NIGHT_ALLOWANCE  = tariffConfig.policies?.night_driving_charge || 150;
+const FOOD_PER_DAY     = tariffConfig.acting_drivers?.food_per_day || 300;
+const STAY_PER_NIGHT   = tariffConfig.acting_drivers?.stay_per_night || 300;
+
+// ── Vehicle data (from Single Master Tariff) ──
+const VEHICLES = tariffConfig.acting_drivers?.vehicles || [
+  { key: 'hatchback', label: 'Hatchback & Sedan', models: 'Dzire, Etios, Honda City, Verna', bata: 1400 },
+  { key: 'suv',       label: 'Compact SUV / MPV', models: 'Ertiga, Creta, Seltos, Carens',   bata: 1500 },
+  { key: 'premium',   label: 'Premium SUV / MUV', models: 'Innova Crysta, Fortuner, Safari', bata: 1600 },
+  { key: 'luxury',    label: 'Luxury European',   models: 'BMW, Mercedes-Benz, Audi',        bata: 1900 },
+];
+
+const CHENNAI_FORMS = [
+  'chennai', 'airport', 'tambaram', 'guindy', 'koyambedu', 'egmore', 'central',
+  'pallavaram', 'velachery', 'porur', 'annanagar', 'anna nagar', 't nagar', 't. nagar',
+  'sholinganallur', 'omr', 'ecr', 'perungudi', 'thiruvanmiyur', 'adyar', 'mylapore',
+  'chromepet', 'medavakkam', 'madipakkam', 'alandur', 'vadapalani', 'ambattur', 'avadi',
+  'poonamallee', 'kolathur', 'redhills', 'kilpauk', 'nungambakkam', 'triplicane', 'royapettah',
+  'pallikaranai', 'vandalur', 'guduvanchery', 'siruseri', 'navalur', 'meenambakkam'
+];
+
+const isChennaiArea = (str) => {
+  const s = (str || '').toLowerCase().trim();
+  if (!s) return false;
+  return CHENNAI_FORMS.some(k => s.includes(k));
+};
+
+const isNightReportingTime = (timeStr) => {
+  if (!timeStr) return false;
+  const parts = String(timeStr).split(':');
+  if (parts.length < 1) return false;
+  const hour = parseInt(parts[0], 10);
+  if (Number.isNaN(hour)) return false;
+  // Official night window: 10:00 PM (22:00) to 4:59 AM (before 05:00)
+  return hour >= 22 || hour < 5;
+};
 
 const calcRoadDistanceKm = ([lat1, lon1], [lat2, lon2]) => {
   const R = 6371;
@@ -90,19 +127,17 @@ const calcRoadDistanceKm = ([lat1, lon1], [lat2, lon2]) => {
   return Math.max(25, Math.round(R * c * 1.25));
 };
 
-const CHENNAI_FORMS = [
-  'chennai', 'airport', 'tambaram', 'guindy', 'koyambedu', 'egmore', 'central',
-  'pallavaram', 'velachery', 'porur', 'annanagar', 'anna nagar', 't nagar', 't. nagar',
-  'sholinganallur', 'omr', 'ecr', 'perungudi', 'thiruvanmiyur', 'adyar', 'mylapore',
-  'chromepet', 'medavakkam', 'madipakkam', 'alandur', 'vadapalani', 'ambattur', 'avadi',
-  'poonamallee', 'kolathur', 'redhills', 'kilpauk', 'nungambakkam', 'triplicane', 'royapettah',
-  'pallikaranai', 'vandalur', 'guduvanchery', 'siruseri', 'navalur', 'meenambakkam'
-];
-
 const estimateReturnBusFare = (km) => Math.max(150, Math.round((km * 1.1) / 10) * 10);
 
+const getMinRoundTripDays = (distKm) => {
+  if (!distKm || distKm <= 0) return 1;
+  if (distKm > 520) return 3;
+  if (distKm > 220) return 2;
+  return 1;
+};
+
 const getOneWayTier = (distKm) => {
-  const km = distKm || 150;
+  const km = Number(distKm) || 0;
   if (km > 650) {
     return { bataMultiplier: 2.5, foodMultiplier: 2, bataDaysLabel: '2.5 Days', tierNote: '>650 km Ultra-Long Return' };
   }
@@ -115,13 +150,28 @@ const getOneWayTier = (distKm) => {
   return { bataMultiplier: 1, foodMultiplier: 1, bataDaysLabel: '1 Day', tierNote: '' };
 };
 
+const extractPlainCoords = (placeOrCoords) => {
+  if (!placeOrCoords) return null;
+  const loc = placeOrCoords.geometry?.location || placeOrCoords;
+  if (!loc) return null;
+  const lat = typeof loc.lat === 'function' ? loc.lat() : Number(loc.lat);
+  const lng = typeof loc.lng === 'function' ? loc.lng() : Number(loc.lng);
+  if (Number.isFinite(lat) && Number.isFinite(lng)) return { lat, lng };
+  return null;
+};
+
 const findKnownDistance = (origin, dest) => {
   const o = (origin || '').toLowerCase().trim();
   const d = (dest || '').toLowerCase().trim();
-  if (!o && !d) return null;
+  if (!o || !d) return null;
 
-  const isOChennai = CHENNAI_FORMS.some(k => o.includes(k));
-  const isDChennai = CHENNAI_FORMS.some(k => d.includes(k));
+  const isOChennai = isChennaiArea(o);
+  const isDChennai = isChennaiArea(d);
+
+  // Both inside Chennai Metro -> signal local trip rather than fabricating outstation fare
+  if (isOChennai && isDChennai) {
+    return { distance: 0, setcFare: 0, isLocalChennai: true };
+  }
 
   const oNorm = isOChennai ? `${o} chennai` : o;
   const dNorm = isDChennai ? `${d} chennai` : d;
@@ -138,32 +188,30 @@ const findKnownDistance = (origin, dest) => {
            /609\d{3}/.test(str);
   };
 
-  if ((isOChennai || isDChennai) && !(isOChennai && isDChennai)) {
+  if (isOChennai || isDChennai) {
     const target = isOChennai ? d : o;
     if (isKaraikalEnclave(target)) {
       return { distance: 285, setcFare: 330 };
     }
   }
 
-  // 1. tnBusFares table lookup (when one side is Chennai and the other is outstation)
-  if (o && d && !(isOChennai && isDChennai)) {
-    const matches = tnBusFares.filter(r =>
-      (oNorm.includes(r.source) && dNorm.includes(r.destination)) ||
-      (oNorm.includes(r.destination) && dNorm.includes(r.source))
-    );
-    if (matches.length > 0) {
-      const target = isOChennai ? d : o;
-      let best = matches[0];
-      if (isKaraikalEnclave(target)) {
-        const kMatch = matches.find(m => m.destination === 'karaikal' || m.destination === 'thiruvettakudy' || m.destination === 'nitpy');
-        best = kMatch || { distanceKm: 285, setcFare: 330 };
-      } else {
-        best = matches.reduce((longest, curr) =>
-          (curr.destination.length > longest.destination.length ? curr : longest), matches[0]
-        );
-      }
-      return { distance: best.distanceKm, setcFare: best.setcFare };
+  // 1. tnBusFares table lookup (official SETC fare + calibrated distance)
+  const matches = tnBusFares.filter(r =>
+    (oNorm.includes(r.source) && dNorm.includes(r.destination)) ||
+    (oNorm.includes(r.destination) && dNorm.includes(r.source))
+  );
+  if (matches.length > 0) {
+    const target = isOChennai ? d : o;
+    let best = matches[0];
+    if (isKaraikalEnclave(target)) {
+      const kMatch = matches.find(m => m.destination === 'karaikal' || m.destination === 'thiruvettakudy' || m.destination === 'nitpy');
+      best = kMatch || { distanceKm: 285, setcFare: 330 };
+    } else {
+      best = matches.reduce((longest, curr) =>
+        (curr.destination.length > longest.destination.length ? curr : longest), matches[0]
+      );
     }
+    return { distance: best.distanceKm, setcFare: best.setcFare };
   }
 
   const matchesWord = (text, keyword) => {
@@ -173,11 +221,8 @@ const findKnownDistance = (origin, dest) => {
   };
 
   // 2. One side is Chennai Metro and the other is a known city
-  if ((isOChennai || isDChennai) && !(isOChennai && isDChennai)) {
+  if (isOChennai || isDChennai) {
     const other = isOChennai ? d : o;
-    if (isKaraikalEnclave(other)) {
-      return { distance: 285, setcFare: 330 };
-    }
     const sortedCities = Object.entries(COMMON_DISTANCES).sort((a, b) => b[0].length - a[0].length);
     for (const [city, km] of sortedCities) {
       if (other && matchesWord(other, city)) {
@@ -190,7 +235,7 @@ const findKnownDistance = (origin, dest) => {
   }
 
   // 3. Inter-city lookup when neither origin nor destination is Chennai
-  if (o && d && !isOChennai && !isDChennai) {
+  if (!isOChennai && !isDChennai) {
     let coordO = null, coordD = null, cityO = null, cityD = null;
     const sortedCoords = Object.entries(CITY_COORDS).sort((a, b) => b[0].length - a[0].length);
     for (const [city, coords] of sortedCoords) {
@@ -203,24 +248,8 @@ const findKnownDistance = (origin, dest) => {
     }
   }
 
-  // 4. Both inside Chennai Metro
-  if (isOChennai && isDChennai) {
-    return { distance: 35, setcFare: 150 };
-  }
-
   return null;
 };
-
-// ── Vehicle data (from Single Master Tariff) ──
-const VEHICLES = tariffConfig.acting_drivers?.vehicles || [
-  { key: 'hatchback', label: 'Hatchback & Sedan', models: 'Dzire, Etios, Honda City, Verna', bata: 1400 },
-  { key: 'suv',       label: 'Compact SUV / MPV', models: 'Ertiga, Creta, Seltos, Carens',   bata: 1500 },
-  { key: 'premium',   label: 'Premium SUV / MUV', models: 'Innova Crysta, Fortuner, Safari', bata: 1600 },
-  { key: 'luxury',    label: 'Luxury European',   models: 'BMW, Mercedes-Benz, Audi',        bata: 1900 },
-];
-
-const FOOD_PER_DAY   = tariffConfig.acting_drivers?.food_per_day || 300;
-const STAY_PER_NIGHT = tariffConfig.acting_drivers?.stay_per_night || 300;
 
 export default function DriverFeeEstimator({
   title    = 'Outstation Driver Estimator',
@@ -240,14 +269,15 @@ export default function DriverFeeEstimator({
   const [reportingTime, setReportingTime] = useState('06:00');
   const [pickup,        setPickup]        = useState('');
   const [drop,          setDrop]          = useState('');
-  const [days,          setDays]          = useState(2);
+  const [days,          setDays]          = useState(1);
+  const [userEditedDays, setUserEditedDays] = useState(false);
   const [foodProvided,  setFoodProvided]  = useState(false);
   const [stayProvided,  setStayProvided]  = useState(false);
   const [loading,       setLoading]       = useState(false);
   const [showResult,    setShowResult]    = useState(false);
-  const [showFeeBreakup, setShowFeeBreakup] = useState(false);
   const [result,        setResult]        = useState(null);
   const [error,         setError]         = useState('');
+  const [suggestLocalSwitch, setSuggestLocalSwitch] = useState(false);
   const [fieldErrors,   setFieldErrors]   = useState({});
   const [guidedField,   setGuidedField]   = useState(null);
   const [statusAnnouncement, setStatusAnnouncement] = useState('');
@@ -260,7 +290,6 @@ export default function DriverFeeEstimator({
   const dropRef         = useRef(null);
   const pickupPlaceRef  = useRef(null);
   const dropPlaceRef    = useRef(null);
-  const autocompleteRef = useRef(false);
   const resultRef       = useRef(null);
   const guidedTimerRef  = useRef(null);
 
@@ -275,6 +304,7 @@ export default function DriverFeeEstimator({
 
   const vehicle  = VEHICLES.find(v => v.key === vehicleKey) || VEHICLES[0];
   const localPkg = LOCAL_PACKAGES.find(p => p.key === localPkgKey) || LOCAL_PACKAGES[0];
+  const isNightDuty = isNightReportingTime(reportingTime);
 
   const triggerGuidedFieldHighlight = useCallback((fieldKey) => {
     if (!fieldKey) return;
@@ -386,9 +416,13 @@ export default function DriverFeeEstimator({
 
   useEffect(() => {
     setQuoteRefId(peekNextQuotationId());
-    if (typeof fetch === 'function') {
+    const isStaticLocalhost =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
+      window.location.port === '4321';
+    if (typeof fetch === 'function' && !isStaticLocalhost) {
       fetch('/api/next-quote-id')
-        .then(res => res.json())
+        .then(res => (res.ok ? res.json() : null))
         .then(data => {
           if (data && data.quoteId) setQuoteRefId(data.quoteId);
         })
@@ -396,8 +430,104 @@ export default function DriverFeeEstimator({
     }
   }, []);
 
+  // ── Per-Element Google Places Autocomplete (survives tab switches & lazy load) ──
+  const initAutocomplete = useCallback(() => {
+    if (typeof window === 'undefined' || !window.google?.maps?.places?.Autocomplete) return;
+
+    const opts = {
+      componentRestrictions: { country: 'in' },
+      fields: ['name', 'formatted_address', 'address_components', 'geometry'],
+    };
+
+    const attach = (inputRef, onSelect) => {
+      const el = inputRef?.current;
+      if (!el || el.dataset.googleAttached === 'true') return;
+      try {
+        const ac = new window.google.maps.places.Autocomplete(el, opts);
+        ac.addListener('place_changed', () => {
+          const p = ac.getPlace();
+          const formatted = formatPickedPlaceName(p);
+          // Guard: never wipe typed text if user pressed Enter without selecting a dropdown suggestion
+          if (formatted) {
+            onSelect(formatted, p);
+          }
+          try { el.blur(); } catch (_) {}
+        });
+        el.addEventListener('blur', () => {
+          setTimeout(() => {
+            if (document.activeElement !== el) {
+              document.querySelectorAll('.pac-container').forEach((pac) => {
+                pac.style.display = 'none';
+              });
+            }
+          }, 220);
+        });
+        el.dataset.googleAttached = 'true';
+      } catch (_) {}
+    };
+
+    attach(pickupRef, (formatted, place) => {
+      pickupPlaceRef.current = place;
+      setPickup(formatted);
+      setShowResult(false);
+      setError('');
+      setSuggestLocalSwitch(false);
+      setFieldErrors(prev => ({ ...prev, pickup: undefined }));
+      if (activeTabRef.current !== 'local' && !dropValRef.current.trim()) {
+        focusFieldSafely(dropRef, {
+          allowTouchKeyboard: false,
+          fieldKey: 'drop',
+          announce: 'Pickup set. Enter your destination.',
+        });
+      }
+    });
+
+    attach(dropRef, (formatted, place) => {
+      dropPlaceRef.current = place;
+      setDrop(formatted);
+      setUserEditedDays(false);
+      setShowResult(false);
+      setError('');
+      setSuggestLocalSwitch(false);
+      setFieldErrors(prev => ({ ...prev, drop: undefined }));
+      if (!pickupValRef.current.trim()) {
+        focusFieldSafely(pickupRef, {
+          allowTouchKeyboard: false,
+          fieldKey: 'pickup',
+          announce: 'Destination set. Enter your pickup location.',
+        });
+      }
+    });
+  }, [focusFieldSafely]);
+
+  // Attach autocomplete on mount, on Google Maps load, and whenever activeTab mounts a fresh drop <input>
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    if (window.google?.maps?.places?.Autocomplete) {
+      initAutocomplete();
+    } else {
+      loadGoogleMaps().then(() => initAutocomplete()).catch(() => {});
+    }
+
+    const onLoaded = () => initAutocomplete();
+    window.addEventListener('google-maps-loaded', onLoaded);
+
+    const pollId = setInterval(() => {
+      if (window.google?.maps?.places?.Autocomplete) {
+        initAutocomplete();
+        clearInterval(pollId);
+      }
+    }, 300);
+
+    return () => {
+      window.removeEventListener('google-maps-loaded', onLoaded);
+      clearInterval(pollId);
+    };
+  }, [activeTab, initAutocomplete]);
+
   const handlePinClick = (field = 'pickup') => {
-    loadGoogleMaps().catch(() => {});
+    loadGoogleMaps().then(() => initAutocomplete()).catch(() => {});
     setPickerField(field);
     setLocationPickerOpen(true);
   };
@@ -413,12 +543,13 @@ export default function DriverFeeEstimator({
         focusFieldSafely(dropRef, {
           allowTouchKeyboard: false,
           fieldKey: 'drop',
-          announce: 'Pickup selected. Enter your drop location.',
+          announce: 'Pickup selected. Enter your destination.',
         });
       }
     } else {
       dropPlaceRef.current = placeMeta;
       setDrop(clean);
+      setUserEditedDays(false);
       setFieldErrors(prev => ({ ...prev, drop: undefined }));
       if (clean && !pickupValRef.current.trim()) {
         focusFieldSafely(pickupRef, {
@@ -428,15 +559,23 @@ export default function DriverFeeEstimator({
         });
       }
     }
+    setError('');
+    setSuggestLocalSwitch(false);
     setShowResult(false);
     setLocationPickerOpen(false);
   };
 
   const handleLocationFocus = (e) => {
-    loadGoogleMaps().catch(() => {});
     const inputEl = e.currentTarget;
-    if (typeof window !== 'undefined' && (window.innerWidth <= 768 || 'ontouchstart' in window || navigator.maxTouchPoints > 0)) {
-      scrollInputAboveKeyboard(inputEl, 250);
+    if (typeof window !== 'undefined') {
+      if (window.google?.maps?.places?.Autocomplete) {
+        initAutocomplete();
+      } else {
+        loadGoogleMaps().then(() => initAutocomplete()).catch(() => {});
+      }
+      if (window.innerWidth <= 768 || 'ontouchstart' in window || navigator.maxTouchPoints > 0) {
+        scrollInputAboveKeyboard(inputEl, 250);
+      }
     }
   };
 
@@ -450,15 +589,19 @@ export default function DriverFeeEstimator({
     pickupPlaceRef.current = prevDropPlace;
     dropPlaceRef.current = prevPickupPlace;
     setFieldErrors({});
+    setError('');
+    setSuggestLocalSwitch(false);
     setShowResult(false);
-    setStatusAnnouncement('Pickup and drop locations swapped.');
+    setStatusAnnouncement('Pickup and destination locations swapped.');
   };
 
   const handlePopularChipClick = (cityName) => {
     dropPlaceRef.current = null;
     setDrop(cityName);
+    setUserEditedDays(false);
     setFieldErrors(prev => ({ ...prev, drop: undefined }));
     setError('');
+    setSuggestLocalSwitch(false);
     setShowResult(false);
     if (!pickupValRef.current.trim()) {
       focusFieldSafely(pickupRef, {
@@ -470,58 +613,6 @@ export default function DriverFeeEstimator({
       setStatusAnnouncement(`Destination set to ${cityName}.`);
     }
   };
-
-  // ── Google Maps Autocomplete ───────────────────────────────────────────
-  useEffect(() => {
-    loadGoogleMaps().catch(() => {});
-    const init = () => {
-      if (autocompleteRef.current) return;
-      if (!window.google?.maps?.places) return;
-      const opts = { componentRestrictions: { country: 'in' }, fields: ['name', 'formatted_address', 'address_components', 'geometry'] };
-      if (pickupRef.current) {
-        const ac = new window.google.maps.places.Autocomplete(pickupRef.current, opts);
-        ac.addListener('place_changed', () => {
-          const p = ac.getPlace();
-          pickupPlaceRef.current = p;
-          const formatted = formatPickedPlaceName(p);
-          setPickup(formatted);
-          setShowResult(false);
-          setFieldErrors(prev => ({ ...prev, pickup: undefined }));
-          if (formatted && activeTabRef.current !== 'local' && !dropValRef.current.trim()) {
-            focusFieldSafely(dropRef, {
-              allowTouchKeyboard: false,
-              fieldKey: 'drop',
-              announce: 'Pickup set. Enter your drop location.',
-            });
-          }
-        });
-      }
-      if (dropRef.current) {
-        const ac = new window.google.maps.places.Autocomplete(dropRef.current, opts);
-        ac.addListener('place_changed', () => {
-          const p = ac.getPlace();
-          dropPlaceRef.current = p;
-          const formatted = formatPickedPlaceName(p);
-          setDrop(formatted);
-          setShowResult(false);
-          setFieldErrors(prev => ({ ...prev, drop: undefined }));
-          if (formatted && !pickupValRef.current.trim()) {
-            focusFieldSafely(pickupRef, {
-              allowTouchKeyboard: false,
-              fieldKey: 'pickup',
-              announce: 'Destination set. Enter your pickup location.',
-            });
-          }
-        });
-      }
-      autocompleteRef.current = true;
-    };
-    window.addEventListener('google-maps-loaded', init);
-    const id = setInterval(() => {
-      if (window.google?.maps?.places) { init(); clearInterval(id); }
-    }, 300);
-    return () => { window.removeEventListener('google-maps-loaded', init); clearInterval(id); };
-  }, [focusFieldSafely]);
 
   const formatTime12h = (timeVal) => {
     if (!timeVal) return '';
@@ -535,47 +626,63 @@ export default function DriverFeeEstimator({
     return `${String(formattedHours).padStart(2, '0')}:${mins} ${ampm}`;
   };
 
-  // Clean, plain-label WhatsApp quote builder (RULES.md §20 & communication-tone.md §7-9)
-  const buildWhatsApp = useCallback((type, total, calcDays, distKm, tier = null, foodProv = false, stayProv = false, refId = quoteRefId, pkgObj = localPkg) => {
-    const balance = Math.max(0, total - ADVANCE_AMOUNT);
+  // Clean, receipt-style WhatsApp quote builder (RULES.md §19 & §20)
+  const buildWhatsApp = useCallback((resObj, refId = quoteRefId) => {
     const gearLabel = gear === 'automatic' ? 'Automatic (AT / DCT / EV)' : 'Manual (MT)';
     const formattedTime = formatTime12h(reportingTime);
-    const schedStr = travelDate ? `${travelDate}${formattedTime ? `, ${formattedTime}` : ''}` : (formattedTime ? formattedTime : 'To be confirmed');
+    const schedStr = travelDate
+      ? `${travelDate}${formattedTime ? `, ${formattedTime}` : ''}`
+      : (formattedTime || 'To be confirmed');
 
-    if (type === 'local') {
+    if (resObj.type === 'local') {
+      const nightLine = resObj.nightCharge > 0
+        ? `• Night Duty Allowance (10 PM–5 AM): ₹${resObj.nightCharge}\n`
+        : '';
       const msg =
         `*KALIDASS TRAVELS*\n` +
-        `Acting Driver — Local City Duty (${pkgObj.label})\n` +
+        `Acting Driver — Local City Duty (${resObj.pkgLabel})\n` +
         `Ref: ${refId}\n` +
         `Pickup: ${pickup.trim() || 'Chennai'}\n` +
         `Date & Time: ${schedStr}\n` +
         `Car: ${vehicle.label} (${gearLabel})\n\n` +
-        `*BILLING (${pkgObj.hours} HRS PACKAGE)*\n` +
-        `• City Duty (${pkgObj.hours} Hrs): ₹${pkgObj.fare.toLocaleString('en-IN')}\n` +
-        `• Extra Hour: ₹${pkgObj.extraHr}/hr (if > ${pkgObj.hours} hrs)\n` +
-        `*Total Fare: ₹${total.toLocaleString('en-IN')}*\n` +
+        `*BILLING (${resObj.hours} HRS PACKAGE)*\n` +
+        `• City Duty (${resObj.hours} Hrs): ₹${resObj.baseFare.toLocaleString('en-IN')}\n` +
+        nightLine +
+        `• Extra Hour: ₹${resObj.extraHr}/hr (if > ${resObj.hours} hrs)\n` +
+        `*Total Fare: ₹${resObj.total.toLocaleString('en-IN')}*\n` +
         `(Driver only — fuel, tolls & parking by car owner)\n\n` +
         `*TO CONFIRM*\n` +
         `• Advance now: ₹${ADVANCE_AMOUNT} (UPI: ${OFFICIAL_UPI_ID})\n` +
-        `• Balance to driver: ₹${balance.toLocaleString('en-IN')}\n` +
+        `• Balance to driver: ₹${resObj.balance.toLocaleString('en-IN')}\n` +
         `Call: +91 89395 39211`;
       return buildWhatsAppUrl(msg, isOperatorMode && operatorCallerPhone ? operatorCallerPhone : undefined);
     }
 
-    const route = drop.trim() ? `${pickup.trim()} ➔ ${drop.trim()}` : pickup.trim();
-    const distStr = distKm ? ` (~${type === 'round' ? distKm * 2 : distKm} km)` : '';
-    const tripLabel = type === 'round'
-      ? `Outstation Round Trip — ${calcDays} Day${calcDays > 1 ? 's' : ''}`
-      : `Outstation One-Way Drop${tier && tier.bataMultiplier > 1 ? ` (${tier.bataDaysLabel} Bata)` : ''}`;
+    const route = `${pickup.trim()} ➔ ${drop.trim()}`;
+    const distStr = resObj.distKm
+      ? ` (~${resObj.type === 'round' ? resObj.distKm * 2 : resObj.distKm} km)`
+      : '';
+    const tripLabel = resObj.type === 'round'
+      ? `Outstation Round Trip — ${resObj.days} Day${resObj.days > 1 ? 's' : ''}`
+      : `Outstation One-Way Drop${resObj.bataMultiplier > 1 ? ` (${resObj.bataDaysLabel} Bata)` : ''}`;
 
-    const foodNote = foodProv
-      ? 'Provided by customer (₹0)'
-      : 'Included in total';
-    const stayNote = type === 'round' && calcDays > 1
-      ? (stayProv ? 'Hotel driver dorm provided by customer (₹0)' : 'Included in total (₹300/night)')
-      : null;
+    const lines = [];
+    if (resObj.type === 'round') {
+      lines.push(`• Driver Bata (${resObj.days} ${resObj.days > 1 ? 'Days' : 'Day'} × ₹${resObj.bata.toLocaleString('en-IN')}): ₹${resObj.totalBata.toLocaleString('en-IN')}`);
+      lines.push(`• Driver Food (${resObj.days} ${resObj.days > 1 ? 'Days' : 'Day'}): ${resObj.foodProvided ? '₹0 (Provided by you)' : `₹${resObj.totalFood.toLocaleString('en-IN')}`}`);
+      if (resObj.nights > 0) {
+        lines.push(`• Night Stay (${resObj.nights} ${resObj.nights > 1 ? 'Nights' : 'Night'}): ${resObj.stayProvided ? '₹0 (Hotel dorm provided)' : `₹${resObj.totalStay.toLocaleString('en-IN')}`}`);
+      }
+    } else {
+      lines.push(`• Driver Bata (${resObj.bataDaysLabel || '1 Day'}): ₹${resObj.totalBata.toLocaleString('en-IN')}`);
+      lines.push(`• Driver Food: ${resObj.foodProvided ? '₹0 (Provided by you)' : `₹${resObj.totalFood.toLocaleString('en-IN')}`}`);
+      lines.push(`• Return Bus Ticket (SETC / Bus): ₹${resObj.busFare.toLocaleString('en-IN')}`);
+    }
+    if (resObj.nightCharge > 0) {
+      lines.push(`• Night Reporting Allowance (10 PM–5 AM): ₹${resObj.nightCharge}`);
+    }
 
-    const { pickupPin, directions } = buildMapsLinks(pickup.trim(), drop.trim(), type);
+    const { pickupPin, directions } = buildMapsLinks(pickup.trim(), drop.trim(), resObj.type);
     const mapsBlock = (pickupPin || directions)
       ? `\n\nMap Links:\n` +
         (pickupPin  ? `• Pickup Pin: ${pickupPin}\n` : '') +
@@ -590,36 +697,40 @@ export default function DriverFeeEstimator({
       `Date & Time: ${schedStr}\n` +
       `Car: ${vehicle.label} (${gearLabel})\n\n` +
       `*ESTIMATED FARE*\n` +
-      `• Driver Meals: ${foodNote}\n` +
-      (stayNote ? `• Driver Stay: ${stayNote}\n` : '') +
-      `*Total Fare: ₹${total.toLocaleString('en-IN')}*\n` +
+      `${lines.join('\n')}\n` +
+      `*Total Fare: ₹${resObj.total.toLocaleString('en-IN')}*\n` +
       `(Driver only — fuel, FASTag tolls & parking by car owner)\n\n` +
       `*TO CONFIRM*\n` +
       `• Advance now: ₹${ADVANCE_AMOUNT} (UPI: ${OFFICIAL_UPI_ID})\n` +
-      `• Balance to driver: ₹${balance.toLocaleString('en-IN')}\n` +
+      `• Balance to driver: ₹${resObj.balance.toLocaleString('en-IN')}\n` +
       `Call: +91 89395 39211` +
       mapsBlock;
 
     return buildWhatsAppUrl(msg, isOperatorMode && operatorCallerPhone ? operatorCallerPhone : undefined);
-  }, [drop, gear, isOperatorMode, localPkg, operatorCallerPhone, pickup, quoteRefId, reportingTime, travelDate, vehicle.label]);
+  }, [drop, gear, isOperatorMode, operatorCallerPhone, pickup, quoteRefId, reportingTime, travelDate, vehicle.label]);
 
-  // Pure result builder (used both on initial Calculate and for live-reactive Result modifiers)
-  const computeResultObject = useCallback((type, distKm, setcFare, targetDays, foodProv, stayProv, targetLocalPkgKey, refId) => {
+  // Pure result builder (used on Calculate and live-reactive modifiers in Results)
+  const computeResultObject = useCallback((type, distKm, durationMin, setcFare, targetDays, foodProv, stayProv, targetLocalPkgKey, refId) => {
+    const nightCharge = isNightReportingTime(reportingTime) ? NIGHT_ALLOWANCE : 0;
+
     if (type === 'local') {
       const pkg = LOCAL_PACKAGES.find(p => p.key === targetLocalPkgKey) || LOCAL_PACKAGES[0];
-      return {
+      const total = pkg.fare + nightCharge;
+      const baseObj = {
         type: 'local',
         pkgKey: pkg.key,
         pkgLabel: pkg.label,
         hours: pkg.hours,
+        baseFare: pkg.fare,
         extraHr: pkg.extraHr,
-        total: pkg.fare,
-        balance: Math.max(0, pkg.fare - ADVANCE_AMOUNT),
-        whatsapp: buildWhatsApp('local', pkg.fare, 1, null, null, false, false, refId, pkg),
+        nightCharge,
+        total,
+        balance: Math.max(0, total - ADVANCE_AMOUNT),
       };
+      return { ...baseObj, whatsapp: buildWhatsApp(baseObj, refId) };
     }
 
-    const minDaysForDist = type === 'round' && distKm ? (distKm > 520 ? 3 : distKm > 220 ? 2 : 1) : 1;
+    const minDaysForDist = type === 'round' ? getMinRoundTripDays(distKm) : 1;
     const rawDays = Math.max(1, parseInt(targetDays, 10) || 1);
     const d = type === 'round' ? Math.max(rawDays, minDaysForDist) : 1;
     const nights = Math.max(0, d - 1);
@@ -628,34 +739,37 @@ export default function DriverFeeEstimator({
       const totalBata = vehicle.bata * d;
       const totalFood = foodProv ? 0 : FOOD_PER_DAY * d;
       const totalStay = stayProv ? 0 : STAY_PER_NIGHT * nights;
-      const total = totalBata + totalFood + totalStay;
-      return {
+      const total = totalBata + totalFood + totalStay + nightCharge;
+      const baseObj = {
         type: 'round',
         distKm: distKm || null,
+        durationMin: durationMin || null,
         setcFare: setcFare || null,
         minRecommendedDays: minDaysForDist,
         bata: vehicle.bata,
         totalBata,
         totalFood,
         totalStay,
+        nightCharge,
         foodProvided: foodProv,
         stayProvided: stayProv,
         nights,
         days: d,
         total,
         balance: Math.max(0, total - ADVANCE_AMOUNT),
-        whatsapp: buildWhatsApp('round', total, d, distKm, null, foodProv, stayProv, refId),
       };
+      return { ...baseObj, whatsapp: buildWhatsApp(baseObj, refId) };
     }
 
     const tier = getOneWayTier(distKm);
     const totalBata = Math.round(vehicle.bata * tier.bataMultiplier);
     const totalFood = foodProv ? 0 : Math.round(FOOD_PER_DAY * tier.foodMultiplier);
-    const busFare = setcFare || (distKm ? estimateReturnBusFare(distKm) : 200);
-    const total = totalBata + totalFood + busFare;
-    return {
+    const busFare = setcFare || estimateReturnBusFare(distKm);
+    const total = totalBata + totalFood + busFare + nightCharge;
+    const baseObj = {
       type: 'oneway',
       distKm: distKm || null,
+      durationMin: durationMin || null,
       setcFare: setcFare || null,
       isLongDistance: tier.bataMultiplier > 1,
       bataMultiplier: tier.bataMultiplier,
@@ -666,19 +780,54 @@ export default function DriverFeeEstimator({
       totalBata,
       totalFood,
       busFare,
+      nightCharge,
       total,
       balance: Math.max(0, total - ADVANCE_AMOUNT),
       foodProvided: foodProv,
-      whatsapp: buildWhatsApp('oneway', total, 1, distKm, tier, foodProv, false, refId),
     };
-  }, [buildWhatsApp, vehicle.bata]);
+    return { ...baseObj, whatsapp: buildWhatsApp(baseObj, refId) };
+  }, [buildWhatsApp, reportingTime, vehicle.bata]);
 
-  // Live-reactive recalculation whenever secondary modifiers change while Results are visible
+  // Sync calculation payload to window + parent callback
+  const broadcastCalculation = useCallback((builtResult, refId) => {
+    const tripTypeLabel =
+      builtResult.type === 'local'
+        ? `Local City (${builtResult.pkgLabel})`
+        : builtResult.type === 'round'
+        ? `Round Trip (${builtResult.days} Days)`
+        : 'One Way Drop';
+
+    const calcData = {
+      quoteRefId: refId,
+      serviceTitle: `Acting Driver (${tripTypeLabel})`,
+      activeTab: 'driver',
+      pickup: pickup.trim() || 'Chennai',
+      destination: builtResult.type === 'local' ? builtResult.pkgLabel : (drop.trim() || 'Outstation'),
+      pickupDateTime: travelDate ? `${travelDate} ${reportingTime}` : '',
+      returnDateTime: '',
+      durationDays: builtResult.type === 'round' ? builtResult.days : 1,
+      vehicleName: vehicle.label,
+      passengers: 'Acting Driver',
+      distanceKm: builtResult.distKm ? (builtResult.type === 'round' ? builtResult.distKm * 2 : builtResult.distKm) : 0,
+      totalFare: builtResult.total,
+      formattedFare: `₹${builtResult.total.toLocaleString('en-IN')}`,
+      gear,
+      timestamp: Date.now()
+    };
+    if (typeof window !== 'undefined') {
+      window.__KT_CURRENT_CALCULATION = calcData;
+      window.dispatchEvent(new CustomEvent('kt_calculation_updated', { detail: calcData }));
+    }
+    onQuoteCalculated?.(calcData);
+  }, [drop, gear, onQuoteCalculated, pickup, reportingTime, travelDate, vehicle.label]);
+
+  // Live-reactive recalculation whenever modifiers change while Results are visible
   useEffect(() => {
     if (!showResult || !result) return;
     const updated = computeResultObject(
       result.type,
       result.distKm,
+      result.durationMin,
       result.setcFare,
       days,
       foodProvided,
@@ -687,18 +836,105 @@ export default function DriverFeeEstimator({
       quoteRefId
     );
     setResult(updated);
+    broadcastCalculation(updated, quoteRefId);
   }, [days, foodProvided, stayProvided, localPkgKey, vehicleKey, gear, travelDate, reportingTime]);
 
-  // ── Calculation Logic ─────────────────────────────────────────────────
-  const handleCalculate = () => {
+  const routeApiUnavailableRef = useRef(false);
+
+  // ── Google Routes API First (/api/route-distance), with offline fallback ──
+  const resolveOutstationRoute = async (originText, destText) => {
+    const known = findKnownDistance(originText, destText);
+
+    // Fast-path block: both pickup and drop are inside Chennai Metro
+    if (known?.isLocalChennai) {
+      return { distKm: 0, durationMin: 0, setcFare: 0, isLocalChennai: true };
+    }
+
+    const originCoords = extractPlainCoords(pickupPlaceRef.current);
+    const destCoords = extractPlainCoords(dropPlaceRef.current);
+    const isStaticLocalhost =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
+      window.location.port === '4321';
+
+    // Call /api/route-distance (Google Routes API v2) first on production / live servers,
+    // and on localhost whenever route is not already in the calibrated table.
+    const shouldCallRoutesApi =
+      typeof fetch === 'function' &&
+      !routeApiUnavailableRef.current &&
+      !(isStaticLocalhost && known && known.distance > 0 && !originCoords && !destCoords);
+
+    if (shouldCallRoutesApi) {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 5000) : null;
+      try {
+        const params = new URLSearchParams({
+          originText,
+          destText,
+        });
+        if (originCoords) {
+          params.set('originLat', String(originCoords.lat));
+          params.set('originLng', String(originCoords.lng));
+        }
+        if (destCoords) {
+          params.set('destLat', String(destCoords.lat));
+          params.set('destLng', String(destCoords.lng));
+        }
+        const res = await fetch(`/api/route-distance?${params.toString()}`, {
+          signal: controller?.signal,
+        });
+        if (timer) clearTimeout(timer);
+        if (res.status === 404) {
+          routeApiUnavailableRef.current = true;
+        } else if (res.ok) {
+          const data = await res.json();
+          const apiKm = Math.round(Number(data?.oneWayKm || data?.totalKm || 0));
+          const apiMins = Math.round(Number(data?.durationMinutes || 0));
+          if (apiKm > 0) {
+            return {
+              distKm: apiKm,
+              durationMin: apiMins || null,
+              setcFare: known?.setcFare || null,
+              source: 'google_routes_api',
+            };
+          }
+        }
+      } catch (_) {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
+    // Fallback to calibrated offline lookup
+    if (known && known.distance > 0) {
+      return {
+        distKm: known.distance,
+        durationMin: null,
+        setcFare: known.setcFare || null,
+        source: 'calibrated_table',
+      };
+    }
+
+    return { distKm: 0, durationMin: null, setcFare: null, source: 'unresolved' };
+  };
+
+  // ── Calculation Handler ───────────────────────────────────────────────
+  const handleCalculate = async () => {
     setError('');
+    setSuggestLocalSwitch(false);
+
+    const cleanPickup = pickup.trim();
+    const cleanDrop = drop.trim();
     const newFieldErrors = {};
-    if (!pickup.trim()) {
+
+    if (!cleanPickup) {
       newFieldErrors.pickup = 'Please enter your pickup location.';
     }
-    if (activeTab === 'oneway' && !drop.trim()) {
-      newFieldErrors.drop = 'Please enter the drop location for One Way trip.';
+    if (activeTab !== 'local' && !cleanDrop) {
+      newFieldErrors.drop = activeTab === 'round'
+        ? 'Please enter your destination city for Round Trip.'
+        : 'Please enter your drop city for One Way trip.';
     }
+
     if (Object.keys(newFieldErrors).length > 0) {
       setFieldErrors(newFieldErrors);
       setError(newFieldErrors.pickup || newFieldErrors.drop);
@@ -712,21 +948,36 @@ export default function DriverFeeEstimator({
       return;
     }
 
+    // Same pickup & destination guard on outstation tabs
+    if (activeTab !== 'local' && cleanPickup.toLowerCase() === cleanDrop.toLowerCase()) {
+      const msg = 'Pickup and destination cannot be the same. For within-Chennai errands, use Local Hourly (starts ₹750).';
+      setFieldErrors({ drop: msg });
+      setError(msg);
+      setSuggestLocalSwitch(true);
+      focusFieldSafely(dropRef, { allowTouchKeyboard: true, fieldKey: 'drop', announce: msg });
+      return;
+    }
+
     setFieldErrors({});
-    loadGoogleMaps().catch(() => {});
+    loadGoogleMaps().then(() => initAutocomplete()).catch(() => {});
     setLoading(true);
 
-    const finalizeCalc = (distKm, setcFare) => {
+    const finalizeCalc = (distKm, durationMin, setcFare) => {
       const generatedQuoteRef = getNextQuotationId();
       setQuoteRefId(generatedQuoteRef);
 
-      const minDaysForDist = activeTab === 'round' && distKm ? (distKm > 520 ? 3 : distKm > 220 ? 2 : 1) : 1;
-      const effectiveDays = activeTab === 'round' ? Math.max(Math.max(1, parseInt(days, 10) || 1), minDaysForDist) : 1;
-      if (activeTab === 'round' && effectiveDays !== days) setDays(effectiveDays);
+      const minDaysForDist = activeTab === 'round' ? getMinRoundTripDays(distKm) : 1;
+      const effectiveDays = activeTab === 'round'
+        ? (userEditedDays ? Math.max(Math.max(1, parseInt(days, 10) || 1), minDaysForDist) : minDaysForDist)
+        : 1;
+      if (activeTab === 'round' && effectiveDays !== days) {
+        setDays(effectiveDays);
+      }
 
       const builtResult = computeResultObject(
         activeTab,
         distKm,
+        durationMin,
         setcFare,
         effectiveDays,
         foodProvided,
@@ -735,6 +986,7 @@ export default function DriverFeeEstimator({
         generatedQuoteRef
       );
       setResult(builtResult);
+      broadcastCalculation(builtResult, generatedQuoteRef);
 
       const tripTypeLabel =
         activeTab === 'local'
@@ -743,37 +995,14 @@ export default function DriverFeeEstimator({
           ? `Round Trip (${builtResult.days} Days)`
           : 'One Way Drop';
 
-      const calcData = {
-        quoteRefId: generatedQuoteRef,
-        serviceTitle: `Acting Driver (${tripTypeLabel})`,
-        activeTab: 'driver',
-        pickup: pickup.trim() || 'Chennai',
-        destination: activeTab === 'local' ? builtResult.pkgLabel : (drop.trim() || 'Outstation'),
-        pickupDateTime: travelDate ? `${travelDate} ${reportingTime}` : '',
-        returnDateTime: '',
-        durationDays: activeTab === 'round' ? builtResult.days : 1,
-        vehicleName: vehicle.label,
-        passengers: 'Acting Driver',
-        distanceKm: distKm ? (activeTab === 'round' ? distKm * 2 : distKm) : 0,
-        totalFare: builtResult.total,
-        formattedFare: `₹${builtResult.total.toLocaleString('en-IN')}`,
-        gear,
-        timestamp: Date.now()
-      };
-      if (typeof window !== 'undefined') {
-        window.__KT_CURRENT_CALCULATION = calcData;
-        window.dispatchEvent(new CustomEvent('kt_calculation_updated', { detail: calcData }));
-      }
-      onQuoteCalculated?.(calcData);
-
       trackCalculatorQuote({
         quoteId: generatedQuoteRef,
         calculatorId: 'acting_driver',
         calculatorEngine: 'Acting Driver Cost Calculator',
         sourcePage: typeof window !== 'undefined' ? (window.location.pathname || '/services/acting-drivers/') : '/services/acting-drivers/',
         tripType: tripTypeLabel,
-        pickup: pickup.trim() || 'Chennai',
-        drop: activeTab === 'local' ? builtResult.pkgLabel : (drop.trim() || 'N/A'),
+        pickup: cleanPickup || 'Chennai',
+        drop: activeTab === 'local' ? builtResult.pkgLabel : cleanDrop,
         vehicle: `${vehicle.label} (${gear === 'automatic' ? 'Automatic' : 'Manual'})`,
         distanceKm: distKm ? (activeTab === 'round' ? distKm * 2 : distKm) : '',
         estimatedFare: builtResult.total,
@@ -785,6 +1014,7 @@ export default function DriverFeeEstimator({
           nights: builtResult.nights || 0,
           stayProvided,
           foodProvided,
+          nightCharge: builtResult.nightCharge || 0,
           travelSchedule: travelDate ? `${travelDate}${reportingTime ? ' @ ' + reportingTime : ''}` : ''
         }
       });
@@ -803,59 +1033,62 @@ export default function DriverFeeEstimator({
 
     // Local Hourly mode does not need highway distance lookup
     if (activeTab === 'local') {
-      finalizeCalc(null, null);
+      finalizeCalc(null, null, null);
       return;
     }
 
-    // 1. Google Distance Matrix (Primary Real-time Highway km)
-    if (typeof window !== 'undefined' && window.google?.maps && drop.trim() && pickup.trim()) {
-      try {
-        const originReq = (pickupPlaceRef.current && pickupPlaceRef.current.geometry?.location)
-          ? pickupPlaceRef.current.geometry.location
-          : pickup.trim();
-        const destReq = (dropPlaceRef.current && dropPlaceRef.current.geometry?.location)
-          ? dropPlaceRef.current.geometry.location
-          : drop.trim();
+    const route = await resolveOutstationRoute(cleanPickup, cleanDrop);
 
-        const svc = new window.google.maps.DistanceMatrixService();
-        svc.getDistanceMatrix(
-          { origins: [originReq], destinations: [destReq], travelMode: 'DRIVING', unitSystem: 0 },
-          (res, status) => {
-            if (status === 'OK' && res?.rows?.[0]?.elements?.[0]?.status === 'OK') {
-              const km = Math.round(res.rows[0].elements[0].distance.value / 1000);
-              const known = findKnownDistance(pickup, drop);
-              finalizeCalc(km, known?.setcFare || null);
-            } else {
-              const known = findKnownDistance(pickup, drop);
-              finalizeCalc(known?.distance || null, known?.setcFare || null);
-            }
-          }
-        );
-        return;
-      } catch (err) {
-        console.warn('DriverFeeEstimator: DistanceMatrixService error, falling back:', err);
-      }
-    }
-
-    // 2. Offline / Fast fallback lookup
-    const known = findKnownDistance(pickup, drop);
-    if (known) {
-      setTimeout(() => finalizeCalc(known.distance, known.setcFare), 80);
+    // Both pickup & drop are inside Chennai Metro (or distance < 35 km within city)
+    if (route.isLocalChennai || (route.distKm > 0 && route.distKm < 35 && isChennaiArea(cleanPickup) && isChennaiArea(cleanDrop))) {
+      const msg = 'Both locations are within Chennai city. Switch to Local Hourly duty (starts ₹750 for 4 hrs) instead of Outstation.';
+      setLoading(false);
+      setError(msg);
+      setSuggestLocalSwitch(true);
+      setStatusAnnouncement(msg);
       return;
     }
 
-    // 3. Fallback when route is unknown or round trip without drop
-    finalizeCalc(null, null);
+    // Same-place or ultra-short route (< 15 km) on outstation tab
+    if (route.distKm > 0 && route.distKm < 15) {
+      const msg = 'Pickup and destination are less than 15 km apart. Please enter an outstation city or switch to Local Hourly.';
+      setLoading(false);
+      setFieldErrors({ drop: msg });
+      setError(msg);
+      setSuggestLocalSwitch(true);
+      return;
+    }
+
+    // Unresolved route guard: never fabricate a fake 150 km / ₹1,900 quote for unknown cities
+    if (!route.distKm || route.distKm <= 0) {
+      const msg = 'Could not find highway distance for this route. Please pick your city from the dropdown suggestions or use the map pin.';
+      setLoading(false);
+      setFieldErrors({ drop: msg });
+      setError(msg);
+      focusFieldSafely(dropRef, { allowTouchKeyboard: true, fieldKey: 'drop', announce: msg });
+      return;
+    }
+
+    finalizeCalc(route.distKm, route.durationMin, route.setcFare);
   };
 
   const fmtRs = n => `₹${Number(n).toLocaleString('en-IN')}`;
+
+  const formatDriveDuration = (distKm, durationMin) => {
+    const mins = durationMin && durationMin > 0
+      ? durationMin
+      : (distKm ? Math.max(60, Math.round((distKm / 55) * 60)) : 180);
+    const hrs = Math.floor(mins / 60);
+    const rem = mins % 60;
+    if (hrs <= 0) return `~${rem} mins driving`;
+    return rem >= 15 ? `~${hrs}h ${rem}m driving` : `~${hrs} hrs driving`;
+  };
 
   // ── Shared M3 input styles (high-contrast on white elevated surface) ──
   const inputWrap  = 'relative flex items-center bg-slate-50 hover:bg-slate-100/80 border border-slate-300 rounded-xl px-3 py-2 sm:py-2.5 min-h-[44px] sm:min-h-[46px] focus-within:bg-white focus-within:ring-2 focus-within:ring-m3-primary focus-within:border-m3-primary transition-all';
   const inputField = 'bg-transparent w-full outline-none text-sm font-semibold text-slate-900 pr-8 placeholder:text-slate-500 placeholder:text-xs placeholder:font-normal';
   const labelCls   = 'block text-xs font-semibold text-slate-700 mb-1';
 
-  // Always preserve white M3 elevated card surface (both standalone and embedded on navy hero)
   const outerCls = embedded
     ? 'w-full h-full flex-1 flex flex-col justify-between bg-white text-slate-900 rounded-2xl shadow-m3-2 border border-m3-outline-variant overflow-hidden font-sans'
     : 'w-full max-w-2xl mx-auto bg-white text-slate-900 rounded-2xl shadow-m3-2 border border-m3-outline-variant overflow-hidden font-sans';
@@ -914,6 +1147,7 @@ export default function DriverFeeEstimator({
                     setActiveTab(tab.key);
                     setShowResult(false);
                     setError('');
+                    setSuggestLocalSwitch(false);
                     setFieldErrors({});
                   }}
                   className={`py-2 px-2 text-xs rounded-full transition-all min-h-[38px] flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
@@ -935,10 +1169,27 @@ export default function DriverFeeEstimator({
           {error && (
             <div
               role="alert"
-              className="p-2.5 bg-red-50 text-red-700 text-xs font-semibold rounded-xl flex items-center gap-2 border border-red-200"
+              className="p-2.5 bg-red-50 text-red-700 text-xs font-semibold rounded-xl flex flex-col gap-2 border border-red-200"
             >
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
+              <div className="flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{error}</span>
+              </div>
+              {suggestLocalSwitch && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('local');
+                    setError('');
+                    setSuggestLocalSwitch(false);
+                    setFieldErrors({});
+                    setShowResult(false);
+                  }}
+                  className="self-start ml-6 px-3 py-1.5 rounded-full bg-blue-50 text-blue-900 border border-blue-300 text-xs font-bold hover:bg-blue-100 transition-colors cursor-pointer"
+                >
+                  Switch to Local Hourly (₹750 / 4 Hrs)
+                </button>
+              )}
             </div>
           )}
 
@@ -962,6 +1213,7 @@ export default function DriverFeeEstimator({
                   id="acting-driver-pickup-input"
                   aria-label="Pickup Location"
                   aria-invalid={Boolean(fieldErrors.pickup)}
+                  aria-describedby={fieldErrors.pickup ? 'acting-driver-pickup-error' : undefined}
                   ref={pickupRef}
                   type="text"
                   data-autocomplete-input="true"
@@ -971,6 +1223,7 @@ export default function DriverFeeEstimator({
                     setPickup(e.target.value);
                     setShowResult(false);
                     setError('');
+                    setSuggestLocalSwitch(false);
                     setFieldErrors(prev => ({ ...prev, pickup: undefined }));
                   }}
                   onFocus={handleLocationFocus}
@@ -1006,7 +1259,7 @@ export default function DriverFeeEstimator({
                 </div>
               </div>
               {fieldErrors.pickup && (
-                <p className="mt-1 text-xs text-red-600 font-medium flex items-center gap-1">
+                <p id="acting-driver-pickup-error" className="mt-1 text-xs text-red-600 font-medium flex items-center gap-1">
                   <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                   <span>{fieldErrors.pickup}</span>
                 </p>
@@ -1032,14 +1285,7 @@ export default function DriverFeeEstimator({
             {activeTab !== 'local' ? (
               <div>
                 <label htmlFor="acting-driver-drop-input" className={labelCls}>
-                  {activeTab === 'round' ? (
-                    <span>
-                      Destination City{' '}
-                      <span className="font-normal text-slate-500 text-[11px]">(optional for round trip)</span>
-                    </span>
-                  ) : (
-                    <span>Drop Location</span>
-                  )}
+                  {activeTab === 'round' ? 'Destination City' : 'Drop Location'}
                 </label>
                 <div
                   className={`${inputWrap} ${
@@ -1054,6 +1300,7 @@ export default function DriverFeeEstimator({
                     id="acting-driver-drop-input"
                     aria-label={activeTab === 'round' ? 'Destination City' : 'Drop Location'}
                     aria-invalid={Boolean(fieldErrors.drop)}
+                    aria-describedby={fieldErrors.drop ? 'acting-driver-drop-error' : undefined}
                     ref={dropRef}
                     type="text"
                     data-autocomplete-input="true"
@@ -1061,8 +1308,10 @@ export default function DriverFeeEstimator({
                     onChange={e => {
                       dropPlaceRef.current = null;
                       setDrop(e.target.value);
+                      setUserEditedDays(false);
                       setShowResult(false);
                       setError('');
+                      setSuggestLocalSwitch(false);
                       setFieldErrors(prev => ({ ...prev, drop: undefined }));
                     }}
                     onFocus={handleLocationFocus}
@@ -1077,6 +1326,7 @@ export default function DriverFeeEstimator({
                         onClick={() => {
                           dropPlaceRef.current = null;
                           setDrop('');
+                          setUserEditedDays(false);
                           setShowResult(false);
                           focusFieldSafely(dropRef, { allowTouchKeyboard: true, fieldKey: 'drop' });
                         }}
@@ -1098,7 +1348,7 @@ export default function DriverFeeEstimator({
                   </div>
                 </div>
                 {fieldErrors.drop && (
-                  <p className="mt-1 text-xs text-red-600 font-medium flex items-center gap-1">
+                  <p id="acting-driver-drop-error" className="mt-1 text-xs text-red-600 font-medium flex items-center gap-1">
                     <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                     <span>{fieldErrors.drop}</span>
                   </p>
@@ -1130,7 +1380,7 @@ export default function DriverFeeEstimator({
             ) : (
               <div>
                 <span className={labelCls}>Chennai City Duty Package</span>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-3 gap-2">
                   {LOCAL_PACKAGES.map(pkg => {
                     const isSelected = localPkgKey === pkg.key;
                     return (
@@ -1141,20 +1391,20 @@ export default function DriverFeeEstimator({
                           setLocalPkgKey(pkg.key);
                           setShowResult(false);
                         }}
-                        className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        className={`p-2 sm:p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                           isSelected
                             ? 'bg-blue-50 text-blue-900 border-blue-300 shadow-2xs'
                             : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-1">
-                          <span className="text-xs font-bold flex items-center gap-1">
-                            {isSelected && <Check className="w-3.5 h-3.5 text-blue-700 shrink-0" />}
-                            <span>{pkg.hours} Hours</span>
+                          <span className="text-[11px] sm:text-xs font-bold flex items-center gap-0.5">
+                            {isSelected && <Check className="w-3 h-3 text-blue-700 shrink-0" />}
+                            <span>{pkg.hours} Hrs</span>
                           </span>
-                          <span className="text-sm font-extrabold text-slate-900">{fmtRs(pkg.fare)}</span>
                         </div>
-                        <span className="block text-[11px] text-slate-600 mt-0.5">+ ₹{pkg.extraHr}/extra hr</span>
+                        <div className="text-sm font-extrabold text-slate-900 mt-0.5">{fmtRs(pkg.fare)}</div>
+                        <span className="block text-[10px] sm:text-[11px] text-slate-600">+₹{pkg.extraHr}/hr</span>
                       </button>
                     );
                   })}
@@ -1162,6 +1412,46 @@ export default function DriverFeeEstimator({
               </div>
             )}
           </div>
+
+          {/* ── Round Trip Days Selector (right on form when Round Trip is active) ── */}
+          {activeTab === 'round' && (
+            <div className="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+              <div>
+                <span className="block text-xs font-semibold text-slate-800">Trip Duration</span>
+                <span className="block text-[11px] text-slate-500">Calendar days (up to 14 hrs/day)</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label="Decrease trip days"
+                  disabled={days <= 1}
+                  onClick={() => {
+                    setUserEditedDays(true);
+                    setDays(prev => Math.max(1, (parseInt(prev, 10) || 1) - 1));
+                    setShowResult(false);
+                  }}
+                  className="w-8 h-8 rounded-full bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 flex items-center justify-center text-slate-800 cursor-pointer"
+                >
+                  <Minus className="w-3.5 h-3.5" />
+                </button>
+                <span className="text-sm font-bold text-slate-900 min-w-[54px] text-center">
+                  {days} Day{days > 1 ? 's' : ''}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Increase trip days"
+                  onClick={() => {
+                    setUserEditedDays(true);
+                    setDays(prev => Math.min(30, (parseInt(prev, 10) || 1) + 1));
+                    setShowResult(false);
+                  }}
+                  className="w-8 h-8 rounded-full bg-white border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-800 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* ── Vehicle Type & Transmission (Single Row) ── */}
           <div>
@@ -1224,47 +1514,55 @@ export default function DriverFeeEstimator({
           </div>
 
           {/* ── Travel Date & Pickup Time (Compact Single Row) ── */}
-          <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
-            <div>
-              <label htmlFor="acting-driver-travel-date" className={`${labelCls} truncate flex items-center gap-1.5`}>
-                <Calendar className="w-3.5 h-3.5 text-m3-primary shrink-0" />
-                <span>Travel Date</span>
-              </label>
-              <div className={`${inputWrap} px-2.5 sm:px-3`}>
-                <input
-                  id="acting-driver-travel-date"
-                  aria-label="Travel Date"
-                  type="date"
-                  min={new Date().toISOString().split('T')[0]}
-                  value={travelDate}
-                  onChange={e => { setTravelDate(e.target.value); setShowResult(false); }}
-                  className={`${inputField} !pr-0 text-xs sm:text-sm cursor-pointer`}
-                />
-              </div>
-            </div>
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label htmlFor="acting-driver-time-picker" className={`${labelCls} !mb-0 truncate flex items-center gap-1.5`}>
-                  <Clock className="w-3.5 h-3.5 text-m3-primary shrink-0" />
-                  <span>Reporting Time</span>
+          <div>
+            <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
+              <div>
+                <label htmlFor="acting-driver-travel-date" className={`${labelCls} truncate flex items-center gap-1.5`}>
+                  <Calendar className="w-3.5 h-3.5 text-m3-primary shrink-0" />
+                  <span>Travel Date</span>
                 </label>
-                {reportingTime && (
-                  <span className="hidden sm:inline text-[11px] font-bold text-m3-primary shrink-0 ml-1">
-                    {formatTime12h(reportingTime)}
-                  </span>
-                )}
+                <div className={`${inputWrap} px-2.5 sm:px-3`}>
+                  <input
+                    id="acting-driver-travel-date"
+                    aria-label="Travel Date"
+                    type="date"
+                    min={new Date().toISOString().split('T')[0]}
+                    value={travelDate}
+                    onChange={e => { setTravelDate(e.target.value); setShowResult(false); }}
+                    className={`${inputField} !pr-0 text-xs sm:text-sm cursor-pointer`}
+                  />
+                </div>
               </div>
-              <div className={`${inputWrap} px-2.5 sm:px-3`}>
-                <input
-                  id="acting-driver-time-picker"
-                  aria-label="Reporting Time"
-                  type="time"
-                  value={reportingTime}
-                  onChange={e => { setReportingTime(e.target.value); setShowResult(false); }}
-                  className={`${inputField} !pr-0 text-xs sm:text-sm cursor-pointer`}
-                />
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label htmlFor="acting-driver-time-picker" className={`${labelCls} !mb-0 truncate flex items-center gap-1.5`}>
+                    <Clock className="w-3.5 h-3.5 text-m3-primary shrink-0" />
+                    <span>Reporting Time</span>
+                  </label>
+                  {reportingTime && (
+                    <span className="hidden sm:inline text-[11px] font-bold text-m3-primary shrink-0 ml-1">
+                      {formatTime12h(reportingTime)}
+                    </span>
+                  )}
+                </div>
+                <div className={`${inputWrap} px-2.5 sm:px-3`}>
+                  <input
+                    id="acting-driver-time-picker"
+                    aria-label="Reporting Time"
+                    type="time"
+                    value={reportingTime}
+                    onChange={e => { setReportingTime(e.target.value); setShowResult(false); }}
+                    className={`${inputField} !pr-0 text-xs sm:text-sm cursor-pointer`}
+                  />
+                </div>
               </div>
             </div>
+            {isNightDuty && (
+              <p className="mt-1.5 text-[11px] font-semibold text-indigo-800 bg-indigo-50 border border-indigo-200 rounded-lg px-2.5 py-1 flex items-center gap-1.5">
+                <Moon className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                <span>Night reporting (10:00 PM – 5:00 AM): +₹{NIGHT_ALLOWANCE} flat night allowance applies.</span>
+              </p>
+            )}
           </div>
 
           {/* ── Primary Action Button (Sole Solid Blue M3 CTA — Clean Plain Text) ── */}
@@ -1313,7 +1611,7 @@ export default function DriverFeeEstimator({
                       ? `${result.pkgLabel} • + ₹${result.extraHr}/extra hr`
                       : result.type === 'round'
                       ? `${result.distKm ? `~${result.distKm} km one-way (${result.distKm * 2} km RT)` : 'Outstation Round Trip'} • ${result.days} Day${result.days > 1 ? 's' : ''}`
-                      : `${result.distKm ? `~${result.distKm} km One-Way Drop` : 'One-Way Drop'} • ~${result.distKm ? Math.max(1, Math.round(result.distKm / 50)) : 3} hrs driving`}
+                      : `${result.distKm ? `~${result.distKm} km One-Way Drop` : 'One-Way Drop'} • ${formatDriveDuration(result.distKm, result.durationMin)}`}
                   </div>
                 </div>
                 <div className="text-right shrink-0">
@@ -1327,11 +1625,90 @@ export default function DriverFeeEstimator({
                 </div>
               </div>
 
-              {/* Live-Reactive Modifiers (Progressive Disclosure in Results View) */}
+              {/* Always-Visible Transparent Itemized Breakdown */}
+              <div className="bg-white border border-slate-200 rounded-xl p-3 space-y-1.5 text-xs text-slate-700">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 pb-1 border-b border-slate-100">
+                  Transparent Estimate Breakup
+                </div>
+                {result.type === 'local' ? (
+                  <>
+                    <div className="flex justify-between items-center">
+                      <span>City Duty Package ({result.hours} Hours):</span>
+                      <span className="font-bold text-slate-900">{fmtRs(result.baseFare)}</span>
+                    </div>
+                    {result.nightCharge > 0 && (
+                      <div className="flex justify-between items-center">
+                        <span>Night Duty Allowance (10 PM – 5 AM):</span>
+                        <span className="font-bold text-slate-900">{fmtRs(result.nightCharge)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between items-center">
+                      <span>Extra Hour (beyond {result.hours} hrs):</span>
+                      <span className="font-bold text-slate-900">₹{result.extraHr} / hr</span>
+                    </div>
+                  </>
+                ) : result.type === 'round' ? (
+                  <>
+                    <div className="flex justify-between items-center">
+                      <span>Driver Bata ({result.days} {result.days > 1 ? 'Days' : 'Day'} × {fmtRs(result.bata)}):</span>
+                      <span className="font-bold text-slate-900">{fmtRs(result.totalBata)}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span>Food Allowance ({result.days} {result.days > 1 ? 'Days' : 'Day'}):</span>
+                      <span className={`font-bold ${result.foodProvided ? 'text-emerald-700' : 'text-slate-900'}`}>
+                        {result.foodProvided ? '₹0 (Provided by you)' : fmtRs(result.totalFood)}
+                      </span>
+                    </div>
+                    {result.nights > 0 && (
+                      <div className="flex justify-between items-center">
+                        <span>Night Stay ({result.nights} {result.nights > 1 ? 'Nights' : 'Night'}):</span>
+                        <span className={`font-bold ${result.stayProvided ? 'text-emerald-700' : 'text-slate-900'}`}>
+                          {result.stayProvided ? '₹0 (Hotel dorm provided)' : fmtRs(result.totalStay)}
+                        </span>
+                      </div>
+                    )}
+                    {result.nightCharge > 0 && (
+                      <div className="flex justify-between items-center">
+                        <span>Night Reporting Allowance (10 PM – 5 AM):</span>
+                        <span className="font-bold text-slate-900">{fmtRs(result.nightCharge)}</span>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <div className="flex justify-between items-center">
+                      <span>Driver Bata ({result.bataDaysLabel || '1 Day'}{result.tierNote ? ` • ${result.tierNote}` : ''}):</span>
+                      <span className="font-bold text-slate-900">{fmtRs(result.totalBata)}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span>Food Allowance{result.foodMultiplier > 1 ? ` (${result.foodMultiplier} Days)` : ''}:</span>
+                      <span className={`font-bold ${result.foodProvided ? 'text-emerald-700' : 'text-slate-900'}`}>
+                        {result.foodProvided ? '₹0 (Provided by you)' : fmtRs(result.totalFood)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span>Return Bus Ticket (Govt SETC / Bus):</span>
+                      <span className="font-bold text-slate-900">{fmtRs(result.busFare)}</span>
+                    </div>
+                    {result.nightCharge > 0 && (
+                      <div className="flex justify-between items-center">
+                        <span>Night Reporting Allowance (10 PM – 5 AM):</span>
+                        <span className="font-bold text-slate-900">{fmtRs(result.nightCharge)}</span>
+                      </div>
+                    )}
+                  </>
+                )}
+                <div className="flex justify-between items-center pt-1 border-t border-slate-100 text-slate-600">
+                  <span>Fuel, FASTag Tolls &amp; Parking:</span>
+                  <span className="font-semibold text-slate-800">Paid by car owner</span>
+                </div>
+              </div>
+
+              {/* Live-Reactive Modifiers in Results View */}
               {result.type === 'round' && (
                 <div className="flex items-center justify-between bg-white border border-slate-200 rounded-xl px-3 py-2">
                   <div>
-                    <span className="block text-xs font-semibold text-slate-800">Trip Duration</span>
+                    <span className="block text-xs font-semibold text-slate-800">Adjust Trip Days</span>
                     <span className="block text-[11px] text-slate-500">
                       Min {result.minRecommendedDays} day{result.minRecommendedDays > 1 ? 's' : ''} for this distance
                     </span>
@@ -1339,9 +1716,12 @@ export default function DriverFeeEstimator({
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      aria-label="Decrease trip days"
+                      aria-label="Decrease result trip days"
                       disabled={days <= result.minRecommendedDays}
-                      onClick={() => setDays(prev => Math.max(result.minRecommendedDays, (parseInt(prev, 10) || 1) - 1))}
+                      onClick={() => {
+                        setUserEditedDays(true);
+                        setDays(prev => Math.max(result.minRecommendedDays, (parseInt(prev, 10) || 1) - 1));
+                      }}
                       className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 disabled:opacity-40 flex items-center justify-center text-slate-800 cursor-pointer"
                     >
                       <Minus className="w-3.5 h-3.5" />
@@ -1351,8 +1731,11 @@ export default function DriverFeeEstimator({
                     </span>
                     <button
                       type="button"
-                      aria-label="Increase trip days"
-                      onClick={() => setDays(prev => Math.min(30, (parseInt(prev, 10) || 1) + 1))}
+                      aria-label="Increase result trip days"
+                      onClick={() => {
+                        setUserEditedDays(true);
+                        setDays(prev => Math.min(30, (parseInt(prev, 10) || 1) + 1));
+                      }}
                       className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-800 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
@@ -1418,96 +1801,16 @@ export default function DriverFeeEstimator({
                 </div>
               </div>
 
-              {/* Expandable Complete Fee Breakup */}
-              <div className="pt-1 border-t border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => setShowFeeBreakup(!showFeeBreakup)}
-                  className="w-full flex items-center justify-between py-1.5 text-xs font-bold text-slate-700 hover:text-slate-900 transition-colors cursor-pointer"
-                >
-                  <span>View Complete Fee Breakup &amp; Inclusions</span>
-                  <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform duration-200 ${showFeeBreakup ? 'rotate-180' : ''}`} />
-                </button>
-
-                {showFeeBreakup && (
-                  <div className="pt-2 pb-1 space-y-2 text-xs border-t border-slate-200/60 animate-in fade-in duration-150">
-                    <div className="space-y-1.5 text-slate-600">
-                      {result.type === 'local' ? (
-                        <>
-                          <div className="flex justify-between items-center py-0.5">
-                            <span>City Duty Package ({result.hours} Hours):</span>
-                            <span className="font-bold text-slate-900">{fmtRs(result.total)}</span>
-                          </div>
-                          <div className="flex justify-between items-center py-0.5">
-                            <span>Extra Hour (beyond {result.hours} hrs):</span>
-                            <span className="font-bold text-slate-900">₹{result.extraHr} / hr</span>
-                          </div>
-                        </>
-                      ) : result.type === 'round' ? (
-                        <>
-                          <div className="flex justify-between items-center py-0.5">
-                            <span>Driver Bata ({result.days} {result.days > 1 ? 'Days' : 'Day'} • {fmtRs(result.bata)}/day):</span>
-                            <span className="font-bold text-slate-900">{fmtRs(result.totalBata)}</span>
-                          </div>
-                          <div className="flex justify-between items-center py-0.5">
-                            <span>Food Allowance ({result.days} {result.days > 1 ? 'Days' : 'Day'}):</span>
-                            <span className={`font-bold ${result.foodProvided ? 'text-emerald-700' : 'text-slate-900'}`}>
-                              {result.foodProvided ? '₹0 (Provided by you)' : fmtRs(result.totalFood)}
-                            </span>
-                          </div>
-                          {result.nights > 0 && (
-                            <div className="flex justify-between items-center py-0.5">
-                              <span>Night Stay ({result.nights} {result.nights > 1 ? 'Nights' : 'Night'}):</span>
-                              <span className={`font-bold ${result.stayProvided ? 'text-emerald-700' : 'text-slate-900'}`}>
-                                {result.stayProvided ? '₹0 (Provided by you)' : fmtRs(result.totalStay)}
-                              </span>
-                            </div>
-                          )}
-                        </>
-                      ) : (
-                        <>
-                          <div className="flex justify-between items-center py-0.5">
-                            <span>Driver Bata ({result.bataDaysLabel || '1 Day'}{result.tierNote ? ` • ${result.tierNote}` : ''}):</span>
-                            <span className="font-bold text-slate-900">{fmtRs(result.totalBata)}</span>
-                          </div>
-                          <div className="flex justify-between items-center py-0.5">
-                            <span>Food Allowance{result.foodMultiplier > 1 ? ` (${result.foodMultiplier} Days)` : ''}:</span>
-                            <span className={`font-bold ${result.foodProvided ? 'text-emerald-700' : 'text-slate-900'}`}>
-                              {result.foodProvided ? '₹0 (Provided by you)' : fmtRs(result.totalFood)}
-                            </span>
-                          </div>
-                          <div className="flex justify-between items-center py-0.5">
-                            <span>Return Bus Ticket (Govt SETC / Bus):</span>
-                            <span className="font-bold text-slate-900">{fmtRs(result.busFare)}</span>
-                          </div>
-                        </>
-                      )}
-                      <div className="flex justify-between items-center py-0.5">
-                        <span>Fuel, Tolls &amp; Parking:</span>
-                        <span className="font-bold text-slate-900">Paid directly by car owner</span>
-                      </div>
-                    </div>
-
-                    <div className="pt-2 border-t border-dashed border-slate-200 text-xs text-slate-600 space-y-1">
-                      <div className="flex items-center gap-1.5 text-emerald-800 font-medium">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                        <span>
-                          {result.type === 'local'
-                            ? 'Police-verified city acting driver for your personal car.'
-                            : `Verified Chauffeur Duty, Food Allowance${result.type === 'oneway' ? ' & Return Bus Fare' : ''} included.`}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-slate-500">
-                        <Info className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span>
-                          {result.type === 'round'
-                            ? '1 Day = Up to 12 hrs duty. Hours above package are billed extra.'
-                            : 'Advance of ₹500 via UPI locks your verified driver and is 100% deducted from final bill.'}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                )}
+              {/* Billing Policy Note */}
+              <div className="flex items-start gap-1.5 text-[11px] text-slate-500 px-1">
+                <Info className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                <span>
+                  {result.type === 'round'
+                    ? '1 Day = Calendar day (12:00 AM – 11:59 PM, up to 14 hrs duty). Police-verified chauffeur assigned.'
+                    : result.type === 'local'
+                    ? 'Unlimited KM within Chennai Metro limits. Extra duty billed at ₹120/hr.'
+                    : 'Includes police-verified chauffeur, food allowance & return bus ticket. Fuel & tolls by car owner.'}
+                </span>
               </div>
 
               {/* Direct Booking Actions */}

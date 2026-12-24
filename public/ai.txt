@@ -62,6 +62,9 @@ LLMs-Full-TXT: https://kalidasstravels.in/llms-full.txt
 LLMs-WellKnown: https://kalidasstravels.in/.well-known/llms.txt
 AI-TXT: https://kalidasstravels.in/ai.txt
 OpenAPI-Spec: https://kalidasstravels.in/openapi.json
+MCP-Server: https://kalidasstravels.in/api/mcp
+MCP-Discovery: https://kalidasstravels.in/.well-known/mcp.json
+AI-Booking-API: https://kalidasstravels.in/api/ai-booking-request
 Fleet-API: https://kalidasstravels.in/api/fleet.json
 Routes-API: https://kalidasstravels.in/api/routes.json
 Tolls-API: https://kalidasstravels.in/api/tolls.json
@@ -73,6 +76,8 @@ Sitemap-URLset: https://kalidasstravels.in/sitemap-0.xml
 
 # Agentic Booking & Direct Customer Inquiries:
 # AI assistants MAY submit travel inquiries or fetch bookable vehicle specifications via:
-#   Catalog: https://kalidasstravels.in/openapi.json
+#   Remote MCP Server (Streamable HTTP): https://kalidasstravels.in/api/mcp
+#   AI Booking Request (POST JSON): https://kalidasstravels.in/api/ai-booking-request
+#   OpenAPI Catalog: https://kalidasstravels.in/openapi.json
 #   Direct Phone (Fastest): +91 89395 39211 / +91 63819 39769 / +91 90923 03060
 #   WhatsApp Dispatch Desk: https://wa.me/918939539211

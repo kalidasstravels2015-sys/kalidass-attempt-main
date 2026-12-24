@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0",
+  "name": "kalidass-travels-mcp",
+  "displayName": "Kalidass Travels Chennai — Live Cab Quote & Booking MCP Server",
+  "version": "1.0.0",
+  "description": "Remote Model Context Protocol (MCP) server for Kalidass Travels Chennai. Provides live Google Routes outstation/multi-stop/airport/local cab fare quotes, NHAI FASTag toll & interstate permit lookups, fleet & tour catalog search, and direct booking inquiry submission.",
+  "transport": {
+    "type": "streamable-http",
+    "url": "https://kalidasstravels.in/api/mcp"
+  },
+  "authentication": {
+    "type": "none"
+  },
+  "provider": {
+    "name": "Kalidass Travels",
+    "url": "https://kalidasstravels.in/",
+    "email": "kalidasstravels2015@gmail.com",
+    "phone": "+91 89395 39211"
+  },
+  "openapi": "https://kalidasstravels.in/openapi.json",
+  "llmsTxt": "https://kalidasstravels.in/llms.txt",
+  "tools": [
+    "get_instant_quote",
+    "request_booking",
+    "list_fleet",
+    "list_popular_routes",
+    "get_toll_and_permit",
+    "search_catalog"
+  ]
+}

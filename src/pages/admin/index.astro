@@ -12,10 +12,23 @@ const title = "Kalidass Travels — Operations Hub & Dispatch Console";
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="robots" content="noindex, nofollow, noarchive" />
-    <meta name="theme-color" content="#0F172A" />
+    <meta name="theme-color" content="#FFFFFF" id="kt-theme-color-meta" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <script is:inline>
+      (function () {
+        try {
+          var pref = window.localStorage.getItem('kt_admin_theme') || 'system';
+          var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved = pref === 'dark' || (pref === 'system' && sysDark) ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme', resolved);
+          document.documentElement.style.colorScheme = resolved;
+          var meta = document.getElementById('kt-theme-color-meta');
+          if (meta) meta.setAttribute('content', resolved === 'dark' ? '#1E1F20' : '#FFFFFF');
+        } catch (e) {}
+      })();
+    </script>
     <meta name="apple-mobile-web-app-title" content="KT Ops" />
     <link rel="manifest" href="/admin-manifest.webmanifest" />
     <link rel="icon" type="image/png" href="/images/favicon.png" />
@@ -23,7 +36,7 @@ const title = "Kalidass Travels — Operations Hub & Dispatch Console";
 
     <style is:global>
       :root {
-        color-scheme: light;
+        color-scheme: light dark;
         --md-sys-color-primary-rgb: 11 87 208;
         --md-sys-color-primary: #0B57D0;
         --md-sys-color-on-primary-rgb: 255 255 255;
@@ -88,6 +101,83 @@ const title = "Kalidass Travels — Operations Hub & Dispatch Console";
         --md-sys-color-inverse-surface: #1F2937;
         --md-sys-color-inverse-on-surface-rgb: 249 250 251;
         --md-sys-color-inverse-on-surface: #F9FAFB;
+      }
+
+      /* Google Material Design 3 Dark Theme — Tonal Charcoal Surfaces (never pure #000000) */
+      [data-theme="dark"] {
+        color-scheme: dark;
+        --md-sys-color-primary-rgb: 168 199 250;
+        --md-sys-color-primary: #A8C7FA;
+        --md-sys-color-on-primary-rgb: 6 46 111;
+        --md-sys-color-on-primary: #062E6F;
+        --md-sys-color-primary-container-rgb: 8 66 160;
+        --md-sys-color-primary-container: #0842A0;
+        --md-sys-color-on-primary-container-rgb: 211 227 253;
+        --md-sys-color-on-primary-container: #D3E3FD;
+        --md-sys-color-secondary-rgb: 194 231 255;
+        --md-sys-color-secondary: #C2E7FF;
+        --md-sys-color-on-secondary-rgb: 0 51 85;
+        --md-sys-color-on-secondary: #003355;
+        --md-sys-color-secondary-container-rgb: 40 42 44;
+        --md-sys-color-secondary-container: #282A2C;
+        --md-sys-color-on-secondary-container-rgb: 227 227 227;
+        --md-sys-color-on-secondary-container: #E3E3E3;
+        --md-sys-color-surface-rgb: 19 19 20;
+        --md-sys-color-surface: #131314;
+        --md-sys-color-surface-container-lowest-rgb: 30 31 32;
+        --md-sys-color-surface-container-lowest: #1E1F20;
+        --md-sys-color-surface-container-low-rgb: 36 38 40;
+        --md-sys-color-surface-container-low: #242628;
+        --md-sys-color-surface-container-rgb: 40 42 44;
+        --md-sys-color-surface-container: #282A2C;
+        --md-sys-color-surface-container-high-rgb: 48 50 53;
+        --md-sys-color-surface-container-high: #303235;
+        --md-sys-color-surface-container-highest-rgb: 56 59 63;
+        --md-sys-color-surface-container-highest: #383B3F;
+        --md-sys-color-on-surface-rgb: 227 227 227;
+        --md-sys-color-on-surface: #E3E3E3;
+        --md-sys-color-on-surface-variant-rgb: 196 199 197;
+        --md-sys-color-on-surface-variant: #C4C7C5;
+        --md-sys-color-outline-rgb: 142 145 143;
+        --md-sys-color-outline: #8E918F;
+        --md-sys-color-outline-variant-rgb: 60 64 67;
+        --md-sys-color-outline-variant: #3C4043;
+        --md-sys-color-inverse-surface-rgb: 227 227 227;
+        --md-sys-color-inverse-surface: #E3E3E3;
+        --md-sys-color-inverse-on-surface-rgb: 30 31 32;
+        --md-sys-color-inverse-on-surface: #1E1F20;
+      }
+
+      /* Graceful M3 dark-surface adaptation for lazy modals, inputs & sub-views */
+      [data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+      [data-theme="dark"] select,
+      [data-theme="dark"] textarea {
+        background-color: #282A2C;
+        color: #E3E3E3;
+        border-color: #3C4043;
+      }
+      [data-theme="dark"] input::placeholder,
+      [data-theme="dark"] textarea::placeholder {
+        color: #9AA0A6;
+      }
+      [data-theme="dark"] .pac-container {
+        background-color: #1E1F20 !important;
+        border-color: #3C4043 !important;
+        box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.55) !important;
+      }
+      [data-theme="dark"] .pac-item {
+        border-top-color: #2E3134 !important;
+        color: #C4C7C5 !important;
+      }
+      [data-theme="dark"] .pac-item:hover,
+      [data-theme="dark"] .pac-item-selected {
+        background-color: #282A2C !important;
+      }
+      [data-theme="dark"] .pac-item-query {
+        color: #E3E3E3 !important;
+      }
+      [data-theme="dark"] .pac-matched {
+        color: #A8C7FA !important;
       }
       @font-face {
         font-family: 'Plus Jakarta Sans';
@@ -217,7 +307,7 @@ const title = "Kalidass Travels — Operations Hub & Dispatch Console";
       }
     </style>
   </head>
-  <body class="min-h-full bg-slate-100 text-slate-800 flex flex-col">
+  <body class="min-h-full bg-slate-100 dark:bg-[#131314] text-slate-800 dark:text-[#E3E3E3] flex flex-col transition-colors duration-150">
     <CleanOperationsDesk client:load />
     <script is:inline>
       if ('serviceWorker' in navigator) {
