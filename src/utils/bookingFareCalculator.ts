@@ -221,6 +221,18 @@ export function resolveVehicle(vName?: string) {
       airportMinFare: 2800
     };
   }
+  if (norm.includes('hycross')) {
+    return {
+      key: 'Innova Hycross',
+      name: 'Hycross',
+      fullName: 'Toyota Innova Hycross (6+1 Captain Seats)',
+      category: 'muv',
+      seats: 6,
+      isLarge: false,
+      airportMultiplier: 2.42,
+      airportMinFare: 2300
+    };
+  }
   if (norm.includes('crysta')) {
     return {
       key: 'Innova Crysta',

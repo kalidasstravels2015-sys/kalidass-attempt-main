@@ -43,8 +43,9 @@ export function mentionsMultipleVehicles(text = '') {
     /\b(?:dzire|etios|sedan)\b/,
     /\b(?:ertiga|xl6)\b/,
     /\bcarens\b/,
-    /\binnova\b(?!\s+crysta)/,
+    /\binnova\b(?!\s+(?:crysta|hycross))/,
     /\bcrysta\b/,
+    /\bhycross\b/,
     /\b(?:tempo|traveller|traveler)\b/,
     /\burbania\b/,
     /\bmini\s*bus\b/,
@@ -103,6 +104,7 @@ export function buildMasterTariffBlock(tariff = tariffConfig) {
     `Carens ₹${airportSlabs['Kia Carens']?.base_fare || 1500}`,
     `Innova ₹${airportSlabs['Innova']?.base_fare || 1750}`,
     `Crysta ₹${airportSlabs['Innova Crysta']?.base_fare || 2000}`,
+    `Hycross ₹${airportSlabs['Innova Hycross']?.base_fare || 2300}`,
     `12S Tempo ₹${airportSlabs['Tempo Traveller']?.base_fare || 2800}`,
     `Urbania ₹${airportSlabs['Force Urbania']?.base_fare || 4800}`,
   ].join(' | ');

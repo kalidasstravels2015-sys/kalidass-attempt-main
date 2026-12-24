@@ -26,6 +26,7 @@ const DISPLAY_NAMES = {
   'Kia Carens': 'Kia Carens AC (6+1)',
   'Innova': 'Toyota Innova AC (7+1)',
   'Innova Crysta': 'Toyota Innova Crysta AC (7+1)',
+  'Innova Hycross': 'Toyota Innova Hycross AC (6+1)',
   'Tempo Traveller': '12-Seater Tempo Traveller AC',
   '12-Seater Luxury Force Tempo': '12-Seater Tempo Traveller AC',
   '14-Seater Executive Force Tempo': '14-Seater Tempo Traveller AC',
@@ -66,6 +67,7 @@ export function resolveVehicle(vehicleInput = '', paxCount = null, tariff = base
     else if (/\b(17|16|15)\s*-?\s*(seater|s\b)/.test(low)) key = '17-Seater Executive Force Tempo';
     else if (/\b(14|13)\s*-?\s*(seater|s\b)/.test(low)) key = '14-Seater Executive Force Tempo';
     else if (/\b(tempo|traveller|traveler|12\s*-?\s*seater|12s|tt)\b/.test(low)) key = 'Tempo Traveller';
+    else if (low.includes('hycross')) key = 'Innova Hycross';
     else if (low.includes('crysta')) key = 'Innova Crysta';
     else if (low.includes('innova') || low.includes('muv')) key = 'Innova';
     else if (low.includes('carens')) key = 'Kia Carens';

@@ -83,6 +83,17 @@ export const KNOWN_VEHICLE_METADATA: Record<string, VehicleMeta> = {
     luggage: "5 Large Bags",
     acType: "Automatic Multi-Zone Climate Control"
   },
+  "Innova Hycross": {
+    name: "Toyota Innova Hycross",
+    image: "/images/fleet/innova-hycross.webp",
+    capacity: "6 Seats",
+    seatCount: 6,
+    badge: "Hybrid VIP Captain Seats",
+    category: "Flagship Hybrid MPV",
+    luggage: "5 Large Bags",
+    acType: "Dual-Zone Climate Control + Rear Auto AC",
+    aliases: ["hycross", "innova hycross", "toyota innova hycross", "toyota hycross"]
+  },
   "Tempo Traveller": {
     name: "Tempo Traveller",
     image: "/images/fleet/tempo-12.webp",
@@ -235,7 +246,11 @@ export function getVehicleMetadata(vehicleName: string, rawConfig?: { seats?: st
       vehicleCategory = "Tempo Traveller";
     }
   } else if (isSuvOrMuv) {
-    if (lower.includes('crysta')) {
+    if (lower.includes('hycross')) {
+      image = "/images/fleet/innova-hycross.webp";
+      badge = "Hybrid VIP Captain Seats";
+      vehicleCategory = "Flagship Hybrid MPV";
+    } else if (lower.includes('crysta')) {
       image = "/images/fleet/innova-crysta.webp";
       badge = "VIP Executive Luxury";
       vehicleCategory = "Luxury MPV";
@@ -288,6 +303,7 @@ export function getDeduplicatedTariffVehicles(allVehicles: Record<string, any>):
     "Kia Carens",
     "Innova",
     "Innova Crysta",
+    "Innova Hycross",
     "12-Seater Luxury Force Tempo",
     "14-Seater Executive Force Tempo",
     "17-Seater Executive Force Tempo",
@@ -355,6 +371,7 @@ export const FLEET_IMAGE_NATURAL_DIMS: Record<string, { width: number; height: n
   "maruti-ertiga.webp": { width: 600, height: 298 },
   "toyota-innova.webp": { width: 600, height: 287 },
   "innova-crysta.webp": { width: 475, height: 207 },
+  "innova-hycross.webp": { width: 688, height: 383 },
   "tempo-12.webp": { width: 1161, height: 658 },
   "tempo-17.webp": { width: 1169, height: 647 },
   "tempo.webp": { width: 442, height: 253 },

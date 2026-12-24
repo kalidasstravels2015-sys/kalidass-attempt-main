@@ -12,6 +12,7 @@ FASTag tolls and interstate permits are pre-included upfront on 1-Day fixed tour
 | Kia Carens (SUV / Captain Seats) | 6+1 | ₹19/km | ₹21/km | 250 km | 130 km | ₹700 | ₹19/km | ₹250/hr |
 | Toyota Innova (MUV) | 7+1 | ₹20/km | ₹22/km | 250 km | 130 km | ₹700 | ₹19/km | ₹250/hr |
 | Innova Crysta (Premium MUV) | 7+1 | ₹22/km | ₹25/km | 250 km | 130 km | ₹700 | ₹22/km | ₹350/hr |
+| Toyota Innova Hycross (Hybrid VIP Captain Seats) | 6+1 | ₹24/km | ₹27/km | 250 km | 130 km | ₹800 | ₹24/km | ₹400/hr |
 | 12-Seater Force Tempo Traveller | 12+1 | ₹24/km | Round Trip ONLY | 300 km | N/A | ₹800 | ₹24/km | ₹400/hr |
 | 14-Seater Force Tempo Traveller | 14+1 | ₹25/km | Round Trip ONLY | 300 km | N/A | ₹800 | ₹25/km | ₹400/hr |
 | 17-Seater Force Tempo Traveller | 17+1 | ₹26/km | Round Trip ONLY | 300 km | N/A | ₹800 | ₹26/km | ₹400/hr |
@@ -19,10 +20,10 @@ FASTag tolls and interstate permits are pre-included upfront on 1-Day fixed tour
 | 26-Seater Mini Bus | 26+1 | ₹36/km | Round Trip ONLY | 350 km | N/A | ₹1,000 | ₹36/km | ₹600/hr |
 | Force Urbania VIP Luxury | 16+1 | ₹38/km | Round Trip ONLY | 300 km | N/A | ₹1,100 | ₹38/km | ₹600/hr |
 
-STRICT RULE: One-Way drops are ONLY for cars up to 7 seats (Dzire, Etios, Ertiga, Kia Carens, Innova, Innova Crysta). Tempo Traveller (12S–20S), Force Urbania, and 26-Seater Mini Bus are Round Trip ONLY — never quote them as one-way.
+STRICT RULE: One-Way drops are ONLY for cars up to 7 seats (Dzire, Etios, Ertiga, Kia Carens, Innova, Innova Crysta, Innova Hycross). Tempo Traveller (12S–20S), Force Urbania, and 26-Seater Mini Bus are Round Trip ONLY — never quote them as one-way.
 
 Hill / Ghat Surcharge (one-time per trip for Ooty, Kodaikanal, Yercaud, Yelagiri, Munnar, Coorg, Kolli Hills, Valparai, Wayanad):
-- Sedan: ₹400 | Ertiga / Carens: ₹500 | Innova / Crysta: ₹600 | 12S–14S Tempo: ₹1,000 | 17S+ / Urbania / Mini Bus: ₹1,500 (AC paused on steep uphill ghat climbs).
+- Sedan: ₹400 | Ertiga / Carens: ₹500 | Innova / Crysta / Hycross: ₹600 | 12S–14S Tempo: ₹1,000 | 17S+ / Urbania / Mini Bus: ₹1,500 (AC paused on steep uphill ghat climbs).
 
 2. Local Chennai Hourly Packages (₹)
 
@@ -33,6 +34,7 @@ Hill / Ghat Surcharge (one-time per trip for Ooty, Kodaikanal, Yercaud, Yelagiri
 | Kia Carens (SUV) | ₹2,200 | ₹2,600 | ₹3,600 | ₹4,200 | ₹4,900 |
 | Toyota Innova (MUV) | ₹2,300 | ₹2,800 | ₹3,800 | ₹4,300 | ₹5,000 |
 | Innova Crysta | ₹3,400 | ₹3,800 | ₹5,400 | ₹6,200 | ₹7,200 |
+| Toyota Innova Hycross | ₹3,800 | ₹4,300 | ₹6,000 | ₹7,000 | ₹8,200 |
 | 12-Seater Tempo Traveller | ₹4,200 | ₹5,000 | ₹6,600 | ₹7,800 | ₹8,400 |
 | 14-Seater Tempo Traveller | ₹4,600 | ₹5,000 | ₹7,000 | ₹8,200 | ₹9,000 |
 | 17-Seater Tempo Traveller | ₹5,000 | ₹5,400 | ₹7,400 | ₹8,600 | ₹9,600 |

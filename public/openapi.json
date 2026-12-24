@@ -3,7 +3,7 @@
   "info": {
     "title": "Kalidass Travels Fleet, Routes, Search & Instant Quote API",
     "version": "1.3.0",
-    "description": "Public fleet catalog (Swift Dzire, Toyota Etios, Maruti Ertiga, Kia Carens, Toyota Innova, Innova Crysta, Force Urbania, 12-26 Seater Tempo Travellers, Vintage & Luxury Wedding Cars, and Ashok Leyland Bada Dost i4 9.8 ft Open-Body Cargo Mini Truck), curated route packages, site search index, and Google Routes-powered instant quote calculator for Kalidass Travels — Chennai's outstation cab (including multi-stop loops up to 10 stops), Tempo Traveller, airport taxi, pilgrimage, wedding car, and goods carrier operator. Booking advance: ₹500 for cars (≤7 seats) and ₹1,000 for Tempo Traveller, Force Urbania & Mini Bus (UPI: saravn.appu@okhdfcbank; 100% deducted from final bill; refundable up to 6h prior). Flexible payment: Direct UPI/Cash (0% fee) or Razorpay Payment Link with Credit/Debit Card EMI (~2.5% gateway fee at actuals) and Pay Later (Amazon Pay Later, Simpl, LazyPay) & Bajaj Finserv Cardless EMI (~3.5% gateway fee at actuals).",
+    "description": "Public fleet catalog (Swift Dzire, Toyota Etios, Maruti Ertiga, Kia Carens, Toyota Innova, Innova Crysta, Toyota Innova Hycross, Force Urbania, 12-26 Seater Tempo Travellers, Vintage & Luxury Wedding Cars, and Ashok Leyland Bada Dost i4 9.8 ft Open-Body Cargo Mini Truck), curated route packages, site search index, and Google Routes-powered instant quote calculator for Kalidass Travels — Chennai's outstation cab (including multi-stop loops up to 10 stops), Tempo Traveller, airport taxi, pilgrimage, wedding car, and goods carrier operator. Booking advance: ₹500 for cars (≤7 seats) and ₹1,000 for Tempo Traveller, Force Urbania & Mini Bus (UPI: saravn.appu@okhdfcbank; 100% deducted from final bill; refundable up to 6h prior). Flexible payment: Direct UPI/Cash (0% fee) or Razorpay Payment Link with Credit/Debit Card EMI (~2.5% gateway fee at actuals) and Pay Later (Amazon Pay Later, Simpl, LazyPay) & Bajaj Finserv Cardless EMI (~3.5% gateway fee at actuals).",
     "contact": {
       "name": "Kalidass Travels Support",
       "phone": "+91 89395 39211",
@@ -39,7 +39,7 @@
                           "seats": { "type": "integer", "example": 4 },
                           "luggage_capacity": { "type": "string", "example": "2 medium suitcases + 2 handbags" },
                           "rate_per_km_inr": { "type": "number", "example": 14 },
-                          "one_way_eligible": { "type": "boolean", "example": true, "description": "True for cars <= 7 seats (Sedan, Ertiga, Kia Carens, Innova, Crysta). False for Tempo Travellers, Force Urbania, and Mini Buses (Round Trip only)." },
+                          "one_way_eligible": { "type": "boolean", "example": true, "description": "True for cars <= 7 seats (Sedan, Ertiga, Kia Carens, Innova, Crysta, Innova Hycross). False for Tempo Travellers, Force Urbania, and Mini Buses (Round Trip only)." },
                           "one_way_rate_per_km_inr": { "type": ["number", "null"], "example": 16 },
                           "driver_batta_per_day_inr": { "type": "number", "example": 500 },
                           "min_km_per_day": { "type": "number", "example": 250 },

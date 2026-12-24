@@ -39,6 +39,7 @@ const getTariffSpec = (vehicleName: string) => {
   if (tariffVehicles[vehicleName]) return tariffVehicles[vehicleName];
   const lower = (vehicleName || '').toLowerCase();
   if (lower.includes('urbania')) return tariffVehicles['Force Urbania'];
+  if (lower.includes('hycross')) return tariffVehicles['Innova Hycross'];
   if (lower.includes('crysta')) return tariffVehicles['Innova Crysta'];
   if (lower.includes('innova')) return tariffVehicles['Innova'];
   if (lower.includes('ertiga') || lower.includes('xl6')) return tariffVehicles['Maruti Ertiga'];
@@ -61,6 +62,7 @@ const getSubtitle = (vehicle: { name?: string; details?: string[] }) => {
   if (v.includes('12-seater') || v.includes('tempo') || v.includes('traveller')) {
     return '135° Pushback Seats • High-Roof Cabin';
   }
+  if (v.includes('hycross')) return 'Hybrid Monocoque Comfort • 6+1 VIP Captain Seats';
   if (v.includes('crysta')) return 'Plush Reclining Captain Seats & Armrests';
   if (v.includes('innova')) return 'Highway Comfort & Reliability • Dual AC';
   if (v.includes('ertiga') || v.includes('xl6')) return 'Spacious 6-Seater • Extra Legroom';
@@ -89,6 +91,7 @@ const getBadge = (name: string) => {
   if (v.includes('14-seater')) return 'Extra Boot Space';
   if (v.includes('12-seater')) return 'Most Popular Tempo';
   if (v.includes('tempo') || v.includes('traveller')) return 'Group Coach';
+  if (v.includes('hycross')) return 'Flagship Hybrid VIP';
   if (v.includes('crysta')) return 'Luxury MPV';
   if (v.includes('innova')) return 'Comfort MUV';
   if (v.includes('ertiga') || v.includes('xl6')) return 'Family Favorite';

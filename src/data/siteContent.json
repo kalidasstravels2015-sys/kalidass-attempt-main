@@ -116,6 +116,21 @@
       "alt": "Toyota Innova Crysta premium SUV rental for luxury outstation travel"
     },
     {
+      "name": "Innova Hycross",
+      "image": "/images/fleet/innova-hycross.webp",
+      "caps": "6 Passengers + Chauffeur",
+      "bags": "5 Bags",
+      "rate": "₹24/km",
+      "details": [
+        "Flagship Hybrid VIP 6+1 Captain Seats",
+        "Whisper-Quiet Monocoque Ride Quality",
+        "Dual-Zone Automatic Climate Control",
+        "Ideal for CXO Corporate & NRI Tours",
+        "Sanitized Every Trip"
+      ],
+      "alt": "Toyota Innova Hycross 6-seater hybrid VIP MPV rental in Chennai for executive and family travel"
+    },
+    {
       "name": "12-Seater Luxury Force Tempo",
       "image": "/images/fleet/tempo-12.webp",
       "caps": "8–12 Passengers",

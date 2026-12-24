@@ -81,6 +81,7 @@ const VEHICLE_DISPLAY_NAMES = {
   'Kia Carens': 'Kia Carens AC',
   'Innova': 'Toyota Innova AC',
   'Innova Crysta': 'Toyota Innova Crysta AC',
+  'Innova Hycross': 'Toyota Innova Hycross AC',
   'Tempo Traveller': '12-Seater Tempo Traveller AC',
   '12-Seater Luxury Force Tempo': '12-Seater Tempo Traveller AC',
   '14-Seater Executive Force Tempo': '14-Seater Tempo Traveller AC',
@@ -130,9 +131,11 @@ export function resolveVehicleConfig(vehicleInput = '', paxCount = null, tariffO
       canonicalKey = '14-Seater Executive Force Tempo';
     } else if (lower.includes('12-seater') || lower.includes('12 seater') || lower.includes('12s') || lower.includes('tempo') || lower.includes('traveller')) {
       canonicalKey = 'Tempo Traveller';
+    } else if (lower.includes('hycross')) {
+      canonicalKey = 'Innova Hycross';
     } else if (lower.includes('crysta')) {
       canonicalKey = 'Innova Crysta';
-    } else if (lower.includes('innova') || lower.includes('hycross') || lower.includes('muv')) {
+    } else if (lower.includes('innova') || lower.includes('muv')) {
       canonicalKey = 'Innova';
     } else if (lower.includes('carens')) {
       canonicalKey = 'Kia Carens';

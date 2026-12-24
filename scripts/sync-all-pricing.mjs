@@ -250,6 +250,7 @@ const VEH_CSV_MAP = {
   CARENS: 'carens',
   INNOVA: 'innova',
   CRYSTA: 'crysta',
+  HYCROSS: 'hycross',
   TEMPO12: 'tempo',
   TEMPO17: '17-seater',
 };
@@ -303,6 +304,7 @@ function inferVehKeyFromText(text) {
   if (lower.includes('17-seater')) return '17-seater';
   if (lower.includes('14-seater')) return '14-seater';
   if (lower.includes('tempo') || lower.includes('traveller')) return 'tempo';
+  if (lower.includes('hycross')) return 'hycross';
   if (lower.includes('crysta')) return 'crysta';
   if (lower.includes('innova')) return 'innova';
   if (lower.includes('carens')) return 'carens';
@@ -530,6 +532,7 @@ if (fs.existsSync(csvPath)) {
     // 2e. Sync KT-HUB-MEDAVAKKAM-*, KT-MAA-ZONE-*, and KT-MAA-DROP-* using canonical calculateAirportTransferFare()
     const resolveAirportVehicleName = (skuStr) => {
       if (/TEMPO/i.test(skuStr)) return 'Tempo Traveller';
+      if (/HYCROSS/i.test(skuStr)) return 'Innova Hycross';
       if (/CRYSTA/i.test(skuStr)) return 'Innova Crysta';
       if (/INNOVA/i.test(skuStr)) return 'Innova';
       if (/ERTIGA/i.test(skuStr)) return 'Maruti Ertiga';

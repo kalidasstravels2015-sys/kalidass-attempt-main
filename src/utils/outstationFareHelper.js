@@ -8,8 +8,10 @@ import { getStatePermitBreakdown, getHillChargeForRoute } from './masterTariff.j
 const ENGINE_VEHICLE_MAP = {
   sedan: { configKey: 'Swift Dzire', category: 'sedan' },
   ertiga: { configKey: 'Maruti Ertiga', category: 'suv' },
+  carens: { configKey: 'Kia Carens', category: 'suv' },
   innova: { configKey: 'Innova', category: 'muv' },
   crysta: { configKey: 'Innova Crysta', category: 'muv' },
+  hycross: { configKey: 'Innova Hycross', category: 'muv' },
   tempo: { configKey: 'Tempo Traveller', category: 'tempo' },
   '12-seater': { configKey: '12-Seater Luxury Force Tempo', category: 'tempo' },
   '14-seater': { configKey: '14-Seater Executive Force Tempo', category: 'tempo' },
@@ -30,8 +32,10 @@ export function resolveEngineVehicleKey(vehicleName = '') {
   if (vLower.includes('17-seater')) return '17-seater';
   if (vLower.includes('14-seater')) return '14-seater';
   if (vLower.includes('tempo') || vLower.includes('traveller') || vLower.includes('bus')) return 'tempo';
+  if (vLower.includes('hycross')) return 'hycross';
   if (vLower.includes('crysta')) return 'crysta';
   if (vLower.includes('innova')) return 'innova';
+  if (vLower.includes('carens')) return 'carens';
   if (vLower.includes('ertiga') || vLower.includes('xl6')) return 'ertiga';
   return 'sedan';
 }

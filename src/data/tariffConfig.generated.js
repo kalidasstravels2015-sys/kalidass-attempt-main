@@ -123,6 +123,22 @@ export default {
       "extra_km_rate": 22,
       "extra_hr_rate": 350
     },
+    "Innova Hycross": {
+      "category": "muv",
+      "seats": "6+1",
+      "round_trip_rate": 24,
+      "one_way_rate": 27,
+      "min_km_per_day": 250,
+      "driver_bata": 800,
+      "min_drop_km": 130,
+      "local_4hr_pkg": 3800,
+      "local_5hr_pkg": 4300,
+      "local_8hr_pkg": 6000,
+      "local_10hr_pkg": 7000,
+      "local_12hr_pkg": 8200,
+      "extra_km_rate": 24,
+      "extra_hr_rate": 400
+    },
     "Tempo Traveller": {
       "category": "tempo",
       "seats": "12+1",
@@ -824,6 +840,11 @@ export default {
         "extra_km_rate": 44,
         "advance": 500
       },
+      "Innova Hycross": {
+        "base_fare": 2300,
+        "extra_km_rate": 48,
+        "advance": 500
+      },
       "Tempo Traveller": {
         "base_fare": 2800,
         "extra_km_rate": 48,
@@ -897,6 +918,7 @@ export default {
       "ertiga": 1.47,
       "innova": 1.84,
       "crysta": 2.11,
+      "hycross": 2.42,
       "tempo": 2.95,
       "tempo_min_fare": 2800
     },
@@ -1028,7 +1050,7 @@ export default {
       {
         "key": "premium",
         "label": "Premium SUV / MUV",
-        "models": "Innova Crysta, Fortuner, Safari",
+        "models": "Innova Crysta, Innova Hycross, Fortuner, Safari",
         "bata": 1600
       },
       {

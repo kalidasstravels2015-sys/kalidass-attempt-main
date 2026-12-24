@@ -212,6 +212,7 @@ const DEFAULT_CITY_SLABS = {
   'Kia Carens': { base_fare: 1500, extra_km_rate: 36, advance: 500 },
   Innova: { base_fare: 1750, extra_km_rate: 38, advance: 500 },
   'Innova Crysta': { base_fare: 2000, extra_km_rate: 44, advance: 500 },
+  'Innova Hycross': { base_fare: 2300, extra_km_rate: 48, advance: 500 },
   'Tempo Traveller': { base_fare: 2800, extra_km_rate: 48, advance: 1000 },
   '12-Seater Luxury Force Tempo': { base_fare: 2800, extra_km_rate: 48, advance: 1000 },
   '14-Seater Executive Force Tempo': { base_fare: 3000, extra_km_rate: 50, advance: 1000 },
@@ -295,6 +296,7 @@ export function normalizeAirportVehicleKey(vehicleInput = 'Swift Dzire') {
   if (norm.includes('17')) return '17-Seater Executive Force Tempo';
   if (norm.includes('14')) return '14-Seater Executive Force Tempo';
   if (norm.includes('tempo') || norm.includes('12-seater') || norm.includes('traveller')) return 'Tempo Traveller';
+  if (norm.includes('hycross')) return 'Innova Hycross';
   if (norm.includes('crysta')) return 'Innova Crysta';
   if (norm.includes('innova')) return 'Innova';
   if (norm.includes('carens') || norm.includes('kia')) return 'Kia Carens';
@@ -306,7 +308,7 @@ export function getAirportVehicleCategory(vehicleKey) {
   const norm = normalizeAirportVehicleKey(vehicleKey).toLowerCase();
   if (norm.includes('urbania') || norm.includes('17') || norm.includes('20') || norm.includes('26')) return 'coach';
   if (norm.includes('tempo') || norm.includes('14')) return 'tempo';
-  if (norm.includes('innova') || norm.includes('crysta')) return 'muv';
+  if (norm.includes('innova') || norm.includes('crysta') || norm.includes('hycross')) return 'muv';
   if (norm.includes('ertiga') || norm.includes('carens')) return 'suv';
   return 'sedan';
 }

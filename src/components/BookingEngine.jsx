@@ -340,6 +340,21 @@ const VEHICLE_SWITCHER_LIST = [
     airportMinFare: 2000
   },
   {
+    key: 'Innova Hycross',
+    altKeys: ['Hycross', 'Toyota Innova Hycross', 'Toyota Hycross', 'Innova Hycross (6+1)'],
+    name: 'Hycross',
+    fullName: 'Toyota Innova Hycross (6+1 Captain Seats)',
+    seats: 6,
+    bags: 5,
+    paxLabel: '6 Seats',
+    capacityLabel: '6 Seats + 5 Bags',
+    sizeTag: 'Hybrid VIP 6S',
+    image: '/images/fleet/innova-hycross.webp',
+    category: 'muv',
+    airportMultiplier: 2.42,
+    airportMinFare: 2300
+  },
+  {
     key: 'Tempo Traveller',
     name: 'Tempo',
     fullName: 'Force Tempo Traveller (12+1)',
@@ -945,6 +960,7 @@ export default function BookingEngine({
     if (v.includes('tempo') || slug.includes('tempo')) return 'Tempo Traveller';
     if (v.includes('carens') || slug.includes('carens')) return 'Kia Carens';
     if (v.includes('ertiga') || slug.includes('ertiga')) return 'Maruti Ertiga';
+    if (v.includes('hycross') || slug.includes('hycross')) return 'Innova Hycross';
     if (v.includes('crysta') || slug.includes('crysta')) return 'Innova Crysta';
     if (v.includes('innova') || slug.includes('innova')) return 'Innova';
     return 'Swift Dzire';

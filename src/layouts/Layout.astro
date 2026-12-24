@@ -597,6 +597,30 @@ const localBusinessSchema = {
       },
       {
         "@type": "Offer",
+        name: "Toyota Innova Hycross (6+1 Captain Seats) Outstation & Local Rental",
+        description: "Chauffeur-driven Toyota Innova Hycross 6+1 Hybrid VIP Captain Seats AC MPV in Chennai from ₹24/km Round Trip (₹27/km One-Way, ₹800/day bata), local 4h/40km at ₹3,800, and Chennai Airport transfers from ₹2,300.",
+        price: String((tariffConfig.vehicles as any)["Innova Hycross"]?.round_trip_rate || 24),
+        priceCurrency: "INR",
+        priceSpecification: {
+          "@type": "UnitPriceSpecification",
+          price: String((tariffConfig.vehicles as any)["Innova Hycross"]?.round_trip_rate || 24),
+          priceCurrency: "INR",
+          unitText: "KM",
+        },
+        priceValidUntil: "2027-12-31",
+        availability: "https://schema.org/InStock",
+        url: "https://kalidasstravels.in/fleet/#hycross",
+        seller: {
+          "@id": "https://kalidasstravels.in/#localbusiness",
+        },
+        itemOffered: {
+          "@type": "TaxiService",
+          name: "Toyota Innova Hycross (6+1 Captain Seats) Car Rental Chennai",
+          url: "https://kalidasstravels.in/fleet/#hycross",
+        },
+      },
+      {
+        "@type": "Offer",
         name: "Vintage & Luxury Wedding Cars Chennai",
         description: "Chauffeur-driven Open-Top Vintage Wedding Cars (₹30,000), Audi A3 Cabriolet (₹24,000), Hindustan Contessa (₹16,000), Mercedes E-Class / BMW 5 Series (₹14,000), and Mercedes S-Class / BMW 7 Series (₹28,000) for 6h/60km shed-to-shed weddings & shoots in Chennai.",
         price: "14000",

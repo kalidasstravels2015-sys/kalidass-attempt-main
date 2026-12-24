@@ -138,6 +138,9 @@ VERIFIED RATE CARD:
    - Innova Crysta (7 Seats):
      * 4 hrs / 40 km: ₹3,400 | 5 hrs / 50 km: ₹3,800 | 8 hrs / 80 km: ₹5,400 | 10 hrs / 100 km: ₹6,200 | 12 hrs / 120 km: ₹7,200
      * Extra km: ₹22 | Extra hr: ₹350
+   - Innova Hycross (6+1 Hybrid VIP Captain Seats):
+     * 4 hrs / 40 km: ₹3,800 | 5 hrs / 50 km: ₹4,300 | 8 hrs / 80 km: ₹6,000 | 10 hrs / 100 km: ₹7,000 | 12 hrs / 120 km: ₹8,200
+     * Extra km: ₹24 | Extra hr: ₹400
    - Tempo Traveller (12 Seater):
      * 4 hrs / 40 km: ₹4,200 | 5 hrs / 50 km: ₹5,000 | 8 hrs / 80 km: ₹6,600 | 10 hrs / 100 km: ₹7,800 | 12 hrs / 120 km: ₹8,400
      * Extra km: ₹24 | Extra hr: ₹400
@@ -163,6 +166,7 @@ VERIFIED RATE CARD:
    - Kia Carens (6+1 Captain Seats): Round trip ₹19/km | One-way drop ₹21/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹700/day)
    - Toyota Innova: Round trip ₹20/km | One-way drop ₹22/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹700/day)
    - Innova Crysta: Round trip ₹22/km | One-way drop ₹25/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹700/day)
+   - Innova Hycross (6+1 Hybrid VIP Captain Seats): Round trip ₹24/km | One-way drop ₹27/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹800/day, Airport from ₹2,300)
    - Tempo Traveller (12S - 12+1): Round trip ₹24/km ONLY (Round Trip Only, no One-Way Drop; Min 300 km/day, Driver Bata ₹800/day, ₹1,000 advance)
    - Tempo Traveller (14S - 14+1): Round trip ₹25/km ONLY (Round Trip Only; Min 300 km/day, Driver Bata ₹800/day, ₹1,000 advance)
    - Tempo Traveller (17S - 17+1): Round trip ₹26/km ONLY (Round Trip Only; Min 300 km/day, Driver Bata ₹800/day, ₹1,000 advance)
