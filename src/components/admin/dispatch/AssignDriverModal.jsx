@@ -414,21 +414,21 @@ export default function AssignDriverModal({
         ? `Busy (${firstC.trip.customerName})`
         : 'Busy';
       return (
-        <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-red-100 text-red-800 border border-red-200 shrink-0 max-w-[150px] truncate">
+        <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-red-100 dark:bg-red-950/70 text-red-800 dark:text-red-200 border border-red-200 dark:border-red-800/60 shrink-0 max-w-[150px] truncate">
           {label}
         </span>
       );
     }
     if (conflict.level === 'tight') {
       return (
-        <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-200 shrink-0">
+        <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60 shrink-0">
           Tight ({formatGapLabel(firstC?.gapMinutes)})
         </span>
       );
     }
     if (conflict.level === 'hold') {
       return (
-        <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 shrink-0 max-w-[130px] truncate">
+        <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/45 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60 shrink-0 max-w-[130px] truncate">
           Hold: {firstC?.trip?.customerName || 'Trip'}
         </span>
       );
@@ -438,7 +438,7 @@ export default function AssignDriverModal({
         className={`text-[11px] font-bold px-2 py-0.5 rounded-md shrink-0 ${
           inverted
             ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30'
-            : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+            : 'bg-emerald-50 dark:bg-emerald-950/45 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60'
         }`}
       >
         Free
@@ -452,19 +452,19 @@ export default function AssignDriverModal({
       closedby="any"
       aria-labelledby="assign-driver-dialog-title"
       onClose={handleDialogClose}
-      className="m-0 mt-auto sm:m-auto w-full max-w-2xl h-[92dvh] sm:h-[86dvh] sm:max-h-[780px] p-0 bg-white border border-slate-200 rounded-t-3xl sm:rounded-2xl shadow-2xl open:flex flex-col overflow-hidden text-slate-900"
+      className="m-0 mt-auto sm:m-auto w-full max-w-2xl h-[92dvh] sm:h-[86dvh] sm:max-h-[780px] p-0 bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-t-3xl sm:rounded-2xl shadow-2xl open:flex flex-col overflow-hidden text-slate-900 dark:text-[#E3E3E3]"
     >
       {/* PINNED TOP HEADER */}
-      <div className="shrink-0 px-4 pt-2.5 pb-3 sm:px-5 sm:pt-4 border-b border-slate-100 bg-white">
-        <div className="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-2.5 sm:hidden" />
+      <div className="shrink-0 px-4 pt-2.5 pb-3 sm:px-5 sm:pt-4 border-b border-slate-100 dark:border-[#2E3134] bg-white dark:bg-[#1E1F20]">
+        <div className="w-10 h-1 bg-slate-300 dark:bg-[#3C4043] rounded-full mx-auto mb-2.5 sm:hidden" />
 
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] border border-slate-200 dark:border-[#3C4043]">
                 #{trip.id}
               </span>
-              <h1 id="assign-driver-dialog-title" className="font-bold text-base text-slate-900 leading-tight">
+              <h1 id="assign-driver-dialog-title" className="font-bold text-base text-slate-900 dark:text-[#E3E3E3] leading-tight">
                 {activeSubView === 'quickAdd'
                   ? 'Add New Vehicle / Driver'
                   : activeSubView === 'manual'
@@ -474,11 +474,11 @@ export default function AssignDriverModal({
                   : 'Assign Car & Driver'}
               </h1>
             </div>
-            <div className="flex items-center justify-between gap-2 mt-1 text-xs text-slate-600 flex-wrap">
+            <div className="flex items-center justify-between gap-2 mt-1 text-xs text-slate-600 dark:text-[#C4C7C5] flex-wrap">
               <span className="truncate">
-                <strong className="text-slate-900">{trip.customerName}</strong> • {trip.vehicle} • {trip.pickupDate} @ {trip.pickupTime}
+                <strong className="text-slate-900 dark:text-[#E3E3E3]">{trip.customerName}</strong> • {trip.vehicle} • {trip.pickupDate} @ {trip.pickupTime}
               </span>
-              <span className="font-mono font-bold text-slate-900 shrink-0">
+              <span className="font-mono font-bold text-slate-900 dark:text-[#E3E3E3] shrink-0">
                 Bal ₹{math.customerBalanceToCollect.toLocaleString('en-IN')}
               </span>
             </div>
@@ -486,7 +486,7 @@ export default function AssignDriverModal({
           <button
             type="button"
             onClick={() => dialogRef.current?.close()}
-            className="w-10 h-10 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center justify-center shrink-0"
+            className="w-10 h-10 rounded-full bg-slate-100 dark:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] hover:bg-slate-200 dark:hover:bg-[#383B3F] flex items-center justify-center shrink-0"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
@@ -499,7 +499,7 @@ export default function AssignDriverModal({
             <button
               type="button"
               onClick={() => setActiveSubView('list')}
-              className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold"
+              className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#383B3F] text-slate-800 dark:text-[#E3E3E3] text-xs font-bold"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Driver List</span>
@@ -508,7 +508,7 @@ export default function AssignDriverModal({
         ) : (
           <div className="mt-3 space-y-2.5">
             {/* 3-Mode Switcher (M3 Tonal Segmented Control) */}
-            <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl" role="tablist" aria-label="Assignment mode">
+            <div className="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-[#282A2C] p-1 rounded-xl" role="tablist" aria-label="Assignment mode">
               {[
                 { id: 'company', label: `Company (${companyCars.length})` },
                 { id: 'attached', label: `Attached (${attachedOwners.length})` },
@@ -527,11 +527,11 @@ export default function AssignDriverModal({
                     }}
                     className={`min-h-[38px] px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 ${
                       isActive
-                        ? 'bg-white text-slate-950 shadow-xs ring-1 ring-slate-200'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-white dark:bg-[#1E1F20] text-slate-950 dark:text-[#E3E3E3] shadow-xs ring-1 ring-slate-200'
+                        : 'text-slate-600 dark:text-[#C4C7C5] hover:text-slate-900 dark:hover:text-[#E3E3E3]'
                     }`}
                   >
-                    {isActive && <Check className="w-3.5 h-3.5 text-blue-700 shrink-0" />}
+                    {isActive && <Check className="w-3.5 h-3.5 text-blue-700 dark:text-[#A8C7FA] shrink-0" />}
                     <span className="truncate">{tab.label}</span>
                   </button>
                 );
@@ -541,7 +541,7 @@ export default function AssignDriverModal({
             {/* Pinned Search + Free-Only Toggle (Shared across all 3 modes!) */}
             <div className="flex items-center gap-2">
               <div className="relative flex-1">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-slate-400 dark:text-[#9AA0A6] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   ref={searchInputRef}
                   type="search"
@@ -552,7 +552,7 @@ export default function AssignDriverModal({
                       ? 'Search name, phone, plate, or area…'
                       : 'Search driver by name or phone…'
                   }
-                  className="w-full min-h-[42px] text-sm bg-slate-50 border border-slate-300 focus:border-blue-500 focus:bg-white rounded-xl pl-9 pr-9 py-2 outline-none"
+                  className="w-full min-h-[42px] text-sm bg-slate-50 dark:bg-[#242628] border border-slate-300 dark:border-[#4A4E52] focus:border-blue-500 dark:focus:border-[#A8C7FA] focus:bg-white rounded-xl pl-9 pr-9 py-2 outline-none"
                 />
                 {searchQuery && (
                   <button
@@ -561,7 +561,7 @@ export default function AssignDriverModal({
                       setSearchQuery('');
                       searchInputRef.current?.focus({ preventScroll: true });
                     }}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-slate-200 dark:bg-[#303235] text-slate-700 dark:text-[#C4C7C5] flex items-center justify-center"
                     aria-label="Clear search"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -574,11 +574,11 @@ export default function AssignDriverModal({
                 aria-pressed={freeOnly}
                 className={`min-h-[42px] px-3 rounded-xl text-xs font-bold border transition shrink-0 flex items-center gap-1 ${
                   freeOnly
-                    ? 'bg-emerald-50 text-emerald-900 border-emerald-400'
-                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/45 text-emerald-900 dark:text-emerald-200 border-emerald-400'
+                    : 'bg-white dark:bg-[#1E1F20] text-slate-700 dark:text-[#C4C7C5] border-slate-300 dark:border-[#4A4E52] hover:bg-slate-50 dark:hover:bg-[#282A2C]'
                 }`}
               >
-                {freeOnly && <Check className="w-3.5 h-3.5 text-emerald-700" />}
+                {freeOnly && <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" />}
                 <span>Free only</span>
               </button>
             </div>
@@ -595,11 +595,11 @@ export default function AssignDriverModal({
                       onClick={() => setVehicleFilter(cat)}
                       className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold border transition shrink-0 inline-flex items-center gap-1 ${
                         isActive
-                          ? 'bg-blue-50 text-blue-900 border-blue-400'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                          ? 'bg-blue-50 dark:bg-[#0842A0]/35 text-blue-900 dark:text-[#D3E3FD] border-blue-400'
+                          : 'bg-white dark:bg-[#1E1F20] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043] hover:bg-slate-50 dark:hover:bg-[#282A2C]'
                       }`}
                     >
-                      {isActive && <Check className="w-3.5 h-3.5 text-blue-700" />}
+                      {isActive && <Check className="w-3.5 h-3.5 text-blue-700 dark:text-[#A8C7FA]" />}
                       <span>{cat === 'ALL' ? `All (${attachedOwners.length})` : cat}</span>
                     </button>
                   );
@@ -611,14 +611,14 @@ export default function AssignDriverModal({
       </div>
 
       {/* SINGLE FULL-HEIGHT SCROLLABLE BODY (NO NESTED SCROLLBOXES!) */}
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 sm:px-5 space-y-3 bg-slate-50/70">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 sm:px-5 space-y-3 bg-slate-50/70 dark:bg-[#242628]/70">
         {/* MAIN LIST VIEW */}
         {activeSubView === 'list' && assignMode === 'company' && (
           <>
             {companyCars.length === 0 ? (
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center space-y-2">
-                <p className="text-sm font-semibold text-slate-700">No Company Vehicles pinned yet.</p>
-                <p className="text-xs text-slate-500">
+              <div className="bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-2xl p-6 text-center space-y-2">
+                <p className="text-sm font-semibold text-slate-700 dark:text-[#C4C7C5]">No Company Vehicles pinned yet.</p>
+                <p className="text-xs text-slate-500 dark:text-[#9AA0A6]">
                   Pin your company cars in <strong>Calendar → Options</strong> or add one using <strong>+ Add New</strong> below.
                 </p>
               </div>
@@ -626,7 +626,7 @@ export default function AssignDriverModal({
               <>
                 {/* Step 1: Compact 2-Column Company Vehicles */}
                 <div className="space-y-1.5">
-                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#9AA0A6]">
                     1. Select Company Vehicle
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -640,14 +640,14 @@ export default function AssignDriverModal({
                           className={`p-3 rounded-2xl border text-left transition ${
                             isSel
                               ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
-                              : 'bg-white text-slate-900 border-slate-200 hover:border-slate-400'
+                              : 'bg-white dark:bg-[#1E1F20] text-slate-900 dark:text-[#E3E3E3] border-slate-200 dark:border-[#3C4043] hover:border-slate-400 dark:hover:border-[#8E918F]'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-1.5">
                             <span className="font-bold text-xs leading-snug line-clamp-2">{car.vehicle}</span>
                             {isSel && <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />}
                           </div>
-                          <div className={`text-[11px] font-mono mt-1 ${isSel ? 'text-slate-300' : 'text-slate-500'}`}>
+                          <div className={`text-[11px] font-mono mt-1 ${isSel ? 'text-slate-300' : 'text-slate-500 dark:text-[#9AA0A6]'}`}>
                             {car.plate || 'No Plate'}
                           </div>
                           <div className="mt-1.5">
@@ -662,14 +662,14 @@ export default function AssignDriverModal({
                 {/* Step 2: Full-Height Driver Selection */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#9AA0A6]">
                       2. Select Driver ({rotatingDriverEntries.length})
                     </span>
-                    <span className="text-[11px] text-slate-500">Free drivers shown first</span>
+                    <span className="text-[11px] text-slate-500 dark:text-[#9AA0A6]">Free drivers shown first</span>
                   </div>
 
                   {rotatingDriverEntries.length === 0 ? (
-                    <div className="bg-white border border-slate-200 rounded-2xl p-5 text-center text-xs text-slate-500">
+                    <div className="bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-2xl p-5 text-center text-xs text-slate-500 dark:text-[#9AA0A6]">
                       No matching drivers found. Clear filters or tap <strong>+ Add New</strong> below.
                     </div>
                   ) : (
@@ -683,10 +683,10 @@ export default function AssignDriverModal({
                             onClick={() => setSelectedRotatingDriverId(d.id)}
                             className={`w-full p-3 rounded-2xl border flex items-center justify-between gap-3 text-left transition ${
                               isSel
-                                ? 'bg-blue-50 border-blue-500 ring-1 ring-blue-500'
+                                ? 'bg-blue-50 dark:bg-[#0842A0]/35 border-blue-500 ring-1 ring-blue-500'
                                 : conflict.level === 'overlap'
-                                ? 'bg-red-50/40 border-red-200'
-                                : 'bg-white border-slate-200 hover:border-slate-400'
+                                ? 'bg-red-50/40 dark:bg-red-950/35 border-red-200 dark:border-red-800/60'
+                                : 'bg-white dark:bg-[#1E1F20] border-slate-200 dark:border-[#3C4043] hover:border-slate-400 dark:hover:border-[#8E918F]'
                             }`}
                           >
                             <div className="min-w-0 flex-1">
@@ -696,14 +696,14 @@ export default function AssignDriverModal({
                                     <Check className="w-3 h-3" />
                                   </span>
                                 )}
-                                <span className="text-sm font-bold text-slate-900 truncate">{d.name}</span>
+                                <span className="text-sm font-bold text-slate-900 dark:text-[#E3E3E3] truncate">{d.name}</span>
                                 {!isDedicated && d.vehicle && (
-                                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#282A2C] text-slate-600 dark:text-[#C4C7C5]">
                                     {d.vehicle}
                                   </span>
                                 )}
                               </div>
-                              <div className="text-xs font-mono text-slate-500 mt-0.5">{d.phone || 'No phone'}</div>
+                              <div className="text-xs font-mono text-slate-500 dark:text-[#9AA0A6] mt-0.5">{d.phone || 'No phone'}</div>
                             </div>
                             {renderStatusBadge(conflict)}
                           </button>
@@ -720,8 +720,8 @@ export default function AssignDriverModal({
         {activeSubView === 'list' && assignMode === 'attached' && (
           <>
             {attachedDriverEntries.length === 0 ? (
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500 space-y-1">
-                <p className="font-semibold text-slate-700">No matching attached drivers.</p>
+              <div className="bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-2xl p-6 text-center text-xs text-slate-500 dark:text-[#9AA0A6] space-y-1">
+                <p className="font-semibold text-slate-700 dark:text-[#C4C7C5]">No matching attached drivers.</p>
                 <p>Try clearing search/filters or tap <strong>+ Add New</strong> below.</p>
               </div>
             ) : (
@@ -733,35 +733,35 @@ export default function AssignDriverModal({
                       key={d.id}
                       className={`p-3.5 rounded-2xl border space-y-2.5 shadow-2xs ${
                         conflict.level === 'overlap'
-                          ? 'border-red-300 bg-red-50/40'
+                          ? 'border-red-300 dark:border-red-700/60 bg-red-50/40 dark:bg-red-950/35'
                           : conflict.level === 'tight'
-                          ? 'border-amber-300 bg-amber-50/40'
-                          : 'border-slate-200 bg-white'
+                          ? 'border-amber-300 dark:border-amber-700/60 bg-amber-50/40 dark:bg-amber-950/35'
+                          : 'border-slate-200 dark:border-[#3C4043] bg-white dark:bg-[#1E1F20]'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-bold text-sm text-slate-900">{d.name}</span>
+                            <span className="font-bold text-sm text-slate-900 dark:text-[#E3E3E3]">{d.name}</span>
                             {matchesTripVehicle && (
-                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">
+                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 dark:bg-[#0842A0]/35 text-blue-800 dark:text-[#D3E3FD] border border-blue-200 dark:border-[#A8C7FA]/30">
                                 Match
                               </span>
                             )}
                           </div>
                           <div className="flex items-center gap-1.5 flex-wrap mt-1">
                             {d.plate && (
-                              <span className="text-[11px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200">
+                              <span className="text-[11px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/45 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
                                 {d.plate}
                               </span>
                             )}
                             {d.vehicle && (
-                              <span className="text-[11px] font-semibold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">
+                              <span className="text-[11px] font-semibold text-slate-700 dark:text-[#C4C7C5] bg-slate-100 dark:bg-[#282A2C] px-1.5 py-0.5 rounded">
                                 {d.vehicle}
                               </span>
                             )}
                             {d.phone && (
-                              <span className="text-xs font-mono text-slate-500">{d.phone}</span>
+                              <span className="text-xs font-mono text-slate-500 dark:text-[#9AA0A6]">{d.phone}</span>
                             )}
                           </div>
                         </div>
@@ -772,20 +772,20 @@ export default function AssignDriverModal({
                         {d.phone ? (
                           <a
                             href={`tel:${d.phone}`}
-                            className="min-h-[40px] px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5"
+                            className="min-h-[40px] px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#383B3F] text-slate-800 dark:text-[#E3E3E3] text-xs font-bold flex items-center justify-center gap-1.5"
                           >
                             <Phone className="w-3.5 h-3.5" />
                             <span>Call</span>
                           </a>
                         ) : (
-                          <span className="min-h-[40px] px-2.5 py-1.5 rounded-xl bg-slate-50 text-slate-400 text-xs font-semibold flex items-center justify-center">
+                          <span className="min-h-[40px] px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#242628] text-slate-400 dark:text-[#9AA0A6] text-xs font-semibold flex items-center justify-center">
                             No Phone
                           </span>
                         )}
                         <button
                           type="button"
                           onClick={() => handleSendWaOffer(d)}
-                          className="min-h-[40px] px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center justify-center gap-1.5"
+                          className="min-h-[40px] px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/45 hover:bg-emerald-100 dark:hover:bg-emerald-950/85 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60 text-xs font-bold flex items-center justify-center gap-1.5"
                         >
                           <MessageCircle className="w-3.5 h-3.5" />
                           <span>Offer</span>
@@ -825,11 +825,11 @@ export default function AssignDriverModal({
 
         {activeSubView === 'list' && assignMode === 'acting' && (
           <>
-            <div className="text-xs text-slate-600 bg-white border border-slate-200 rounded-xl px-3 py-2">
+            <div className="text-xs text-slate-600 dark:text-[#C4C7C5] bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-xl px-3 py-2">
               Customer&apos;s own car — driver assigned without vehicle plate.
             </div>
             {rotatingDriverEntries.length === 0 ? (
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">
+              <div className="bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-2xl p-6 text-center text-xs text-slate-500 dark:text-[#9AA0A6]">
                 No matching drivers found. Tap <strong>+ Add New</strong> below to add an acting driver.
               </div>
             ) : (
@@ -839,14 +839,14 @@ export default function AssignDriverModal({
                     key={d.id}
                     className={`p-3.5 rounded-2xl border space-y-2.5 ${
                       conflict.level === 'overlap'
-                        ? 'border-red-300 bg-red-50/40'
-                        : 'border-slate-200 bg-white'
+                        ? 'border-red-300 dark:border-red-700/60 bg-red-50/40 dark:bg-red-950/35'
+                        : 'border-slate-200 dark:border-[#3C4043] bg-white dark:bg-[#1E1F20]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="font-bold text-sm text-slate-900 truncate">{d.name}</div>
-                        <div className="text-xs text-slate-500 font-mono mt-0.5">{d.phone || 'No phone'}</div>
+                        <div className="font-bold text-sm text-slate-900 dark:text-[#E3E3E3] truncate">{d.name}</div>
+                        <div className="text-xs text-slate-500 dark:text-[#9AA0A6] font-mono mt-0.5">{d.phone || 'No phone'}</div>
                       </div>
                       {renderStatusBadge(conflict)}
                     </div>
@@ -854,20 +854,20 @@ export default function AssignDriverModal({
                       {d.phone ? (
                         <a
                           href={`tel:${d.phone}`}
-                          className="min-h-[40px] px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5"
+                          className="min-h-[40px] px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#383B3F] text-slate-800 dark:text-[#E3E3E3] text-xs font-bold flex items-center justify-center gap-1.5"
                         >
                           <Phone className="w-3.5 h-3.5" />
                           <span>Call</span>
                         </a>
                       ) : (
-                        <span className="min-h-[40px] px-2.5 py-1.5 rounded-xl bg-slate-50 text-slate-400 text-xs font-semibold flex items-center justify-center">
+                        <span className="min-h-[40px] px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#242628] text-slate-400 dark:text-[#9AA0A6] text-xs font-semibold flex items-center justify-center">
                           No Phone
                         </span>
                       )}
                       <button
                         type="button"
                         onClick={() => handleSendWaOffer(d)}
-                        className="min-h-[40px] px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center justify-center gap-1.5"
+                        className="min-h-[40px] px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/45 hover:bg-emerald-100 dark:hover:bg-emerald-950/85 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60 text-xs font-bold flex items-center justify-center gap-1.5"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
                         <span>Offer</span>
@@ -903,9 +903,9 @@ export default function AssignDriverModal({
 
         {/* DEDICATED FULL-HEIGHT SUB-VIEW: ADD NEW VEHICLE / DRIVER */}
         {activeSubView === 'quickAdd' && (
-          <form id="assign-quick-add-form" onSubmit={handleQuickAddSubmit} className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+          <form id="assign-quick-add-form" onSubmit={handleQuickAddSubmit} className="bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-2xl p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-slate-700">Driver / Vehicle Type</span>
+              <span className="text-xs font-bold text-slate-700 dark:text-[#C4C7C5]">Driver / Vehicle Type</span>
               <ContactPickerControl
                 contacts={savedContacts}
                 onImportedContactsChange={onImportedContactsChange}
@@ -920,7 +920,7 @@ export default function AssignDriverModal({
               />
             </div>
 
-            <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
+            <div className="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-[#282A2C] p-1 rounded-xl">
               {[
                 { id: 'company', label: 'Company Car' },
                 { id: 'owner', label: 'Owner-Driver' },
@@ -931,7 +931,7 @@ export default function AssignDriverModal({
                   type="button"
                   onClick={() => setQuickAddType(t.id)}
                   className={`min-h-[36px] rounded-lg text-xs font-bold transition ${
-                    quickAddType === t.id ? 'bg-white text-slate-950 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                    quickAddType === t.id ? 'bg-white dark:bg-[#1E1F20] text-slate-950 dark:text-[#E3E3E3] shadow-xs' : 'text-slate-600 dark:text-[#C4C7C5] hover:text-slate-900 dark:hover:text-[#E3E3E3]'
                   }`}
                 >
                   {t.label}
@@ -940,20 +940,20 @@ export default function AssignDriverModal({
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-500 mb-1">
+              <label className="block text-[11px] font-bold text-slate-500 dark:text-[#9AA0A6] mb-1">
                 Quick Paste (Optional)
               </label>
               <input
                 type="text"
                 placeholder="Paste WhatsApp line (e.g. Ramesh 9876543210 TN09AB1234)"
                 onChange={(e) => handlePasteDriverText(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs"
+                className="w-full min-h-[42px] px-3 py-2 bg-slate-50 dark:bg-[#242628] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                <label className="block text-[11px] font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">
                   {quickAddType === 'company'
                     ? 'Label / Default Driver *'
                     : quickAddType === 'acting'
@@ -966,11 +966,11 @@ export default function AssignDriverModal({
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="Enter name"
-                  className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm"
+                  className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-sm"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                <label className="block text-[11px] font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">
                   {quickAddType === 'company' ? 'Phone (Optional)' : '10-Digit Mobile *'}
                 </label>
                 <input
@@ -979,21 +979,21 @@ export default function AssignDriverModal({
                   value={newPhone}
                   onChange={(e) => setNewPhone(e.target.value.replace(/\D/g, '').slice(-10))}
                   placeholder="9876543210"
-                  className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-mono"
+                  className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-sm font-mono"
                 />
               </div>
 
               {quickAddType !== 'acting' && (
                 <>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Vehicle Model</label>
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">Vehicle Model</label>
                     <input
                       type="text"
                       list="assign-drv-models"
                       value={newVehicle}
                       onChange={(e) => setNewVehicle(e.target.value)}
                       placeholder="e.g. Innova Crysta"
-                      className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm"
+                      className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-sm"
                     />
                     <datalist id="assign-drv-models">
                       {ALL_STANDARDIZED_MODELS.map((m) => (
@@ -1002,14 +1002,14 @@ export default function AssignDriverModal({
                     </datalist>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Registration Plate</label>
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">Registration Plate</label>
                     <input
                       type="text"
                       value={newPlate}
                       onChange={(e) => setNewPlate(e.target.value.toUpperCase())}
                       onBlur={(e) => setNewPlate(formatIndianPlateNumber(e.target.value) || e.target.value.toUpperCase())}
                       placeholder="TN 01 AB 1234"
-                      className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-mono uppercase"
+                      className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-sm font-mono uppercase"
                     />
                   </div>
                 </>
@@ -1020,42 +1020,42 @@ export default function AssignDriverModal({
 
         {/* DEDICATED FULL-HEIGHT SUB-VIEW: MANUAL ENTRY */}
         {activeSubView === 'manual' && (
-          <form id="assign-manual-form" onSubmit={handleConfirmManual} className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
-            <p className="text-xs text-slate-600">
+          <form id="assign-manual-form" onSubmit={handleConfirmManual} className="bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-2xl p-4 space-y-3">
+            <p className="text-xs text-slate-600 dark:text-[#C4C7C5]">
               One-off assignment without adding to your saved fleet roster.
             </p>
             <div className="space-y-3">
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Driver Name *</label>
+                <label className="block text-[11px] font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">Driver Name *</label>
                 <input
                   type="text"
                   required
                   value={driverName}
                   onChange={(e) => setDriverName(e.target.value)}
                   placeholder="Enter driver name"
-                  className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm"
+                  className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-sm"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Mobile Number</label>
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">Mobile Number</label>
                   <input
                     type="tel"
                     value={driverPhone}
                     onChange={(e) => setDriverPhone(e.target.value)}
                     placeholder="10-digit mobile"
-                    className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-mono"
+                    className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-sm font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Vehicle Plate (Optional)</label>
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">Vehicle Plate (Optional)</label>
                   <input
                     type="text"
                     value={vehicleNumber}
                     onChange={(e) => setVehicleNumber(e.target.value.toUpperCase())}
                     onBlur={(e) => setVehicleNumber(formatIndianPlateNumber(e.target.value) || e.target.value.toUpperCase())}
                     placeholder="TN 01 AB 1234"
-                    className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-mono uppercase"
+                    className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-sm font-mono uppercase"
                   />
                 </div>
               </div>
@@ -1065,11 +1065,11 @@ export default function AssignDriverModal({
       </div>
 
       {/* PINNED STICKY FOOTER */}
-      <div className="shrink-0 bg-white border-t border-slate-200 px-4 py-3 sm:px-5 pb-safe space-y-2.5">
+      <div className="shrink-0 bg-white dark:bg-[#1E1F20] border-t border-slate-200 dark:border-[#3C4043] px-4 py-3 sm:px-5 pb-safe space-y-2.5">
         {/* Inline Office Fuel Advance Strip (When Toggled) */}
         {showFuelAdv && (
-          <div className="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
-            <label htmlFor="assign-office-fuel" className="font-bold text-amber-950">
+          <div className="bg-amber-50 dark:bg-amber-950/45 border border-amber-200 dark:border-amber-800/60 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+            <label htmlFor="assign-office-fuel" className="font-bold text-amber-950 dark:text-amber-200">
               Office Fuel Advance (₹)
             </label>
             <div className="flex items-center gap-1.5">
@@ -1082,7 +1082,7 @@ export default function AssignDriverModal({
                 placeholder="0"
                 value={officeFuelAdvance}
                 onChange={(e) => setOfficeFuelAdvance(e.target.value.replace(/[^\d]/g, '').slice(0, 6))}
-                className="w-24 bg-white text-slate-900 font-mono font-bold text-sm px-2.5 py-1.5 rounded-lg border border-amber-300 text-center"
+                className="w-24 bg-white dark:bg-[#1E1F20] text-slate-900 dark:text-[#E3E3E3] font-mono font-bold text-sm px-2.5 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700/60 text-center"
               />
               <button
                 type="button"
@@ -1104,7 +1104,7 @@ export default function AssignDriverModal({
             className={`w-full min-h-[46px] px-4 rounded-xl text-sm font-bold transition ${
               selectedCompanyCar && selectedRotatingDriver
                 ? 'bg-slate-900 hover:bg-slate-800 text-white shadow-sm'
-                : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                : 'bg-slate-200 dark:bg-[#303235] text-slate-500 dark:text-[#9AA0A6] cursor-not-allowed'
             }`}
           >
             {selectedCompanyCar && selectedRotatingDriver
@@ -1121,7 +1121,7 @@ export default function AssignDriverModal({
               <button
                 type="button"
                 onClick={handleQuickAddSaveOnly}
-                className="flex-1 min-h-[46px] py-2 px-3 bg-white hover:bg-slate-100 text-slate-900 border border-slate-300 text-xs font-bold rounded-xl"
+                className="flex-1 min-h-[46px] py-2 px-3 bg-white dark:bg-[#1E1F20] hover:bg-slate-100 dark:hover:bg-[#303235] text-slate-900 dark:text-[#E3E3E3] border border-slate-300 dark:border-[#4A4E52] text-xs font-bold rounded-xl"
               >
                 Save to Fleet Only
               </button>
@@ -1157,7 +1157,7 @@ export default function AssignDriverModal({
                 );
                 setActiveSubView('quickAdd');
               }}
-              className="min-h-[38px] px-2 py-1.5 rounded-xl text-[11px] font-bold border bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200 flex items-center justify-center gap-1"
+              className="min-h-[38px] px-2 py-1.5 rounded-xl text-[11px] font-bold border bg-slate-50 dark:bg-[#242628] hover:bg-slate-100 dark:hover:bg-[#303235] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043] flex items-center justify-center gap-1"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">Add New</span>
@@ -1175,8 +1175,8 @@ export default function AssignDriverModal({
               }}
               className={`min-h-[38px] px-2 py-1.5 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1 ${
                 showFuelAdv || Number(officeFuelAdvance) > 0
-                  ? 'bg-amber-50 text-amber-900 border-amber-300'
-                  : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                  ? 'bg-amber-50 dark:bg-amber-950/45 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700/60'
+                  : 'bg-slate-50 dark:bg-[#242628] hover:bg-slate-100 dark:hover:bg-[#303235] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043]'
               }`}
             >
               <Fuel className="w-3.5 h-3.5 shrink-0" />
@@ -1187,7 +1187,7 @@ export default function AssignDriverModal({
             <button
               type="button"
               onClick={() => setActiveSubView('manual')}
-              className="min-h-[38px] px-2 py-1.5 rounded-xl text-[11px] font-bold border bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200 flex items-center justify-center gap-1"
+              className="min-h-[38px] px-2 py-1.5 rounded-xl text-[11px] font-bold border bg-slate-50 dark:bg-[#242628] hover:bg-slate-100 dark:hover:bg-[#303235] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043] flex items-center justify-center gap-1"
             >
               <Edit3 className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">Manual</span>

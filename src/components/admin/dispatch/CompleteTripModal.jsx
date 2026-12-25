@@ -112,24 +112,24 @@ export default function CompleteTripModal({
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose();
       }}
-      className="p-0 m-auto bg-white border border-slate-200 rounded-t-3xl sm:rounded-2xl max-w-md w-full shadow-2xl max-h-[92dvh] overflow-y-auto"
+      className="p-0 m-auto bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-t-3xl sm:rounded-2xl max-w-md w-full shadow-2xl max-h-[92dvh] overflow-y-auto"
     >
       <div className="p-4 sm:p-5 pb-safe space-y-3.5">
-        <div className="w-10 h-1 bg-slate-300 rounded-full mx-auto sm:hidden" />
+        <div className="w-10 h-1 bg-slate-300 dark:bg-[#3C4043] rounded-full mx-auto sm:hidden" />
 
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#2E3134] pb-3">
           <div className="min-w-0">
-            <h1 id="close-trip-dialog-title" className="font-extrabold text-base text-slate-900">
+            <h1 id="close-trip-dialog-title" className="font-extrabold text-base text-slate-900 dark:text-[#E3E3E3]">
               Close Customer Trip
             </h1>
-            <p className="text-[11px] text-slate-500 truncate">
+            <p className="text-[11px] text-slate-500 dark:text-[#9AA0A6] truncate">
               #{trip.id} • {trip.customerName} • {trip.driverName || 'Driver'}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center shrink-0"
+            className="w-9 h-9 rounded-full bg-slate-100 dark:bg-[#282A2C] text-slate-600 dark:text-[#C4C7C5] flex items-center justify-center shrink-0"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
@@ -137,8 +137,8 @@ export default function CompleteTripModal({
         </div>
 
         {/* 1-Tap Driver Link Option */}
-        <div className="bg-blue-50 border border-blue-200 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] font-bold text-blue-950">Want driver to fill &amp; collect?</span>
+        <div className="bg-blue-50 dark:bg-[#0842A0]/35 border border-blue-200 dark:border-[#A8C7FA]/30 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] font-bold text-blue-950 dark:text-[#D3E3FD]">Want driver to fill &amp; collect?</span>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -151,10 +151,10 @@ export default function CompleteTripModal({
             <button
               type="button"
               onClick={handleCopy}
-              className="min-h-[36px] px-2.5 py-1 bg-white border border-blue-200 text-blue-900 rounded-lg text-[11px] font-bold inline-flex items-center gap-1"
+              className="min-h-[36px] px-2.5 py-1 bg-white dark:bg-[#1E1F20] border border-blue-200 dark:border-[#A8C7FA]/30 text-blue-900 dark:text-[#D3E3FD] rounded-lg text-[11px] font-bold inline-flex items-center gap-1"
               title="Copy Driver Close Link"
             >
-              {copied ? <Check className="w-3 h-3 text-emerald-700" /> : <Copy className="w-3 h-3" />}
+              {copied ? <Check className="w-3 h-3 text-emerald-700 dark:text-emerald-300" /> : <Copy className="w-3 h-3" />}
               <span>{copied ? 'Copied' : 'Copy'}</span>
             </button>
           </div>
@@ -164,7 +164,7 @@ export default function CompleteTripModal({
           {/* 3-Box Customer Extras */}
           <div className="grid grid-cols-3 gap-2">
             <div>
-              <label htmlFor="adm-toll" className="block text-[11px] font-bold text-slate-600 mb-1">
+              <label htmlFor="adm-toll" className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">
                 Toll (₹)
               </label>
               <input
@@ -176,11 +176,11 @@ export default function CompleteTripModal({
                 placeholder="0"
                 value={tollCharges}
                 onChange={(e) => setTollCharges(cleanDigits(e.target.value))}
-                className="w-full min-h-[48px] px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-base font-mono font-bold text-slate-900"
+                className="w-full min-h-[48px] px-2.5 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-base font-mono font-bold text-slate-900 dark:text-[#E3E3E3]"
               />
             </div>
             <div>
-              <label htmlFor="adm-parking" className="block text-[11px] font-bold text-slate-600 mb-1">
+              <label htmlFor="adm-parking" className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">
                 Parking (₹)
               </label>
               <input
@@ -192,11 +192,11 @@ export default function CompleteTripModal({
                 placeholder="0"
                 value={parkingCharges}
                 onChange={(e) => setParkingCharges(cleanDigits(e.target.value))}
-                className="w-full min-h-[48px] px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-base font-mono font-bold text-slate-900"
+                className="w-full min-h-[48px] px-2.5 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-base font-mono font-bold text-slate-900 dark:text-[#E3E3E3]"
               />
             </div>
             <div>
-              <label htmlFor="adm-other" className="block text-[11px] font-bold text-slate-600 mb-1">
+              <label htmlFor="adm-other" className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">
                 Other / Km (₹)
               </label>
               <input
@@ -208,14 +208,14 @@ export default function CompleteTripModal({
                 placeholder="0"
                 value={otherExtras}
                 onChange={(e) => setOtherExtras(cleanDigits(e.target.value))}
-                className="w-full min-h-[48px] px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-base font-mono font-bold text-slate-900"
+                className="w-full min-h-[48px] px-2.5 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-base font-mono font-bold text-slate-900 dark:text-[#E3E3E3]"
               />
             </div>
           </div>
 
           {/* Customer Mid-Trip Fuel/Cash Paid to Driver */}
           <div>
-            <label htmlFor="adm-cust-fuel" className="block text-[11px] font-bold text-slate-700 mb-1">
+            <label htmlFor="adm-cust-fuel" className="block text-[11px] font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">
               Customer Paid Driver (Fuel / Cash on Trip ₹)
             </label>
             <input
@@ -227,9 +227,9 @@ export default function CompleteTripModal({
               placeholder="0"
               value={customerFuelAdvance}
               onChange={(e) => setCustomerFuelAdvance(cleanDigits(e.target.value))}
-              className="w-full min-h-[48px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-base font-mono font-bold text-slate-900"
+              className="w-full min-h-[48px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-base font-mono font-bold text-slate-900 dark:text-[#E3E3E3]"
             />
-            <p className="text-[11px] text-slate-500 mt-0.5">
+            <p className="text-[11px] text-slate-500 dark:text-[#9AA0A6] mt-0.5">
               Deducted from customer&apos;s final balance (already collected by driver on the road).
             </p>
           </div>
@@ -239,12 +239,12 @@ export default function CompleteTripModal({
             value={extraChargesNote}
             onChange={(e) => setExtraChargesNote(e.target.value)}
             placeholder="Note (optional, e.g. 20 extra km, temple parking)"
-            className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm text-slate-900"
+            className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-xl text-sm text-slate-900 dark:text-[#E3E3E3]"
           />
 
           {/* Payment Collector */}
           <fieldset className="space-y-1.5">
-            <legend className="block text-[11px] font-bold text-slate-600 mb-1">
+            <legend className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">
               Who Collected Customer Balance?
             </legend>
             <div className="grid grid-cols-2 gap-2">
@@ -257,7 +257,7 @@ export default function CompleteTripModal({
                   className={`min-h-[48px] px-2.5 py-2 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 cursor-pointer text-center ${
                     paymentCollector === opt.value
                       ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-slate-50 text-slate-700 border-slate-200'
+                      : 'bg-slate-50 dark:bg-[#242628] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043]'
                   }`}
                 >
                   <input
@@ -304,9 +304,9 @@ export default function CompleteTripModal({
           </div>
 
           {/* Internal Admin-Only Office Fuel Advance & Offline Driver Settlement */}
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
+          <div className="bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043] rounded-xl p-3 space-y-2.5">
             <div>
-              <label htmlFor="adm-office-fuel" className="block text-[11px] font-bold text-slate-700 mb-1">
+              <label htmlFor="adm-office-fuel" className="block text-[11px] font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">
                 Office Fuel Advance Given to Driver (₹) — Internal Only
               </label>
               <input
@@ -318,15 +318,15 @@ export default function CompleteTripModal({
                 placeholder="0"
                 value={officeFuelAdvance}
                 onChange={(e) => setOfficeFuelAdvance(cleanDigits(e.target.value))}
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-base font-mono font-bold text-slate-900"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-base font-mono font-bold text-slate-900 dark:text-[#E3E3E3]"
               />
-              <p className="text-[11px] text-slate-500 mt-0.5">
+              <p className="text-[11px] text-slate-500 dark:text-[#9AA0A6] mt-0.5">
                 Does not change customer bill. Noted for offline driver settlement (Driver total cash: ₹
                 {math.totalCashWithDriver.toLocaleString('en-IN')}).
               </p>
             </div>
 
-            <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-[#C4C7C5] cursor-pointer">
               <input
                 type="checkbox"
                 checked={driverSettledOffline}
@@ -341,7 +341,7 @@ export default function CompleteTripModal({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[46px] px-4 py-2 rounded-xl text-xs font-semibold text-slate-600"
+              className="min-h-[46px] px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-[#C4C7C5]"
             >
               Cancel
             </button>

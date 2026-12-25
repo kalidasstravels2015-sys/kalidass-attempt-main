@@ -70,14 +70,14 @@ export default function CustomerOfferControl({
   };
 
   return (
-    <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
+    <div className="bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043] rounded-xl p-2.5 space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700">
-          <Tag className="w-3.5 h-3.5 text-blue-700" />
+        <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-[#C4C7C5]">
+          <Tag className="w-3.5 h-3.5 text-blue-700 dark:text-[#A8C7FA]" />
           <span>Regular Customer Offer</span>
         </div>
         {calc.discountAmount > 0 && (
-          <span className="text-[11px] font-mono font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg">
+          <span className="text-[11px] font-mono font-bold text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/45 border border-emerald-200 dark:border-emerald-800/60 px-2 py-0.5 rounded-lg">
             -₹{calc.discountAmount.toLocaleString('en-IN')}
           </span>
         )}
@@ -94,7 +94,7 @@ export default function CustomerOfferControl({
               suggestedOffer.discountKm || effectiveKm
             );
           }}
-          className="w-full min-h-[34px] px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 rounded-lg text-[11px] font-semibold flex items-center justify-between gap-2 text-left"
+          className="w-full min-h-[34px] px-2.5 py-1.5 bg-blue-50 dark:bg-[#0842A0]/35 hover:bg-blue-100 dark:hover:bg-[#0842A0]/75 text-blue-900 dark:text-[#D3E3FD] border border-blue-200 dark:border-[#A8C7FA]/30 rounded-lg text-[11px] font-semibold flex items-center justify-between gap-2 text-left"
         >
           <span className="inline-flex items-center gap-1.5 truncate">
             <RotateCcw className="w-3 h-3 shrink-0" />
@@ -116,11 +116,11 @@ export default function CustomerOfferControl({
               onClick={() => handlePresetClick(preset)}
               className={`min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-bold border inline-flex items-center gap-1 transition ${
                 active
-                  ? 'bg-blue-50 text-blue-900 border-blue-300'
-                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                  ? 'bg-blue-50 dark:bg-[#0842A0]/35 text-blue-900 dark:text-[#D3E3FD] border-blue-300 dark:border-[#A8C7FA]/45'
+                  : 'bg-white dark:bg-[#1E1F20] text-slate-600 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043] hover:bg-slate-100 dark:hover:bg-[#303235]'
               }`}
             >
-              {active && <Check className="w-3 h-3 text-blue-700" />}
+              {active && <Check className="w-3 h-3 text-blue-700 dark:text-[#A8C7FA]" />}
               <span>{preset.label}</span>
             </button>
           );
@@ -130,25 +130,25 @@ export default function CustomerOfferControl({
       {discountType === 'per_km' && (
         <div className="grid grid-cols-2 gap-2 pt-0.5">
           <div>
-            <label className="block text-[10px] font-bold text-slate-600 mb-0.5">Discount (₹/km)</label>
+            <label className="block text-[10px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-0.5">Discount (₹/km)</label>
             <input
               type="number"
               min="0"
               step="0.5"
               value={discountValue || ''}
               onChange={(e) => emit('per_km', Number(e.target.value) || 0, effectiveKm)}
-              className="w-full min-h-[38px] px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold"
+              className="w-full min-h-[38px] px-2.5 py-1.5 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-lg text-xs font-mono font-bold"
             />
           </div>
           <div>
-            <label className="block text-[10px] font-bold text-slate-600 mb-0.5">KM for Discount</label>
+            <label className="block text-[10px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-0.5">KM for Discount</label>
             <input
               type="number"
               min="1"
               value={discountKm || ''}
               placeholder={String(includedKm || 250)}
               onChange={(e) => emit('per_km', Number(discountValue) || 1, Number(e.target.value) || 0)}
-              className="w-full min-h-[38px] px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold"
+              className="w-full min-h-[38px] px-2.5 py-1.5 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-lg text-xs font-mono font-bold"
             />
           </div>
         </div>
@@ -157,11 +157,11 @@ export default function CustomerOfferControl({
       {showCustom && discountType !== 'per_km' && (
         <div className="grid grid-cols-2 gap-2 pt-0.5">
           <div>
-            <label className="block text-[10px] font-bold text-slate-600 mb-0.5">Offer Type</label>
+            <label className="block text-[10px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-0.5">Offer Type</label>
             <select
               value={discountType === 'none' ? 'percent' : discountType}
               onChange={(e) => emit(e.target.value, Number(discountValue) || 0, effectiveKm)}
-              className="w-full min-h-[38px] px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold"
+              className="w-full min-h-[38px] px-2.5 py-1.5 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-lg text-xs font-bold"
             >
               <option value="percent">% Percentage Off</option>
               <option value="per_km">₹ per KM Off</option>
@@ -169,7 +169,7 @@ export default function CustomerOfferControl({
             </select>
           </div>
           <div>
-            <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+            <label className="block text-[10px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-0.5">
               {discountType === 'flat' ? 'Amount (₹)' : 'Percent (%)'}
             </label>
             <input
@@ -180,18 +180,18 @@ export default function CustomerOfferControl({
               onChange={(e) =>
                 emit(discountType === 'none' ? 'percent' : discountType, Number(e.target.value) || 0, effectiveKm)
               }
-              className="w-full min-h-[38px] px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold"
+              className="w-full min-h-[38px] px-2.5 py-1.5 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-lg text-xs font-mono font-bold"
             />
           </div>
         </div>
       )}
 
       {calc.discountAmount > 0 && Number(baseFare) > 0 && (
-        <div className="pt-1 border-t border-slate-200 flex items-center justify-between text-[11px] font-mono">
-          <span className="text-slate-600">
+        <div className="pt-1 border-t border-slate-200 dark:border-[#3C4043] flex items-center justify-between text-[11px] font-mono">
+          <span className="text-slate-600 dark:text-[#C4C7C5]">
             ₹{calc.quotedFare.toLocaleString('en-IN')} − ₹{calc.discountAmount.toLocaleString('en-IN')}
           </span>
-          <strong className="text-slate-900">Final: ₹{calc.finalFare.toLocaleString('en-IN')}</strong>
+          <strong className="text-slate-900 dark:text-[#E3E3E3]">Final: ₹{calc.finalFare.toLocaleString('en-IN')}</strong>
         </div>
       )}
     </div>

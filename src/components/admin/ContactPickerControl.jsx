@@ -136,7 +136,7 @@ export default function ContactPickerControl({
             type="button"
             onClick={handleNativePick}
             title="Pick directly from your Android Phonebook"
-            className={`inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold transition ${
+            className={`inline-flex items-center gap-1 rounded-lg border border-blue-200 dark:border-[#A8C7FA]/30 bg-blue-50 dark:bg-[#0842A0]/35 hover:bg-blue-100 dark:hover:bg-[#0842A0]/75 text-blue-700 dark:text-[#A8C7FA] font-bold transition ${
               compact ? 'px-2 py-1 text-[11px]' : 'px-2.5 py-1 text-xs'
             }`}
           >
@@ -147,7 +147,7 @@ export default function ContactPickerControl({
             type="button"
             popoverTarget={popoverId}
             title="Search saved customers, drivers & imported contacts"
-            className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 px-1.5 py-1 text-xs transition"
+            className="inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-[#3C4043] bg-slate-50 dark:bg-[#242628] hover:bg-slate-100 dark:hover:bg-[#303235] text-slate-600 dark:text-[#C4C7C5] px-1.5 py-1 text-xs transition"
           >
             <Search className="w-3.5 h-3.5" />
           </button>
@@ -157,7 +157,7 @@ export default function ContactPickerControl({
           type="button"
           popoverTarget={popoverId}
           title="Search past contacts or import Phonebook (.vcf / Google Contacts .csv)"
-          className={`inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold transition ${
+          className={`inline-flex items-center gap-1 rounded-lg border border-blue-200 dark:border-[#A8C7FA]/30 bg-blue-50 dark:bg-[#0842A0]/35 hover:bg-blue-100 dark:hover:bg-[#0842A0]/75 text-blue-700 dark:text-[#A8C7FA] font-bold transition ${
             compact ? 'px-2 py-1 text-[11px]' : 'px-2.5 py-1 text-xs'
           }`}
         >
@@ -176,18 +176,18 @@ export default function ContactPickerControl({
         ref={popoverRef}
         popover="auto"
         onToggle={handlePopoverToggle}
-        className="contact-picker-popover bg-white rounded-2xl border border-slate-200 shadow-xl p-3 space-y-2.5 animate-fadeIn"
+        className="contact-picker-popover bg-white dark:bg-[#1E1F20] rounded-2xl border border-slate-200 dark:border-[#3C4043] shadow-xl p-3 space-y-2.5 animate-fadeIn"
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-            <Contact className="w-4 h-4 text-blue-600" />
+          <span className="text-xs font-bold text-slate-800 dark:text-[#E3E3E3] flex items-center gap-1.5">
+            <Contact className="w-4 h-4 text-blue-600 dark:text-[#A8C7FA]" />
             <span>Contact Book</span>
           </span>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold flex items-center gap-1 transition"
+              className="px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/45 hover:bg-emerald-100 dark:hover:bg-emerald-950/85 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-[11px] font-bold flex items-center gap-1 transition"
               title="Import .vcf from Phone or .csv from Google Contacts"
             >
               <Upload className="w-3 h-3" />
@@ -197,7 +197,7 @@ export default function ContactPickerControl({
               type="button"
               popoverTarget={popoverId}
               popoverTargetAction="hide"
-              className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              className="p-1 rounded-lg text-slate-400 dark:text-[#9AA0A6] hover:text-slate-700 dark:hover:text-[#E3E3E3] hover:bg-slate-100 dark:hover:bg-[#303235]"
               aria-label="Close contact book"
             >
               <X className="w-3.5 h-3.5" />
@@ -211,7 +211,7 @@ export default function ContactPickerControl({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search name or mobile number..."
-            className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-blue-500"
+            className="w-full text-xs bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043] rounded-xl px-3 py-2 text-slate-800 dark:text-[#E3E3E3] focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA]"
           />
 
           <div className="flex items-center gap-1 flex-wrap">
@@ -228,7 +228,7 @@ export default function ContactPickerControl({
                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold border transition ${
                   filterTab === tab.id
                     ? 'bg-blue-600 text-white border-blue-600'
-                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                    : 'bg-slate-50 dark:bg-[#242628] text-slate-600 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043] hover:bg-slate-100 dark:hover:bg-[#303235]'
                 }`}
               >
                 {tab.label}
@@ -236,13 +236,13 @@ export default function ContactPickerControl({
             ))}
           </div>
 
-          <div className="max-h-56 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl">
+          <div className="max-h-56 overflow-y-auto divide-y divide-slate-100 dark:divide-[#2E3134] border border-slate-100 dark:border-[#2E3134] rounded-xl">
             {filteredContacts.length === 0 ? (
               <div className="p-4 text-center space-y-1.5">
-                <p className="text-xs text-slate-500 font-medium">No matching contacts</p>
-                <p className="text-[10px] text-slate-400 leading-snug">
+                <p className="text-xs text-slate-500 dark:text-[#9AA0A6] font-medium">No matching contacts</p>
+                <p className="text-[10px] text-slate-400 dark:text-[#9AA0A6] leading-snug">
                   Export contacts from Google Contacts (CSV) or Phone (vCard .vcf) and click{' '}
-                  <strong className="text-emerald-700">Import .vcf / .csv</strong> above.
+                  <strong className="text-emerald-700 dark:text-emerald-300">Import .vcf / .csv</strong> above.
                 </p>
               </div>
             ) : (
@@ -251,22 +251,22 @@ export default function ContactPickerControl({
                   key={`${c.phone}-${idx}`}
                   type="button"
                   onClick={() => handleChooseContact(c)}
-                  className="w-full text-left px-3 py-2 hover:bg-blue-50/70 transition flex items-center justify-between gap-2"
+                  className="w-full text-left px-3 py-2 hover:bg-blue-50/70 dark:hover:bg-[#0842A0]/40 transition flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-slate-800 truncate">{c.name}</div>
-                    <div className="text-[11px] font-mono text-slate-500 truncate">
+                    <div className="text-xs font-bold text-slate-800 dark:text-[#E3E3E3] truncate">{c.name}</div>
+                    <div className="text-[11px] font-mono text-slate-500 dark:text-[#9AA0A6] truncate">
                       {c.phone}
-                      {c.meta ? <span className="font-sans text-slate-400"> · {c.meta}</span> : null}
+                      {c.meta ? <span className="font-sans text-slate-400 dark:text-[#9AA0A6]"> · {c.meta}</span> : null}
                     </div>
                   </div>
                   <span
                     className={`shrink-0 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
                       c.source === 'Driver'
-                        ? 'bg-amber-100 text-amber-800'
+                        ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-200'
                         : c.source === 'Phonebook'
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-blue-100 text-blue-800'
+                        ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-200'
+                        : 'bg-blue-100 dark:bg-[#0842A0]/60 text-blue-800 dark:text-[#D3E3FD]'
                     }`}
                   >
                     {c.source}

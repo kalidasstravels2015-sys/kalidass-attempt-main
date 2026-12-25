@@ -123,7 +123,7 @@ export default function QuickRepliesModal({ isOpen, onClose, showToast }) {
       onClick={onClose}
     >
       <div
-        className="bg-white w-full sm:max-w-2xl max-h-[90vh] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden"
+        className="bg-white dark:bg-[#1E1F20] w-full sm:max-w-2xl max-h-[90vh] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -141,7 +141,7 @@ export default function QuickRepliesModal({ isOpen, onClose, showToast }) {
             <button
               type="button"
               onClick={() => setShowAddForm((v) => !v)}
-              className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold flex items-center gap-1"
+              className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 dark:text-[#E3E3E3] text-xs font-extrabold flex items-center gap-1"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add</span>
@@ -165,16 +165,16 @@ export default function QuickRepliesModal({ isOpen, onClose, showToast }) {
         </div>
 
         {/* Search + Target Phone */}
-        <div className="p-3 border-b border-slate-200 bg-slate-50 space-y-2">
+        <div className="p-3 border-b border-slate-200 dark:border-[#3C4043] bg-slate-50 dark:bg-[#242628] space-y-2">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+              <Search className="w-3.5 h-3.5 text-slate-400 dark:text-[#9AA0A6] absolute left-3 top-3" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search /advance, /pondy, tirupati..."
-                className="w-full min-h-[38px] pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-300 bg-white"
+                className="w-full min-h-[38px] pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-[#4A4E52] bg-white dark:bg-[#1E1F20]"
               />
             </div>
             <input
@@ -182,7 +182,7 @@ export default function QuickRepliesModal({ isOpen, onClose, showToast }) {
               value={targetPhone}
               onChange={(e) => setTargetPhone(e.target.value)}
               placeholder="Optional customer phone (e.g. 9840012345)"
-              className="w-full min-h-[38px] px-3 py-1.5 text-xs rounded-xl border border-slate-300 bg-white font-mono"
+              className="w-full min-h-[38px] px-3 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-[#4A4E52] bg-white dark:bg-[#1E1F20] font-mono"
             />
           </div>
 
@@ -195,7 +195,7 @@ export default function QuickRepliesModal({ isOpen, onClose, showToast }) {
                 className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap border transition ${
                   category === cat
                     ? 'bg-slate-900 text-white border-slate-900'
-                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                    : 'bg-white dark:bg-[#1E1F20] text-slate-700 dark:text-[#C4C7C5] border-slate-300 dark:border-[#4A4E52] hover:bg-slate-100 dark:hover:bg-[#303235]'
                 }`}
               >
                 {cat}
@@ -206,21 +206,21 @@ export default function QuickRepliesModal({ isOpen, onClose, showToast }) {
 
         {/* Add Form */}
         {showAddForm && (
-          <form onSubmit={handleAdd} className="p-3 bg-amber-50 border-b border-amber-200 space-y-2">
+          <form onSubmit={handleAdd} className="p-3 bg-amber-50 dark:bg-amber-950/45 border-b border-amber-200 dark:border-amber-800/60 space-y-2">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <input
                 type="text"
                 value={newShortcut}
                 onChange={(e) => setNewShortcut(e.target.value)}
                 placeholder="Shortcut (e.g. /airport)"
-                className="px-2.5 py-1.5 text-xs rounded-lg border border-amber-300 bg-white font-mono"
+                className="px-2.5 py-1.5 text-xs rounded-lg border border-amber-300 dark:border-amber-700/60 bg-white dark:bg-[#1E1F20] font-mono"
               />
               <input
                 type="text"
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
                 placeholder="Title (e.g. Airport Pickup Note)"
-                className="px-2.5 py-1.5 text-xs rounded-lg border border-amber-300 bg-white"
+                className="px-2.5 py-1.5 text-xs rounded-lg border border-amber-300 dark:border-amber-700/60 bg-white dark:bg-[#1E1F20]"
                 required
               />
               <input
@@ -228,7 +228,7 @@ export default function QuickRepliesModal({ isOpen, onClose, showToast }) {
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value)}
                 placeholder="Category"
-                className="px-2.5 py-1.5 text-xs rounded-lg border border-amber-300 bg-white"
+                className="px-2.5 py-1.5 text-xs rounded-lg border border-amber-300 dark:border-amber-700/60 bg-white dark:bg-[#1E1F20]"
               />
             </div>
             <textarea
@@ -236,14 +236,14 @@ export default function QuickRepliesModal({ isOpen, onClose, showToast }) {
               value={newBody}
               onChange={(e) => setNewBody(e.target.value)}
               placeholder="Paste exact WhatsApp message template..."
-              className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-amber-300 bg-white"
+              className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-amber-300 dark:border-amber-700/60 bg-white dark:bg-[#1E1F20]"
               required
             />
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setShowAddForm(false)}
-                className="px-3 py-1.5 text-xs font-bold text-slate-600 rounded-lg"
+                className="px-3 py-1.5 text-xs font-bold text-slate-600 dark:text-[#C4C7C5] rounded-lg"
               >
                 Cancel
               </button>
@@ -260,14 +260,14 @@ export default function QuickRepliesModal({ isOpen, onClose, showToast }) {
         {/* List */}
         <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
           {filtered.length === 0 ? (
-            <div className="text-center py-8 text-xs text-slate-500">
+            <div className="text-center py-8 text-xs text-slate-500 dark:text-[#9AA0A6]">
               No quick replies match "{search}".
             </div>
           ) : (
             filtered.map((item) => (
               <div
                 key={item.id}
-                className="border border-slate-200 rounded-2xl p-3 bg-white hover:border-slate-300 transition space-y-2"
+                className="border border-slate-200 dark:border-[#3C4043] rounded-2xl p-3 bg-white dark:bg-[#1E1F20] hover:border-slate-300 dark:hover:border-[#5F6368] transition space-y-2"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -275,8 +275,8 @@ export default function QuickRepliesModal({ isOpen, onClose, showToast }) {
                       <span className="px-2 py-0.5 rounded-md bg-slate-900 text-amber-300 text-[11px] font-mono font-bold">
                         {item.shortcut}
                       </span>
-                      <span className="font-bold text-xs text-slate-900">{item.title}</span>
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                      <span className="font-bold text-xs text-slate-900 dark:text-[#E3E3E3]">{item.title}</span>
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#282A2C] text-slate-600 dark:text-[#C4C7C5]">
                         {item.category}
                       </span>
                     </div>
@@ -285,13 +285,13 @@ export default function QuickRepliesModal({ isOpen, onClose, showToast }) {
                     type="button"
                     onClick={() => handleDelete(item.id)}
                     title="Delete Quick Reply"
-                    className="p-1 text-slate-400 hover:text-rose-600 rounded"
+                    className="p-1 text-slate-400 dark:text-[#9AA0A6] hover:text-rose-600 rounded"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
 
-                <pre className="text-[11px] text-slate-700 whitespace-pre-wrap font-sans bg-slate-50 p-2.5 rounded-xl border border-slate-100 leading-relaxed">
+                <pre className="text-[11px] text-slate-700 dark:text-[#C4C7C5] whitespace-pre-wrap font-sans bg-slate-50 dark:bg-[#242628] p-2.5 rounded-xl border border-slate-100 dark:border-[#2E3134] leading-relaxed">
                   {item.body}
                 </pre>
 

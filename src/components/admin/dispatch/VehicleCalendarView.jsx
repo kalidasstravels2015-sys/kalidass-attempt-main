@@ -54,7 +54,7 @@ import { buildGoogleCalendarUrl } from '../../../utils/googleCalendarHelper';
 function getStatusStyles(trip, status) {
   if (trip?.isServiceBlock) {
     return {
-      bg: 'bg-slate-100 border-slate-300 text-slate-800',
+      bg: 'bg-slate-100 dark:bg-[#282A2C] border-slate-300 dark:border-[#4A4E52] text-slate-800 dark:text-[#E3E3E3]',
       badge: 'bg-slate-700 text-white',
       label: 'Service'
     };
@@ -62,25 +62,25 @@ function getStatusStyles(trip, status) {
   switch (status) {
     case 'On Trip':
       return {
-        bg: 'bg-slate-50 border-slate-300 text-slate-900',
+        bg: 'bg-slate-50 dark:bg-[#242628] border-slate-300 dark:border-[#4A4E52] text-slate-900 dark:text-[#E3E3E3]',
         badge: 'bg-emerald-700 text-white',
         label: 'On Trip'
       };
     case 'Quotation':
       return {
-        bg: 'bg-slate-50 border-dashed border-slate-300 text-slate-800',
-        badge: 'bg-slate-200 text-slate-800',
+        bg: 'bg-slate-50 dark:bg-[#242628] border-dashed border-slate-300 dark:border-[#4A4E52] text-slate-800 dark:text-[#E3E3E3]',
+        badge: 'bg-slate-200 dark:bg-[#303235] text-slate-800 dark:text-[#E3E3E3]',
         label: 'Hold'
       };
     case 'Completed':
       return {
-        bg: 'bg-slate-50 border-slate-200 text-slate-500',
-        badge: 'bg-slate-200 text-slate-600',
+        bg: 'bg-slate-50 dark:bg-[#242628] border-slate-200 dark:border-[#3C4043] text-slate-500 dark:text-[#9AA0A6]',
+        badge: 'bg-slate-200 dark:bg-[#303235] text-slate-600 dark:text-[#C4C7C5]',
         label: 'Closed'
       };
     default:
       return {
-        bg: 'bg-slate-50 border-slate-300 text-slate-900',
+        bg: 'bg-slate-50 dark:bg-[#242628] border-slate-300 dark:border-[#4A4E52] text-slate-900 dark:text-[#E3E3E3]',
         badge: 'bg-slate-900 text-white',
         label: 'Booked'
       };
@@ -449,23 +449,23 @@ export default function VehicleCalendarView({
   return (
     <div className="space-y-2.5">
       {/* Google Calendar-Style Minimal Header (1 compact row — zero button clutter) */}
-      <div className="bg-white rounded-2xl border border-slate-200 px-2.5 py-2 shadow-xs space-y-2">
+      <div className="bg-white dark:bg-[#1E1F20] rounded-2xl border border-slate-200 dark:border-[#3C4043] px-2.5 py-2 shadow-xs space-y-2">
         <div className="flex items-center justify-between gap-1.5">
           {/* Month / Date Stepper */}
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => shiftRange(viewMode === 'day' ? -7 : -dayCount)}
-              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-100 text-slate-700"
+              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-[#303235] text-slate-700 dark:text-[#C4C7C5]"
               aria-label="Previous week"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <label className="relative inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-slate-100 cursor-pointer">
-              <span className="font-extrabold text-sm text-slate-900">
+            <label className="relative inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-[#303235] cursor-pointer">
+              <span className="font-extrabold text-sm text-slate-900 dark:text-[#E3E3E3]">
                 {selectedDayParts.monthShort} {String(selectedDay || startDate).slice(0, 4)}
               </span>
-              <Calendar className="w-3.5 h-3.5 text-slate-400" />
+              <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-[#9AA0A6]" />
               <input
                 type="date"
                 value={viewMode === 'day' ? selectedDay : startDate}
@@ -482,7 +482,7 @@ export default function VehicleCalendarView({
             <button
               type="button"
               onClick={() => shiftRange(viewMode === 'day' ? 7 : dayCount)}
-              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-100 text-slate-700"
+              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-[#303235] text-slate-700 dark:text-[#C4C7C5]"
               aria-label="Next week"
             >
               <ChevronRight className="w-4 h-4" />
@@ -495,7 +495,7 @@ export default function VehicleCalendarView({
               <button
                 type="button"
                 onClick={jumpToday}
-                className="h-8 px-2.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-extrabold"
+                className="h-8 px-2.5 rounded-full bg-blue-50 dark:bg-[#0842A0]/35 text-blue-700 dark:text-[#A8C7FA] text-[11px] font-extrabold"
               >
                 Today
               </button>
@@ -505,8 +505,8 @@ export default function VehicleCalendarView({
               onClick={() => setViewMode((m) => (m === 'day' ? '7day' : 'day'))}
               className={`h-8 px-2.5 rounded-full text-[11px] font-bold flex items-center gap-1 border transition ${
                 viewMode !== 'day'
-                  ? 'bg-slate-900 text-white border-slate-900'
-                  : 'bg-slate-50 text-slate-700 border-slate-200'
+                  ? 'bg-slate-900 text-white border-slate-900 dark:bg-[#A8C7FA] dark:text-[#062E6F] dark:border-[#A8C7FA]'
+                  : 'bg-slate-50 dark:bg-[#242628] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043]'
               }`}
               title={viewMode === 'day' ? 'Switch to 7-Day Grid' : 'Switch to Day View'}
             >
@@ -518,8 +518,8 @@ export default function VehicleCalendarView({
               onClick={() => setShowFilterSheet(true)}
               className={`relative w-8 h-8 rounded-full flex items-center justify-center border transition ${
                 activeFilterCount > 0
-                  ? 'bg-slate-900 text-white border-slate-900'
-                  : 'bg-slate-50 text-slate-700 border-slate-200'
+                  ? 'bg-slate-900 text-white border-slate-900 dark:bg-[#A8C7FA] dark:text-[#062E6F] dark:border-[#A8C7FA]'
+                  : 'bg-slate-50 dark:bg-[#242628] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043]'
               }`}
               aria-label="Calendar Filters & Options"
               title="Calendar Filters & Options"
@@ -558,10 +558,10 @@ export default function VehicleCalendarView({
                   onClick={() => setSelectedDay(iso)}
                   className={`py-1.5 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 transition ${
                     isSelected
-                      ? 'bg-slate-900 text-white'
+                      ? 'bg-slate-900 text-white dark:bg-[#A8C7FA] dark:text-[#062E6F]'
                       : isToday
-                      ? 'bg-slate-100 text-slate-900 border border-slate-300'
-                      : 'hover:bg-slate-100 text-slate-600'
+                      ? 'bg-slate-100 dark:bg-[#282A2C] text-slate-900 dark:text-[#E3E3E3] border border-slate-300 dark:border-[#4A4E52]'
+                      : 'hover:bg-slate-100 dark:hover:bg-[#303235] text-slate-600 dark:text-[#C4C7C5]'
                   }`}
                 >
                   <span className="text-[10px] font-bold uppercase opacity-75">{parts.weekday}</span>
@@ -571,7 +571,7 @@ export default function VehicleCalendarView({
                       Array.from({ length: Math.min(3, busyCount) }).map((_, i) => (
                         <span
                           key={i}
-                          className={`w-1 h-1 rounded-full ${isSelected ? 'bg-white' : 'bg-slate-500'}`}
+                          className={`w-1 h-1 rounded-full ${isSelected ? 'bg-white dark:bg-[#062E6F]' : 'bg-slate-500 dark:bg-[#9AA0A6]'}`}
                         />
                       ))}
                   </span>
@@ -584,12 +584,12 @@ export default function VehicleCalendarView({
 
       {/* Calm 2-Entity Switch (Vehicles vs Drivers/Acting) + Minimal Filter Chips */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="inline-flex bg-slate-200/70 p-0.5 rounded-xl">
+        <div className="inline-flex bg-slate-200/70 dark:bg-[#282A2C] p-0.5 rounded-xl border border-transparent dark:border-[#3C4043]">
           <button
             type="button"
             onClick={() => setCalendarEntity('vehicles')}
             className={`h-8 px-3 rounded-lg text-xs font-bold transition ${
-              calendarEntity === 'vehicles' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+              calendarEntity === 'vehicles' ? 'bg-white dark:bg-[#0842A0]/75 text-slate-900 dark:text-[#D3E3FD] shadow-xs' : 'text-slate-600 dark:text-[#C4C7C5]'
             }`}
           >
             Vehicles ({roster.length})
@@ -601,7 +601,7 @@ export default function VehicleCalendarView({
               setViewMode('day');
             }}
             className={`h-8 px-3 rounded-lg text-xs font-bold transition ${
-              calendarEntity === 'drivers' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+              calendarEntity === 'drivers' ? 'bg-white dark:bg-[#0842A0]/75 text-slate-900 dark:text-[#D3E3FD] shadow-xs' : 'text-slate-600 dark:text-[#C4C7C5]'
             }`}
           >
             Drivers / Acting ({driverRoster.length})
@@ -615,8 +615,8 @@ export default function VehicleCalendarView({
               onClick={() => setOwnOnly((prev) => !prev)}
               className={`h-8 px-2.5 rounded-full text-xs font-bold whitespace-nowrap border transition ${
                 ownOnly
-                  ? 'bg-slate-900 text-white border-slate-900'
-                  : 'bg-white text-slate-700 border-slate-200'
+                  ? 'bg-slate-900 text-white border-slate-900 dark:bg-[#A8C7FA] dark:text-[#062E6F] dark:border-[#A8C7FA]'
+                  : 'bg-white dark:bg-[#1E1F20] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043]'
               }`}
             >
               Company ({ownCount})
@@ -627,8 +627,8 @@ export default function VehicleCalendarView({
             onClick={() => setFreeOnly((prev) => !prev)}
             className={`h-8 px-2.5 rounded-full text-xs font-bold whitespace-nowrap border transition ${
               freeOnly
-                ? 'bg-slate-900 text-white border-slate-900'
-                : 'bg-white text-slate-700 border-slate-200'
+                ? 'bg-slate-900 text-white border-slate-900 dark:bg-[#A8C7FA] dark:text-[#062E6F] dark:border-[#A8C7FA]'
+                : 'bg-white dark:bg-[#1E1F20] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043]'
             }`}
           >
             Free Only
@@ -638,25 +638,25 @@ export default function VehicleCalendarView({
 
       {/* Compact 1-Line Unassigned Bar (expands only on tap) */}
       {totalUnassignedInRange > 0 && (
-        <div className="bg-white border border-slate-300 rounded-2xl overflow-hidden">
+        <div className="bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-2xl overflow-hidden">
           <button
             type="button"
             onClick={() => setShowUnassignedList((v) => !v)}
-            className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-slate-50 transition"
+            className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-slate-50 dark:hover:bg-[#282A2C] transition"
           >
             <div className="flex items-center gap-2 min-w-0">
               <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
-              <span className="text-xs font-bold text-slate-900 truncate">
+              <span className="text-xs font-bold text-slate-900 dark:text-[#E3E3E3] truncate">
                 {totalUnassignedInRange} {totalUnassignedInRange === 1 ? 'trip needs' : 'trips need'} a car
               </span>
             </div>
-            <span className="text-[11px] font-bold text-slate-600 shrink-0">
+            <span className="text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] shrink-0">
               {showUnassignedList ? 'Hide ▲' : 'Assign ▼'}
             </span>
           </button>
 
           {showUnassignedList && (
-            <div className="px-3 pb-3 pt-1 border-t border-slate-100 space-y-2">
+            <div className="px-3 pb-3 pt-1 border-t border-slate-100 dark:border-[#2E3134] space-y-2">
               {Array.from(
                 new Map(
                   visibleDates
@@ -666,13 +666,13 @@ export default function VehicleCalendarView({
               ).map(({ trip, window: win }) => (
                 <div
                   key={trip.id}
-                  className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-center justify-between gap-2"
+                  className="bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043] rounded-xl p-2.5 flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <div className="text-[11px] font-bold text-slate-900 truncate">
+                    <div className="text-[11px] font-bold text-slate-900 dark:text-[#E3E3E3] truncate">
                       {formatShortDate(win.startIso)} · {trip.vehicle || 'Cab'} · {trip.customerName || 'Guest'}
                     </div>
-                    <div className="text-[11px] text-slate-500 truncate">{getShortTripHeadline(trip)}</div>
+                    <div className="text-[11px] text-slate-500 dark:text-[#9AA0A6] truncate">{getShortTripHeadline(trip)}</div>
                   </div>
                   <button
                     type="button"
@@ -693,7 +693,7 @@ export default function VehicleCalendarView({
         /* ==================== DRIVERS & ACTING DUTIES VIEW ==================== */
         <div className="space-y-2">
           {filteredDriverRoster.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">
+            <div className="bg-white dark:bg-[#1E1F20] rounded-2xl border border-slate-200 dark:border-[#3C4043] p-6 text-center text-xs text-slate-500 dark:text-[#9AA0A6]">
               No drivers match this filter.
             </div>
           ) : (
@@ -703,17 +703,17 @@ export default function VehicleCalendarView({
               return (
                 <div
                   key={d.key}
-                  className="bg-white rounded-2xl border border-slate-200 p-3 space-y-2"
+                  className="bg-white dark:bg-[#1E1F20] rounded-2xl border border-slate-200 dark:border-[#3C4043] p-3 space-y-2"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-bold text-sm text-slate-900">{d.name}</span>
-                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                        <span className="font-bold text-sm text-slate-900 dark:text-[#E3E3E3]">{d.name}</span>
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#282A2C] text-slate-600 dark:text-[#C4C7C5]">
                           {d.roleType}
                         </span>
                       </div>
-                      <div className="text-[11px] text-slate-500 mt-0.5 font-mono">
+                      <div className="text-[11px] text-slate-500 dark:text-[#9AA0A6] mt-0.5 font-mono">
                         {d.phone || 'No phone'}
                         {d.attachedPlate ? ` · ${d.attachedPlate}` : ''}
                       </div>
@@ -725,7 +725,7 @@ export default function VehicleCalendarView({
                         onClick={() =>
                           openQuickBook({ driver: d, isoDate: selectedDay, mode: 'acting' })
                         }
-                        className="shrink-0 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-200 text-xs font-bold flex items-center gap-1"
+                        className="shrink-0 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#383B3F] text-slate-900 dark:text-[#E3E3E3] border border-slate-200 dark:border-[#3C4043] text-xs font-bold flex items-center gap-1"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Acting Duty</span>
@@ -754,13 +754,13 @@ export default function VehicleCalendarView({
                               <span>
                                 {entry.window.startTimeLabel} → {entry.window.endTimeLabel}
                               </span>
-                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] text-slate-700 dark:text-[#C4C7C5]">
                                 {isActingTrip
                                   ? 'Acting Duty (Customer Car)'
                                   : `Driving ${entry.trip.vehicleNumber}`}
                               </span>
                             </div>
-                            <div className="text-xs font-semibold text-slate-800 mt-0.5 truncate">
+                            <div className="text-xs font-semibold text-slate-800 dark:text-[#E3E3E3] mt-0.5 truncate">
                               {getShortTripHeadline(entry.trip)} · {entry.trip.customerName}
                             </div>
                           </div>
@@ -774,10 +774,10 @@ export default function VehicleCalendarView({
           )}
         </div>
       ) : roster.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2">
-          <Car className="w-8 h-8 text-slate-400 mx-auto" />
-          <p className="text-sm font-bold text-slate-800">No vehicles in your fleet roster yet</p>
-          <p className="text-xs text-slate-500 max-w-md mx-auto">
+        <div className="bg-white dark:bg-[#1E1F20] rounded-2xl border border-slate-200 dark:border-[#3C4043] p-8 text-center space-y-2">
+          <Car className="w-8 h-8 text-slate-400 dark:text-[#9AA0A6] mx-auto" />
+          <p className="text-sm font-bold text-slate-800 dark:text-[#E3E3E3]">No vehicles in your fleet roster yet</p>
+          <p className="text-xs text-slate-500 dark:text-[#9AA0A6] max-w-md mx-auto">
             Add your vehicles and drivers in the <strong>Drivers</strong> tab (or assign a car number on any trip) and they will automatically appear as rows on this calendar.
           </p>
         </div>
@@ -796,38 +796,38 @@ export default function VehicleCalendarView({
               return (
                 <React.Fragment key={v.key}>
                   {showCompanyHeader && (
-                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 px-1 pt-0.5">
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#9AA0A6] px-1 pt-0.5">
                       Company Vehicles (Priority)
                     </div>
                   )}
                   {showAttachedHeader && (
-                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-1 pt-2">
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-[#9AA0A6] px-1 pt-2">
                       Attached Owner-Drivers
                     </div>
                   )}
                   <div
                     className={`rounded-2xl border p-3 space-y-2 ${
                       v.isOwnVehicle
-                        ? 'bg-white border-slate-400 shadow-xs'
-                        : 'bg-white border-slate-200'
+                        ? 'bg-white dark:bg-[#1E1F20] border-slate-400 dark:border-[#5F6368] shadow-xs'
+                        : 'bg-white dark:bg-[#1E1F20] border-slate-200 dark:border-[#3C4043]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           {v.isOwnVehicle && (
-                            <span className="text-[9px] font-extrabold uppercase tracking-wide px-1.5 py-0.5 rounded bg-slate-900 text-white">
+                            <span className="text-[9px] font-extrabold uppercase tracking-wide px-1.5 py-0.5 rounded bg-slate-900 text-white dark:bg-[#A8C7FA] dark:text-[#062E6F]">
                               Company
                             </span>
                           )}
-                          <span className="font-bold text-sm text-slate-900">{v.vehicle}</span>
+                          <span className="font-bold text-sm text-slate-900 dark:text-[#E3E3E3]">{v.vehicle}</span>
                           {v.plate && (
-                            <span className="text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                            <span className="text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] border border-slate-200 dark:border-[#3C4043]">
                               {v.plate}
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-slate-500 mt-0.5">
+                        <div className="text-[11px] text-slate-500 dark:text-[#9AA0A6] mt-0.5">
                           {v.isOwnVehicle
                             ? 'Rotating company drivers (assign per trip)'
                             : `${v.driverName || 'Owner-Driver'}${v.driverPhone ? ` · ${v.driverPhone}` : ''}`}
@@ -838,7 +838,7 @@ export default function VehicleCalendarView({
                         <button
                           type="button"
                           onClick={() => openQuickBook({ vehicle: v, isoDate: selectedDay })}
-                          className="shrink-0 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-200 text-xs font-bold flex items-center gap-1"
+                          className="shrink-0 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#383B3F] text-slate-900 dark:text-[#E3E3E3] border border-slate-200 dark:border-[#3C4043] text-xs font-bold flex items-center gap-1"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span>Book</span>
@@ -847,7 +847,7 @@ export default function VehicleCalendarView({
                         <button
                           type="button"
                           onClick={() => setInspectCell({ vehicle: v, isoDate: selectedDay })}
-                          className="shrink-0 px-2.5 py-1 rounded-xl bg-slate-900 text-white text-[11px] font-bold"
+                          className="shrink-0 px-2.5 py-1 rounded-xl bg-slate-900 text-white dark:bg-[#A8C7FA] dark:text-[#062E6F] text-[11px] font-bold"
                         >
                           {items.length >= 2 ? `${items.length} Trips` : 'Details'}
                         </button>
@@ -864,10 +864,10 @@ export default function VehicleCalendarView({
                                 <div
                                   className={`text-[11px] font-bold px-2.5 py-1 rounded-lg ${
                                     entry.gapStatus === 'overlap'
-                                      ? 'bg-red-50 text-red-700 border border-red-200'
+                                      ? 'bg-red-50 dark:bg-red-950/45 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/60'
                                       : entry.gapStatus === 'tight'
-                                      ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                                      : 'bg-slate-50 text-slate-600 border border-slate-200'
+                                      ? 'bg-amber-50 dark:bg-amber-950/45 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60'
+                                      : 'bg-slate-50 dark:bg-[#242628] text-slate-600 dark:text-[#C4C7C5] border border-slate-200 dark:border-[#3C4043]'
                                   }`}
                                 >
                                   {entry.gapStatus === 'overlap'
@@ -880,7 +880,7 @@ export default function VehicleCalendarView({
                               <button
                                 type="button"
                                 onClick={() => setInspectCell({ vehicle: v, isoDate: selectedDay })}
-                                className={`w-full text-left p-2.5 rounded-xl border ${style.bg} transition hover:bg-slate-100`}
+                                className={`w-full text-left p-2.5 rounded-xl border ${style.bg} transition hover:bg-slate-100 dark:hover:bg-[#303235]`}
                               >
                                 <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
                                   <span>
@@ -900,7 +900,7 @@ export default function VehicleCalendarView({
                                   {getShortTripHeadline(entry.trip)} · {entry.trip.customerName}
                                 </div>
                                 {(entry.trip.driverName || entry.trip.bookedBy) && (
-                                  <div className="text-[10px] text-slate-500 mt-0.5 flex items-center justify-between gap-2">
+                                  <div className="text-[10px] text-slate-500 dark:text-[#9AA0A6] mt-0.5 flex items-center justify-between gap-2">
                                     <span>
                                       {entry.trip.driverName ? `Driver: ${entry.trip.driverName}` : 'Driver not assigned'}
                                     </span>
@@ -921,7 +921,7 @@ export default function VehicleCalendarView({
         </div>
       ) : (
         /* ==================== 7-DAY / 14-DAY MATRIX GRID ==================== */
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="bg-white dark:bg-[#1E1F20] rounded-2xl border border-slate-200 dark:border-[#3C4043] shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left min-w-[760px]">
               <thead>
@@ -945,7 +945,7 @@ export default function VehicleCalendarView({
                         <div className="text-sm font-extrabold leading-tight">
                           {p.dayNum}
                           {isToday && (
-                            <span className="ml-1 text-[9px] bg-white text-blue-700 px-1 py-0.2 rounded font-extrabold">
+                            <span className="ml-1 text-[9px] bg-white dark:bg-[#1E1F20] text-blue-700 dark:text-[#A8C7FA] px-1 py-0.2 rounded font-extrabold">
                               TODAY
                             </span>
                           )}
@@ -955,20 +955,20 @@ export default function VehicleCalendarView({
                   })}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-slate-200 dark:divide-[#3C4043]">
                 {filteredRoster.map((v, vIdx) => (
                   <tr
                     key={v.key}
-                    className={v.isOwnVehicle ? 'bg-amber-50/35 hover:bg-amber-50/60' : 'hover:bg-slate-50/70'}
+                    className={v.isOwnVehicle ? 'bg-amber-50/35 hover:bg-amber-50/60 dark:bg-amber-950/25 dark:hover:bg-amber-950/40' : 'hover:bg-slate-50/70 dark:hover:bg-[#282A2C]/70'}
                   >
                     {/* Sticky Vehicle Info Cell */}
                     <td
-                      className={`sticky left-0 z-10 px-3 py-2.5 border-r border-slate-200 align-top ${
-                        v.isOwnVehicle ? 'bg-amber-50' : 'bg-white'
+                      className={`sticky left-0 z-10 px-3 py-2.5 border-r border-slate-200 dark:border-[#3C4043] align-top ${
+                        v.isOwnVehicle ? 'bg-amber-50 dark:bg-amber-950/45' : 'bg-white dark:bg-[#1E1F20]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
-                        <div className="font-extrabold text-xs text-slate-900 leading-snug flex items-center gap-1 flex-wrap">
+                        <div className="font-extrabold text-xs text-slate-900 dark:text-[#E3E3E3] leading-snug flex items-center gap-1 flex-wrap">
                           {v.isOwnVehicle && (
                             <span className="text-[9px] font-extrabold uppercase px-1 py-0.2 rounded bg-slate-900 text-white">
                               Company
@@ -978,10 +978,10 @@ export default function VehicleCalendarView({
                         </div>
                       </div>
                       {v.plate && (
-                        <div className="text-[11px] font-mono font-bold text-blue-700 mt-0.5">{v.plate}</div>
+                        <div className="text-[11px] font-mono font-bold text-blue-700 dark:text-[#A8C7FA] mt-0.5">{v.plate}</div>
                       )}
                       {v.driverName && (
-                        <div className="text-[10px] text-slate-500 truncate mt-0.5">{v.driverName}</div>
+                        <div className="text-[10px] text-slate-500 dark:text-[#9AA0A6] truncate mt-0.5">{v.driverName}</div>
                       )}
                     </td>
 
@@ -994,14 +994,14 @@ export default function VehicleCalendarView({
                         return (
                           <td
                             key={iso}
-                            className={`p-1.5 border-r border-slate-100 align-middle text-center ${
-                              isToday ? 'bg-blue-50/30' : ''
+                            className={`p-1.5 border-r border-slate-100 dark:border-[#2E3134] align-middle text-center ${
+                              isToday ? 'bg-blue-50/30 dark:bg-[#0842A0]/20' : ''
                             }`}
                           >
                             <button
                               type="button"
                               onClick={() => openQuickBook({ vehicle: v, isoDate: iso })}
-                              className="w-full min-h-[58px] rounded-xl border border-dashed border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/70 text-[11px] font-bold text-slate-400 hover:text-emerald-700 flex items-center justify-center gap-1 transition"
+                              className="w-full min-h-[58px] rounded-xl border border-dashed border-slate-200 dark:border-[#3C4043] hover:border-emerald-400 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/40 text-[11px] font-bold text-slate-400 dark:text-[#9AA0A6] hover:text-emerald-700 flex items-center justify-center gap-1 transition"
                             >
                               <Plus className="w-3 h-3" />
                               <span>Free</span>
@@ -1013,8 +1013,8 @@ export default function VehicleCalendarView({
                       return (
                         <td
                           key={iso}
-                          className={`p-1.5 border-r border-slate-100 align-top ${
-                            isToday ? 'bg-blue-50/30' : ''
+                          className={`p-1.5 border-r border-slate-100 dark:border-[#2E3134] align-top ${
+                            isToday ? 'bg-blue-50/30 dark:bg-[#0842A0]/20' : ''
                           }`}
                         >
                           <button
@@ -1023,14 +1023,14 @@ export default function VehicleCalendarView({
                             className="w-full text-left space-y-1 focus:outline-none"
                           >
                             {items.length >= 2 && (
-                              <div className="flex items-center justify-between text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-purple-100 text-purple-800">
+                              <div className="flex items-center justify-between text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-950/70 text-purple-800 dark:text-purple-200">
                                 <span>{items.length} TRIPS</span>
                                 {items.some((e) => e.gapStatus === 'overlap') ? (
-                                  <span className="text-red-700">🔴 OVERLAP</span>
+                                  <span className="text-red-700 dark:text-red-300">🔴 OVERLAP</span>
                                 ) : items.some((e) => e.gapStatus === 'tight') ? (
-                                  <span className="text-amber-800">⚠ TIGHT</span>
+                                  <span className="text-amber-800 dark:text-amber-200">⚠ TIGHT</span>
                                 ) : (
-                                  <span className="text-emerald-700">🟢 SAFE</span>
+                                  <span className="text-emerald-700 dark:text-emerald-300">🟢 SAFE</span>
                                 )}
                               </div>
                             )}
@@ -1089,15 +1089,15 @@ export default function VehicleCalendarView({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl p-4 pb-safe shadow-2xl space-y-3.5 border border-slate-200"
+            className="bg-white dark:bg-[#1E1F20] w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl p-4 pb-safe shadow-2xl space-y-3.5 border border-slate-200 dark:border-[#3C4043]"
           >
-            <div className="w-10 h-1 bg-slate-300 rounded-full mx-auto sm:hidden" />
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h3 className="font-extrabold text-sm text-slate-900">Calendar Options</h3>
+            <div className="w-10 h-1 bg-slate-300 dark:bg-[#3C4043] rounded-full mx-auto sm:hidden" />
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-[#2E3134]">
+              <h3 className="font-extrabold text-sm text-slate-900 dark:text-[#E3E3E3]">Calendar Options</h3>
               <button
                 type="button"
                 onClick={() => setShowFilterSheet(false)}
-                className="p-1.5 rounded-full bg-slate-100 text-slate-600"
+                className="p-1.5 rounded-full bg-slate-100 dark:bg-[#282A2C] text-slate-600 dark:text-[#C4C7C5]"
                 aria-label="Close options"
               >
                 <X className="w-4 h-4" />
@@ -1105,23 +1105,23 @@ export default function VehicleCalendarView({
             </div>
 
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-slate-400 dark:text-[#9AA0A6] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search car, plate, or driver..."
-                className="w-full min-h-[42px] pl-9 pr-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium"
+                className="w-full min-h-[42px] pl-9 pr-3 bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043] rounded-xl text-xs font-medium"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 mb-1">Car Category</label>
+                <label className="block text-[11px] font-bold text-slate-500 dark:text-[#9AA0A6] mb-1">Car Category</label>
                 <select
                   value={categoryFilter}
                   onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="w-full min-h-[40px] px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800"
+                  className="w-full min-h-[40px] px-2.5 bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043] rounded-xl text-xs font-bold text-slate-800 dark:text-[#E3E3E3]"
                 >
                   {categories.map((c) => (
                     <option key={c} value={c}>
@@ -1131,11 +1131,11 @@ export default function VehicleCalendarView({
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 mb-1">Turnaround Buffer</label>
+                <label className="block text-[11px] font-bold text-slate-500 dark:text-[#9AA0A6] mb-1">Turnaround Buffer</label>
                 <select
                   value={bufferMinutes}
                   onChange={(e) => onBufferMinutesChange?.(Number(e.target.value))}
-                  className="w-full min-h-[40px] px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800"
+                  className="w-full min-h-[40px] px-2.5 bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043] rounded-xl text-xs font-bold text-slate-800 dark:text-[#E3E3E3]"
                 >
                   {TURNAROUND_BUFFER_OPTIONS.map((mins) => (
                     <option key={mins} value={mins}>
@@ -1154,7 +1154,7 @@ export default function VehicleCalendarView({
                     setCategoryFilter('ALL');
                     setSearchQuery('');
                   }}
-                  className="min-h-[42px] px-3.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold"
+                  className="min-h-[42px] px-3.5 rounded-xl bg-slate-100 dark:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] text-xs font-bold"
                 >
                   Reset
                 </button>
@@ -1178,22 +1178,22 @@ export default function VehicleCalendarView({
           onClick={() => setInspectCell(null)}
         >
           <div
-            className="bg-white rounded-t-3xl sm:rounded-2xl border border-slate-200 max-w-lg w-full p-4 sm:p-5 space-y-4 shadow-2xl max-h-[90dvh] overflow-y-auto"
+            className="bg-white dark:bg-[#1E1F20] rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-[#3C4043] max-w-lg w-full p-4 sm:p-5 space-y-4 shadow-2xl max-h-[90dvh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+            <div className="flex items-start justify-between gap-2 border-b border-slate-100 dark:border-[#2E3134] pb-3">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-extrabold text-base text-slate-900">
+                  <h3 className="font-extrabold text-base text-slate-900 dark:text-[#E3E3E3]">
                     {inspectCell.vehicle.vehicle}
                   </h3>
                   {inspectCell.vehicle.plate && (
-                    <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                    <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-blue-50 dark:bg-[#0842A0]/35 text-blue-700 dark:text-[#A8C7FA] border border-blue-200 dark:border-[#A8C7FA]/30">
                       {inspectCell.vehicle.plate}
                     </span>
                   )}
                 </div>
-                <p className="text-xs font-semibold text-slate-600 mt-0.5">
+                <p className="text-xs font-semibold text-slate-600 dark:text-[#C4C7C5] mt-0.5">
                   {formatShortDate(inspectCell.isoDate, true)}
                   {inspectCell.vehicle.driverName ? ` · Driver: ${inspectCell.vehicle.driverName}` : ''}
                 </p>
@@ -1201,14 +1201,14 @@ export default function VehicleCalendarView({
               <button
                 type="button"
                 onClick={() => setInspectCell(null)}
-                className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600"
+                className="p-1.5 rounded-xl bg-slate-100 dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#383B3F] text-slate-600 dark:text-[#C4C7C5]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {inspectItems.length === 0 ? (
-              <p className="text-xs text-slate-500 text-center py-4">
+              <p className="text-xs text-slate-500 dark:text-[#9AA0A6] text-center py-4">
                 This vehicle is completely free on {formatShortDate(inspectCell.isoDate)}.
               </p>
             ) : (
@@ -1222,10 +1222,10 @@ export default function VehicleCalendarView({
                         <div
                           className={`text-xs font-bold px-3 py-1.5 rounded-xl text-center ${
                             entry.gapStatus === 'overlap'
-                              ? 'bg-red-100 text-red-800 border border-red-300'
+                              ? 'bg-red-100 dark:bg-red-950/70 text-red-800 dark:text-red-200 border border-red-300 dark:border-red-700/60'
                               : entry.gapStatus === 'tight'
-                              ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                              : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                              ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700/60'
+                              : 'bg-emerald-50 dark:bg-emerald-950/45 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60'
                           }`}
                         >
                           {entry.gapStatus === 'overlap'
@@ -1286,7 +1286,7 @@ export default function VehicleCalendarView({
                               setInspectCell(null);
                               onEditTrip?.(entry.trip);
                             }}
-                            className="px-2.5 py-1.5 rounded-lg bg-white/90 hover:bg-white text-slate-800 border border-slate-300 text-[11px] font-bold flex items-center gap-1"
+                            className="px-2.5 py-1.5 rounded-lg bg-white/90 dark:bg-[#1E1F20]/90 hover:bg-white dark:hover:bg-[#282A2C] text-slate-800 dark:text-[#E3E3E3] border border-slate-300 dark:border-[#4A4E52] text-[11px] font-bold flex items-center gap-1"
                           >
                             <Edit3 className="w-3 h-3" />
                             <span>Edit</span>
@@ -1298,7 +1298,7 @@ export default function VehicleCalendarView({
                                 setInspectCell(null);
                                 onAssignTrip?.(entry.trip);
                               }}
-                              className="px-2.5 py-1.5 rounded-lg bg-white/90 hover:bg-white text-slate-800 border border-slate-300 text-[11px] font-bold"
+                              className="px-2.5 py-1.5 rounded-lg bg-white/90 dark:bg-[#1E1F20]/90 hover:bg-white dark:hover:bg-[#282A2C] text-slate-800 dark:text-[#E3E3E3] border border-slate-300 dark:border-[#4A4E52] text-[11px] font-bold"
                             >
                               Swap Car
                             </button>
@@ -1308,7 +1308,7 @@ export default function VehicleCalendarView({
                               href={gcalUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="px-2.5 py-1.5 rounded-lg bg-white/90 hover:bg-white text-blue-700 border border-blue-200 text-[11px] font-bold flex items-center gap-1"
+                              className="px-2.5 py-1.5 rounded-lg bg-white/90 dark:bg-[#1E1F20]/90 hover:bg-white dark:hover:bg-[#282A2C] text-blue-700 dark:text-[#A8C7FA] border border-blue-200 dark:border-[#A8C7FA]/30 text-[11px] font-bold flex items-center gap-1"
                             >
                               <ExternalLink className="w-3 h-3" />
                               <span>GCal</span>
@@ -1323,7 +1323,7 @@ export default function VehicleCalendarView({
             )}
 
             {/* Footer actions: Add 2nd trip on same day or block service */}
-            <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+            <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100 dark:border-[#2E3134]">
               <button
                 type="button"
                 onClick={() => {
@@ -1352,7 +1352,7 @@ export default function VehicleCalendarView({
                     mode: 'service'
                   })
                 }
-                className="min-h-[42px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1"
+                className="min-h-[42px] px-3 rounded-xl bg-slate-100 dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#383B3F] text-slate-800 dark:text-[#E3E3E3] text-xs font-bold flex items-center gap-1"
               >
                 <Wrench className="w-3.5 h-3.5" />
                 <span>Service</span>
@@ -1371,29 +1371,29 @@ export default function VehicleCalendarView({
           <form
             onSubmit={handleQuickBookSubmit}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-t-3xl sm:rounded-2xl border border-slate-200 max-w-lg w-full p-4 sm:p-5 space-y-3 shadow-2xl max-h-[92dvh] overflow-y-auto"
+            className="bg-white dark:bg-[#1E1F20] rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-[#3C4043] max-w-lg w-full p-4 sm:p-5 space-y-3 shadow-2xl max-h-[92dvh] overflow-y-auto"
           >
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#2E3134] pb-2.5">
               <div>
-                <h3 className="font-extrabold text-base text-slate-900">
+                <h3 className="font-extrabold text-base text-slate-900 dark:text-[#E3E3E3]">
                   {qbMode === 'service' ? 'Block Vehicle for Service' : 'Quick Vehicle Booking'}
                 </h3>
-                <p className="text-[11px] text-slate-500">
-                  Booking as <strong className="text-slate-800">{activeAdmin}</strong>
+                <p className="text-[11px] text-slate-500 dark:text-[#9AA0A6]">
+                  Booking as <strong className="text-slate-800 dark:text-[#E3E3E3]">{activeAdmin}</strong>
                 </p>
               </div>
               <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => setQbMode(qbMode === 'service' ? 'booking' : 'service')}
-                  className="px-2.5 py-1 rounded-lg bg-slate-100 text-[11px] font-bold text-slate-700 hover:bg-slate-200"
+                  className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#282A2C] text-[11px] font-bold text-slate-700 dark:text-[#C4C7C5] hover:bg-slate-200 dark:hover:bg-[#383B3F]"
                 >
                   {qbMode === 'service' ? 'Switch to Trip' : '🔧 Service Block'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setQuickBookModal(null)}
-                  className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600"
+                  className="p-1.5 rounded-xl bg-slate-100 dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#383B3F] text-slate-600 dark:text-[#C4C7C5]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1403,7 +1403,7 @@ export default function VehicleCalendarView({
             {/* Vehicle Selector (hidden for Acting Driver duty) */}
             {qbMode !== 'acting' && (
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Vehicle &amp; Plate</label>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Vehicle &amp; Plate</label>
                 <select
                   required
                   value={qbVehicleKey}
@@ -1411,7 +1411,7 @@ export default function VehicleCalendarView({
                     setQbVehicleKey(e.target.value);
                     setQbAllowOverlap(false);
                   }}
-                  className="w-full min-h-[42px] px-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900"
+                  className="w-full min-h-[42px] px-3 bg-slate-50 dark:bg-[#242628] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-bold text-slate-900 dark:text-[#E3E3E3]"
                 >
                   {roster.map((v) => (
                     <option key={v.key} value={v.key}>
@@ -1427,7 +1427,7 @@ export default function VehicleCalendarView({
             {/* Driver Selector (required for Acting Duty; optional rotating driver for Company Car) */}
             {(qbMode === 'acting' || selectedQuickVehicle?.isOwnVehicle) && (
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">
                   {qbMode === 'acting' ? 'Acting Driver *' : 'Assign Rotating Driver (Optional)'}
                 </label>
                 <select
@@ -1437,7 +1437,7 @@ export default function VehicleCalendarView({
                     setQbDriverKey(e.target.value);
                     setQbAllowOverlap(false);
                   }}
-                  className="w-full min-h-[42px] px-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900"
+                  className="w-full min-h-[42px] px-3 bg-slate-50 dark:bg-[#242628] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-bold text-slate-900 dark:text-[#E3E3E3]"
                 >
                   <option value="">
                     {qbMode === 'acting' ? 'Select Driver...' : 'Decide driver later (Unassigned)'}
@@ -1454,7 +1454,7 @@ export default function VehicleCalendarView({
             {/* Dates & Times */}
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Start Date</label>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Start Date</label>
                 <input
                   type="date"
                   required
@@ -1463,51 +1463,51 @@ export default function VehicleCalendarView({
                     setQbPickupDate(e.target.value);
                     if (!qbReturnDate || qbReturnDate < e.target.value) setQbReturnDate(e.target.value);
                   }}
-                  className="w-full min-h-[40px] px-2.5 border border-slate-300 rounded-xl text-xs font-bold"
+                  className="w-full min-h-[40px] px-2.5 border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-bold"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Start Time</label>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Start Time</label>
                 <input
                   type="text"
                   value={qbPickupTime}
                   onChange={(e) => setQbPickupTime(e.target.value)}
                   placeholder="06:00 AM"
-                  className="w-full min-h-[40px] px-2.5 border border-slate-300 rounded-xl text-xs font-bold"
+                  className="w-full min-h-[40px] px-2.5 border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-bold"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Return / End Date</label>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Return / End Date</label>
                 <input
                   type="date"
                   value={qbReturnDate}
                   min={qbPickupDate}
                   onChange={(e) => setQbReturnDate(e.target.value)}
-                  className="w-full min-h-[40px] px-2.5 border border-slate-300 rounded-xl text-xs font-bold"
+                  className="w-full min-h-[40px] px-2.5 border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-bold"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Expected Closing Time</label>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Expected Closing Time</label>
                 <input
                   type="text"
                   value={qbReturnTime}
                   onChange={(e) => setQbReturnTime(e.target.value)}
                   placeholder="e.g. 08:00 PM (auto if blank)"
-                  className="w-full min-h-[40px] px-2.5 border border-slate-300 rounded-xl text-xs font-bold"
+                  className="w-full min-h-[40px] px-2.5 border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-bold"
                 />
               </div>
             </div>
 
             {/* Live Conflict Detection Banner */}
             {quickBookConflict.level === 'clear' ? (
-              <div className="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-xs font-bold text-emerald-800 flex items-center gap-2">
+              <div className="bg-emerald-50 dark:bg-emerald-950/45 border border-emerald-200 dark:border-emerald-800/60 rounded-xl px-3 py-2 text-xs font-bold text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>Vehicle is available with safe turnaround buffer.</span>
               </div>
             ) : quickBookConflict.level === 'tight' ? (
-              <div className="bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 text-xs text-amber-950 space-y-1">
+              <div className="bg-amber-50 dark:bg-amber-950/45 border border-amber-300 dark:border-amber-700/60 rounded-xl px-3 py-2 text-xs text-amber-950 dark:text-amber-200 space-y-1">
                 <div className="font-extrabold flex items-center gap-1.5">
-                  <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
+                  <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" />
                   <span>
                     Tight Turnaround ({formatGapLabel(quickBookConflict.conflicts[0].gapMinutes)} gap)
                   </span>
@@ -1523,14 +1523,14 @@ export default function VehicleCalendarView({
                 </p>
               </div>
             ) : quickBookConflict.level === 'hold' ? (
-              <div className="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-xs text-amber-900">
+              <div className="bg-amber-50 dark:bg-amber-950/45 border border-amber-200 dark:border-amber-800/60 rounded-xl px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
                 <strong>Note:</strong> Unconfirmed Quote/Hold exists for{' '}
                 {quickBookConflict.conflicts[0].trip.customerName} around this time.
               </div>
             ) : (
-              <div className="bg-red-50 border border-red-300 rounded-xl px-3 py-2.5 text-xs text-red-900 space-y-1.5">
+              <div className="bg-red-50 dark:bg-red-950/45 border border-red-300 dark:border-red-700/60 rounded-xl px-3 py-2.5 text-xs text-red-900 dark:text-red-200 space-y-1.5">
                 <div className="font-extrabold flex items-center gap-1.5">
-                  <AlertTriangle className="w-4 h-4 text-red-700 shrink-0" />
+                  <AlertTriangle className="w-4 h-4 text-red-700 dark:text-red-300 shrink-0" />
                   <span>Time Overlap Detected — Double Booking Risk!</span>
                 </div>
                 <p className="text-[11px]">
@@ -1543,7 +1543,7 @@ export default function VehicleCalendarView({
                     : ''}
                   ).
                 </p>
-                <label className="flex items-center gap-2 text-[11px] font-bold text-red-800 pt-0.5 cursor-pointer">
+                <label className="flex items-center gap-2 text-[11px] font-bold text-red-800 dark:text-red-200 pt-0.5 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={qbAllowOverlap}
@@ -1559,35 +1559,35 @@ export default function VehicleCalendarView({
               <>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Guest Name</label>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Guest Name</label>
                     <input
                       type="text"
                       required
                       value={qbCustomerName}
                       onChange={(e) => setQbCustomerName(e.target.value)}
                       placeholder="Customer Name"
-                      className="w-full min-h-[40px] px-2.5 border border-slate-300 rounded-xl text-xs font-medium"
+                      className="w-full min-h-[40px] px-2.5 border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-medium"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Mobile</label>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Mobile</label>
                     <input
                       type="tel"
                       value={qbPhone}
                       onChange={(e) => setQbPhone(e.target.value)}
                       placeholder="10-digit number"
-                      className="w-full min-h-[40px] px-2.5 border border-slate-300 rounded-xl text-xs font-mono"
+                      className="w-full min-h-[40px] px-2.5 border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Trip Type</label>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Trip Type</label>
                     <select
                       value={qbCategory}
                       onChange={(e) => setQbCategory(e.target.value)}
-                      className="w-full min-h-[40px] px-2.5 border border-slate-300 rounded-xl text-xs font-bold bg-white"
+                      className="w-full min-h-[40px] px-2.5 border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-bold bg-white dark:bg-[#1E1F20]"
                     >
                       {TRIP_CATEGORY_OPTIONS.map((opt) => (
                         <option key={opt} value={opt}>
@@ -1597,11 +1597,11 @@ export default function VehicleCalendarView({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Status</label>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Status</label>
                     <select
                       value={qbStatus}
                       onChange={(e) => setQbStatus(e.target.value)}
-                      className="w-full min-h-[40px] px-2.5 border border-slate-300 rounded-xl text-xs font-bold bg-white"
+                      className="w-full min-h-[40px] px-2.5 border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-bold bg-white dark:bg-[#1E1F20]"
                     >
                       <option value="Confirmed">Confirmed</option>
                       <option value="Quotation">Hold / Enquiry</option>
@@ -1611,24 +1611,24 @@ export default function VehicleCalendarView({
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Pickup</label>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Pickup</label>
                     <input
                       type="text"
                       value={qbPickupLoc}
                       onChange={(e) => setQbPickupLoc(e.target.value)}
                       placeholder="Chennai / Area"
-                      className="w-full min-h-[40px] px-2.5 border border-slate-300 rounded-xl text-xs"
+                      className="w-full min-h-[40px] px-2.5 border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs"
                     />
                   </div>
                   {qbCategory !== TRIP_CATEGORY.LOCAL_PACKAGE && (
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Destination</label>
+                      <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Destination</label>
                       <input
                         type="text"
                         value={qbDropLoc}
                         onChange={(e) => setQbDropLoc(e.target.value)}
                         placeholder="e.g. Tirupati / Airport"
-                        className="w-full min-h-[40px] px-2.5 border border-slate-300 rounded-xl text-xs"
+                        className="w-full min-h-[40px] px-2.5 border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs"
                       />
                     </div>
                   )}
@@ -1636,37 +1636,37 @@ export default function VehicleCalendarView({
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Agreed Fare (₹)</label>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Agreed Fare (₹)</label>
                     <input
                       type="number"
                       value={qbAgreedRate}
                       onChange={(e) => setQbAgreedRate(e.target.value)}
                       placeholder="Optional"
-                      className="w-full min-h-[40px] px-2.5 border border-slate-300 rounded-xl text-xs font-mono font-bold"
+                      className="w-full min-h-[40px] px-2.5 border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono font-bold"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Notes</label>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Notes</label>
                     <input
                       type="text"
                       value={qbNotes}
                       onChange={(e) => setQbNotes(e.target.value)}
                       placeholder="Flight no / remark"
-                      className="w-full min-h-[40px] px-2.5 border border-slate-300 rounded-xl text-xs"
+                      className="w-full min-h-[40px] px-2.5 border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs"
                     />
                   </div>
                 </div>
               </>
             ) : (
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Service / Workshop Note</label>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Service / Workshop Note</label>
                 <input
                   type="text"
                   required
                   value={qbNotes}
                   onChange={(e) => setQbNotes(e.target.value)}
                   placeholder="e.g. Oil service, FC renewal, Tyre change"
-                  className="w-full min-h-[40px] px-2.5 border border-slate-300 rounded-xl text-xs"
+                  className="w-full min-h-[40px] px-2.5 border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs"
                 />
               </div>
             )}
@@ -1675,7 +1675,7 @@ export default function VehicleCalendarView({
               <button
                 type="button"
                 onClick={() => setQuickBookModal(null)}
-                className="min-h-[44px] px-4 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
+                className="min-h-[44px] px-4 rounded-xl text-xs font-bold text-slate-600 dark:text-[#C4C7C5] hover:bg-slate-100 dark:hover:bg-[#303235]"
               >
                 Cancel
               </button>

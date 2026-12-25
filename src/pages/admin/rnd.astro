@@ -6,20 +6,55 @@ const title = "Kalidass Travels — R&D & Site Activity";
 ---
 
 <!doctype html>
-<html lang="en" class="h-full bg-slate-100 text-slate-900 antialiased">
+<html lang="en" class="h-full bg-slate-100 dark:bg-[#131314] text-slate-900 dark:text-[#E3E3E3] antialiased">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="robots" content="noindex, nofollow, noarchive" />
-    <meta name="theme-color" content="#0F172A" />
+    <meta name="color-scheme" content="light dark" id="kt-color-scheme-meta" />
+    <meta name="theme-color" content="#0F172A" id="kt-theme-color-meta" />
+    <script is:inline>
+      (function () {
+        try {
+          var pref = window.localStorage.getItem('kt_admin_theme') || 'system';
+          var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved = pref === 'dark' || (pref === 'system' && sysDark) ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme', resolved);
+          document.documentElement.style.colorScheme = resolved;
+          var csMeta = document.getElementById('kt-color-scheme-meta');
+          if (csMeta) csMeta.setAttribute('content', pref === 'system' ? 'light dark' : resolved);
+          var meta = document.getElementById('kt-theme-color-meta');
+          if (meta) meta.setAttribute('content', resolved === 'dark' ? '#1E1F20' : '#0F172A');
+        } catch (e) {}
+      })();
+    </script>
     <link rel="icon" type="image/png" href="/images/favicon.png" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+    <style is:global>
+      :root {
+        color-scheme: light dark;
+      }
+      [data-theme="dark"] {
+        color-scheme: dark;
+      }
+      [data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+      [data-theme="dark"] select,
+      [data-theme="dark"] textarea {
+        background-color: #282A2C;
+        color: #E3E3E3;
+        border-color: #3C4043;
+      }
+      [data-theme="dark"] input::placeholder,
+      [data-theme="dark"] textarea::placeholder {
+        color: #9AA0A6;
+      }
+    </style>
   </head>
-  <body class="min-h-full bg-slate-100 text-slate-900 font-sans">
-    <RndActivityPage client:load />
+  <body class="min-h-full bg-slate-100 dark:bg-[#131314] text-slate-900 dark:text-[#E3E3E3] font-sans transition-colors duration-150">
+    <RndActivityPage client:only="react" />
   </body>
 </html>

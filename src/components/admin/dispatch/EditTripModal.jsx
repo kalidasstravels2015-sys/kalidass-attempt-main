@@ -169,20 +169,20 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
       onClick={onClose}
     >
       <div
-        className="bg-white border border-slate-200 rounded-t-3xl sm:rounded-2xl p-4 sm:p-6 pb-safe max-w-xl w-full shadow-2xl space-y-3.5 max-h-[92dvh] overflow-y-auto"
+        className="bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-t-3xl sm:rounded-2xl p-4 sm:p-6 pb-safe max-w-xl w-full shadow-2xl space-y-3.5 max-h-[92dvh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="w-10 h-1 bg-slate-300 rounded-full mx-auto sm:hidden" />
+        <div className="w-10 h-1 bg-slate-300 dark:bg-[#3C4043] rounded-full mx-auto sm:hidden" />
 
-        <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#2E3134] pb-2.5">
           <div>
-            <h3 className="font-bold text-base text-slate-900">Edit Booking #{form.id}</h3>
-            <p className="text-[11px] text-slate-500">Update trip details, fare, fuel advances, or driver.</p>
+            <h3 className="font-bold text-base text-slate-900 dark:text-[#E3E3E3]">Edit Booking #{form.id}</h3>
+            <p className="text-[11px] text-slate-500 dark:text-[#9AA0A6]">Update trip details, fare, fuel advances, or driver.</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"
+            className="w-9 h-9 rounded-full bg-slate-100 dark:bg-[#282A2C] text-slate-600 dark:text-[#C4C7C5] flex items-center justify-center"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
@@ -192,11 +192,11 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Stage</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Stage</label>
               <select
                 value={normalizeManifestStatus(form.manifestStatus)}
                 onChange={(e) => setForm({ ...form, manifestStatus: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold"
+                className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-[#242628] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-bold"
               >
                 <option value="Quotation">1. Quotation</option>
                 <option value="Confirmed">2. Confirmed</option>
@@ -205,7 +205,7 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Trip Type</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Trip Type</label>
               <select
                 value={form.tripCategory || TRIP_CATEGORY.OUTSTATION_ROUND}
                 onChange={(e) => {
@@ -216,7 +216,7 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
                     ...(nextCat === TRIP_CATEGORY.LOCAL_PACKAGE ? { dropLocation: '', returnDate: '' } : {})
                   });
                 }}
-                className="w-full min-h-[44px] px-3 py-2 bg-blue-50/70 border border-blue-200 rounded-xl text-xs font-bold text-blue-950"
+                className="w-full min-h-[44px] px-3 py-2 bg-blue-50/70 dark:bg-[#0842A0]/30 border border-blue-200 dark:border-[#A8C7FA]/30 rounded-xl text-xs font-bold text-blue-950 dark:text-[#D3E3FD]"
               >
                 {TRIP_CATEGORY_OPTIONS.map((cat) => (
                   <option key={cat} value={cat}>{cat}</option>
@@ -225,70 +225,70 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Vehicle</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Vehicle</label>
               <input
                 type="text"
                 value={form.vehicle || ''}
                 onChange={(e) => setForm({ ...form, vehicle: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-medium"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Customer Name</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Customer Name</label>
               <input
                 type="text"
                 value={form.customerName || ''}
                 onChange={(e) => setForm({ ...form, customerName: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-medium"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Customer Phone</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Customer Phone</label>
               <input
                 type="tel"
                 value={form.phone || ''}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Pickup Date</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Pickup Date</label>
               <input
                 type="date"
                 value={form.pickupDate || ''}
                 onChange={(e) => setForm({ ...form, pickupDate: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Pickup Time</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Pickup Time</label>
               <input
                 type="text"
                 value={form.pickupTime || ''}
                 onChange={(e) => setForm({ ...form, pickupTime: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs"
               />
             </div>
 
             {!isLocal && (
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Return Date (if multi-day)</label>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Return Date (if multi-day)</label>
                 <input
                   type="date"
                   value={form.returnDate || ''}
                   onChange={(e) => setForm({ ...form, returnDate: e.target.value })}
-                  className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs"
+                  className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs"
                 />
               </div>
             )}
             <div className={isLocal ? 'sm:col-span-2' : ''}>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Toll Policy</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Toll Policy</label>
               <select
                 value={form.tollPolicy || 'Extra at Actuals'}
                 onChange={(e) => setForm({ ...form, tollPolicy: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-800"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-medium text-slate-800 dark:text-[#E3E3E3]"
               >
                 <option value="Extra at Actuals">Toll &amp; Parking Extra</option>
                 <option value="Toll Included, Parking Extra">Toll Included, Parking Extra</option>
@@ -297,7 +297,7 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
             </div>
 
             {isLocal && (
-              <div className="sm:col-span-2 bg-blue-50/60 border border-blue-200 rounded-xl p-2 flex flex-wrap gap-1.5">
+              <div className="sm:col-span-2 bg-blue-50/60 dark:bg-[#0842A0]/30 border border-blue-200 dark:border-[#A8C7FA]/30 rounded-xl p-2 flex flex-wrap gap-1.5">
                 {LOCAL_PACKAGE_PRESETS.map((preset) => (
                   <button
                     key={preset.id}
@@ -313,7 +313,7 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
                     className={`px-2 py-1 rounded-lg text-[11px] font-bold border ${
                       Number(form.includedHrs) === preset.hrs && Number(form.includedKm) === preset.km
                         ? 'bg-blue-600 text-white border-blue-600'
-                        : 'bg-white text-slate-700 border-slate-200'
+                        : 'bg-white dark:bg-[#1E1F20] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043]'
                     }`}
                   >
                     {preset.label}
@@ -324,55 +324,55 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
 
             {isLocal && (
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Included Hrs</label>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Included Hrs</label>
                 <input
                   type="number"
                   min="0"
                   placeholder="e.g. 5"
                   value={form.includedHrs || ''}
                   onChange={(e) => setForm({ ...form, includedHrs: e.target.value })}
-                  className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono"
+                  className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono"
                 />
               </div>
             )}
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Included KM</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Included KM</label>
               <input
                 type="number"
                 min="0"
                 placeholder={isLocal ? 'e.g. 50' : 'e.g. 390'}
                 value={form.includedKm || ''}
                 onChange={(e) => setForm({ ...form, includedKm: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Extra KM (₹/km)</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Extra KM (₹/km)</label>
               <input
                 type="number"
                 min="0"
                 placeholder="e.g. 15"
                 value={form.extraKmRate || ''}
                 onChange={(e) => setForm({ ...form, extraKmRate: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono"
               />
             </div>
             {isLocal && (
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Extra Hr (₹/hr)</label>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Extra Hr (₹/hr)</label>
                 <input
                   type="number"
                   min="0"
                   placeholder="e.g. 150"
                   value={form.extraHrRate || ''}
                   onChange={(e) => setForm({ ...form, extraHrRate: e.target.value })}
-                  className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono"
+                  className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono"
                 />
               </div>
             )}
 
             <div className={isLocal ? 'sm:col-span-2' : ''}>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Pickup Location</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Pickup Location</label>
               <input
                 type="text"
                 value={form.pickupLocation || ''}
@@ -384,10 +384,10 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
                     setForm({ ...form, pickupLocation: e.target.value });
                   }
                 }}
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs"
               />
               {form.pickupMapUrl && (
-                <div className="mt-1 flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[10px] text-emerald-800">
+                <div className="mt-1 flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/45 border border-emerald-200 dark:border-emerald-800/60 text-[10px] text-emerald-800 dark:text-emerald-200">
                   <span className="flex items-center gap-1 truncate">
                     <MapPin className="w-3 h-3 shrink-0" />
                     <span className="truncate">{form.pickupMapUrl}</span>
@@ -404,35 +404,35 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
             </div>
             {!isLocal && (
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Destination</label>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Destination</label>
                 <input
                   type="text"
                   value={form.dropLocation || ''}
                   onChange={(e) => setForm({ ...form, dropLocation: e.target.value })}
-                  className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs"
+                  className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs"
                 />
               </div>
             )}
             {isAirport && (
               <>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Terminal</label>
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Terminal</label>
                   <input
                     type="text"
                     value={form.terminal || ''}
                     onChange={(e) => setForm({ ...form, terminal: e.target.value })}
                     placeholder="T1 Domestic / T2 Intl"
-                    className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs"
+                    className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Flight Number</label>
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Flight Number</label>
                   <input
                     type="text"
                     value={form.flightNumber || ''}
                     onChange={(e) => setForm({ ...form, flightNumber: e.target.value.toUpperCase() })}
                     placeholder="6E 512"
-                    className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono uppercase"
+                    className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono uppercase"
                   />
                 </div>
               </>
@@ -441,7 +441,7 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Fare (₹)</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Fare (₹)</label>
               <input
                 type="number"
                 value={form.agreedRate ?? ''}
@@ -457,82 +457,82 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
                     discountLabel: ''
                   })
                 }
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono font-bold"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Advance (₹)</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Advance (₹)</label>
               <input
                 type="number"
                 value={form.advance ?? ''}
                 onChange={(e) => setForm({ ...form, advance: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono font-bold"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Cust Fuel Paid (₹)</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Cust Fuel Paid (₹)</label>
               <input
                 type="number"
                 min="0"
                 placeholder="0"
                 value={form.customerFuelAdvance ?? ''}
                 onChange={(e) => setForm({ ...form, customerFuelAdvance: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono font-bold"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Office Fuel Adv (₹)</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Office Fuel Adv (₹)</label>
               <input
                 type="number"
                 min="0"
                 placeholder="0"
                 value={form.officeFuelAdvance ?? ''}
                 onChange={(e) => setForm({ ...form, officeFuelAdvance: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono font-bold"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-slate-100">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-slate-100 dark:border-[#2E3134]">
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Toll (₹)</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Toll (₹)</label>
               <input
                 type="number"
                 min="0"
                 placeholder="0"
                 value={form.tollCharges ?? ''}
                 onChange={(e) => setForm({ ...form, tollCharges: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Parking (₹)</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Parking (₹)</label>
               <input
                 type="number"
                 min="0"
                 placeholder="0"
                 value={form.parkingCharges ?? ''}
                 onChange={(e) => setForm({ ...form, parkingCharges: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Other / Extra (₹)</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Other / Extra (₹)</label>
               <input
                 type="number"
                 min="0"
                 placeholder="0"
                 value={form.otherExtras ?? ''}
                 onChange={(e) => setForm({ ...form, otherExtras: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Collected By</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Collected By</label>
               <select
                 value={form.paymentCollector || 'Driver'}
                 onChange={(e) => setForm({ ...form, paymentCollector: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-800"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-bold text-slate-800 dark:text-[#E3E3E3]"
               >
                 <option value="Driver">Driver</option>
                 <option value="Office">Office QR</option>
@@ -566,8 +566,8 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
           />
 
           {form.driverCloseLocked && (
-            <div className="bg-amber-50 border border-amber-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-amber-900">
+            <div className="bg-amber-50 dark:bg-amber-950/45 border border-amber-200 dark:border-amber-800/60 rounded-xl p-2.5 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-amber-900 dark:text-amber-200">
                 Driver Close Link is locked (submitted).
               </span>
               <button
@@ -580,7 +580,7 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
                     closedBy: ''
                   })
                 }
-                className="min-h-[34px] px-2.5 py-1 bg-white border border-amber-300 text-amber-900 rounded-lg text-[11px] font-bold inline-flex items-center gap-1"
+                className="min-h-[34px] px-2.5 py-1 bg-white dark:bg-[#1E1F20] border border-amber-300 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 rounded-lg text-[11px] font-bold inline-flex items-center gap-1"
               >
                 <Unlock className="w-3 h-3" />
                 <span>Reopen Link</span>
@@ -588,20 +588,20 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-slate-100">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-slate-100 dark:border-[#2E3134]">
             <input
               type="text"
               value={form.driverName || ''}
               onChange={(e) => setForm({ ...form, driverName: e.target.value })}
               placeholder="Driver Name"
-              className="min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs"
+              className="min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs"
             />
             <input
               type="tel"
               value={form.driverPhone || ''}
               onChange={(e) => setForm({ ...form, driverPhone: e.target.value })}
               placeholder="Driver Phone"
-              className="min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono"
+              className="min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono"
             />
             <input
               type="text"
@@ -614,7 +614,7 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
                 })
               }
               placeholder="Plate No."
-              className="min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono uppercase"
+              className="min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono uppercase"
             />
           </div>
 
@@ -623,14 +623,14 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
             value={form.notes || ''}
             onChange={(e) => setForm({ ...form, notes: e.target.value })}
             placeholder="Trip notes or itinerary stops (one per line)..."
-            className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs resize-y"
+            className="w-full px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-xl text-xs resize-y"
           />
 
-          <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#2E3134]">
             <button
               type="button"
               onClick={() => onDelete(form.id)}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-red-50 text-red-700 text-xs font-bold flex items-center gap-1"
+              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-red-50 dark:bg-red-950/45 text-red-700 dark:text-red-300 text-xs font-bold flex items-center gap-1"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Delete</span>
@@ -639,7 +639,7 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold text-slate-600"
+                className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-[#C4C7C5]"
               >
                 Cancel
               </button>

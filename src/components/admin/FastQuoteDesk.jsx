@@ -452,7 +452,7 @@ export default function FastQuoteDesk() {
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
             <h1 className="text-base sm:text-lg font-bold">Fast Quote Desk</h1>
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-400 dark:text-[#9AA0A6] mt-0.5">
             Paste WhatsApp message ➔ Instant quote with 3-stage payment policy ➔ 1-Tap send
           </p>
         </div>
@@ -473,14 +473,14 @@ export default function FastQuoteDesk() {
         {/* LEFT COLUMN: Fast Controls (5 Cols) */}
         <div className="lg:col-span-5 space-y-3">
           {/* Box 1: Textarea with Generate Button */}
-          <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-2.5">
+          <div className="bg-white dark:bg-[#1E1F20] rounded-2xl p-4 border border-slate-200 dark:border-[#3C4043] shadow-xs space-y-2.5">
             <div className="flex items-center justify-between">
-              <label htmlFor="fq-raw-inquiry" className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+              <label htmlFor="fq-raw-inquiry" className="text-xs font-bold text-slate-700 dark:text-[#C4C7C5] uppercase tracking-wider flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-[#A8C7FA]" />
                 Customer Inquiry Text
               </label>
               {isAnalyzing && (
-                <span className="text-[11px] text-blue-600 font-semibold animate-pulse flex items-center gap-1">
+                <span className="text-[11px] text-blue-600 dark:text-[#A8C7FA] font-semibold animate-pulse flex items-center gap-1">
                   <RefreshCw className="w-3 h-3 animate-spin" /> Reading...
                 </span>
               )}
@@ -496,7 +496,7 @@ export default function FastQuoteDesk() {
                 parsePastedText(e.target.value);
               }}
               placeholder="Paste WhatsApp message here... (e.g. '7 members, Chennai to Pondi 2 days 21st Nov 8AM to 22nd Nov 8PM')"
-              className="w-full text-xs p-3 rounded-xl bg-slate-50 border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-900 leading-relaxed"
+              className="w-full text-xs p-3 rounded-xl bg-slate-50 dark:bg-[#242628] border border-slate-300 dark:border-[#4A4E52] focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA] text-slate-900 dark:text-[#E3E3E3] leading-relaxed"
             />
 
             <button
@@ -511,14 +511,14 @@ export default function FastQuoteDesk() {
           </div>
 
           {/* Box 2: 1-Tap Quick Tweak Pills (Always visible, instant reaction) */}
-          <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
-            <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+          <div className="bg-white dark:bg-[#1E1F20] rounded-2xl p-4 border border-slate-200 dark:border-[#3C4043] shadow-xs space-y-3">
+            <h2 className="text-xs font-bold text-slate-500 dark:text-[#9AA0A6] uppercase tracking-wider">
               Quick Tweaks (Tap to change)
             </h2>
 
             {/* 1. Vehicle Selection */}
             <div>
-              <span className="block text-[11px] font-semibold text-slate-600 mb-1.5 flex items-center gap-1">
+              <span className="block text-[11px] font-semibold text-slate-600 dark:text-[#C4C7C5] mb-1.5 flex items-center gap-1">
                 <Users className="w-3 h-3" /> Vehicle Class
               </span>
               <div className="grid grid-cols-2 gap-1.5">
@@ -544,7 +544,7 @@ export default function FastQuoteDesk() {
                     className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition text-center cursor-pointer ${
                       vehicleKey === item.v
                         ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                        : 'bg-slate-50 dark:bg-[#242628] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043] hover:bg-slate-100 dark:hover:bg-[#303235]'
                     }`}
                   >
                     {item.label}
@@ -552,7 +552,7 @@ export default function FastQuoteDesk() {
                 ))}
               </div>
               {!isVehicleEligibleForOneWay(vehicleKey, tariffConfig.vehicles[vehicleKey]) && (
-                <p className="mt-1.5 text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                <p className="mt-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/45 border border-amber-200 dark:border-amber-800/60 rounded-lg px-2.5 py-1.5">
                   {ONE_WAY_INELIGIBLE_MESSAGE}
                 </p>
               )}
@@ -561,11 +561,11 @@ export default function FastQuoteDesk() {
             {/* 2. Days (1–15+ Days supported) */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[11px] font-semibold text-slate-600 flex items-center gap-1">
+                <span className="text-[11px] font-semibold text-slate-600 dark:text-[#C4C7C5] flex items-center gap-1">
                   <Calendar className="w-3 h-3" /> Trip Duration
                 </span>
                 <div className="flex items-center gap-1">
-                  <label htmlFor="fq-custom-days" className="text-[10px] font-semibold text-slate-500">Days:</label>
+                  <label htmlFor="fq-custom-days" className="text-[10px] font-semibold text-slate-500 dark:text-[#9AA0A6]">Days:</label>
                   <input
                     id="fq-custom-days"
                     type="number"
@@ -577,7 +577,7 @@ export default function FastQuoteDesk() {
                       setDays(val);
                       setIsCustomEdited(false);
                     }}
-                    className="w-12 text-xs text-center font-bold py-0.5 px-1 rounded-lg bg-slate-50 border border-slate-200 focus:outline-none focus:border-blue-500"
+                    className="w-12 text-xs text-center font-bold py-0.5 px-1 rounded-lg bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043] focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA]"
                   />
                 </div>
               </div>
@@ -593,7 +593,7 @@ export default function FastQuoteDesk() {
                     className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-bold border transition text-center cursor-pointer ${
                       days === d
                         ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                        : 'bg-slate-50 dark:bg-[#242628] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043] hover:bg-slate-100 dark:hover:bg-[#303235]'
                     }`}
                   >
                     {d}D
@@ -605,10 +605,10 @@ export default function FastQuoteDesk() {
             {/* 3. Destination / Multi-Stop Route (Google Routes) */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-slate-600 flex items-center gap-1">
+                <span className="text-[11px] font-semibold text-slate-600 dark:text-[#C4C7C5] flex items-center gap-1">
                   <MapPin className="w-3 h-3" /> Route Stops (Google Routes)
                 </span>
-                <span className="text-[10px] font-mono text-slate-500">
+                <span className="text-[10px] font-mono text-slate-500 dark:text-[#9AA0A6]">
                   {resolvedRouteData?.source === 'google_routes'
                     ? `Google: ${resolvedRouteData.totalKm} km`
                     : `Est: ${(Number(distanceKmOneWay) || 150) * (tripType === 'One Way Drop' ? 1 : 2)} km`}
@@ -637,18 +637,18 @@ export default function FastQuoteDesk() {
                   setIsCustomEdited(false);
                 }}
                 placeholder="e.g. Rameswaram - Madurai - Pondicherry"
-                className="w-full text-xs py-2 px-3 rounded-xl bg-slate-50 border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-900 font-medium"
+                className="w-full text-xs py-2 px-3 rounded-xl bg-slate-50 dark:bg-[#242628] border border-slate-300 dark:border-[#4A4E52] focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA] text-slate-900 dark:text-[#E3E3E3] font-medium"
               />
               {stops.length >= 2 && (
-                <div className="flex flex-wrap gap-1 bg-blue-50/70 border border-blue-200 rounded-xl p-2">
-                  <span className="text-[10px] font-bold text-blue-900 bg-white px-2 py-0.5 rounded-md border border-blue-200">{pickup}</span>
+                <div className="flex flex-wrap gap-1 bg-blue-50/70 dark:bg-[#0842A0]/30 border border-blue-200 dark:border-[#A8C7FA]/30 rounded-xl p-2">
+                  <span className="text-[10px] font-bold text-blue-900 dark:text-[#D3E3FD] bg-white dark:bg-[#1E1F20] px-2 py-0.5 rounded-md border border-blue-200 dark:border-[#A8C7FA]/30">{pickup}</span>
                   {stops.map((st, idx) => (
-                    <span key={`${st}-${idx}`} className="text-[10px] font-semibold text-blue-800 bg-white px-2 py-0.5 rounded-md border border-blue-200">
+                    <span key={`${st}-${idx}`} className="text-[10px] font-semibold text-blue-800 dark:text-[#D3E3FD] bg-white dark:bg-[#1E1F20] px-2 py-0.5 rounded-md border border-blue-200 dark:border-[#A8C7FA]/30">
                       ➔ {st}
                     </span>
                   ))}
                   {tripType !== 'One Way Drop' && (
-                    <span className="text-[10px] font-bold text-blue-900 bg-white px-2 py-0.5 rounded-md border border-blue-200">➔ {pickup}</span>
+                    <span className="text-[10px] font-bold text-blue-900 dark:text-[#D3E3FD] bg-white dark:bg-[#1E1F20] px-2 py-0.5 rounded-md border border-blue-200 dark:border-[#A8C7FA]/30">➔ {pickup}</span>
                   )}
                 </div>
               )}
@@ -666,8 +666,8 @@ export default function FastQuoteDesk() {
                     }}
                     className={`py-1 px-2.5 rounded-lg text-xs font-medium border transition cursor-pointer ${
                       stops.length === 1 && destination.toLowerCase().includes(r.short.toLowerCase())
-                        ? 'bg-blue-50 text-blue-700 border-blue-300 font-bold'
-                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                        ? 'bg-blue-50 dark:bg-[#0842A0]/35 text-blue-700 dark:text-[#A8C7FA] border-blue-300 dark:border-[#A8C7FA]/45 font-bold'
+                        : 'bg-slate-50 dark:bg-[#242628] text-slate-600 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043] hover:bg-slate-100 dark:hover:bg-[#303235]'
                     }`}
                   >
                     {r.short} (~{r.km}km)
@@ -677,9 +677,9 @@ export default function FastQuoteDesk() {
             </div>
 
             {/* 4. Phone & Name Input (Compact) */}
-            <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+            <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100 dark:border-[#2E3134]">
               <div>
-                <label htmlFor="fq-customer-name" className="block text-[10px] font-semibold text-slate-500 mb-0.5">Customer Name</label>
+                <label htmlFor="fq-customer-name" className="block text-[10px] font-semibold text-slate-500 dark:text-[#9AA0A6] mb-0.5">Customer Name</label>
                 <input
                   id="fq-customer-name"
                   name="customerName"
@@ -687,11 +687,11 @@ export default function FastQuoteDesk() {
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="Customer Name"
-                  className="w-full text-xs py-1.5 px-2.5 rounded-lg bg-slate-50 border border-slate-200 focus:outline-none focus:border-blue-500"
+                  className="w-full text-xs py-1.5 px-2.5 rounded-lg bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043] focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA]"
                 />
               </div>
               <div>
-                <label htmlFor="fq-customer-phone" className="block text-[10px] font-semibold text-slate-500 mb-0.5">WhatsApp Phone</label>
+                <label htmlFor="fq-customer-phone" className="block text-[10px] font-semibold text-slate-500 dark:text-[#9AA0A6] mb-0.5">WhatsApp Phone</label>
                 <input
                   id="fq-customer-phone"
                   name="customerPhone"
@@ -699,7 +699,7 @@ export default function FastQuoteDesk() {
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   placeholder="10-digit mobile number"
-                  className="w-full text-xs py-1.5 px-2.5 rounded-lg bg-slate-50 border border-slate-200 focus:outline-none focus:border-blue-500 font-mono"
+                  className="w-full text-xs py-1.5 px-2.5 rounded-lg bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043] focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA] font-mono"
                 />
               </div>
             </div>
@@ -765,7 +765,7 @@ export default function FastQuoteDesk() {
                   <button
                     type="button"
                     onClick={() => setAiInstruction('')}
-                    className="absolute right-2.5 top-2.5 text-slate-400 hover:text-white text-xs cursor-pointer"
+                    className="absolute right-2.5 top-2.5 text-slate-400 dark:text-[#9AA0A6] hover:text-white text-xs cursor-pointer"
                   >
                     ✕
                   </button>
@@ -793,7 +793,7 @@ export default function FastQuoteDesk() {
             {/* Quick 1-Tap Action Chips */}
             <div>
               <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                <span className="text-[10px] text-slate-400 font-semibold mr-0.5">1-Tap Shortcuts:</span>
+                <span className="text-[10px] text-slate-400 dark:text-[#9AA0A6] font-semibold mr-0.5">1-Tap Shortcuts:</span>
                 {QUICK_ADJUSTMENTS.map((chip) => (
                   <button
                     key={chip.label}
@@ -807,7 +807,7 @@ export default function FastQuoteDesk() {
                 ))}
               </div>
               {!isVehicleEligibleForOneWay(vehicleKey, tariffConfig.vehicles[vehicleKey]) && (
-                <p className="mt-1.5 text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                <p className="mt-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/45 border border-amber-200 dark:border-amber-800/60 rounded-lg px-2.5 py-1.5">
                   {ONE_WAY_INELIGIBLE_MESSAGE}
                 </p>
               )}
@@ -831,30 +831,30 @@ export default function FastQuoteDesk() {
           </div>
 
           {/* Card 2: Generated WhatsApp Quote & Direct Live Editor */}
-          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
+          <div className="bg-white dark:bg-[#1E1F20] rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-[#3C4043] shadow-xs space-y-3">
             {/* Header with Style Switcher & Margin Badge */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-[#2E3134] pb-3">
               <div>
-                <h2 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <h2 className="text-sm font-bold text-slate-800 dark:text-[#E3E3E3] flex items-center gap-1.5">
                   <span>Generated WhatsApp Quote</span>
                 </h2>
                 <div className="flex items-center gap-2 mt-0.5">
-                  <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 flex items-center gap-1">
-                    <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                  <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/45 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800/60 flex items-center gap-1">
+                    <ShieldCheck className="w-3 h-3 text-emerald-600 dark:text-emerald-300" />
                     Est. Profit: +₹{primaryCalc.netProfit.toLocaleString('en-IN')} (Safe)
                   </span>
                 </div>
               </div>
 
               {/* Multi vs Single Toggle */}
-              <div className="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200 text-xs">
+              <div className="inline-flex rounded-xl bg-slate-100 dark:bg-[#282A2C] p-0.5 border border-slate-200 dark:border-[#3C4043] text-xs">
                 <button
                   type="button"
                   onClick={() => setQuoteStyle('multi')}
                   className={`px-3 py-1 rounded-lg font-bold text-xs transition cursor-pointer ${
                     quoteStyle === 'multi'
                       ? 'bg-blue-600 text-white shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      : 'text-slate-600 dark:text-[#C4C7C5] hover:text-slate-900 dark:hover:text-[#E3E3E3]'
                   }`}
                 >
                   3-Option Comparison
@@ -865,7 +865,7 @@ export default function FastQuoteDesk() {
                   className={`px-3 py-1 rounded-lg font-bold text-xs transition cursor-pointer ${
                     quoteStyle === 'single'
                       ? 'bg-blue-600 text-white shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      : 'text-slate-600 dark:text-[#C4C7C5] hover:text-slate-900 dark:hover:text-[#E3E3E3]'
                   }`}
                 >
                   Single Car
@@ -874,16 +874,16 @@ export default function FastQuoteDesk() {
             </div>
 
             {/* Direct Edit Guidance Banner */}
-            <div className="flex items-center justify-between bg-blue-50/80 border border-blue-200/80 rounded-xl px-3 py-2 text-xs text-blue-900">
+            <div className="flex items-center justify-between bg-blue-50/80 dark:bg-[#0842A0]/35 border border-blue-200/80 dark:border-[#A8C7FA]/30 rounded-xl px-3 py-2 text-xs text-blue-900 dark:text-[#D3E3FD]">
               <span className="flex items-center gap-1.5 font-medium">
-                <Edit3 className="w-3.5 h-3.5 text-blue-700 shrink-0" />
+                <Edit3 className="w-3.5 h-3.5 text-blue-700 dark:text-[#A8C7FA] shrink-0" />
                 <span><strong>Live Editor:</strong> Click anywhere in the box below to edit prices, times, or wording directly.</span>
               </span>
               {isCustomEdited && (
                 <button
                   type="button"
                   onClick={handleResetToFormula}
-                  className="ml-2 text-[11px] font-bold text-blue-700 hover:text-blue-900 underline shrink-0 cursor-pointer"
+                  className="ml-2 text-[11px] font-bold text-blue-700 dark:text-[#A8C7FA] hover:text-blue-900 underline shrink-0 cursor-pointer"
                   title="Reset to default calculated template"
                 >
                   🔄 Reset to formula
@@ -903,11 +903,11 @@ export default function FastQuoteDesk() {
                   setEditableBill(e.target.value);
                   setIsCustomEdited(true);
                 }}
-                className="w-full text-xs font-mono p-3.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-slate-900 leading-relaxed shadow-inner"
+                className="w-full text-xs font-mono p-3.5 rounded-xl bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043] focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA] focus:ring-2 focus:ring-blue-100 text-slate-900 dark:text-[#E3E3E3] leading-relaxed shadow-inner"
               />
               {isCustomEdited && (
                 <div className="absolute top-2.5 right-3.5 pointer-events-none">
-                  <span className="text-[10px] font-bold bg-amber-100/90 text-amber-800 border border-amber-300 px-2 py-0.5 rounded-md shadow-2xs">
+                  <span className="text-[10px] font-bold bg-amber-100/90 dark:bg-amber-950/70 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700/60 px-2 py-0.5 rounded-md shadow-2xs">
                     ✏️ Custom Edited
                   </span>
                 </div>
@@ -928,9 +928,9 @@ export default function FastQuoteDesk() {
               <button
                 type="button"
                 onClick={handleCopy}
-                className="w-full sm:w-auto py-3 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-98 text-slate-800 font-bold text-xs sm:text-sm border border-slate-300 transition flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full sm:w-auto py-3 px-5 rounded-xl bg-slate-100 dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#383B3F] active:scale-98 text-slate-800 dark:text-[#E3E3E3] font-bold text-xs sm:text-sm border border-slate-300 dark:border-[#4A4E52] transition flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4 text-slate-600" />}
+                {copied ? <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-300" /> : <Copy className="w-4 h-4 text-slate-600 dark:text-[#C4C7C5]" />}
                 <span>{copied ? 'Copied to Clipboard!' : 'Copy'}</span>
               </button>
             </div>

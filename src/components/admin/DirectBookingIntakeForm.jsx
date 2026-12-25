@@ -686,28 +686,28 @@ export default function DirectBookingIntakeForm({
   }, [pickupDate, returnDate, computedDays, pickupTime]);
 
   return (
-    <div className="bg-white rounded-2xl border border-[#C4C7C5] p-4 sm:p-6 animate-fadeIn max-w-4xl mx-auto space-y-5">
+    <div className="bg-white dark:bg-[#1E1F20] rounded-2xl border border-[#C4C7C5] p-4 sm:p-6 animate-fadeIn max-w-4xl mx-auto space-y-5">
       {/* HEADER + STAGE TOGGLE (M3 Outlined) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E1E3E1] pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E1E3E1] dark:border-[#3C4043] pb-4">
         <div>
-          <h3 className="text-lg font-bold text-[#1F1F1F] flex items-center gap-2">
-            <span className="material-symbols-outlined text-[#0B57D0]">add_circle</span>
+          <h3 className="text-lg font-bold text-[#1F1F1F] dark:text-[#E3E3E3] flex items-center gap-2">
+            <span className="material-symbols-outlined text-[#0B57D0] dark:text-[#A8C7FA]">add_circle</span>
             <span>New Booking</span>
           </h3>
-          <p className="text-xs text-[#444746]">
+          <p className="text-xs text-[#444746] dark:text-[#C4C7C5]">
             Paste a WhatsApp quote or enter Customer, Route &amp; Fare directly.
           </p>
         </div>
 
         {/* Stage 1 Quotation vs Stage 2 Confirmed M3 Segmented Toggle */}
-        <div className="inline-flex rounded-xl bg-[#F8FAFD] p-1 border border-[#C4C7C5] self-start sm:self-auto">
+        <div className="inline-flex rounded-xl bg-[#F8FAFD] dark:bg-[#242628] p-1 border border-[#C4C7C5] dark:border-[#3C4043] self-start sm:self-auto">
           <button
             type="button"
             onClick={() => setBookingStatus('Quotation')}
             className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
               bookingStatus === 'Quotation'
-                ? 'bg-[#FEF7E0] text-[#8A4B00] border border-[#B06000]'
-                : 'text-[#444746] hover:text-[#1F1F1F]'
+                ? 'bg-[#FEF7E0] dark:bg-amber-950/70 text-[#8A4B00] dark:text-amber-200 border border-[#B06000] dark:border-amber-700/60'
+                : 'text-[#444746] dark:text-[#C4C7C5] hover:text-[#1F1F1F] dark:hover:text-[#E3E3E3]'
             }`}
           >
             <span className="material-symbols-outlined text-sm">request_quote</span>
@@ -724,7 +724,7 @@ export default function DirectBookingIntakeForm({
             className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
               bookingStatus === 'Confirmed'
                 ? 'bg-[#0B57D0] text-white'
-                : 'text-[#444746] hover:text-[#1F1F1F]'
+                : 'text-[#444746] dark:text-[#C4C7C5] hover:text-[#1F1F1F] dark:hover:text-[#E3E3E3]'
             }`}
           >
             <span className="material-symbols-outlined text-sm">verified</span>
@@ -734,14 +734,14 @@ export default function DirectBookingIntakeForm({
       </div>
 
       {/* STEP 1: HERO WHATSAPP QUOTE PASTE ZONE (INSTANT AUTO-PARSE ON PASTE) */}
-      <div className="rounded-2xl border-2 border-emerald-300/80 bg-gradient-to-br from-emerald-50/90 via-white to-emerald-50/40 p-4 space-y-3 shadow-xs">
+      <div className="rounded-2xl border-2 border-emerald-300/80 dark:border-emerald-800/60 bg-gradient-to-br from-emerald-50/90 via-white to-emerald-50/40 dark:from-emerald-950/55 dark:via-[#1E1F20] dark:to-emerald-950/35 p-4 space-y-3 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center">
               1
             </span>
             <div>
-              <div className="text-xs font-extrabold text-emerald-950">
+              <div className="text-xs font-extrabold text-emerald-950 dark:text-emerald-200">
                 Paste WhatsApp Quotation (Auto-Fills Instantly)
               </div>
               <div className="text-[11px] text-emerald-700/80">
@@ -763,7 +763,7 @@ export default function DirectBookingIntakeForm({
               <button
                 type="button"
                 onClick={resetForm}
-                className="min-h-[44px] sm:min-h-0 px-3 sm:px-2.5 py-2.5 sm:py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-bold transition"
+                className="min-h-[44px] sm:min-h-0 px-3 sm:px-2.5 py-2.5 sm:py-1.5 rounded-xl bg-white dark:bg-[#1E1F20] hover:bg-slate-100 dark:hover:bg-[#303235] text-slate-600 dark:text-[#C4C7C5] border border-slate-200 dark:border-[#3C4043] text-xs font-bold transition"
               >
                 Clear
               </button>
@@ -784,7 +784,7 @@ export default function DirectBookingIntakeForm({
             }
           }}
           placeholder="Paste WhatsApp quotation here (Ctrl+V)...&#10;Example: KALIDASS TRAVELS - Chennai ⇄ HVXP+RRW (3 Days), Pickup: Thu, 26 Nov, 06:00 AM, Return: Sat, 28 Nov, 09:00 PM..."
-          className="w-full text-xs bg-white border border-emerald-200 rounded-xl p-3 text-slate-800 font-mono focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 resize-y transition-all"
+          className="w-full text-xs bg-white dark:bg-[#1E1F20] border border-emerald-200 dark:border-emerald-800/60 rounded-xl p-3 text-slate-800 dark:text-[#E3E3E3] font-mono focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 resize-y transition-all"
         />
 
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -792,7 +792,7 @@ export default function DirectBookingIntakeForm({
             {parseHighlights.map((h, i) => (
               <span
                 key={i}
-                className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200 text-[11px] font-bold"
+                className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60 text-[11px] font-bold"
               >
                 ✓ {h}
               </span>
@@ -804,7 +804,7 @@ export default function DirectBookingIntakeForm({
                   setAdvance(suggestedAdvance);
                   showToast?.(`Applied ₹${suggestedAdvance.toLocaleString('en-IN')} advance`);
                 }}
-                className="px-2.5 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-[11px] font-bold transition"
+                className="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/70 hover:bg-amber-200 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700/60 text-[11px] font-bold transition"
               >
                 + Apply ₹{suggestedAdvance.toLocaleString('en-IN')} Advance
               </button>
@@ -816,7 +816,7 @@ export default function DirectBookingIntakeForm({
               <button
                 type="button"
                 onClick={() => parseAndApplyWhatsAppText(waPasteText)}
-                className="px-3 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[11px] font-bold flex items-center gap-1 transition"
+                className="px-3 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-950/70 hover:bg-emerald-200 text-emerald-900 dark:text-emerald-200 text-[11px] font-bold flex items-center gap-1 transition"
               >
                 <span className="material-symbols-outlined text-sm">auto_fix_high</span>
                 <span>Re-Parse</span>
@@ -826,7 +826,7 @@ export default function DirectBookingIntakeForm({
               <button
                 type="button"
                 onClick={() => setShowFullDetails(v => !v)}
-                className="text-[11px] font-bold text-slate-500 hover:text-blue-600 underline"
+                className="text-[11px] font-bold text-slate-500 dark:text-[#9AA0A6] hover:text-blue-600 underline"
               >
                 {showFullDetails ? 'Hide Manual Form' : 'Enter Manually (No Paste)'}
               </button>
@@ -837,7 +837,7 @@ export default function DirectBookingIntakeForm({
 
       {/* PARSED QUOTE LIVE SUMMARY CARD (Instant visual confirmation of everything extracted) */}
       {(hasParsedQuote || Number(agreedRate) > 0) && (
-        <div className="rounded-2xl border border-slate-200 bg-slate-900 text-white p-4 space-y-3 shadow-sm">
+        <div className="rounded-2xl border border-slate-200 dark:border-[#3C4043] bg-slate-900 text-white p-4 space-y-3 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -866,7 +866,7 @@ export default function DirectBookingIntakeForm({
             </div>
 
             <div className="text-right shrink-0">
-              <div className="text-[10px] uppercase font-bold text-slate-400">
+              <div className="text-[10px] uppercase font-bold text-slate-400 dark:text-[#9AA0A6]">
                 Agreed / Balance
                 {negotiatedDiff > 0 && (
                   <span className="ml-1.5 text-amber-300">(-₹{negotiatedDiff.toLocaleString('en-IN')} disc.)</span>
@@ -915,7 +915,7 @@ export default function DirectBookingIntakeForm({
                   className={`px-2 py-0.5 rounded-full text-[11px] font-bold transition ${
                     m.optional
                       ? 'bg-slate-800 text-amber-200 border border-amber-400/30 hover:bg-slate-700'
-                      : 'bg-amber-500 text-slate-950 hover:bg-amber-400'
+                      : 'bg-amber-500 text-slate-950 dark:text-[#E3E3E3] hover:bg-amber-400'
                   }`}
                 >
                   + {m.label}
@@ -928,13 +928,13 @@ export default function DirectBookingIntakeForm({
 
       <form onSubmit={(e) => submitBooking(e, { sendWhatsApp: false })} className="space-y-5">
         {/* STEP 2: CUSTOMER, PICKUP & ADVANCE (ALWAYS IN VIEW — ZERO SCROLLING!) */}
-        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
+        <div className="rounded-2xl border border-slate-200 dark:border-[#3C4043] bg-slate-50/70 dark:bg-[#242628]/70 p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-extrabold flex items-center justify-center">
                 2
               </span>
-              <h4 className="text-xs font-extrabold uppercase text-slate-700 tracking-wider">
+              <h4 className="text-xs font-extrabold uppercase text-slate-700 dark:text-[#C4C7C5] tracking-wider">
                 Customer, Exact Pickup &amp; Payment
               </h4>
             </div>
@@ -954,7 +954,7 @@ export default function DirectBookingIntakeForm({
               <button
                 type="button"
                 onClick={() => setShowGuestFields(v => !v)}
-                className="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1"
+                className="text-xs font-bold text-blue-600 dark:text-[#A8C7FA] hover:text-blue-800 dark:hover:text-[#D3E3FD] flex items-center gap-1"
               >
                 <span className="material-symbols-outlined text-sm">
                   {showGuestFields ? 'remove_circle_outline' : 'person_add'}
@@ -967,7 +967,7 @@ export default function DirectBookingIntakeForm({
           {/* Row 1: Customer Name, Mobile, Quote Ref */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label className="block text-xs font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">
                 Booker / Customer Name <span className="text-red-500">*</span>
               </label>
               <input
@@ -977,12 +977,12 @@ export default function DirectBookingIntakeForm({
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 placeholder="Customer Name"
-                className="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-800 font-medium focus:outline-none focus:border-blue-500"
+                className="w-full text-sm bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl px-3.5 py-2.5 text-slate-800 dark:text-[#E3E3E3] font-medium focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label className="block text-xs font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">
                 WhatsApp / Mobile <span className="text-red-500">*</span>
               </label>
               <input
@@ -992,20 +992,20 @@ export default function DirectBookingIntakeForm({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="10-digit mobile number or +91..."
-                className="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-800 font-mono font-medium focus:outline-none focus:border-blue-500"
+                className="w-full text-sm bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl px-3.5 py-2.5 text-slate-800 dark:text-[#E3E3E3] font-mono font-medium focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Trip / Ref ID <span className="text-slate-400 font-normal">(Auto-filled or next seq)</span>
+              <label className="block text-xs font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">
+                Trip / Ref ID <span className="text-slate-400 dark:text-[#9AA0A6] font-normal">(Auto-filled or next seq)</span>
               </label>
               <input
                 type="text"
                 value={quoteRef}
                 onChange={(e) => setQuoteRef(e.target.value)}
                 placeholder="e.g. KT/22NOV/07"
-                className="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-800 font-mono font-medium focus:outline-none focus:border-blue-500"
+                className="w-full text-sm bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl px-3.5 py-2.5 text-slate-800 dark:text-[#E3E3E3] font-mono font-medium focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA]"
               />
             </div>
           </div>
@@ -1014,7 +1014,7 @@ export default function DirectBookingIntakeForm({
           {tripCategory !== 'Multi-Day Custom Itinerary' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">
                   Exact Pickup Address / Landmark
                 </label>
                 <input
@@ -1023,26 +1023,26 @@ export default function DirectBookingIntakeForm({
                   value={pickupLocation}
                   onChange={(e) => setPickupLocation(e.target.value)}
                   placeholder="Enter pickup address or landmark"
-                  className="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-800 font-medium focus:outline-none focus:border-blue-500"
+                  className="w-full text-sm bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl px-3.5 py-2.5 text-slate-800 dark:text-[#E3E3E3] font-medium focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA]"
                 />
                 {(!pickupLocation.trim() || /^chennai$/i.test(pickupLocation.trim())) && (
-                  <span className="text-[10px] text-amber-600 font-semibold mt-1 block">
+                  <span className="text-[10px] text-amber-600 dark:text-amber-300 font-semibold mt-1 block">
                     ⚠️ Enter exact pickup street / landmark so chauffeur knows where to report
                   </span>
                 )}
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Destination / Route</label>
+                <label className="block text-xs font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">Destination / Route</label>
                 <input
                   type="text"
                   value={dropLocation}
                   onChange={(e) => setDropLocation(e.target.value)}
                   placeholder="e.g. Tirupati / HVXP+RRW / Madurai"
-                  className="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-800 font-medium focus:outline-none focus:border-blue-500"
+                  className="w-full text-sm bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl px-3.5 py-2.5 text-slate-800 dark:text-[#E3E3E3] font-medium focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA]"
                 />
                 {/\b[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,4}\b/i.test(dropLocation) && (
-                  <span className="text-[10px] text-blue-600 font-semibold mt-1 block">
+                  <span className="text-[10px] text-blue-600 dark:text-[#A8C7FA] font-semibold mt-1 block">
                     📍 Plus Code detected: clickable Google Maps link will be attached for chauffeur
                   </span>
                 )}
@@ -1054,7 +1054,7 @@ export default function DirectBookingIntakeForm({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
             <div>
               <div className="flex items-center justify-between gap-1 mb-1">
-                <label className="text-xs font-bold text-slate-700">
+                <label className="text-xs font-bold text-slate-700 dark:text-[#C4C7C5]">
                   Agreed Fare (₹) <span className="text-red-500">*</span>
                 </label>
                 {Number(agreedRate) > 0 && (
@@ -1068,7 +1068,7 @@ export default function DirectBookingIntakeForm({
                           setAgreedRate(Math.max(0, Number(agreedRate) - disc));
                         }}
                         title={`Negotiate -₹${disc}`}
-                        className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition"
+                        className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 dark:bg-amber-950/45 hover:bg-amber-100 dark:hover:bg-amber-950/85 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60 transition"
                       >
                         -{disc}
                       </button>
@@ -1078,7 +1078,7 @@ export default function DirectBookingIntakeForm({
                         type="button"
                         onClick={() => setAgreedRate(Number(quotedFare))}
                         title="Reset to original quoted fare"
-                        className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 transition"
+                        className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#383B3F] text-slate-600 dark:text-[#C4C7C5] border border-slate-200 dark:border-[#3C4043] transition"
                       >
                         ↺
                       </button>
@@ -1092,15 +1092,15 @@ export default function DirectBookingIntakeForm({
                 value={agreedRate}
                 onChange={(e) => setAgreedRate(e.target.value === '' ? '' : Number(e.target.value))}
                 placeholder="e.g. 23100"
-                className="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 font-mono font-bold focus:outline-none focus:border-blue-500"
+                className="w-full text-sm bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-[#E3E3E3] font-mono font-bold focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA]"
               />
               {negotiatedDiff > 0 && (
-                <div className="mt-1 text-[11px] font-bold text-emerald-700">
+                <div className="mt-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
                   Quoted ₹{Number(quotedFare).toLocaleString('en-IN')} → Negotiated -₹{negotiatedDiff.toLocaleString('en-IN')}
                 </div>
               )}
               {negotiatedDiff < 0 && Number(quotedFare) > 0 && (
-                <div className="mt-1 text-[11px] font-bold text-blue-700">
+                <div className="mt-1 text-[11px] font-bold text-blue-700 dark:text-[#A8C7FA]">
                   Quoted ₹{Number(quotedFare).toLocaleString('en-IN')} → +₹{Math.abs(negotiatedDiff).toLocaleString('en-IN')} added
                 </div>
               )}
@@ -1108,7 +1108,7 @@ export default function DirectBookingIntakeForm({
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-bold text-slate-700">Advance (₹)</label>
+                <label className="text-xs font-bold text-slate-700 dark:text-[#C4C7C5]">Advance (₹)</label>
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
@@ -1116,7 +1116,7 @@ export default function DirectBookingIntakeForm({
                     className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition ${
                       Number(advance) === 0
                         ? 'bg-slate-800 text-white border-slate-800'
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                        : 'bg-white dark:bg-[#1E1F20] text-slate-600 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043] hover:bg-slate-100 dark:hover:bg-[#303235]'
                     }`}
                   >
                     No Adv
@@ -1129,7 +1129,7 @@ export default function DirectBookingIntakeForm({
                       className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition ${
                         Number(advance) === amt
                           ? 'bg-blue-600 text-white border-blue-600'
-                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                          : 'bg-white dark:bg-[#1E1F20] text-slate-600 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043] hover:bg-slate-100 dark:hover:bg-[#303235]'
                       }`}
                     >
                       ₹{amt}
@@ -1142,7 +1142,7 @@ export default function DirectBookingIntakeForm({
                       className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition ${
                         Number(advance) === Number(agreedRate)
                           ? 'bg-emerald-600 text-white border-emerald-600'
-                          : 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50'
+                          : 'bg-white dark:bg-[#1E1F20] text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/60'
                       }`}
                     >
                       Full
@@ -1154,15 +1154,15 @@ export default function DirectBookingIntakeForm({
                 type="number"
                 value={advance}
                 onChange={(e) => setAdvance(Number(e.target.value) || 0)}
-                className="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-800 font-mono font-bold focus:outline-none focus:border-blue-500"
+                className="w-full text-sm bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl px-3.5 py-2.5 text-slate-800 dark:text-[#E3E3E3] font-mono font-bold focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Balance To Driver</label>
-              <div className="w-full text-sm bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-900 font-mono font-extrabold flex items-center justify-between">
+              <label className="block text-xs font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">Balance To Driver</label>
+              <div className="w-full text-sm bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-[#E3E3E3] font-mono font-extrabold flex items-center justify-between">
                 <span>₹{balanceAmt.toLocaleString('en-IN')}</span>
-                <span className="text-[10px] font-sans font-semibold text-slate-400">
+                <span className="text-[10px] font-sans font-semibold text-slate-400 dark:text-[#9AA0A6]">
                   {Number(advance) === 0 ? 'Full to Driver' : (tollPolicy === 'All-Inclusive' ? 'All-Incl.' : '+ Tolls')}
                 </span>
               </div>
@@ -1171,9 +1171,9 @@ export default function DirectBookingIntakeForm({
 
           {/* Optional Alt Guest / Pax Drawer */}
           {showGuestFields && (
-            <div className="space-y-2.5 bg-white border border-slate-200 rounded-xl p-3.5 animate-fadeIn">
+            <div className="space-y-2.5 bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-xl p-3.5 animate-fadeIn">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase text-slate-500">On-Ground Guest / Alternate Contact</span>
+                <span className="text-[11px] font-bold uppercase text-slate-500 dark:text-[#9AA0A6]">On-Ground Guest / Alternate Contact</span>
                 <ContactPickerControl
                   contacts={savedContacts}
                   onImportedContactsChange={onImportedContactsChange}
@@ -1189,43 +1189,43 @@ export default function DirectBookingIntakeForm({
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">On-Ground Guest Name</label>
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">On-Ground Guest Name</label>
                   <input
                     type="text"
                     value={guestName}
                     onChange={(e) => setGuestName(e.target.value)}
                     placeholder="Guest Name (Optional)"
-                    className="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-800 font-medium focus:outline-none focus:border-blue-500"
+                    className="w-full text-xs bg-slate-50 dark:bg-[#242628] border border-slate-300 dark:border-[#4A4E52] rounded-lg px-3 py-2 text-slate-800 dark:text-[#E3E3E3] font-medium focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Alt / Passenger Phone</label>
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Alt / Passenger Phone</label>
                   <input
                     type="tel"
                     value={guestPhone}
                     onChange={(e) => setGuestPhone(e.target.value)}
                     placeholder="10-digit mobile number"
-                    className="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-800 font-mono font-medium focus:outline-none focus:border-blue-500"
+                    className="w-full text-xs bg-slate-50 dark:bg-[#242628] border border-slate-300 dark:border-[#4A4E52] rounded-lg px-3 py-2 text-slate-800 dark:text-[#E3E3E3] font-mono font-medium focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Pax Count</label>
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Pax Count</label>
                   <input
                     type="text"
                     value={paxCount}
                     onChange={(e) => setPaxCount(e.target.value)}
                     placeholder="e.g. 10 Pax"
-                    className="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-800 font-medium focus:outline-none focus:border-blue-500"
+                    className="w-full text-xs bg-slate-50 dark:bg-[#242628] border border-slate-300 dark:border-[#4A4E52] rounded-lg px-3 py-2 text-slate-800 dark:text-[#E3E3E3] font-medium focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Hotel / Stay Landmark</label>
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Hotel / Stay Landmark</label>
                   <input
                     type="text"
                     value={hotelName}
                     onChange={(e) => setHotelName(e.target.value)}
                     placeholder="Hotel Name / Stay Landmark"
-                    className="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-800 font-medium focus:outline-none focus:border-blue-500"
+                    className="w-full text-xs bg-slate-50 dark:bg-[#242628] border border-slate-300 dark:border-[#4A4E52] rounded-lg px-3 py-2 text-slate-800 dark:text-[#E3E3E3] font-medium focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA]"
                   />
                 </div>
               </div>
@@ -1234,42 +1234,42 @@ export default function DirectBookingIntakeForm({
 
           {/* Notes */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              Special Instructions / Notes <span className="text-slate-400 font-normal">(Optional)</span>
+            <label className="block text-xs font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">
+              Special Instructions / Notes <span className="text-slate-400 dark:text-[#9AA0A6] font-normal">(Optional)</span>
             </label>
             <input
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="e.g. Needs Hindi-speaking driver, luggage carrier, waiting at gate..."
-              className="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-slate-800 font-medium focus:outline-none focus:border-blue-500"
+              className="w-full text-sm bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl px-3.5 py-2 text-slate-800 dark:text-[#E3E3E3] font-medium focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA]"
             />
           </div>
         </div>
 
         {/* STEP 3: COLLAPSIBLE FULL TRIP, DATES, VEHICLE & BILLING TERMS */}
-        <div className="rounded-2xl border border-slate-200 overflow-hidden">
+        <div className="rounded-2xl border border-slate-200 dark:border-[#3C4043] overflow-hidden">
           <button
             type="button"
             onClick={() => setShowFullDetails(v => !v)}
-            className="w-full px-4 py-3 bg-slate-50 hover:bg-slate-100/80 flex items-center justify-between gap-2 transition text-left"
+            className="w-full px-4 py-3 bg-slate-50 dark:bg-[#242628] hover:bg-slate-100/80 flex items-center justify-between gap-2 transition text-left"
           >
             <div className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-700 text-xs font-extrabold flex items-center justify-center">
+              <span className="w-6 h-6 rounded-full bg-slate-200 dark:bg-[#303235] text-slate-700 dark:text-[#C4C7C5] text-xs font-extrabold flex items-center justify-center">
                 3
               </span>
               <div>
-                <span className="text-xs font-extrabold uppercase text-slate-700 tracking-wider">
+                <span className="text-xs font-extrabold uppercase text-slate-700 dark:text-[#C4C7C5] tracking-wider">
                   Trip Type, Dates, Vehicle &amp; Billing Terms
                 </span>
-                <span className="block text-[11px] text-slate-500">
+                <span className="block text-[11px] text-slate-500 dark:text-[#9AA0A6]">
                   {vehicle} • {scheduleSummary}
                   {Number(includedKm) > 0 ? ` • ${includedKm} km` : ''}
                   {Number(driverBata) > 0 ? ` • Bata ₹${driverBata}` : ''}
                 </span>
               </div>
             </div>
-            <span className="text-xs font-bold text-blue-600 flex items-center gap-1 shrink-0">
+            <span className="text-xs font-bold text-blue-600 dark:text-[#A8C7FA] flex items-center gap-1 shrink-0">
               <span>{showFullDetails ? 'Hide' : 'Edit'}</span>
               <span className="material-symbols-outlined text-base">
                 {showFullDetails ? 'expand_less' : 'expand_more'}
@@ -1278,10 +1278,10 @@ export default function DirectBookingIntakeForm({
           </button>
 
           {showFullDetails && (
-            <div className="p-4 space-y-5 bg-white border-t border-slate-100 animate-fadeIn">
+            <div className="p-4 space-y-5 bg-white dark:bg-[#1E1F20] border-t border-slate-100 dark:border-[#2E3134] animate-fadeIn">
               {/* Trip Type Pills */}
               <div>
-                <label className="block text-xs font-bold uppercase text-slate-400 tracking-wider mb-2">
+                <label className="block text-xs font-bold uppercase text-slate-400 dark:text-[#9AA0A6] tracking-wider mb-2">
                   Booking Type
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
@@ -1295,16 +1295,16 @@ export default function DirectBookingIntakeForm({
                         className={`p-2.5 rounded-xl border text-left transition flex flex-col gap-0.5 ${
                           active
                             ? 'bg-blue-600 border-blue-600 text-white shadow-md shadow-blue-600/20'
-                            : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white hover:border-blue-300'
+                            : 'bg-slate-50 dark:bg-[#242628] border-slate-200 dark:border-[#3C4043] text-slate-700 dark:text-[#C4C7C5] hover:bg-white dark:hover:bg-[#282A2C] hover:border-blue-300 dark:hover:border-[#A8C7FA]/55'
                         }`}
                       >
                         <div className="flex items-center gap-1.5">
-                          <span className={`material-symbols-outlined text-base ${active ? 'text-white' : 'text-blue-600'}`}>
+                          <span className={`material-symbols-outlined text-base ${active ? 'text-white' : 'text-blue-600 dark:text-[#A8C7FA]'}`}>
                             {t.icon}
                           </span>
                           <span className="text-xs font-bold leading-tight truncate">{t.short}</span>
                         </div>
-                        <span className={`text-[10px] leading-tight truncate ${active ? 'text-blue-100' : 'text-slate-400'}`}>
+                        <span className={`text-[10px] leading-tight truncate ${active ? 'text-blue-100' : 'text-slate-400 dark:text-[#9AA0A6]'}`}>
                           {t.hint}
                         </span>
                       </button>
@@ -1316,11 +1316,11 @@ export default function DirectBookingIntakeForm({
               {/* Vehicle + Dates */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Vehicle Type</label>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">Vehicle Type</label>
                   <select
                     value={vehicle}
                     onChange={(e) => handleVehicleChange(e.target.value)}
-                    className="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-800 font-medium focus:outline-none focus:border-blue-500"
+                    className="w-full text-sm bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl px-3.5 py-2.5 text-slate-800 dark:text-[#E3E3E3] font-medium focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA]"
                   >
                     {Object.keys(tariffConfig?.vehicles || {}).map(vKey => (
                       <option key={vKey} value={vKey}>{vKey}</option>
@@ -1329,7 +1329,7 @@ export default function DirectBookingIntakeForm({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Pickup Date</label>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">Pickup Date</label>
                   <input
                     type="date"
                     value={pickupDate}
@@ -1339,14 +1339,14 @@ export default function DirectBookingIntakeForm({
                         setReturnDate(addDaysToIsoDate(e.target.value, tourDays - 1));
                       }
                     }}
-                    className="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-800 font-medium focus:outline-none focus:border-blue-500"
+                    className="w-full text-sm bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl px-3.5 py-2.5 text-slate-800 dark:text-[#E3E3E3] font-medium focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA]"
                   />
                 </div>
 
                 {['Outstation Round Trip', 'Tour Package', 'Multi-Day Custom Itinerary'].includes(tripCategory) ? (
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Return / End Date <span className="text-slate-400 font-normal">({computedDays}D)</span>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">
+                      Return / End Date <span className="text-slate-400 dark:text-[#9AA0A6] font-normal">({computedDays}D)</span>
                     </label>
                     <input
                       type="date"
@@ -1361,18 +1361,18 @@ export default function DirectBookingIntakeForm({
                           setDriverBata((vehicleInfo.driver_bata || 500) * d);
                         }
                       }}
-                      className="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-800 font-medium focus:outline-none focus:border-blue-500"
+                      className="w-full text-sm bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl px-3.5 py-2.5 text-slate-800 dark:text-[#E3E3E3] font-medium focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA]"
                     />
                   </div>
                 ) : (
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Pickup Time</label>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">Pickup Time</label>
                     <input
                       type="text"
                       value={pickupTime}
                       onChange={(e) => setPickupTime(e.target.value)}
                       placeholder="e.g. 06:00 AM"
-                      className="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-800 font-medium focus:outline-none focus:border-blue-500"
+                      className="w-full text-sm bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl px-3.5 py-2.5 text-slate-800 dark:text-[#E3E3E3] font-medium focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA]"
                     />
                   </div>
                 )}
@@ -1380,8 +1380,8 @@ export default function DirectBookingIntakeForm({
 
               {/* LOCAL CHENNAI RENTAL PRESETS */}
               {tripCategory === 'Local Chennai Rental' && (
-                <div className="bg-blue-50/50 border border-blue-100 rounded-xl p-3.5 space-y-2.5">
-                  <div className="text-xs font-bold text-blue-900">Select Local Package (Auto-fills Fare &amp; Over-Limit)</div>
+                <div className="bg-blue-50/50 dark:bg-[#0842A0]/25 border border-blue-100 dark:border-[#A8C7FA]/25 rounded-xl p-3.5 space-y-2.5">
+                  <div className="text-xs font-bold text-blue-900 dark:text-[#D3E3FD]">Select Local Package (Auto-fills Fare &amp; Over-Limit)</div>
                   <div className="flex flex-wrap gap-2">
                     {LOCAL_PACKAGES.map(pkg => {
                       const active = localPkgId === pkg.id;
@@ -1394,7 +1394,7 @@ export default function DirectBookingIntakeForm({
                           className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
                             active
                               ? 'bg-blue-600 text-white border-blue-600'
-                              : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300'
+                              : 'bg-white dark:bg-[#1E1F20] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043] hover:border-blue-300 dark:hover:border-[#A8C7FA]/55'
                           }`}
                         >
                           {pkg.label}{price ? ` • ₹${price.toLocaleString('en-IN')}` : ''}
@@ -1407,13 +1407,13 @@ export default function DirectBookingIntakeForm({
 
               {/* TOUR PACKAGE PRESETS */}
               {tripCategory === 'Tour Package' && (
-                <div className="bg-amber-50/60 border border-amber-200/80 rounded-xl p-3.5 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="bg-amber-50/60 dark:bg-amber-950/35 border border-amber-200/80 rounded-xl p-3.5 grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] font-bold text-amber-900 mb-1">Tour Package Preset</label>
+                    <label className="block text-[11px] font-bold text-amber-900 dark:text-amber-200 mb-1">Tour Package Preset</label>
                     <select
                       value={tourKey}
                       onChange={(e) => applyTourPreset(e.target.value, tourDays, vehicle)}
-                      className="w-full text-xs bg-white border border-amber-200 rounded-lg px-3 py-2 font-semibold text-slate-800"
+                      className="w-full text-xs bg-white dark:bg-[#1E1F20] border border-amber-200 dark:border-amber-800/60 rounded-lg px-3 py-2 font-semibold text-slate-800 dark:text-[#E3E3E3]"
                     >
                       {Object.entries(tariffConfig?.tour_packages || {}).map(([key, pkg]) => (
                         <option key={key} value={key}>{pkg.name}</option>
@@ -1421,7 +1421,7 @@ export default function DirectBookingIntakeForm({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-amber-900 mb-1">Package Duration</label>
+                    <label className="block text-[11px] font-bold text-amber-900 dark:text-amber-200 mb-1">Package Duration</label>
                     <div className="flex gap-1.5">
                       {[1, 2, 3].map(d => (
                         <button
@@ -1430,8 +1430,8 @@ export default function DirectBookingIntakeForm({
                           onClick={() => applyTourPreset(tourKey, d, vehicle)}
                           className={`flex-1 py-2 rounded-lg text-xs font-bold border transition ${
                             tourDays === d
-                              ? 'bg-amber-500 text-slate-950 border-amber-500'
-                              : 'bg-white text-slate-700 border-amber-200 hover:bg-amber-50'
+                              ? 'bg-amber-500 text-slate-950 dark:text-[#E3E3E3] border-amber-500'
+                              : 'bg-white dark:bg-[#1E1F20] text-slate-700 dark:text-[#C4C7C5] border-amber-200 dark:border-amber-800/60 hover:bg-amber-50 dark:hover:bg-amber-950/60'
                           }`}
                         >
                           {d} Day{d > 1 ? 's' : ''}
@@ -1440,13 +1440,13 @@ export default function DirectBookingIntakeForm({
                     </div>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-amber-900 mb-1">Pickup Time</label>
+                    <label className="block text-[11px] font-bold text-amber-900 dark:text-amber-200 mb-1">Pickup Time</label>
                     <input
                       type="text"
                       value={pickupTime}
                       onChange={(e) => setPickupTime(e.target.value)}
                       placeholder="e.g. 05:00 AM"
-                      className="w-full text-xs bg-white border border-amber-200 rounded-lg px-3 py-2 font-medium text-slate-800"
+                      className="w-full text-xs bg-white dark:bg-[#1E1F20] border border-amber-200 dark:border-amber-800/60 rounded-lg px-3 py-2 font-medium text-slate-800 dark:text-[#E3E3E3]"
                     />
                   </div>
                 </div>
@@ -1469,7 +1469,7 @@ export default function DirectBookingIntakeForm({
                           className={`flex-1 py-2 rounded-lg text-xs font-bold border transition ${
                             airportDirection === dir
                               ? 'bg-sky-600 text-white border-sky-600'
-                              : 'bg-white text-slate-700 border-sky-200'
+                              : 'bg-white dark:bg-[#1E1F20] text-slate-700 dark:text-[#C4C7C5] border-sky-200 dark:border-sky-800/60'
                           }`}
                         >
                           {dir === 'Pickup' ? '🛬 Arrival Pickup' : '🛫 Departure Drop'}
@@ -1482,7 +1482,7 @@ export default function DirectBookingIntakeForm({
                     <select
                       value={terminal}
                       onChange={(e) => setTerminal(e.target.value)}
-                      className="w-full text-xs bg-white border border-sky-200 rounded-lg px-3 py-2 font-semibold text-slate-800"
+                      className="w-full text-xs bg-white dark:bg-[#1E1F20] border border-sky-200 dark:border-sky-800/60 rounded-lg px-3 py-2 font-semibold text-slate-800 dark:text-[#E3E3E3]"
                     >
                       <option value="T1 Domestic">T1 Domestic</option>
                       <option value="T2 International">T2 International</option>
@@ -1496,7 +1496,7 @@ export default function DirectBookingIntakeForm({
                       value={flightNumber}
                       onChange={(e) => setFlightNumber(e.target.value)}
                       placeholder="e.g. 6E-243 / EK-544"
-                      className="w-full text-xs bg-white border border-sky-200 rounded-lg px-3 py-2 font-mono font-bold uppercase text-slate-800"
+                      className="w-full text-xs bg-white dark:bg-[#1E1F20] border border-sky-200 dark:border-sky-800/60 rounded-lg px-3 py-2 font-mono font-bold uppercase text-slate-800 dark:text-[#E3E3E3]"
                     />
                   </div>
                 </div>
@@ -1504,47 +1504,47 @@ export default function DirectBookingIntakeForm({
 
               {/* OUTSTATION EXTRA PARAMETERS */}
               {(tripCategory === 'Outstation Round Trip' || tripCategory === 'Outstation One-Way Drop') && (
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043] rounded-xl p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {tripCategory === 'Outstation Round Trip' && (
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Pickup Time</label>
+                      <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Pickup Time</label>
                       <input
                         type="text"
                         value={pickupTime}
                         onChange={(e) => setPickupTime(e.target.value)}
                         placeholder="e.g. 06:00 AM"
-                        className="w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-medium"
+                        className="w-full text-xs bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-lg px-2.5 py-2 font-medium"
                       />
                     </div>
                   )}
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Included Km</label>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Included Km</label>
                     <input
                       type="number"
                       value={includedKm}
                       onChange={(e) => setIncludedKm(Number(e.target.value) || 0)}
                       placeholder="e.g. 900"
-                      className="w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-mono font-bold"
+                      className="w-full text-xs bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-lg px-2.5 py-2 font-mono font-bold"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Driver Bata (₹)</label>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Driver Bata (₹)</label>
                     <input
                       type="number"
                       value={driverBata}
                       onChange={(e) => setDriverBata(Number(e.target.value) || 0)}
                       placeholder="e.g. 2400"
-                      className="w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-mono"
+                      className="w-full text-xs bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-lg px-2.5 py-2 font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">State Permit (₹)</label>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">State Permit (₹)</label>
                     <input
                       type="number"
                       value={statePermit}
                       onChange={(e) => setStatePermit(Number(e.target.value) || 0)}
                       placeholder="e.g. 0"
-                      className="w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-mono"
+                      className="w-full text-xs bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-lg px-2.5 py-2 font-mono"
                     />
                   </div>
                 </div>
@@ -1552,11 +1552,11 @@ export default function DirectBookingIntakeForm({
 
               {/* MULTI-DAY CUSTOM ITINERARY BUILDER */}
               {tripCategory === 'Multi-Day Custom Itinerary' && (
-                <div className="bg-indigo-50/50 border border-indigo-200 rounded-xl p-4 space-y-3">
+                <div className="bg-indigo-50/50 dark:bg-indigo-950/35 border border-indigo-200 dark:border-indigo-800/60 rounded-xl p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <div className="text-xs font-bold text-indigo-950">Day-by-Day Itinerary &amp; Rate Breakdown</div>
-                      <div className="text-[11px] text-indigo-700">Daily rates automatically sum into Total Agreed Fare.</div>
+                      <div className="text-xs font-bold text-indigo-950 dark:text-indigo-100">Day-by-Day Itinerary &amp; Rate Breakdown</div>
+                      <div className="text-[11px] text-indigo-700 dark:text-indigo-300">Daily rates automatically sum into Total Agreed Fare.</div>
                     </div>
                     <button
                       type="button"
@@ -1572,17 +1572,17 @@ export default function DirectBookingIntakeForm({
                     {dayPlan.map((row, idx) => (
                       <div
                         key={idx}
-                        className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white border border-indigo-100 rounded-xl p-2.5"
+                        className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white dark:bg-[#1E1F20] border border-indigo-100 rounded-xl p-2.5"
                       >
                         <div className="sm:col-span-2 flex items-center gap-1.5">
-                          <span className="px-2 py-1 rounded-md bg-indigo-100 text-indigo-800 text-[11px] font-extrabold shrink-0">
+                          <span className="px-2 py-1 rounded-md bg-indigo-100 dark:bg-indigo-950/70 text-indigo-800 dark:text-indigo-200 text-[11px] font-extrabold shrink-0">
                             D{idx + 1}
                           </span>
                           <input
                             type="date"
                             value={row.date}
                             onChange={(e) => updateDayRow(idx, 'date', e.target.value)}
-                            className="w-full text-[11px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 font-medium"
+                            className="w-full text-[11px] bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043] rounded-lg px-2 py-1.5 font-medium"
                           />
                         </div>
                         <div className="sm:col-span-2">
@@ -1591,7 +1591,7 @@ export default function DirectBookingIntakeForm({
                             value={row.pkg}
                             onChange={(e) => updateDayRow(idx, 'pkg', e.target.value)}
                             placeholder="8 Hr / 80 Km"
-                            className="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 font-medium"
+                            className="w-full text-xs bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043] rounded-lg px-2.5 py-1.5 font-medium"
                           />
                         </div>
                         <div className="sm:col-span-5">
@@ -1600,7 +1600,7 @@ export default function DirectBookingIntakeForm({
                             value={row.duty}
                             onChange={(e) => updateDayRow(idx, 'duty', e.target.value)}
                             placeholder="e.g. Airport T1 Pickup + Chennai Local"
-                            className="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 font-medium"
+                            className="w-full text-xs bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043] rounded-lg px-2.5 py-1.5 font-medium"
                           />
                         </div>
                         <div className="sm:col-span-2">
@@ -1609,7 +1609,7 @@ export default function DirectBookingIntakeForm({
                             value={row.rate || ''}
                             onChange={(e) => updateDayRow(idx, 'rate', Number(e.target.value) || 0)}
                             placeholder="₹ Rate"
-                            className="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 font-mono font-bold text-slate-900"
+                            className="w-full text-xs bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043] rounded-lg px-2.5 py-1.5 font-mono font-bold text-slate-900 dark:text-[#E3E3E3]"
                           />
                         </div>
                         <div className="sm:col-span-1 flex justify-end">
@@ -1617,7 +1617,7 @@ export default function DirectBookingIntakeForm({
                             type="button"
                             onClick={() => removeDayRow(idx)}
                             disabled={dayPlan.length <= 1}
-                            className="p-1.5 text-slate-400 hover:text-red-500 disabled:opacity-30 rounded-lg"
+                            className="p-1.5 text-slate-400 dark:text-[#9AA0A6] hover:text-red-500 disabled:opacity-30 rounded-lg"
                             title="Remove day"
                           >
                             <span className="material-symbols-outlined text-sm">close</span>
@@ -1630,65 +1630,65 @@ export default function DirectBookingIntakeForm({
               )}
 
               {/* Billing Terms & Quoted Base */}
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043] rounded-xl p-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Quoted Base (₹)</label>
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Quoted Base (₹)</label>
                   <input
                     type="number"
                     value={quotedFare}
                     onChange={(e) => setQuotedFare(e.target.value === '' ? '' : Number(e.target.value))}
                     placeholder="Opt."
-                    className="w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-mono"
+                    className="w-full text-xs bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-lg px-2.5 py-2 font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Toll &amp; Parking</label>
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Toll &amp; Parking</label>
                   <select
                     value={tollPolicy}
                     onChange={(e) => setTollPolicy(e.target.value)}
-                    className="w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-semibold text-slate-800"
+                    className="w-full text-xs bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-lg px-2.5 py-2 font-semibold text-slate-800 dark:text-[#E3E3E3]"
                   >
                     <option value="Extra at Actuals">Extra at Actuals</option>
                     <option value="All-Inclusive">All-Inclusive</option>
                   </select>
                   {estimatedTollInfo?.estimatedToll > 0 && (
-                    <div className="text-[10px] font-semibold text-amber-700 mt-1">
+                    <div className="text-[10px] font-semibold text-amber-700 dark:text-amber-300 mt-1">
                       Est. FASTag: ~₹{estimatedTollInfo.estimatedToll.toLocaleString('en-IN')} ({estimatedTollInfo.tollClassLabel})
                     </div>
                   )}
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Extra Km (₹/km)</label>
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Extra Km (₹/km)</label>
                   <input
                     type="number"
                     value={extraKmRate}
                     onChange={(e) => setExtraKmRate(Number(e.target.value) || 0)}
-                    className="w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-mono font-semibold"
+                    className="w-full text-xs bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-lg px-2.5 py-2 font-mono font-semibold"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Extra Hr (₹/hr)</label>
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Extra Hr (₹/hr)</label>
                   <input
                     type="number"
                     value={extraHrRate}
                     onChange={(e) => setExtraHrRate(Number(e.target.value) || 0)}
-                    className="w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-mono font-semibold"
+                    className="w-full text-xs bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-lg px-2.5 py-2 font-mono font-semibold"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Night Stay (₹)</label>
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Night Stay (₹)</label>
                   <input
                     type="number"
                     value={nightStayCharge}
                     onChange={(e) => setNightStayCharge(Number(e.target.value) || 0)}
                     placeholder="e.g. 350"
-                    className="w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-mono font-semibold"
+                    className="w-full text-xs bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-lg px-2.5 py-2 font-mono font-semibold"
                   />
                 </div>
               </div>
 
               {negotiatedDiff > 0 && (
-                <div className="text-xs font-bold text-emerald-700">
+                <div className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
                   Negotiated Discount: -₹{negotiatedDiff.toLocaleString('en-IN')}
                 </div>
               )}
@@ -1717,7 +1717,7 @@ export default function DirectBookingIntakeForm({
             type="button"
             onClick={onCancel}
             disabled={isSaving}
-            className="min-h-[48px] py-2.5 px-5 rounded-xl text-xs font-semibold text-[#444746] hover:bg-[#F1F4F9] transition disabled:opacity-50"
+            className="min-h-[48px] py-2.5 px-5 rounded-xl text-xs font-semibold text-[#444746] dark:text-[#C4C7C5] hover:bg-[#F1F4F9] dark:hover:bg-[#282A2C] transition disabled:opacity-50"
           >
             Cancel
           </button>
@@ -1727,7 +1727,7 @@ export default function DirectBookingIntakeForm({
             disabled={isSaving}
             className={`min-h-[48px] py-3 px-7 font-bold text-sm rounded-xl transition flex items-center gap-2 disabled:opacity-60 ${
               bookingStatus === 'Quotation'
-                ? 'bg-[#FEF7E0] hover:bg-[#FDE9B0] text-[#8A4B00] border border-[#B06000]'
+                ? 'bg-[#FEF7E0] hover:bg-[#FDE9B0] dark:bg-amber-950/70 dark:hover:bg-amber-950/90 text-[#8A4B00] dark:text-amber-200 border border-[#B06000] dark:border-amber-700/60'
                 : 'bg-[#0B57D0] hover:bg-[#0842A0] text-white'
             }`}
           >

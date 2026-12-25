@@ -52,7 +52,7 @@ const VehicleCalendarView = lazy(() => import('./VehicleCalendarView.jsx'));
 
 function LazyFallback({ label = 'Loading…' }) {
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs font-bold text-slate-500 animate-pulse">
+    <div className="bg-white dark:bg-[#1E1F20] rounded-2xl border border-slate-200 dark:border-[#3C4043] p-6 text-center text-xs font-bold text-slate-500 dark:text-[#9AA0A6] animate-pulse">
       {label}
     </div>
   );
@@ -174,18 +174,34 @@ export default function CleanOperationsDesk() {
       const resolved = themePref === 'dark' || (themePref === 'system' && mq.matches) ? 'dark' : 'light';
       document.documentElement.setAttribute('data-theme', resolved);
       document.documentElement.style.colorScheme = resolved;
+      const csMeta = document.getElementById('kt-color-scheme-meta');
+      if (csMeta) csMeta.setAttribute('content', themePref === 'system' ? 'light dark' : resolved);
       const meta = document.getElementById('kt-theme-color-meta');
       if (meta) meta.setAttribute('content', resolved === 'dark' ? '#1E1F20' : '#FFFFFF');
     };
     applyTheme();
     try {
-      window.localStorage?.setItem('kt_admin_theme', themePref);
+      if (themePref === 'system') {
+        window.localStorage?.removeItem('kt_admin_theme');
+      } else {
+        window.localStorage?.setItem('kt_admin_theme', themePref);
+      }
     } catch (_) {}
     const onSystemChange = () => {
       if (themePref === 'system') applyTheme();
     };
+    const onStorage = (e) => {
+      if (e.key === 'kt_admin_theme') {
+        const next = e.newValue === 'light' || e.newValue === 'dark' ? e.newValue : 'system';
+        setThemePref(next);
+      }
+    };
     mq.addEventListener?.('change', onSystemChange);
-    return () => mq.removeEventListener?.('change', onSystemChange);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      mq.removeEventListener?.('change', onSystemChange);
+      window.removeEventListener('storage', onStorage);
+    };
   }, [themePref]);
 
   const cycleTheme = () => {
@@ -1061,7 +1077,9 @@ export default function CleanOperationsDesk() {
             }}
             placeholder="••••"
             className={`w-full text-center text-2xl tracking-[0.5em] font-mono font-bold py-3 rounded-xl border ${
-              pinError ? 'border-red-500 bg-red-50' : 'border-slate-300 bg-slate-50'
+              pinError
+                ? 'border-red-500 bg-red-50 dark:bg-red-950/50 dark:border-red-500/80 dark:text-red-200'
+                : 'border-slate-300 bg-slate-50 dark:border-[#3C4043] dark:bg-[#282A2C] dark:text-[#E3E3E3]'
             }`}
           />
           <button
@@ -1354,13 +1372,13 @@ export default function CleanOperationsDesk() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search guest, phone, ID, driver, plate..."
-                  className="w-full min-h-[42px] pl-9 pr-9 py-2 bg-white border border-blue-300 rounded-xl text-xs font-medium focus:outline-none focus:border-blue-500 shadow-xs"
+                  className="w-full min-h-[42px] pl-9 pr-9 py-2 bg-white dark:bg-[#1E1F20] text-slate-900 dark:text-[#E3E3E3] border border-blue-300 dark:border-[#A8C7FA]/50 rounded-xl text-xs font-medium focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA] shadow-xs"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:text-[#9AA0A6] dark:hover:text-[#E3E3E3]"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -1500,7 +1518,7 @@ export default function CleanOperationsDesk() {
               })}
 
               {searchQuery.trim() && filteredTrips.length === 0 && (
-                <div className="md:hidden bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">
+                <div className="md:hidden bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-2xl p-6 text-center text-xs text-slate-500 dark:text-[#9AA0A6]">
                   No trips match &ldquo;{searchQuery}&rdquo;
                 </div>
               )}
@@ -1512,12 +1530,14 @@ export default function CleanOperationsDesk() {
           <div className="space-y-3 max-w-5xl mx-auto">
             {/* Fleet Header: 2 Sub-Tabs + Clean "+ Add" Button */}
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="grid grid-cols-2 gap-1 bg-white p-1 rounded-2xl border border-slate-200">
+              <div className="grid grid-cols-2 gap-1 bg-white dark:bg-[#1E1F20] p-1 rounded-2xl border border-slate-200 dark:border-[#3C4043]">
                 <button
                   type="button"
                   onClick={() => setFleetSubTab('roster')}
                   className={`min-h-[36px] px-3 rounded-xl text-xs font-extrabold transition ${
-                    fleetSubTab === 'roster' ? 'bg-[#D3E3FD] text-[#041E49]' : 'text-slate-600 hover:bg-slate-50'
+                    fleetSubTab === 'roster'
+                      ? 'bg-[#D3E3FD] text-[#041E49] dark:bg-[#0842A0]/75 dark:text-[#D3E3FD]'
+                      : 'text-slate-600 dark:text-[#C4C7C5] hover:bg-slate-50 dark:hover:bg-[#282A2C]'
                   }`}
                 >
                   Roster ({drivers.length})
@@ -1526,7 +1546,9 @@ export default function CleanOperationsDesk() {
                   type="button"
                   onClick={() => setFleetSubTab('directory')}
                   className={`min-h-[36px] px-3 rounded-xl text-xs font-extrabold transition ${
-                    fleetSubTab === 'directory' ? 'bg-[#D3E3FD] text-[#041E49]' : 'text-slate-600 hover:bg-slate-50'
+                    fleetSubTab === 'directory'
+                      ? 'bg-[#D3E3FD] text-[#041E49] dark:bg-[#0842A0]/75 dark:text-[#D3E3FD]'
+                      : 'text-slate-600 dark:text-[#C4C7C5] hover:bg-slate-50 dark:hover:bg-[#282A2C]'
                   }`}
                 >
                   Attachments
@@ -1536,7 +1558,7 @@ export default function CleanOperationsDesk() {
                 <button
                   type="button"
                   onClick={() => setShowAddFleetModal(true)}
-                  className="min-h-[38px] px-3.5 rounded-xl bg-[#0B57D0] hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition"
+                  className="min-h-[38px] px-3.5 rounded-xl bg-[#0B57D0] hover:bg-blue-700 dark:bg-[#A8C7FA] dark:hover:bg-[#C2D7FC] text-white dark:text-[#062E6F] text-xs font-bold flex items-center gap-1.5 shadow-xs transition"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Add Car / Driver</span>
@@ -1578,33 +1600,33 @@ export default function CleanOperationsDesk() {
                     return (
                       <div
                         key={d.id}
-                        className={`rounded-2xl border p-3 flex items-center justify-between gap-2 ${
+                        className={`rounded-2xl border p-3 flex items-center justify-between gap-2 transition-colors ${
                           d.isOwnVehicle
-                            ? 'bg-white border-slate-400'
-                            : 'bg-white border-slate-200'
+                            ? 'bg-white border-slate-400 dark:bg-[#1E1F20] dark:border-[#A8C7FA]/45'
+                            : 'bg-white border-slate-200 dark:bg-[#1E1F20] dark:border-[#3C4043]'
                         }`}
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             {d.isOwnVehicle && (
-                              <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-slate-900 text-white">
+                              <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-slate-900 text-white dark:bg-[#A8C7FA] dark:text-[#062E6F]">
                                 Company
                               </span>
                             )}
-                            <span className="font-bold text-xs text-slate-900">{d.name}</span>
+                            <span className="font-bold text-xs text-slate-900 dark:text-[#E3E3E3]">{d.name}</span>
                             {d.plate && (
-                              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200">
+                              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200 dark:bg-[#282A2C] dark:text-[#E3E3E3] dark:border-[#3C4043]">
                                 {d.plate}
                               </span>
                             )}
-                            <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
+                            <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded dark:bg-[#282A2C] dark:text-[#C4C7C5]">
                               {d.vehicle}
                             </span>
-                            <span className="text-[10px] font-semibold text-slate-500">
+                            <span className="text-[10px] font-semibold text-slate-500 dark:text-[#9AA0A6]">
                               {todayTrips.length > 0 ? `· ${todayTrips.length} Trip Today` : '· Free'}
                             </span>
                           </div>
-                          <div className="text-xs font-mono text-slate-500 mt-0.5">{d.phone}</div>
+                          <div className="text-xs font-mono text-slate-500 dark:text-[#9AA0A6] mt-0.5">{d.phone}</div>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
                           {d.isOwnVehicle && (
@@ -1613,7 +1635,7 @@ export default function CleanOperationsDesk() {
                                 type="button"
                                 disabled={dIdx === 0}
                                 onClick={() => handleSwapVehiclePriority(rosterRefs[dIdx], 'up', rosterRefs)}
-                                className="min-h-[36px] min-w-[32px] rounded-xl bg-slate-50 border border-slate-200 disabled:opacity-30 flex items-center justify-center text-slate-700"
+                                className="min-h-[36px] min-w-[32px] rounded-xl bg-slate-50 border border-slate-200 dark:bg-[#282A2C] dark:border-[#3C4043] dark:hover:bg-[#33363A] disabled:opacity-30 flex items-center justify-center text-slate-700 dark:text-[#C4C7C5]"
                                 title="Move Up"
                               >
                                 <ArrowUp className="w-3.5 h-3.5" />
@@ -1622,7 +1644,7 @@ export default function CleanOperationsDesk() {
                                 type="button"
                                 disabled={dIdx === sortedDrivers.length - 1 || !sortedDrivers[dIdx + 1]?.isOwnVehicle}
                                 onClick={() => handleSwapVehiclePriority(rosterRefs[dIdx], 'down', rosterRefs)}
-                                className="min-h-[36px] min-w-[32px] rounded-xl bg-slate-50 border border-slate-200 disabled:opacity-30 flex items-center justify-center text-slate-700"
+                                className="min-h-[36px] min-w-[32px] rounded-xl bg-slate-50 border border-slate-200 dark:bg-[#282A2C] dark:border-[#3C4043] dark:hover:bg-[#33363A] disabled:opacity-30 flex items-center justify-center text-slate-700 dark:text-[#C4C7C5]"
                                 title="Move Down"
                               >
                                 <ArrowDown className="w-3.5 h-3.5" />
@@ -1632,15 +1654,15 @@ export default function CleanOperationsDesk() {
                           <button
                             type="button"
                             onClick={() => handleToggleOwnVehicle(rosterRefs[dIdx])}
-                            className={`min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center border ${
+                            className={`min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center border transition ${
                               d.isOwnVehicle
-                                ? 'bg-slate-900 text-white border-slate-900'
-                                : 'bg-slate-50 text-slate-400 border-slate-200 hover:text-slate-900'
+                                ? 'bg-slate-900 text-white border-slate-900 dark:bg-[#A8C7FA] dark:text-[#062E6F] dark:border-[#A8C7FA]'
+                                : 'bg-slate-50 text-slate-400 border-slate-200 hover:text-slate-900 dark:bg-[#282A2C] dark:text-[#9AA0A6] dark:border-[#3C4043] dark:hover:text-[#E3E3E3]'
                             }`}
                             title={d.isOwnVehicle ? 'Unpin Company Car' : 'Pin as Company Car'}
                             aria-label="Toggle Company Car"
                           >
-                            <Star className={`w-3.5 h-3.5 ${d.isOwnVehicle ? 'fill-white' : ''}`} />
+                            <Star className={`w-3.5 h-3.5 ${d.isOwnVehicle ? 'fill-current' : ''}`} />
                           </button>
                           {d.phone && (
                             <>
@@ -1648,7 +1670,7 @@ export default function CleanOperationsDesk() {
                                 href={buildWhatsAppUrl(d.phone, '')}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="min-h-[36px] min-w-[36px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl flex items-center justify-center"
+                                className="min-h-[36px] min-w-[36px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:hover:bg-emerald-950/90 dark:text-emerald-300 dark:border-emerald-800/60 rounded-xl flex items-center justify-center"
                                 title={`WhatsApp ${d.name}`}
                                 aria-label={`WhatsApp ${d.name}`}
                               >
@@ -1656,7 +1678,7 @@ export default function CleanOperationsDesk() {
                               </a>
                               <a
                                 href={`tel:${d.phone}`}
-                                className="min-h-[36px] min-w-[36px] bg-slate-100 hover:bg-slate-200 rounded-xl flex items-center justify-center text-slate-700"
+                                className="min-h-[36px] min-w-[36px] bg-slate-100 hover:bg-slate-200 dark:bg-[#282A2C] dark:hover:bg-[#33363A] rounded-xl flex items-center justify-center text-slate-700 dark:text-[#C4C7C5]"
                                 title={`Call ${d.name}`}
                                 aria-label={`Call ${d.name}`}
                               >
@@ -1667,7 +1689,7 @@ export default function CleanOperationsDesk() {
                           <button
                             type="button"
                             onClick={() => handleDeleteDriver(d.id)}
-                            className="min-h-[36px] min-w-[36px] bg-red-50 text-red-600 rounded-xl flex items-center justify-center"
+                            className="min-h-[36px] min-w-[36px] bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-950/50 dark:hover:bg-red-950/80 dark:text-red-300 rounded-xl flex items-center justify-center"
                             aria-label={`Delete ${d.name}`}
                           >
                             <Trash2 className="w-4 h-4" />
@@ -1683,7 +1705,7 @@ export default function CleanOperationsDesk() {
             {/* Add Car / Driver Modal (only opens when tapping + Add) */}
             {showAddFleetModal && (
               <div
-                className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+                className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
                 onClick={() => setShowAddFleetModal(false)}
               >
                 <form
@@ -1693,10 +1715,10 @@ export default function CleanOperationsDesk() {
                     }
                   }}
                   onClick={(e) => e.stopPropagation()}
-                  className="bg-white rounded-t-3xl sm:rounded-2xl border border-slate-200 p-4 sm:p-5 pb-safe max-w-md w-full max-h-[90dvh] overflow-y-auto space-y-3 shadow-2xl"
+                  className="bg-white dark:bg-[#1E1F20] rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-[#3C4043] p-4 sm:p-5 pb-safe max-w-md w-full max-h-[90dvh] overflow-y-auto space-y-3 shadow-2xl"
                 >
-                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
-                    <h2 className="font-extrabold text-sm text-slate-900">Add Vehicle or Driver</h2>
+                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-[#2E3134]">
+                    <h2 className="font-extrabold text-sm text-slate-900 dark:text-[#E3E3E3]">Add Vehicle or Driver</h2>
                     <div className="flex items-center gap-1.5">
                       <Suspense fallback={null}>
                         <ContactPickerControl
@@ -1714,13 +1736,13 @@ export default function CleanOperationsDesk() {
                       <button
                         type="button"
                         onClick={() => setShowAddFleetModal(false)}
-                        className="p-1.5 rounded-full bg-slate-100 text-slate-600"
+                        className="p-1.5 rounded-full bg-slate-100 dark:bg-[#282A2C] text-slate-600 dark:text-[#C4C7C5]"
                       >
                         <X className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
-                  <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
+                  <div className="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-[#282A2C] p-1 rounded-xl">
                     {[
                       { id: 'company', label: 'Company Car' },
                       { id: 'owner', label: 'Owner-Driver' },
@@ -1731,7 +1753,9 @@ export default function CleanOperationsDesk() {
                         type="button"
                         onClick={() => setNewDrvType(t.id)}
                         className={`min-h-[34px] rounded-lg text-xs font-bold transition ${
-                          newDrvType === t.id ? 'bg-slate-900 text-white' : 'text-slate-600'
+                          newDrvType === t.id
+                            ? 'bg-slate-900 text-white dark:bg-[#A8C7FA] dark:text-[#062E6F]'
+                            : 'text-slate-600 dark:text-[#C4C7C5]'
                         }`}
                       >
                         {t.label}
@@ -1751,7 +1775,7 @@ export default function CleanOperationsDesk() {
                           ? 'Driver Name (e.g. Hari / Karthik) *'
                           : 'Owner-Driver Name *'
                       }
-                      className="w-full min-h-[42px] px-3 py-2 border border-slate-300 rounded-xl text-xs"
+                      className="w-full min-h-[42px] px-3 py-2 border border-slate-300 dark:border-[#3C4043] dark:bg-[#282A2C] dark:text-[#E3E3E3] rounded-xl text-xs"
                     />
                     <input
                       type="tel"
@@ -1759,7 +1783,7 @@ export default function CleanOperationsDesk() {
                       value={newDrvPhone}
                       onChange={(e) => setNewDrvPhone(e.target.value.replace(/\D/g, '').slice(-10))}
                       placeholder={newDrvType === 'company' ? 'Phone (Optional)' : '10-Digit Mobile *'}
-                      className="w-full min-h-[42px] px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono"
+                      className="w-full min-h-[42px] px-3 py-2 border border-slate-300 dark:border-[#3C4043] dark:bg-[#282A2C] dark:text-[#E3E3E3] rounded-xl text-xs font-mono"
                     />
                     {newDrvType !== 'acting' && (
                       <div className="grid grid-cols-2 gap-2">
@@ -1769,7 +1793,7 @@ export default function CleanOperationsDesk() {
                           value={newDrvVehicle}
                           onChange={(e) => setNewDrvVehicle(e.target.value)}
                           placeholder="Vehicle (Swift Dzire / Tempo)"
-                          className="min-h-[42px] px-3 py-2 border border-slate-300 rounded-xl text-xs"
+                          className="min-h-[42px] px-3 py-2 border border-slate-300 dark:border-[#3C4043] dark:bg-[#282A2C] dark:text-[#E3E3E3] rounded-xl text-xs"
                         />
                         <datalist id="clean-drv-models">
                           {ALL_STANDARDIZED_MODELS.map((m) => (
@@ -1784,14 +1808,14 @@ export default function CleanOperationsDesk() {
                             setNewDrvPlate(formatIndianPlateNumber(e.target.value) || e.target.value.toUpperCase())
                           }
                           placeholder="TN 14 AM 6796"
-                          className="min-h-[42px] px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono uppercase"
+                          className="min-h-[42px] px-3 py-2 border border-slate-300 dark:border-[#3C4043] dark:bg-[#282A2C] dark:text-[#E3E3E3] rounded-xl text-xs font-mono uppercase"
                         />
                       </div>
                     )}
                   </div>
                   <button
                     type="submit"
-                    className="w-full min-h-[44px] bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl"
+                    className="w-full min-h-[44px] bg-slate-900 hover:bg-slate-800 dark:bg-[#A8C7FA] dark:hover:bg-[#C2D7FC] text-white dark:text-[#062E6F] font-bold text-xs rounded-xl"
                   >
                     Save to Fleet
                   </button>
@@ -1854,8 +1878,8 @@ export default function CleanOperationsDesk() {
         {activeTab === 'settings' && (
           <div className="space-y-4 max-w-xl mx-auto">
             {/* Android Operations Tools Hub */}
-            <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 overflow-hidden shadow-xs">
-              <div className="px-4 py-2.5 bg-slate-50 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+            <div className="bg-white dark:bg-[#1E1F20] rounded-2xl border border-slate-200 dark:border-[#3C4043] divide-y divide-slate-100 dark:divide-[#2E3134] overflow-hidden shadow-xs">
+              <div className="px-4 py-2.5 bg-slate-50 dark:bg-[#242628] text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#9AA0A6]">
                 Operations Tools
               </div>
               {[
@@ -1863,28 +1887,28 @@ export default function CleanOperationsDesk() {
                   title: 'Rate & Quote Calculator',
                   desc: 'Calculate outstation/local fares & send WhatsApp quote',
                   icon: Calculator,
-                  color: 'text-blue-600 bg-blue-50',
+                  color: 'text-blue-600 bg-blue-50 dark:text-[#A8C7FA] dark:bg-[#0842A0]/50',
                   onClick: () => setActiveTab('quotes')
                 },
                 {
                   title: 'AI Dispatch Co-Pilot',
                   desc: 'Parse complex itineraries or multi-day trips with AI',
                   icon: Bot,
-                  color: 'text-indigo-600 bg-indigo-50',
+                  color: 'text-indigo-600 bg-indigo-50 dark:text-indigo-300 dark:bg-indigo-950/60',
                   onClick: () => setActiveTab('copilot')
                 },
                 {
                   title: 'WhatsApp Quick Replies',
                   desc: 'One-tap templates for airport, toll, and advance messages',
                   icon: MessageSquareText,
-                  color: 'text-emerald-600 bg-emerald-50',
+                  color: 'text-emerald-600 bg-emerald-50 dark:text-emerald-300 dark:bg-emerald-950/60',
                   onClick: () => setShowQuickReplies(true)
                 },
                 {
                   title: 'Manual New Booking Form',
                   desc: 'Full booking form when creating without a WhatsApp paste',
                   icon: FilePlus2,
-                  color: 'text-amber-700 bg-amber-50',
+                  color: 'text-amber-700 bg-amber-50 dark:text-amber-200 dark:bg-amber-950/60',
                   onClick: () => setActiveTab('new-booking')
                 }
               ].map((tool) => {
@@ -1894,75 +1918,75 @@ export default function CleanOperationsDesk() {
                     key={tool.title}
                     type="button"
                     onClick={tool.onClick}
-                    className="w-full px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 active:bg-slate-100 text-left transition"
+                    className="w-full px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-[#282A2C] active:bg-slate-100 dark:active:bg-[#303235] text-left transition"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${tool.color}`}>
                         <Icon className="w-4 h-4" />
                       </span>
                       <div className="min-w-0">
-                        <div className="font-bold text-xs text-slate-900">{tool.title}</div>
-                        <div className="text-[11px] text-slate-500 truncate">{tool.desc}</div>
+                        <div className="font-bold text-xs text-slate-900 dark:text-[#E3E3E3]">{tool.title}</div>
+                        <div className="text-[11px] text-slate-500 dark:text-[#9AA0A6] truncate">{tool.desc}</div>
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                    <ChevronRight className="w-4 h-4 text-slate-400 dark:text-[#9AA0A6] shrink-0" />
                   </button>
                 );
               })}
 
               <a
                 href="/admin/rnd/"
-                className="w-full px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 active:bg-slate-100 text-left transition"
+                className="w-full px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-[#282A2C] active:bg-slate-100 dark:active:bg-[#303235] text-left transition"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-purple-600 bg-purple-50">
+                  <span className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-purple-600 bg-purple-50 dark:text-purple-300 dark:bg-purple-950/60">
                     <Activity className="w-4 h-4" />
                   </span>
                   <div className="min-w-0">
-                    <div className="font-bold text-xs text-slate-900">Website Activity &amp; R&amp;D Leads</div>
-                    <div className="text-[11px] text-slate-500 truncate">
+                    <div className="font-bold text-xs text-slate-900 dark:text-[#E3E3E3]">Website Activity &amp; R&amp;D Leads</div>
+                    <div className="text-[11px] text-slate-500 dark:text-[#9AA0A6] truncate">
                       Inspect website fare calculations &amp; AI chat queries
                     </div>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                <ChevronRight className="w-4 h-4 text-slate-400 dark:text-[#9AA0A6] shrink-0" />
               </a>
             </div>
 
             {/* Office Payment QR */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div className="bg-white dark:bg-[#1E1F20] rounded-2xl border border-slate-200 dark:border-[#3C4043] p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <QrCode className="w-4 h-4 text-blue-600" />
-                  <h2 className="font-bold text-sm text-slate-900">Office Payment QR Image</h2>
+                  <QrCode className="w-4 h-4 text-blue-600 dark:text-[#A8C7FA]" />
+                  <h2 className="font-bold text-sm text-slate-900 dark:text-[#E3E3E3]">Office Payment QR Image</h2>
                 </div>
                 {officeQrUrl && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-200">
                     Active on Driver Links
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-slate-600 dark:text-[#C4C7C5]">
                 Upload your official Kalidass Travels QR scanner image so drivers can display it on their Close Link.
               </p>
               {officeQrUrl && (
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col items-center gap-2">
+                <div className="bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043] rounded-xl p-3 flex flex-col items-center gap-2">
                   <img
                     src={officeQrUrl}
                     alt="Kalidass Travels Official Payment QR"
-                    className="max-w-[180px] h-auto rounded-lg border border-slate-200 bg-white p-1"
+                    className="max-w-[180px] h-auto rounded-lg border border-slate-200 dark:border-[#3C4043] bg-white p-1"
                   />
                   <button
                     type="button"
                     disabled={qrSaving}
                     onClick={handleClearOfficeQr}
-                    className="text-xs font-bold text-slate-600 hover:text-slate-900 underline"
+                    className="text-xs font-bold text-slate-600 hover:text-slate-900 dark:text-[#C4C7C5] dark:hover:text-[#E3E3E3] underline"
                   >
                     Remove QR Image
                   </button>
                 </div>
               )}
-              <label className="min-h-[44px] px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer">
+              <label className="min-h-[44px] px-4 py-2 bg-slate-900 hover:bg-slate-800 dark:bg-[#A8C7FA] dark:hover:bg-[#C2D7FC] text-white dark:text-[#062E6F] font-bold text-xs rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer">
                 <Upload className="w-4 h-4" />
                 <span>{qrSaving ? 'Saving QR...' : officeQrUrl ? 'Replace QR Image' : 'Upload Office QR Image'}</span>
                 <input
@@ -1976,13 +2000,13 @@ export default function CleanOperationsDesk() {
             </div>
 
             {/* Supabase Sync Endpoint */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-              <h2 className="font-bold text-sm text-slate-900">Supabase Sync Endpoint</h2>
+            <div className="bg-white dark:bg-[#1E1F20] rounded-2xl border border-slate-200 dark:border-[#3C4043] p-4 space-y-3">
+              <h2 className="font-bold text-sm text-slate-900 dark:text-[#E3E3E3]">Supabase Sync Endpoint</h2>
               <input
                 type="url"
                 value={sheetInputUrl}
                 onChange={(e) => setSheetInputUrl(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono"
+                className="w-full min-h-[42px] px-3 py-2 border border-slate-300 dark:border-[#3C4043] dark:bg-[#282A2C] dark:text-[#E3E3E3] rounded-xl text-xs font-mono"
               />
               <button
                 type="button"
@@ -1993,7 +2017,7 @@ export default function CleanOperationsDesk() {
                   syncFromSheet(clean);
                   showToast('Endpoint saved & synced!');
                 }}
-                className="min-h-[42px] px-4 py-2 bg-blue-600 text-white font-bold text-xs rounded-xl flex items-center gap-1.5"
+                className="min-h-[42px] px-4 py-2 bg-blue-600 hover:bg-blue-700 dark:bg-[#A8C7FA] dark:hover:bg-[#C2D7FC] text-white dark:text-[#062E6F] font-bold text-xs rounded-xl flex items-center gap-1.5"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Save &amp; Sync Now</span>
@@ -2030,7 +2054,7 @@ export default function CleanOperationsDesk() {
 
             <div className="p-3 space-y-4 flex-1">
               <div className="space-y-1">
-                <div className="px-2.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                <div className="px-2.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-[#9AA0A6]">
                   Tools
                 </div>
                 {[
@@ -2065,32 +2089,32 @@ export default function CleanOperationsDesk() {
                       key={tool.label}
                       type="button"
                       onClick={tool.onClick}
-                      className="w-full min-h-[44px] px-3 rounded-xl text-xs font-bold text-slate-800 hover:bg-slate-100 flex items-center gap-3"
+                      className="w-full min-h-[44px] px-3 rounded-xl text-xs font-bold text-slate-800 dark:text-[#E3E3E3] hover:bg-slate-100 dark:hover:bg-[#282A2C] flex items-center gap-3 transition"
                     >
-                      <Icon className="w-4 h-4 text-slate-500" />
+                      <Icon className="w-4 h-4 text-slate-500 dark:text-[#9AA0A6]" />
                       <span>{tool.label}</span>
                     </button>
                   );
                 })}
                 <a
                   href="/admin/rnd/"
-                  className="w-full min-h-[44px] px-3 rounded-xl text-xs font-bold text-slate-800 hover:bg-slate-100 flex items-center gap-3"
+                  className="w-full min-h-[44px] px-3 rounded-xl text-xs font-bold text-slate-800 dark:text-[#E3E3E3] hover:bg-slate-100 dark:hover:bg-[#282A2C] flex items-center gap-3 transition"
                 >
-                  <Activity className="w-4 h-4 text-slate-500" />
+                  <Activity className="w-4 h-4 text-slate-500 dark:text-[#9AA0A6]" />
                   <span>Website R&amp;D Leads</span>
                 </a>
               </div>
 
-              <div className="space-y-1 border-t border-slate-100 pt-3">
+              <div className="space-y-1 border-t border-slate-100 dark:border-[#3C4043] pt-3">
                 <button
                   type="button"
                   onClick={() => {
                     syncFromSheet();
                     setShowMobileDrawer(false);
                   }}
-                  className="w-full min-h-[44px] px-3 rounded-xl text-xs font-bold text-slate-800 hover:bg-slate-100 flex items-center gap-3"
+                  className="w-full min-h-[44px] px-3 rounded-xl text-xs font-bold text-slate-800 dark:text-[#E3E3E3] hover:bg-slate-100 dark:hover:bg-[#282A2C] flex items-center gap-3 transition"
                 >
-                  <RefreshCw className={`w-4 h-4 text-slate-500 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={`w-4 h-4 text-slate-500 dark:text-[#9AA0A6] ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
                   <span>Sync Now</span>
                 </button>
                 <button
@@ -2099,9 +2123,9 @@ export default function CleanOperationsDesk() {
                     setActiveTab('settings');
                     setShowMobileDrawer(false);
                   }}
-                  className="w-full min-h-[44px] px-3 rounded-xl text-xs font-bold text-slate-800 hover:bg-slate-100 flex items-center gap-3"
+                  className="w-full min-h-[44px] px-3 rounded-xl text-xs font-bold text-slate-800 dark:text-[#E3E3E3] hover:bg-slate-100 dark:hover:bg-[#282A2C] flex items-center gap-3 transition"
                 >
-                  <Settings className="w-4 h-4 text-slate-500" />
+                  <Settings className="w-4 h-4 text-slate-500 dark:text-[#9AA0A6]" />
                   <span>Settings &amp; Webhooks</span>
                 </button>
               </div>
@@ -2124,20 +2148,20 @@ export default function CleanOperationsDesk() {
       {/* FAB Bottom Sheet */}
       {showFabMenu && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => setShowFabMenu(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl p-4 pb-safe shadow-2xl space-y-2 border border-slate-200"
+            className="bg-white dark:bg-[#1E1F20] w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl p-4 pb-safe shadow-2xl space-y-2 border border-slate-200 dark:border-[#3C4043]"
           >
-            <div className="w-10 h-1 bg-slate-300 rounded-full mx-auto sm:hidden mb-1" />
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h3 className="font-extrabold text-sm text-slate-900">Quick Action</h3>
+            <div className="w-10 h-1 bg-slate-300 dark:bg-[#5F6368] rounded-full mx-auto sm:hidden mb-1" />
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-[#2E3134]">
+              <h3 className="font-extrabold text-sm text-slate-900 dark:text-[#E3E3E3]">Quick Action</h3>
               <button
                 type="button"
                 onClick={() => setShowFabMenu(false)}
-                className="p-1.5 rounded-full bg-slate-100 text-slate-600"
+                className="p-1.5 rounded-full bg-slate-100 dark:bg-[#282A2C] text-slate-600 dark:text-[#C4C7C5]"
                 aria-label="Close"
               >
                 <X className="w-4 h-4" />
@@ -2150,14 +2174,14 @@ export default function CleanOperationsDesk() {
                 setShowFabMenu(false);
                 setShowPasteModal(true);
               }}
-              className="w-full min-h-[52px] px-3.5 py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-left flex items-center gap-3 transition"
+              className="w-full min-h-[52px] px-3.5 py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/45 dark:hover:bg-amber-950/70 border border-amber-200 dark:border-amber-800/60 text-left flex items-center gap-3 transition"
             >
               <span className="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0">
                 <ClipboardPaste className="w-4 h-4" />
               </span>
               <div>
-                <div className="font-extrabold text-xs text-slate-950">Paste WhatsApp Quote</div>
-                <div className="text-[11px] text-slate-600">Auto-parses &amp; adds to Trips + Calendar</div>
+                <div className="font-extrabold text-xs text-slate-950 dark:text-amber-100">Paste WhatsApp Quote</div>
+                <div className="text-[11px] text-slate-600 dark:text-amber-200/80">Auto-parses &amp; adds to Trips + Calendar</div>
               </div>
             </button>
 
@@ -2167,14 +2191,14 @@ export default function CleanOperationsDesk() {
                 setShowFabMenu(false);
                 setActiveTab('new-booking');
               }}
-              className="w-full min-h-[52px] px-3.5 py-2.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left flex items-center gap-3 transition"
+              className="w-full min-h-[52px] px-3.5 py-2.5 rounded-2xl bg-slate-50 hover:bg-slate-100 dark:bg-[#242628] dark:hover:bg-[#282A2C] border border-slate-200 dark:border-[#3C4043] text-left flex items-center gap-3 transition"
             >
-              <span className="w-9 h-9 rounded-xl bg-[#D3E3FD] text-[#041E49] flex items-center justify-center shrink-0">
+              <span className="w-9 h-9 rounded-xl bg-[#D3E3FD] text-[#041E49] dark:bg-[#0842A0]/70 dark:text-[#D3E3FD] flex items-center justify-center shrink-0">
                 <FilePlus2 className="w-4 h-4" />
               </span>
               <div>
-                <div className="font-extrabold text-xs text-slate-900">New Manual Booking</div>
-                <div className="text-[11px] text-slate-500">Enter guest, route, car &amp; fare directly</div>
+                <div className="font-extrabold text-xs text-slate-900 dark:text-[#E3E3E3]">New Manual Booking</div>
+                <div className="text-[11px] text-slate-500 dark:text-[#9AA0A6]">Enter guest, route, car &amp; fare directly</div>
               </div>
             </button>
           </div>
@@ -2290,17 +2314,17 @@ export default function CleanOperationsDesk() {
       {/* Post-Assign 1-Tap WhatsApp Dispatch Sheet */}
       {postAssignTrip && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/65 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-slate-900/65 dark:bg-black/75 flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => setPostAssignTrip(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-t-3xl sm:rounded-2xl p-5 pb-safe max-w-sm w-full space-y-3 shadow-2xl"
+            className="bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-t-3xl sm:rounded-2xl p-5 pb-safe max-w-sm w-full space-y-3 shadow-2xl"
           >
-            <div className="w-10 h-1 bg-slate-300 rounded-full mx-auto sm:hidden" />
+            <div className="w-10 h-1 bg-slate-300 dark:bg-[#5F6368] rounded-full mx-auto sm:hidden" />
             <div>
-              <h3 className="font-bold text-base text-slate-900">Driver Assigned! Send WhatsApp Now?</h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h3 className="font-bold text-base text-slate-900 dark:text-[#E3E3E3]">Driver Assigned! Send WhatsApp Now?</h3>
+              <p className="text-xs text-slate-500 dark:text-[#9AA0A6] mt-0.5">
                 {postAssignTrip.driverName} {postAssignTrip.vehicleNumber ? `(${postAssignTrip.vehicleNumber})` : ''} → {postAssignTrip.customerName}
               </p>
             </div>
@@ -2322,7 +2346,7 @@ export default function CleanOperationsDesk() {
               <button
                 type="button"
                 onClick={() => setPostAssignTrip(null)}
-                className="w-full min-h-[44px] bg-slate-100 text-slate-700 font-bold text-xs rounded-xl"
+                className="w-full min-h-[44px] bg-slate-100 hover:bg-slate-200 dark:bg-[#282A2C] dark:hover:bg-[#33363A] text-slate-700 dark:text-[#C4C7C5] font-bold text-xs rounded-xl"
               >
                 Done
               </button>
@@ -2334,22 +2358,22 @@ export default function CleanOperationsDesk() {
       {/* Confirm Quote & Advance Modal */}
       {confirmingQuoteTrip && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/65 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-slate-900/65 dark:bg-black/75 flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => setConfirmingQuoteTrip(null)}
         >
           <form
             onSubmit={handleConfirmQuoteSubmit}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-t-3xl sm:rounded-2xl p-5 pb-safe max-w-md w-full space-y-3 shadow-2xl max-h-[92dvh] overflow-y-auto"
+            className="bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-t-3xl sm:rounded-2xl p-5 pb-safe max-w-md w-full space-y-3 shadow-2xl max-h-[92dvh] overflow-y-auto"
           >
-            <h3 className="font-bold text-base text-slate-900">Confirm &amp; Record Advance</h3>
-            <p className="text-xs text-slate-500">
+            <h3 className="font-bold text-base text-slate-900 dark:text-[#E3E3E3]">Confirm &amp; Record Advance</h3>
+            <p className="text-xs text-slate-500 dark:text-[#9AA0A6]">
               {confirmingQuoteTrip.customerName}
               {confirmingQuoteTrip.vehicle ? ` • ${confirmingQuoteTrip.vehicle}` : ''}
             </p>
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Standard Fare (₹)</label>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Standard Fare (₹)</label>
                 <input
                   type="number"
                   required
@@ -2368,11 +2392,11 @@ export default function CleanOperationsDesk() {
                       calc.discountAmount > 0 ? String(calc.finalFare) : nextBase
                     );
                   }}
-                  className="w-full min-h-[44px] px-3 py-2 border border-slate-300 rounded-xl text-sm font-mono font-bold"
+                  className="w-full min-h-[44px] px-3 py-2 border border-slate-300 dark:border-[#3C4043] dark:bg-[#282A2C] dark:text-[#E3E3E3] rounded-xl text-sm font-mono font-bold"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Final Agreed Fare (₹)</label>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Final Agreed Fare (₹)</label>
                 <input
                   type="number"
                   required
@@ -2389,7 +2413,7 @@ export default function CleanOperationsDesk() {
                       });
                     }
                   }}
-                  className="w-full min-h-[44px] px-3 py-2 border border-slate-300 rounded-xl text-sm font-mono font-bold text-slate-900"
+                  className="w-full min-h-[44px] px-3 py-2 border border-slate-300 dark:border-[#3C4043] dark:bg-[#282A2C] rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-[#E3E3E3]"
                 />
               </div>
             </div>
@@ -2414,18 +2438,18 @@ export default function CleanOperationsDesk() {
             </Suspense>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Advance Received (₹)</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Advance Received (₹)</label>
               <input
                 type="number"
                 required
                 value={confirmAdvInput}
                 onChange={(e) => setConfirmAdvInput(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 border border-slate-300 rounded-xl text-sm font-mono font-bold"
+                className="w-full min-h-[44px] px-3 py-2 border border-slate-300 dark:border-[#3C4043] dark:bg-[#282A2C] dark:text-[#E3E3E3] rounded-xl text-sm font-mono font-bold"
               />
             </div>
-            <div className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 flex items-center justify-between text-xs font-mono">
-              <span className="text-slate-600">Balance after Advance</span>
-              <strong className="text-slate-900">
+            <div className="bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043] rounded-xl px-3 py-2 flex items-center justify-between text-xs font-mono">
+              <span className="text-slate-600 dark:text-[#C4C7C5]">Balance after Advance</span>
+              <strong className="text-slate-900 dark:text-[#E3E3E3]">
                 ₹{Math.max(0, (Number(confirmFareInput) || 0) - (Number(confirmAdvInput) || 0)).toLocaleString('en-IN')}
               </strong>
             </div>
@@ -2433,20 +2457,20 @@ export default function CleanOperationsDesk() {
               <button
                 type="button"
                 onClick={() => setConfirmingQuoteTrip(null)}
-                className="min-h-[44px] px-3 rounded-xl text-xs font-semibold text-slate-600"
+                className="min-h-[44px] px-3 rounded-xl text-xs font-semibold text-slate-600 dark:text-[#C4C7C5] hover:bg-slate-100 dark:hover:bg-[#282A2C]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="min-h-[46px] px-3.5 bg-slate-900 text-white font-bold text-xs rounded-xl"
+                className="min-h-[46px] px-3.5 bg-slate-900 hover:bg-slate-800 dark:bg-[#282A2C] dark:hover:bg-[#33363A] dark:border dark:border-[#3C4043] text-white dark:text-[#E3E3E3] font-bold text-xs rounded-xl"
               >
                 Confirm
               </button>
               <button
                 type="button"
                 onClick={() => handleConfirmQuoteSubmit(null, true)}
-                className="flex-1 min-h-[46px] bg-blue-600 text-white font-bold text-xs rounded-xl"
+                className="flex-1 min-h-[46px] bg-blue-600 hover:bg-blue-700 dark:bg-[#A8C7FA] dark:hover:bg-[#C2D7FC] text-white dark:text-[#062E6F] font-bold text-xs rounded-xl"
               >
                 Confirm &amp; Assign
               </button>

@@ -2,112 +2,100 @@
 
 ## Project: Kalidass Travels
 
-**Document Version:** 1.0.0  
+**Document Version:** 2.0.0  
+**Last Updated:** 2026-12-25  
 **Status:** Permanent Living Memory Document  
 **Maintained By:** Lead Architect & Agentic AI Pair Programmers
 
 ---
 
-## 1. Business Context & Identity
+## 1. Business Context & Canonical Entity Identity
 
-- **Company Name:** Kalidass Travels
-- **Establishment:** 2015
-- **Headquarters / Operations Hub:** Medavakkam, Chennai - 600100, Tamil Nadu, India
-- **Primary Support Line:** `+91 89395 39211`
+- **Company Name:** Kalidass Travels (Est. 2015)
+- **Canonical Registered Address:** `United Colony, BHEL Nagar, Medavakkam, Chennai - 600100, Tamil Nadu, India` *(Strictly forbid legacy `No. 4/220, Ponniamman Kovil Street, Annamalai Nagar`)*
+- **Canonical GPS Coordinates:** `12.9230328, 80.1840192` *(Strictly forbid legacy `12.9171, 80.1923`)*
+- **Google Maps URL:** `https://maps.app.goo.gl/i2LdJhWMi2ZgAiCa8`
+- **Primary Support / WhatsApp:** `+91 89395 39211` (Alternate: `+91 63819 39769`, Dispatch: `+91 90923 03060`)
 - **Official Email:** `kalidasstravels2015@gmail.com`
 - **Production Domain:** `https://kalidasstravels.in/`
-- **Fleet Lineup:**
-  1. **Swift Dzire** (Sedan, 4 passengers, 2 bags, ₹14/km RT, ₹16/km OW)
-  2. **Toyota Etios** (Sedan, 4 passengers, 3 bags, ₹14/km RT, ₹16/km OW)
-  3. **Maruti Ertiga** (MUV, 6 passengers, 4 bags, ₹17/km RT, ₹19/km OW)
-  4. **Toyota Innova** (SUV, 7 passengers, 5 bags, ₹18/km RT, ₹20/km OW)
-  5. **Toyota Innova Crysta** (Premium SUV, 7 passengers, 5 bags, ₹22/km RT, ₹25/km OW)
-  6. **Tempo Traveller** (Mini-bus, 12–16 passengers, 10 bags, ₹24/km RT, ₹26/km OW)
+- **Tax, MSME & Payment:** GSTIN `33COVPM0531D1Z4` | MSME `UDYAM-TN-08-0018345` | UPI `saravn.appu@okhdfcbank` (`Saravanan K`) | GST `5%`
+- **Google Rating Parity:** `4.8★`, `22 reviews` (as of 2026-12-22) | Verified Review Link: `https://share.google/1IOq41QwMkhDJvrLY`
+- **Fleet Lineup (Master SSOT: `src/data/tariff_config.json`):**
+  1. **Swift Dzire** (Sedan, 4+1, ₹14/km RT, ₹16/km OW, ₹500 bata)
+  2. **Toyota Etios** (Sedan, 4+1, ₹14/km RT, ₹16/km OW, ₹500 bata)
+  3. **Maruti Ertiga** (SUV, 6+1, ₹17/km RT, ₹19/km OW, ₹700 bata)
+  4. **Kia Carens** (SUV, 6+1, ₹19/km RT, ₹21/km OW, ₹700 bata)
+  5. **Toyota Innova** (MUV, 7+1, ₹20/km RT, ₹22/km OW, ₹700 bata)
+  6. **Toyota Innova Crysta** (MUV, 7+1, ₹22/km RT, ₹25/km OW, ₹700 bata)
+  7. **Toyota Innova Hycross** (MUV, 6+1, ₹24/km RT, ₹27/km OW, ₹800 bata)
+  8. **Tempo Traveller** (12+1, ₹24/km RT, ₹26/km OW, ₹800 bata, min 300 km/day)
+  9. **Force Urbania** (16+1, ₹38/km RT) & Mini Bus / Coaches
+  - **Additional Verticals:** Acting Drivers & Mini Truck Bookings.
 
 ---
 
 ## 2. Architecture Decision Records (ADRs)
 
-### ADR-001: Adoption of Astro Islands Architecture
+### ADR-001: Adoption of Astro Islands Architecture on Cloudflare Pages
 
-- **Context:** The site was previously evaluated for Next.js vs. Astro vs. plain HTML.
-- **Decision:** Use Astro 4.x with React 19 Islands.
-- **Rationale:** 95% of a travel website's pages are content-heavy and static (destination guides, temple packages, tariff tables, fleet profiles). Astro compiles this content to zero-JS static HTML, yielding sub-1.5s mobile LCP and perfect 100 SEO scores. React is utilized strictly inside isolated interactive islands like `QuotationEngine.jsx`.
+- **Context:** The site was evaluated for Next.js vs. Astro vs. plain HTML.
+- **Decision:** Use Astro SSG (`trailingSlash: 'always'`) with React Islands and Cloudflare Pages Functions (`functions/api/*`).
+- **Rationale:** 95% of a travel website's pages are content-heavy and static (destination guides, temple packages, tariff tables, fleet profiles). Astro compiles this content to zero-JS static HTML for high mobile LCP and SEO, while interactive islands (`BookingEngine.jsx`, Admin Dispatch Desk) and edge API functions handle live quotes, AI chat, MCP, and operations.
 
-### ADR-002: Serverless Google Apps Script as Initial Bookings DB
+### ADR-002: Hybrid Supabase + Google Apps Script Operations Backend
 
-- **Context:** Deciding between setting up a full PostgreSQL/MongoDB database server vs. lightweight cloud automation.
-- **Decision:** Use Google Apps Script (`google_apps_script.js`) webhook receiving JSON via `text/plain` and appending directly to Google Sheets & Google Calendar.
-- **Rationale:** Zero infrastructure maintenance cost, zero server downtime risk, and the non-technical operations dispatch team in Chennai can view, filter, color-code, and manage all incoming trip requests in real-time in Google Sheets on mobile and desktop without a custom admin UI.
+- **Context:** Started with Google Apps Script (`scripts/google_apps_script.js`) writing to Google Sheets & Calendar, then expanded to need structured dispatch, driver documents, settlements, chat logs, and real-time admin views.
+- **Decision:** Use **Supabase** (`functions/api/_supabase.js` powering `/api/admin/bookings`, `/api/admin/dispatch`, `/api/admin/driver-docs`, `/api/admin/duty-slips`, `/api/admin/leads`, `/api/admin/settlements`, `/api/admin/chat-logs`) alongside Google Apps Script webhook sync.
+- **Rationale:** Combines reliable relational storage and secure admin operations with zero-friction Sheets visibility for dispatch.
 
 ### ADR-003: WhatsApp Click-to-Chat Deep Linking as Primary Funnel
 
-- **Context:** Western-style travel portals require credit card payment gateways before booking confirmation. In South India, customers strongly prefer human validation, driver details confirmation, and customized itinerary adjustments before payment.
-- **Decision:** Funnel quotation results directly into a pre-composed WhatsApp message to `+91 89395 39211`.
-- **Rationale:** Increases conversion rates by over 400% compared to mandatory upfront payment walls. Builds immediate trust with customers.
+- **Context:** South Indian travel customers prefer direct human validation, driver confirmation, and quick itinerary tweaks before paying an advance.
+- **Decision:** Funnel quotation results directly into a pre-composed WhatsApp message to `+91 89395 39211` alongside structured booking/AI request endpoints (`/api/record-booking`, `/api/ai-booking-request`).
+- **Rationale:** Maximizes conversion and builds immediate trust without mandatory upfront payment walls.
 
-### ADR-004: Offline South India Distance Lookup Table Fallback
+### ADR-004: Google Routes API First + 4-State NHAI/TNRDC Toll & Parivahan Permit Engine
 
-- **Context:** Relying solely on Google Maps Distance Matrix API can incur significant API costs or fail during network drops and Google Cloud billing limits.
-- **Decision:** Embed a pre-compiled JSON matrix of 40+ key South India travel routes (Pondicherry, Bangalore, Tirupati, Kumbakonam, Madurai, etc.) directly in `QuotationEngine.jsx`.
-- **Rationale:** When API calls fail or return an error, the engine seamlessly falls back to the static distance matrix with zero user disruption.
+- **Context:** Offline Haversine estimates and multi-waypoint public OSRM calls caused waypoint snapping bugs, missed toll plazas, and inaccurate hill/border calculations.
+- **Decision:** Mandate **Google Routes API** (`computeGoogleRoute` in `src/lib/googleRoutes.js` / `/api/route-distance`) with `extraComputations: ['TOLLS']` (`IN_FASTAG`) as the primary engine, cross-checked against our 4-state (`TN`, `AP`, `KA`, `KL`) NHAI + TNRDC toll plaza database (`src/data/nhaiTollPlazas.json`), physics-first DEM elevation hill/ghat detection, and Parivahan-verified `state_permits` in `src/data/tariff_config.json`.
+- **Rationale:** Delivers itemized, receipt-backed tolls, permits, and accurate multi-stop distances across South India without underbilling. See `.agents/rules/toll-and-route-validation.md`.
 
 ### ADR-005: Paid Advertising Strategy — Search Phone Call (Call-Only) Over Web Traffic Ads
 
-- **Context:** Evaluated Google Ads campaign performance targeting **Chennai Airport (MAA) to Outstation Highway Transfers** (Campaign: `Search - Chennai Airport Transfers`, Oct 2026). The commercial objective is strictly high-ticket outstation routes (Vellore CMC/VIT, Pondicherry/Auroville, Tirupati Balaji, Kumbakonam — ₹2,500 to ₹8,000+), NOT low-margin local city drops. Standard search text ads driving to landing pages burned **₹1,000 with zero success / 0 converted leads** (averaging ~₹23/click) because long-distance outstation travelers arriving with families, heavy luggage, or medical patients refuse to submit multi-step website forms while planning travel.
-- **Decision:** Mandate **Search Phone Call Ads (Call-Only Campaigns)** targeting specific outstation corridors from MAA.
-- **Rationale:** A single closed outstation booking (e.g. MAA to Vellore Innova @ ₹3,120 – ₹4,150) pays for an entire week of ad spend. Outstation passengers demanding terminal meet-and-greet, spacious luggage boots, and fixed highway pricing convert 10x higher through direct telephone conversations with the Dispatch Controller (`+91 89395 39211`). Phone call campaigns eliminate web bounce drop-offs and deliver direct, actionable outstation booking leads.
+- **Context:** Evaluated Google Ads campaign performance targeting **Chennai Airport (MAA) to Outstation Highway Transfers** (Campaign: `Search - Chennai Airport Transfers`, Oct 2026). Standard web traffic ads burned **₹1,000 with 0 conversions** (~₹23/click).
+- **Decision:** Mandate **Search Phone Call Ads (Call-Only Campaigns)** targeting high-ticket outstation corridors from MAA (Vellore CMC/VIT, Pondicherry/Auroville, Tirupati Balaji, Kumbakonam — ₹2,500 to ₹8,000+), strictly excluding low-ticket local city drops.
+- **Rationale:** A single closed outstation booking covers ad spend; travelers arriving with luggage/families convert far higher over a direct phone call (`+91 89395 39211`).
+
+### ADR-006: Cross-Surface SSOT Sync & AI Discovery (MCP + LLMs + Catalogs)
+
+- **Context:** Kalidass Travels is surfaced across website pages, Google rich results, ChatGPT Agent Builder / Custom GPTs, Meta Business AI / WhatsApp, Google Business Profile, and MCP clients.
+- **Decision:** Treat `src/data/tariff_config.json` as the Single Source of Truth and synchronize all 6 surfaces via `npm run sync:pricing` and `npm run verify:pricing`, exposing `/api/ai-chat`, `/api/ai-booking-request`, `/api/mcp`, `public/llms.txt`, `public/llms-full.txt`, `public/ai.txt`, `chatgpt-product-catalog.csv`, and Meta KB PDFs.
+- **Rationale:** Prevents price drift, policy contradictions, and stale entity data across web, search, and AI assistants.
+
+### ADR-007: Admin Operations Console & Dark Mode Standards
+
+- **Context:** Single-operator dispatch console (`src/pages/admin/*`, `src/components/admin/*`, PIN `2015`, zero mock data) is used day and night for 7-stage trip management.
+- **Decision:** Maintain full light/dark theme parity across all admin desks and modals (`CleanOperationsDesk`, `FastQuoteDesk`, `FleetDirectoryDesk`, `DirectBookingIntakeForm`, `VehicleCalendarView`, `AssignDriverModal`, etc.) verified by `tests/test_admin_dark_mode.spec.js`.
 
 ---
 
-
 ## 3. Critical System Gotchas & Engineering Quirks
 
-1. **Google Apps Script CORS Workaround:**
-   - Browsers send an `OPTIONS` preflight request if `Content-Type` is set to `application/json`, which Google Apps Script webhooks reject.
-   - **Solution:** Always submit booking requests with `Content-Type: text/plain;charset=utf-8` containing `JSON.stringify(payload)`. The `doPost(e)` function parses `JSON.parse(e.postData.contents)` cleanly without triggering preflight errors.
-
-2. **Mobile Virtual Keyboard & Modal Layout:**
-   - On iOS Safari and Android Chrome, opening the virtual keyboard shifts the viewport and obscures modal action buttons.
-   - **Solution:** The `useVirtualKeyboard` hook listens to viewport resize events and dynamically applies `max-h-[85vh]` and `overflow-y-auto` to the modal container.
-
-3. **Trailing Slash Enforcement:**
-   - `astro.config.mjs` enforces `trailingSlash: 'always'`.
-   - **Gotcha:** Internal links must always include the trailing slash (e.g., `/tariff/` and NOT `/tariff`). Failure to do so results in a 301 redirect penalty affecting SEO crawl budgets.
-
-4. **Rate Presentation Rule:**
-   - The brand color `#EC221F` (Logo Red) is **strictly forbidden** on price tags, rate charts, and calculation summaries. All tariffs must use `#1A1C1E` / `#111827` to maintain executive visual trust.
+1. **Google Apps Script CORS Workaround:** Always POST with `Content-Type: text/plain;charset=utf-8` containing `JSON.stringify(payload)` so browsers skip `OPTIONS` preflight.
+2. **Mobile Virtual Keyboard & Modal Layout:** Use `useVirtualKeyboard` (`max-h-[85vh]`, `overflow-y-auto`) so mobile keyboards never hide modal actions.
+3. **Trailing Slash Enforcement:** `astro.config.mjs` enforces `trailingSlash: 'always'`. All internal links must end with `/`.
+4. **Rate Presentation Rule:** Logo Red (`#EC221F`) is **strictly forbidden** on price tags, rate charts, and calculation summaries.
+5. **Word-Boundary Destination Matching:** Never use naive `.includes()` on destination/city/state tables (prevents `"Vadapalani"` falsely matching `"Palani"`).
+6. **Env & Secrets on New Machines:** `.env` (including `GOOGLE_ROUTES_API_KEY` and Supabase credentials) is gitignored and must be copied securely when setting up a new computer.
 
 ---
 
 ## 4. Strict Tone & Quotation Rules (Non-Negotiable)
 
-1. **4th-Grade English:**
-   - Always speak and write in simple, clear, 4th-grade English.
-   - Use short sentences (10 to 15 words max). Words a 9-year-old child understands.
-   - Never use flowery, corporate words ("straightforward", "comprehensive", "delighted to assist", "itinerary").
+Full rules live in `.agents/rules/communication-tone.md`:
 
-2. **Cut and Dried (Zero Fluff, Zero Essays):**
-   - Start immediately with the answer.
-   - Never write polite pleasantries, intros, apologies, or sycophantic filler ("Yes sir", "My apologies", "I would be happy to help").
-   - Jump straight to facts, rates, numbers, and clean bullet points.
-
-3. **Zero AI Hallucination (Strict Rate Card Fidelity):**
-   - Never invent or hallucinate fares, kilometer limits, packages, or discounts.
-   - Strictly quote only verified rates:
-     - **1-Day Tour Packages (All-Inclusive with tolls & driver bata):**
-       - Pondicherry: ₹4,500 Flat (Sedan) | ₹5,800 (Ertiga) | ₹6,800 - ₹7,000 (Innova)
-       - Tirupati: ₹6,000 Flat (Sedan) | ₹7,500 (Ertiga) | ₹8,500 (Innova)
-       - Kanchipuram: ₹3,500 Flat (Sedan) | ₹4,500 (Ertiga) | ₹5,500 (Innova)
-       - Thiruvannamalai: ₹6,500 Flat (Sedan) | ₹7,900 (Ertiga)
-     - **Outstation Round Trip (Open Per-KM, tolls at actuals):**
-       - Sedan (Dzire / Etios): ₹14/km + ₹500 driver bata/day (min 250 km/day)
-       - Ertiga (6 seats): ₹17/km + ₹500 driver bata/day (min 250 km/day)
-       - Innova (7 seats): ₹20/km + ₹600 driver bata/day (min 250 km/day)
-       - Innova Crysta: ₹22/km + ₹700 driver bata/day (min 250 km/day)
-       - Tempo 12-Seater: ₹24/km + ₹800 driver bata/day (min 300 km/day)
-
-4. **Restaurant-Bill Format for Quotations:**
-   - Always format quotations like a clean, simple bill receipt.
-   - State car hire, included km, driver bata, exact total, approximate toll in brackets, GST note, and ₹500 booking advance.
+1. **4th-Grade English:** Simple, clear words; short sentences (10–15 words max). No corporate buzzwords or flowery fluff.
+2. **Cut and Dried:** Start immediately with the answer. No filler, no essays, no apologetic or sycophantic padding.
+3. **Zero AI Hallucination:** Quote only verified rates from `src/data/tariff_config.json` and live Google Routes API toll/distance outputs. Never invent fares, km limits, or discounts.
+4. **Restaurant-Bill Format:** Itemized car hire, included km, driver bata, verified tolls/permits, GST (5%), and booking advance (₹500 for cars, ₹1,000 for Tempo/Urbania/Mini Bus).
 

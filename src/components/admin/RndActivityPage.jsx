@@ -31,6 +31,28 @@ export default function RndActivityPage() {
   });
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const syncTheme = () => {
+      try {
+        const pref = window.localStorage?.getItem('kt_admin_theme') || 'system';
+        const resolved = pref === 'dark' || (pref === 'system' && mq.matches) ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', resolved);
+        document.documentElement.style.colorScheme = resolved;
+      } catch (_) {}
+    };
+    const onStorage = (e) => {
+      if (e.key === 'kt_admin_theme') syncTheme();
+    };
+    mq.addEventListener?.('change', syncTheme);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      mq.removeEventListener?.('change', syncTheme);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!isUnlocked) return;
     fetch('/api/admin/sheet-config')
       .then((res) => (res.ok ? res.json() : null))
@@ -79,14 +101,14 @@ export default function RndActivityPage() {
       <div className="min-h-[100dvh] bg-slate-900 flex items-center justify-center p-4">
         <form
           onSubmit={handlePinSubmit}
-          className="w-full max-w-xs bg-white rounded-2xl p-6 shadow-2xl space-y-4 text-center"
+          className="w-full max-w-xs bg-white dark:bg-[#1E1F20] rounded-2xl p-6 shadow-2xl space-y-4 text-center"
         >
-          <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
+          <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-[#0842A0]/35 text-blue-600 dark:text-[#A8C7FA] flex items-center justify-center mx-auto">
             <Lock className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-lg font-extrabold text-slate-900">R&amp;D &amp; Site Activity</h1>
-            <p className="text-xs text-slate-500 mt-1">Enter 4-digit Console PIN</p>
+            <h1 className="text-lg font-extrabold text-slate-900 dark:text-[#E3E3E3]">R&amp;D &amp; Site Activity</h1>
+            <p className="text-xs text-slate-500 dark:text-[#9AA0A6] mt-1">Enter 4-digit Console PIN</p>
           </div>
           <input
             type="password"
@@ -100,7 +122,7 @@ export default function RndActivityPage() {
             }}
             placeholder="••••"
             className={`w-full text-center text-2xl tracking-[0.5em] font-mono font-bold py-3 rounded-xl border ${
-              pinError ? 'border-red-500 bg-red-50' : 'border-slate-300 bg-slate-50'
+              pinError ? 'border-red-500 bg-red-50 dark:bg-red-950/45' : 'border-slate-300 dark:border-[#4A4E52] bg-slate-50 dark:bg-[#242628]'
             }`}
           />
           <button
@@ -115,7 +137,7 @@ export default function RndActivityPage() {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-slate-100 text-slate-900 pb-10">
+    <div className="min-h-[100dvh] bg-slate-100 dark:bg-[#131314] text-slate-900 dark:text-[#E3E3E3] pb-10">
       <header className="sticky top-0 z-30 bg-slate-900 text-white px-4 py-3 shadow-md">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -126,7 +148,7 @@ export default function RndActivityPage() {
               <h1 className="text-sm sm:text-base font-extrabold tracking-tight truncate">
                 R&amp;D — Website Clicks &amp; Calculations
               </h1>
-              <p className="text-[11px] text-slate-400 truncate">
+              <p className="text-[11px] text-slate-400 dark:text-[#9AA0A6] truncate">
                 Read-only telemetry log (isolated from Dispatch)
               </p>
             </div>

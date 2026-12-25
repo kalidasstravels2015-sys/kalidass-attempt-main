@@ -345,20 +345,20 @@ export default function PasteQuoteModal({
       onClick={onClose}
     >
       <div
-        className="bg-white border border-slate-200 rounded-t-3xl sm:rounded-2xl p-4 sm:p-6 pb-safe max-w-lg w-full shadow-2xl space-y-3.5 max-h-[92dvh] overflow-y-auto"
+        className="bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-t-3xl sm:rounded-2xl p-4 sm:p-6 pb-safe max-w-lg w-full shadow-2xl space-y-3.5 max-h-[92dvh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="w-10 h-1 bg-slate-300 rounded-full mx-auto sm:hidden" />
+        <div className="w-10 h-1 bg-slate-300 dark:bg-[#3C4043] rounded-full mx-auto sm:hidden" />
 
-        <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#2E3134] pb-2.5">
           <div>
-            <h3 className="font-bold text-base text-slate-900">Paste WhatsApp Quotation</h3>
-            <p className="text-[11px] text-slate-500">Paste customer quote, verify trip type &amp; rates, save directly.</p>
+            <h3 className="font-bold text-base text-slate-900 dark:text-[#E3E3E3]">Paste WhatsApp Quotation</h3>
+            <p className="text-[11px] text-slate-500 dark:text-[#9AA0A6]">Paste customer quote, verify trip type &amp; rates, save directly.</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center justify-center"
+            className="w-9 h-9 rounded-full bg-slate-100 dark:bg-[#282A2C] text-slate-600 dark:text-[#C4C7C5] hover:bg-slate-200 dark:hover:bg-[#383B3F] flex items-center justify-center"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
@@ -367,11 +367,11 @@ export default function PasteQuoteModal({
 
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <label className="text-[11px] font-bold uppercase text-slate-600">WhatsApp Quote Text</label>
+            <label className="text-[11px] font-bold uppercase text-slate-600 dark:text-[#C4C7C5]">WhatsApp Quote Text</label>
             <button
               type="button"
               onClick={handlePasteFromClipboard}
-              className="min-h-[36px] px-3 py-1 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold flex items-center gap-1.5"
+              className="min-h-[36px] px-3 py-1 rounded-xl bg-blue-50 dark:bg-[#0842A0]/35 hover:bg-blue-100 dark:hover:bg-[#0842A0]/75 text-blue-700 dark:text-[#A8C7FA] border border-blue-200 dark:border-[#A8C7FA]/30 text-xs font-bold flex items-center gap-1.5"
             >
               <ClipboardPaste className="w-3.5 h-3.5" />
               <span>Paste Clipboard</span>
@@ -382,14 +382,14 @@ export default function PasteQuoteModal({
             value={rawText}
             onChange={(e) => applyParsedText(e.target.value)}
             placeholder="Paste the WhatsApp quotation message here..."
-            className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:border-blue-500"
+            className="w-full text-xs bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043] rounded-xl p-2.5 text-slate-800 dark:text-[#E3E3E3] focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA]"
           />
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="space-y-3">
           {/* Canonical Trip Category Selector (M3 Filled Tonal pills) */}
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 mb-1.5">Trip Type</label>
+            <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1.5">Trip Type</label>
             <div className="flex flex-wrap gap-1.5">
               {[
                 TRIP_CATEGORY.LOCAL_PACKAGE,
@@ -412,11 +412,11 @@ export default function PasteQuoteModal({
                     }}
                     className={`min-h-[34px] px-2.5 py-1 rounded-xl text-[11px] font-bold flex items-center gap-1 border transition ${
                       active
-                        ? 'bg-blue-50 text-blue-900 border-blue-300 ring-1 ring-blue-200'
-                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                        ? 'bg-blue-50 dark:bg-[#0842A0]/35 text-blue-900 dark:text-[#D3E3FD] border-blue-300 dark:border-[#A8C7FA]/45 ring-1 ring-blue-200'
+                        : 'bg-slate-50 dark:bg-[#242628] text-slate-600 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043] hover:bg-slate-100 dark:hover:bg-[#303235]'
                     }`}
                   >
-                    {active && <Check className="w-3 h-3 text-blue-700" />}
+                    {active && <Check className="w-3 h-3 text-blue-700 dark:text-[#A8C7FA]" />}
                     <span>{cat}</span>
                   </button>
                 );
@@ -426,11 +426,11 @@ export default function PasteQuoteModal({
 
           {/* Local Package Quick Presets */}
           {isLocal && (
-            <div className="bg-blue-50/60 border border-blue-200/80 rounded-xl p-2.5 space-y-2">
+            <div className="bg-blue-50/60 dark:bg-[#0842A0]/30 border border-blue-200/80 dark:border-[#A8C7FA]/30 rounded-xl p-2.5 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-blue-950">Local Hourly Package</span>
+                <span className="text-[11px] font-bold text-blue-950 dark:text-[#D3E3FD]">Local Hourly Package</span>
                 {packageLabel && (
-                  <span className="text-[11px] font-mono font-bold text-blue-800">{packageLabel}</span>
+                  <span className="text-[11px] font-mono font-bold text-blue-800 dark:text-[#D3E3FD]">{packageLabel}</span>
                 )}
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -444,7 +444,7 @@ export default function PasteQuoteModal({
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
                         selected
                           ? 'bg-blue-600 text-white border-blue-600'
-                          : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300'
+                          : 'bg-white dark:bg-[#1E1F20] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043] hover:border-blue-300 dark:hover:border-[#A8C7FA]/55'
                       }`}
                     >
                       {preset.label}
@@ -458,7 +458,7 @@ export default function PasteQuoteModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-[11px] font-bold text-slate-600">Customer Name *</label>
+                <label className="text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5]">Customer Name *</label>
                 <ContactPickerControl
                   contacts={savedContacts}
                   onImportedContactsChange={onImportedContactsChange}
@@ -478,45 +478,45 @@ export default function PasteQuoteModal({
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 placeholder="Customer Name"
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-medium"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Customer Mobile</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Customer Mobile</label>
               <input
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+91 / International mobile"
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-medium"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono font-medium"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Pickup Date *</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Pickup Date *</label>
               <input
                 type="date"
                 required
                 value={pickupDate}
                 onChange={(e) => setPickupDate(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-medium"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Pickup Time</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Pickup Time</label>
               <input
                 type="text"
                 value={pickupTime}
                 onChange={(e) => setPickupTime(e.target.value)}
                 placeholder="06:00 AM"
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-medium"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Vehicle *</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Vehicle *</label>
               <input
                 type="text"
                 required
@@ -524,14 +524,14 @@ export default function PasteQuoteModal({
                 value={vehicle}
                 onChange={(e) => setVehicle(e.target.value)}
                 placeholder="e.g. Swift Dzire / 25-Seater Mini Bus AC"
-                className={`w-full min-h-[44px] px-3 py-2 bg-white border rounded-xl text-xs font-medium ${
+                className={`w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border rounded-xl text-xs font-medium ${
                   rawText.trim() && !vehicle.trim()
                     ? 'border-amber-500 ring-2 ring-amber-200'
-                    : 'border-slate-300'
+                    : 'border-slate-300 dark:border-[#4A4E52]'
                 }`}
               />
               {rawText.trim() && !vehicle.trim() && (
-                <p className="mt-1 text-[10px] font-semibold text-amber-700">
+                <p className="mt-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
                   Vehicle not detected in quote — enter manually.
                 </p>
               )}
@@ -544,27 +544,27 @@ export default function PasteQuoteModal({
 
             {!isLocal && (
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Return Date (if multi-day)</label>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Return Date (if multi-day)</label>
                 <input
                   type="date"
                   value={returnDate}
                   onChange={(e) => setReturnDate(e.target.value)}
-                  className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium"
+                  className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-medium"
                 />
               </div>
             )}
 
             <div className={isLocal ? 'sm:col-span-2' : ''}>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Pickup Location / Address</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Pickup Location / Address</label>
               <input
                 type="text"
                 value={pickupLocation}
                 onChange={(e) => handlePickupChange(e.target.value)}
                 placeholder="Landmark, area, or paste Google Maps link"
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-medium"
               />
               {pickupMapUrl && (
-                <div className="mt-1 flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[10px] text-emerald-800">
+                <div className="mt-1 flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/45 border border-emerald-200 dark:border-emerald-800/60 text-[10px] text-emerald-800 dark:text-emerald-200">
                   <span className="flex items-center gap-1 truncate font-medium">
                     <MapPin className="w-3 h-3 shrink-0" />
                     <span className="truncate">{pickupMapUrl}</span>
@@ -572,7 +572,7 @@ export default function PasteQuoteModal({
                   <button
                     type="button"
                     onClick={() => setPickupMapUrl('')}
-                    className="text-emerald-700 hover:text-emerald-950 font-bold shrink-0"
+                    className="text-emerald-700 dark:text-emerald-300 hover:text-emerald-950 font-bold shrink-0"
                   >
                     Clear
                   </button>
@@ -582,14 +582,14 @@ export default function PasteQuoteModal({
 
             {!isLocal && (
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Drop / Destination *</label>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Drop / Destination *</label>
                 <input
                   type="text"
                   required
                   value={dropLocation}
                   onChange={(e) => setDropLocation(e.target.value)}
                   placeholder="e.g. Tirupati / Pondicherry"
-                  className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium"
+                  className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-medium"
                 />
               </div>
             )}
@@ -597,11 +597,11 @@ export default function PasteQuoteModal({
             {isAirport && (
               <>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Terminal</label>
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Terminal</label>
                   <select
                     value={terminal}
                     onChange={(e) => setTerminal(e.target.value)}
-                    className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-800"
+                    className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-medium text-slate-800 dark:text-[#E3E3E3]"
                   >
                     <option value="">Select Terminal</option>
                     <option value="T1 Domestic">T1 Domestic</option>
@@ -610,20 +610,20 @@ export default function PasteQuoteModal({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Flight Number</label>
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Flight Number</label>
                   <input
                     type="text"
                     value={flightNumber}
                     onChange={(e) => setFlightNumber(e.target.value.toUpperCase())}
                     placeholder="e.g. 6E 512 / EK 544"
-                    className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono uppercase"
+                    className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono uppercase"
                   />
                 </div>
               </>
             )}
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Final Agreed Fare (₹) *</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Final Agreed Fare (₹) *</label>
               <input
                 type="number"
                 required
@@ -643,18 +643,18 @@ export default function PasteQuoteModal({
                   }
                 }}
                 placeholder="e.g. 1800"
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono font-bold"
               />
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-[11px] font-bold text-slate-600">Advance Received (₹)</label>
+                <label className="text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5]">Advance Received (₹)</label>
                 {Number(advance) <= 0 && quickAdvanceAmt > 0 && (
                   <button
                     type="button"
                     onClick={() => setAdvance(String(quickAdvanceAmt))}
-                    className="text-[10px] font-bold text-blue-700 hover:underline"
+                    className="text-[10px] font-bold text-blue-700 dark:text-[#A8C7FA] hover:underline"
                   >
                     + Mark ₹{quickAdvanceAmt} Paid
                   </button>
@@ -666,7 +666,7 @@ export default function PasteQuoteModal({
                 value={advance}
                 onChange={(e) => setAdvance(e.target.value)}
                 placeholder="0 (if unpaid)"
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono font-bold"
               />
             </div>
           </div>
@@ -690,7 +690,7 @@ export default function PasteQuoteModal({
           <div className={`grid grid-cols-2 ${isLocal ? 'sm:grid-cols-4' : 'sm:grid-cols-3'} gap-2.5`}>
             {isLocal && (
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Included Hrs</label>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Included Hrs</label>
                 <input
                   type="number"
                   min="0"
@@ -702,12 +702,12 @@ export default function PasteQuoteModal({
                     }
                   }}
                   placeholder="e.g. 5"
-                  className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-medium"
+                  className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono font-medium"
                 />
               </div>
             )}
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Included KM</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Included KM</label>
               <input
                 type="number"
                 min="0"
@@ -719,39 +719,39 @@ export default function PasteQuoteModal({
                   }
                 }}
                 placeholder={isLocal ? 'e.g. 50' : 'e.g. 300'}
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-medium"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono font-medium"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Extra KM (₹/km)</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Extra KM (₹/km)</label>
               <input
                 type="number"
                 min="0"
                 value={extraKmRate}
                 onChange={(e) => setExtraKmRate(e.target.value)}
                 placeholder="e.g. 15"
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-medium"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono font-medium"
               />
             </div>
             {isLocal ? (
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Extra Hr (₹/hr)</label>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Extra Hr (₹/hr)</label>
                 <input
                   type="number"
                   min="0"
                   value={extraHrRate}
                   onChange={(e) => setExtraHrRate(e.target.value)}
                   placeholder="e.g. 150"
-                  className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-medium"
+                  className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-mono font-medium"
                 />
               </div>
             ) : (
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Toll Policy</label>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Toll Policy</label>
                 <select
                   value={tollPolicy}
                   onChange={(e) => setTollPolicy(e.target.value)}
-                  className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-800"
+                  className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-medium text-slate-800 dark:text-[#E3E3E3]"
                 >
                   <option value="Extra at Actuals">Toll &amp; Parking Extra</option>
                   <option value="Toll Included, Parking Extra">Toll Included, Parking Extra</option>
@@ -763,11 +763,11 @@ export default function PasteQuoteModal({
 
           {isLocal && (
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Toll &amp; Parking Policy</label>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Toll &amp; Parking Policy</label>
               <select
                 value={tollPolicy}
                 onChange={(e) => setTollPolicy(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-800"
+                className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs font-medium text-slate-800 dark:text-[#E3E3E3]"
               >
                 <option value="Extra at Actuals">Toll &amp; Parking Extra</option>
                 <option value="Toll Included, Parking Extra">Toll Included, Parking Extra</option>
@@ -776,14 +776,14 @@ export default function PasteQuoteModal({
             </div>
           )}
 
-          <div className="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
-            <span className="text-slate-600 font-medium">
-              Balance: <strong className="font-mono text-slate-900">₹{balancePreview.toLocaleString('en-IN')}</strong>
+          <div className="flex items-center justify-between bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043] rounded-xl px-3 py-2 text-xs">
+            <span className="text-slate-600 dark:text-[#C4C7C5] font-medium">
+              Balance: <strong className="font-mono text-slate-900 dark:text-[#E3E3E3]">₹{balancePreview.toLocaleString('en-IN')}</strong>
             </span>
             <select
               value={manifestStatus}
               onChange={(e) => setManifestStatus(e.target.value)}
-              className="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-800"
+              className="bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-lg px-2 py-1 text-xs font-bold text-slate-800 dark:text-[#E3E3E3]"
             >
               <option value="Confirmed">Save to 2. Confirmed</option>
               <option value="Quotation">Save to 1. Quotation</option>
@@ -795,11 +795,11 @@ export default function PasteQuoteModal({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Optional notes (e.g. Hindi speaking driver, landmark)..."
-            className="w-full min-h-[42px] px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs"
+            className="w-full min-h-[42px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-xl text-xs"
           />
 
           {formError && (
-            <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold">
+            <div className="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/45 border border-amber-300 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 text-xs font-bold">
               {formError}
             </div>
           )}
@@ -808,7 +808,7 @@ export default function PasteQuoteModal({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100"
+              className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-[#C4C7C5] hover:bg-slate-100 dark:hover:bg-[#303235]"
             >
               Cancel
             </button>

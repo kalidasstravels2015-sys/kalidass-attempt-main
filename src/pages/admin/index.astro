@@ -12,6 +12,7 @@ const title = "Kalidass Travels — Operations Hub & Dispatch Console";
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="color-scheme" content="light dark" id="kt-color-scheme-meta" />
     <meta name="theme-color" content="#FFFFFF" id="kt-theme-color-meta" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -24,6 +25,8 @@ const title = "Kalidass Travels — Operations Hub & Dispatch Console";
           var resolved = pref === 'dark' || (pref === 'system' && sysDark) ? 'dark' : 'light';
           document.documentElement.setAttribute('data-theme', resolved);
           document.documentElement.style.colorScheme = resolved;
+          var csMeta = document.getElementById('kt-color-scheme-meta');
+          if (csMeta) csMeta.setAttribute('content', pref === 'system' ? 'light dark' : resolved);
           var meta = document.getElementById('kt-theme-color-meta');
           if (meta) meta.setAttribute('content', resolved === 'dark' ? '#1E1F20' : '#FFFFFF');
         } catch (e) {}
@@ -37,6 +40,8 @@ const title = "Kalidass Travels — Operations Hub & Dispatch Console";
     <style is:global>
       :root {
         color-scheme: light dark;
+        accent-color: var(--md-sys-color-primary, #0B57D0);
+        scrollbar-color: var(--md-sys-color-outline-variant, #CBD5E1) var(--md-sys-color-surface-container, #F1F5F9);
         --md-sys-color-primary-rgb: 11 87 208;
         --md-sys-color-primary: #0B57D0;
         --md-sys-color-on-primary-rgb: 255 255 255;
@@ -225,20 +230,22 @@ const title = "Kalidass Travels — Operations Hub & Dispatch Console";
       .font-variation-fill {
         font-variation-settings: 'FILL' 1;
       }
-      /* Custom clean scrollbar */
-      ::-webkit-scrollbar {
-        width: 6px;
-        height: 6px;
-      }
-      ::-webkit-scrollbar-track {
-        background: var(--md-sys-color-surface-container, #F1F5F9);
-      }
-      ::-webkit-scrollbar-thumb {
-        background: var(--md-sys-color-outline-variant, #CBD5E1);
-        border-radius: 9999px;
-      }
-      ::-webkit-scrollbar-thumb:hover {
-        background: var(--md-sys-color-outline, #94A3B8);
+      /* Custom clean scrollbar (fallback for browsers without scrollbar-color) */
+      @supports not (scrollbar-color: auto) {
+        ::-webkit-scrollbar {
+          width: 6px;
+          height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+          background: var(--md-sys-color-surface-container, #F1F5F9);
+        }
+        ::-webkit-scrollbar-thumb {
+          background: var(--md-sys-color-outline-variant, #CBD5E1);
+          border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+          background: var(--md-sys-color-outline, #94A3B8);
+        }
       }
       @keyframes fadeIn {
         from { opacity: 0; transform: translateY(4px); }
@@ -308,7 +315,7 @@ const title = "Kalidass Travels — Operations Hub & Dispatch Console";
     </style>
   </head>
   <body class="min-h-full bg-slate-100 dark:bg-[#131314] text-slate-800 dark:text-[#E3E3E3] flex flex-col transition-colors duration-150">
-    <CleanOperationsDesk client:load />
+    <CleanOperationsDesk client:only="react" />
     <script is:inline>
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {

@@ -956,16 +956,16 @@ export default function FleetDirectoryDesk() {
         <form
           onSubmit={handlePinSubmit}
           aria-labelledby="fleet-lock-title"
-          className="bg-white rounded-2xl p-6 max-w-xs w-full shadow-2xl space-y-4 text-center"
+          className="bg-white dark:bg-[#1E1F20] rounded-2xl p-6 max-w-xs w-full shadow-2xl space-y-4 text-center"
         >
-          <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center mx-auto">
+          <div className="w-11 h-11 rounded-xl bg-blue-50 dark:bg-[#0842A0]/35 text-blue-700 dark:text-[#A8C7FA] flex items-center justify-center mx-auto">
             <Lock className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <h1 id="fleet-lock-title" className="font-bold text-base text-slate-900">
+            <h1 id="fleet-lock-title" className="font-bold text-base text-slate-900 dark:text-[#E3E3E3]">
               Fleet &amp; Attachments
             </h1>
-            <p className="text-xs text-slate-500 mt-0.5">Enter 4-digit Admin PIN</p>
+            <p className="text-xs text-slate-500 dark:text-[#9AA0A6] mt-0.5">Enter 4-digit Admin PIN</p>
           </div>
           <div>
             <label htmlFor="fleet-admin-pin" className="sr-only">
@@ -998,11 +998,11 @@ export default function FleetDirectoryDesk() {
               placeholder="••••"
               aria-invalid={pinError ? 'true' : undefined}
               className={`w-full text-center text-2xl tracking-[0.5em] font-mono font-bold py-2.5 rounded-xl border ${
-                pinError ? 'border-red-500 bg-red-50' : 'border-slate-300 bg-slate-50'
+                pinError ? 'border-red-500 bg-red-50 dark:bg-red-950/45' : 'border-slate-300 dark:border-[#4A4E52] bg-slate-50 dark:bg-[#242628]'
               }`}
             />
             {pinError && (
-              <p role="alert" className="text-xs font-semibold text-red-600 mt-1">
+              <p role="alert" className="text-xs font-semibold text-red-600 dark:text-red-300 mt-1">
                 Wrong PIN
               </p>
             )}
@@ -1019,7 +1019,7 @@ export default function FleetDirectoryDesk() {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-slate-100 text-slate-900 pb-10">
+    <div className="min-h-[100dvh] bg-slate-100 dark:bg-[#282A2C] text-slate-900 dark:text-[#E3E3E3] pb-10">
       {toast && (
         <div
           role="status"
@@ -1072,7 +1072,7 @@ export default function FleetDirectoryDesk() {
       <main className="max-w-7xl mx-auto px-3 sm:px-5 pt-4 space-y-3.5">
         {/* Tabs + View Switcher */}
         <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div role="tablist" aria-label="Directory tabs" className="inline-flex bg-white p-1 rounded-xl border border-slate-200">
+          <div role="tablist" aria-label="Directory tabs" className="inline-flex bg-white dark:bg-[#1E1F20] p-1 rounded-xl border border-slate-200 dark:border-[#3C4043]">
             <button
               type="button"
               role="tab"
@@ -1083,7 +1083,7 @@ export default function FleetDirectoryDesk() {
                 setPlaceFilter('all');
               }}
               className={`min-h-[40px] px-4 rounded-lg text-xs font-bold inline-flex items-center gap-2 ${
-                activeTab === 'fleet' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
+                activeTab === 'fleet' ? 'bg-slate-900 text-white' : 'text-slate-600 dark:text-[#C4C7C5] hover:text-slate-900 dark:hover:text-[#E3E3E3]'
               }`}
             >
               <Car className="w-4 h-4" />
@@ -1099,7 +1099,7 @@ export default function FleetDirectoryDesk() {
                 setPlaceFilter('all');
               }}
               className={`min-h-[40px] px-4 rounded-lg text-xs font-bold inline-flex items-center gap-2 ${
-                activeTab === 'pending' ? 'bg-amber-500 text-slate-950' : 'text-slate-600 hover:text-slate-900'
+                activeTab === 'pending' ? 'bg-amber-500 text-slate-950 dark:text-[#E3E3E3]' : 'text-slate-600 dark:text-[#C4C7C5] hover:text-slate-900 dark:hover:text-[#E3E3E3]'
               }`}
             >
               <UserPlus className="w-4 h-4" />
@@ -1107,13 +1107,13 @@ export default function FleetDirectoryDesk() {
             </button>
           </div>
 
-          <div className="inline-flex bg-white p-1 rounded-xl border border-slate-200">
+          <div className="inline-flex bg-white dark:bg-[#1E1F20] p-1 rounded-xl border border-slate-200 dark:border-[#3C4043]">
             <button
               type="button"
               onClick={() => setViewMode('cards')}
               aria-pressed={viewMode === 'cards'}
               className={`min-h-[36px] px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 ${
-                viewMode === 'cards' ? 'bg-blue-600 text-white' : 'text-slate-600'
+                viewMode === 'cards' ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-[#C4C7C5]'
               }`}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
@@ -1124,7 +1124,7 @@ export default function FleetDirectoryDesk() {
               onClick={() => setViewMode('table')}
               aria-pressed={viewMode === 'table'}
               className={`min-h-[36px] px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 ${
-                viewMode === 'table' ? 'bg-blue-600 text-white' : 'text-slate-600'
+                viewMode === 'table' ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-[#C4C7C5]'
               }`}
             >
               <List className="w-3.5 h-3.5" />
@@ -1134,14 +1134,14 @@ export default function FleetDirectoryDesk() {
         </div>
 
         {/* Search & Filter Bar */}
-        <search aria-label="Search and filter fleet" className="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-3">
+        <search aria-label="Search and filter fleet" className="bg-white dark:bg-[#1E1F20] rounded-2xl border border-slate-200 dark:border-[#3C4043] p-3.5 space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
             <div className="md:col-span-5">
-              <label htmlFor="fleet-search" className="block text-[11px] font-bold text-slate-600 mb-1">
+              <label htmlFor="fleet-search" className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">
                 Search (Name, Phone, Plate, Vehicle, Place, Pincode)
               </label>
               <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-slate-400 dark:text-[#9AA0A6] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   id="fleet-search"
                   type="search"
@@ -1151,14 +1151,14 @@ export default function FleetDirectoryDesk() {
                   autoCapitalize="none"
                   spellCheck={false}
                   placeholder="Tambaram, Porur, 600045, Ertiga, TN 18…"
-                  className="w-full min-h-[42px] pl-9 pr-8 py-1.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-base sm:text-sm"
+                  className="w-full min-h-[42px] pl-9 pr-8 py-1.5 rounded-xl border border-slate-300 dark:border-[#4A4E52] bg-slate-50 dark:bg-[#242628] focus:bg-white focus:border-blue-500 dark:focus:border-[#A8C7FA] focus:outline-none text-base sm:text-sm"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
                     aria-label="Clear search"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg hover:bg-slate-200 flex items-center justify-center text-slate-500"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg hover:bg-slate-200 dark:hover:bg-[#383B3F] flex items-center justify-center text-slate-500 dark:text-[#9AA0A6]"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -1167,14 +1167,14 @@ export default function FleetDirectoryDesk() {
             </div>
 
             <div className="md:col-span-3">
-              <label htmlFor="fleet-place" className="block text-[11px] font-bold text-slate-600 mb-1">
+              <label htmlFor="fleet-place" className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">
                 Place
               </label>
               <select
                 id="fleet-place"
                 value={placeFilter}
                 onChange={(e) => setPlaceFilter(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-base sm:text-sm"
+                className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-[#4A4E52] bg-white dark:bg-[#1E1F20] text-base sm:text-sm"
               >
                 <option value="all">All Places ({activeDataset.length})</option>
                 {availablePlacesWithCounts.map((p) => (
@@ -1186,7 +1186,7 @@ export default function FleetDirectoryDesk() {
             </div>
 
             <div className="md:col-span-2">
-              <label htmlFor="fleet-pincode" className="block text-[11px] font-bold text-slate-600 mb-1">
+              <label htmlFor="fleet-pincode" className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">
                 Pincode / Locality
               </label>
               <input
@@ -1196,7 +1196,7 @@ export default function FleetDirectoryDesk() {
                 value={pincodeFilter}
                 onChange={(e) => setPincodeFilter(e.target.value)}
                 placeholder="600045 / Porur…"
-                className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-base sm:text-sm"
+                className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-[#4A4E52] bg-white dark:bg-[#1E1F20] text-base sm:text-sm"
               />
               <datalist id="fleet-places-list">
                 {placePincodeSuggestions.map((p) => (
@@ -1208,14 +1208,14 @@ export default function FleetDirectoryDesk() {
             </div>
 
             <div className="md:col-span-2">
-              <label htmlFor="fleet-model" className="block text-[11px] font-bold text-slate-600 mb-1">
+              <label htmlFor="fleet-model" className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">
                 Vehicle
               </label>
               <select
                 id="fleet-model"
                 value={modelFilter}
                 onChange={(e) => setModelFilter(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-base sm:text-sm"
+                className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-[#4A4E52] bg-white dark:bg-[#1E1F20] text-base sm:text-sm"
               >
                 <option value="all">All Vehicles</option>
                 {availableModels.map((m) => (
@@ -1241,7 +1241,7 @@ export default function FleetDirectoryDesk() {
                     className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-bold border ${
                       active
                         ? 'bg-blue-600 text-white border-blue-600'
-                        : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                        : 'bg-slate-50 dark:bg-[#242628] hover:bg-slate-100 dark:hover:bg-[#303235] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043]'
                     }`}
                   >
                     {cat.label} ({categoryCounts[cat.id] || 0})
@@ -1250,10 +1250,10 @@ export default function FleetDirectoryDesk() {
               })}
             </div>
 
-            <div className="flex items-center gap-2 text-xs text-slate-600">
+            <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-[#C4C7C5]">
               <span>
                 Showing{' '}
-                <strong className="text-slate-900">
+                <strong className="text-slate-900 dark:text-[#E3E3E3]">
                   {activeTab === 'fleet' ? filteredDrivers.length : filteredPending.length}
                 </strong>{' '}
                 of {activeDataset.length}
@@ -1262,7 +1262,7 @@ export default function FleetDirectoryDesk() {
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-bold"
+                  className="px-2.5 py-1 rounded-lg bg-red-50 dark:bg-red-950/45 hover:bg-red-100 dark:hover:bg-red-950/85 text-red-700 dark:text-red-300 font-bold"
                 >
                   Clear
                 </button>
@@ -1277,7 +1277,7 @@ export default function FleetDirectoryDesk() {
         {activeTab === 'fleet' && (
           <>
             {filteredDrivers.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">
+              <div className="bg-white dark:bg-[#1E1F20] rounded-2xl border border-slate-200 dark:border-[#3C4043] p-8 text-center text-xs text-slate-500 dark:text-[#9AA0A6]">
                 No drivers match your filters.
               </div>
             ) : viewMode === 'cards' ? (
@@ -1285,15 +1285,15 @@ export default function FleetDirectoryDesk() {
                 {filteredDrivers.map((d) => (
                   <article
                     key={d.id}
-                    className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col justify-between gap-3"
+                    className="bg-white dark:bg-[#1E1F20] rounded-2xl border border-slate-200 dark:border-[#3C4043] p-4 flex flex-col justify-between gap-3"
                   >
                     <header className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <h2 className="font-bold text-sm text-slate-900 truncate">{d.name}</h2>
-                        <p className="text-xs font-mono text-slate-500">+91 {d.phone || '—'}</p>
+                        <h2 className="font-bold text-sm text-slate-900 dark:text-[#E3E3E3] truncate">{d.name}</h2>
+                        <p className="text-xs font-mono text-slate-500 dark:text-[#9AA0A6]">+91 {d.phone || '—'}</p>
                       </div>
                       {d.plate && (
-                        <span className="shrink-0 font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-950 border border-amber-300">
+                        <span className="shrink-0 font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/45 text-amber-950 dark:text-amber-200 border border-amber-300 dark:border-amber-700/60">
                           {d.plate}
                         </span>
                       )}
@@ -1301,28 +1301,28 @@ export default function FleetDirectoryDesk() {
 
                     <div className="space-y-1.5 text-xs">
                       <div className="flex items-center flex-wrap gap-1.5">
-                        <span className="font-bold text-blue-800 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">
+                        <span className="font-bold text-blue-800 dark:text-[#D3E3FD] bg-blue-50 dark:bg-[#0842A0]/35 border border-blue-200 dark:border-[#A8C7FA]/30 px-2 py-0.5 rounded">
                           {d.vehicle}
                         </span>
                         {d.boardType && (
-                          <span className="text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
+                          <span className="text-slate-600 dark:text-[#C4C7C5] bg-slate-100 dark:bg-[#282A2C] px-2 py-0.5 rounded">
                             {d.boardType}
                           </span>
                         )}
                         {d.carrier && (
-                          <span className="text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
+                          <span className="text-slate-600 dark:text-[#C4C7C5] bg-slate-100 dark:bg-[#282A2C] px-2 py-0.5 rounded">
                             {d.carrier}
                           </span>
                         )}
                       </div>
 
-                      <div className="flex items-center gap-1 text-slate-700">
+                      <div className="flex items-center gap-1 text-slate-700 dark:text-[#C4C7C5]">
                         <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                         <span className="font-semibold">{d.area}</span>
                         {d.pincode && (
                           <>
-                            <span className="text-slate-400">·</span>
-                            <span className="font-mono text-[11px] text-slate-500">{d.pincode}</span>
+                            <span className="text-slate-400 dark:text-[#9AA0A6]">·</span>
+                            <span className="font-mono text-[11px] text-slate-500 dark:text-[#9AA0A6]">{d.pincode}</span>
                           </>
                         )}
                       </div>
@@ -1337,16 +1337,16 @@ export default function FleetDirectoryDesk() {
                                 key={photo.key}
                                 type="button"
                                 onClick={() => openDocViewer(d, idx)}
-                                className="group inline-flex items-center gap-1.5 pr-2 pl-1 py-0.5 rounded-lg border border-slate-200 bg-slate-50 hover:border-blue-400 hover:bg-blue-50 transition-colors"
+                                className="group inline-flex items-center gap-1.5 pr-2 pl-1 py-0.5 rounded-lg border border-slate-200 dark:border-[#3C4043] bg-slate-50 dark:bg-[#242628] hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-[#0842A0]/45 transition-colors"
                                 title={`View ${photo.fullLabel}`}
                               >
                                 <img
                                   src={photo.url}
                                   alt={`${d.name} ${photo.fullLabel}`}
                                   loading="lazy"
-                                  className="w-6 h-6 rounded object-cover bg-slate-200"
+                                  className="w-6 h-6 rounded object-cover bg-slate-200 dark:bg-[#303235]"
                                 />
-                                <span className="text-[11px] font-bold text-slate-700 group-hover:text-blue-700">
+                                <span className="text-[11px] font-bold text-slate-700 dark:text-[#C4C7C5] group-hover:text-blue-700">
                                   {photo.label}
                                 </span>
                               </button>
@@ -1356,7 +1356,7 @@ export default function FleetDirectoryDesk() {
                                 href={d.driveFolderUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-50 dark:bg-[#0842A0]/35 hover:bg-blue-100 dark:hover:bg-[#0842A0]/75 text-blue-700 dark:text-[#A8C7FA] text-[11px] font-bold"
                                 title="Open Google Drive Folder"
                               >
                                 <FolderOpen className="w-3.5 h-3.5" /> Drive
@@ -1366,10 +1366,10 @@ export default function FleetDirectoryDesk() {
                         );
                       })()}
 
-                      {d.notes && <p className="text-[11px] text-slate-500">{d.notes}</p>}
+                      {d.notes && <p className="text-[11px] text-slate-500 dark:text-[#9AA0A6]">{d.notes}</p>}
                     </div>
 
-                    <footer className="flex items-center justify-between gap-1.5 pt-2 border-t border-slate-100">
+                    <footer className="flex items-center justify-between gap-1.5 pt-2 border-t border-slate-100 dark:border-[#2E3134]">
                       <div className="flex items-center gap-1.5">
                         {d.phone && (
                           <>
@@ -1397,7 +1397,7 @@ export default function FleetDirectoryDesk() {
                           onClick={() => handleCopyDriver(d)}
                           aria-label={`Copy ${d.name}`}
                           title="Copy"
-                          className="min-h-[38px] min-w-[38px] rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center"
+                          className="min-h-[38px] min-w-[38px] rounded-lg bg-slate-100 dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#383B3F] text-slate-700 dark:text-[#C4C7C5] flex items-center justify-center"
                         >
                           <ClipboardCopy className="w-4 h-4" />
                         </button>
@@ -1406,7 +1406,7 @@ export default function FleetDirectoryDesk() {
                           onClick={() => openEditModal(d)}
                           aria-label={`Edit ${d.name}`}
                           title="Edit"
-                          className="min-h-[38px] min-w-[38px] rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 flex items-center justify-center"
+                          className="min-h-[38px] min-w-[38px] rounded-lg bg-blue-50 dark:bg-[#0842A0]/35 hover:bg-blue-100 dark:hover:bg-[#0842A0]/75 text-blue-700 dark:text-[#A8C7FA] flex items-center justify-center"
                         >
                           <Edit3 className="w-4 h-4" />
                         </button>
@@ -1415,7 +1415,7 @@ export default function FleetDirectoryDesk() {
                           onClick={() => handleDeleteDriver(d)}
                           aria-label={`Delete ${d.name}`}
                           title="Delete"
-                          className="min-h-[38px] min-w-[38px] rounded-lg bg-red-50 hover:bg-red-100 text-red-600 flex items-center justify-center"
+                          className="min-h-[38px] min-w-[38px] rounded-lg bg-red-50 dark:bg-red-950/45 hover:bg-red-100 dark:hover:bg-red-950/85 text-red-600 dark:text-red-300 flex items-center justify-center"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -1425,34 +1425,34 @@ export default function FleetDirectoryDesk() {
                 ))}
               </div>
             ) : (
-              <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+              <div className="bg-white dark:bg-[#1E1F20] rounded-2xl border border-slate-200 dark:border-[#3C4043] overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-500">
+                    <tr className="bg-slate-50 dark:bg-[#242628] border-b border-slate-200 dark:border-[#3C4043] text-[11px] uppercase text-slate-500 dark:text-[#9AA0A6]">
                       <th scope="col" className="py-2.5 px-3 font-bold">Driver</th>
                       <th scope="col" className="py-2.5 px-3 font-bold">Vehicle &amp; Plate</th>
                       <th scope="col" className="py-2.5 px-3 font-bold">Location</th>
                       <th scope="col" className="py-2.5 px-3 font-bold text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-[#2E3134]">
                     {filteredDrivers.map((d) => (
-                      <tr key={d.id} className="hover:bg-slate-50">
+                      <tr key={d.id} className="hover:bg-slate-50 dark:hover:bg-[#282A2C]">
                         <td className="py-2.5 px-3">
-                          <div className="font-bold text-slate-900">{d.name}</div>
-                          <div className="font-mono text-slate-500">+91 {d.phone}</div>
+                          <div className="font-bold text-slate-900 dark:text-[#E3E3E3]">{d.name}</div>
+                          <div className="font-mono text-slate-500 dark:text-[#9AA0A6]">+91 {d.phone}</div>
                         </td>
                         <td className="py-2.5 px-3">
-                          <div className="font-bold text-blue-800">{d.vehicle}</div>
+                          <div className="font-bold text-blue-800 dark:text-[#D3E3FD]">{d.vehicle}</div>
                           {d.plate && (
-                            <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200">
+                            <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/45 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
                               {d.plate}
                             </span>
                           )}
                         </td>
                         <td className="py-2.5 px-3">
-                          <div className="font-semibold text-slate-800">{d.area}</div>
-                          {d.pincode && <div className="font-mono text-[11px] text-slate-500">{d.pincode}</div>}
+                          <div className="font-semibold text-slate-800 dark:text-[#E3E3E3]">{d.area}</div>
+                          {d.pincode && <div className="font-mono text-[11px] text-slate-500 dark:text-[#9AA0A6]">{d.pincode}</div>}
                         </td>
                         <td className="py-2.5 px-3">
                           <div className="flex items-center justify-end gap-1">
@@ -1462,7 +1462,7 @@ export default function FleetDirectoryDesk() {
                                 onClick={() => openDocViewer(d, 0)}
                                 aria-label={`View documents for ${d.name}`}
                                 title="View Docs / Photos"
-                                className="min-h-[34px] px-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold inline-flex items-center gap-1"
+                                className="min-h-[34px] px-2 rounded-lg bg-indigo-50 dark:bg-indigo-950/45 hover:bg-indigo-100 dark:hover:bg-indigo-950/85 text-indigo-700 dark:text-indigo-300 font-bold inline-flex items-center gap-1"
                               >
                                 <ImageIcon className="w-3.5 h-3.5" />
                                 <span>{getRecordPhotos(d).length || 'Drive'}</span>
@@ -1492,7 +1492,7 @@ export default function FleetDirectoryDesk() {
                               type="button"
                               onClick={() => openEditModal(d)}
                               aria-label={`Edit ${d.name}`}
-                              className="min-h-[34px] min-w-[34px] rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center"
+                              className="min-h-[34px] min-w-[34px] rounded-lg bg-blue-50 dark:bg-[#0842A0]/35 text-blue-700 dark:text-[#A8C7FA] flex items-center justify-center"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                             </button>
@@ -1500,7 +1500,7 @@ export default function FleetDirectoryDesk() {
                               type="button"
                               onClick={() => handleDeleteDriver(d)}
                               aria-label={`Delete ${d.name}`}
-                              className="min-h-[34px] min-w-[34px] rounded-lg bg-red-50 text-red-600 flex items-center justify-center"
+                              className="min-h-[34px] min-w-[34px] rounded-lg bg-red-50 dark:bg-red-950/45 text-red-600 dark:text-red-300 flex items-center justify-center"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1521,7 +1521,7 @@ export default function FleetDirectoryDesk() {
         {activeTab === 'pending' && (
           <>
             {filteredPending.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">
+              <div className="bg-white dark:bg-[#1E1F20] rounded-2xl border border-slate-200 dark:border-[#3C4043] p-8 text-center text-xs text-slate-500 dark:text-[#9AA0A6]">
                 No pending attachments match your filters.
               </div>
             ) : viewMode === 'cards' ? (
@@ -1529,12 +1529,12 @@ export default function FleetDirectoryDesk() {
                 {filteredPending.map((lead) => (
                   <article
                     key={lead.key}
-                    className="bg-white rounded-2xl border border-amber-200 p-4 flex flex-col justify-between gap-3"
+                    className="bg-white dark:bg-[#1E1F20] rounded-2xl border border-amber-200 dark:border-amber-800/60 p-4 flex flex-col justify-between gap-3"
                   >
                     <header className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <h2 className="font-bold text-sm text-slate-900 truncate">{lead.name}</h2>
-                        <p className="text-xs font-mono text-slate-500">
+                        <h2 className="font-bold text-sm text-slate-900 dark:text-[#E3E3E3] truncate">{lead.name}</h2>
+                        <p className="text-xs font-mono text-slate-500 dark:text-[#9AA0A6]">
                           +91 {lead.phone}
                           {lead.dateLabel ? ` · ${lead.dateLabel}` : ''}
                         </p>
@@ -1543,7 +1543,7 @@ export default function FleetDirectoryDesk() {
                         <button
                           type="button"
                           onClick={() => openDocViewer(lead, 0)}
-                          className="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 inline-flex items-center gap-1"
+                          className="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-[#0842A0]/35 hover:bg-blue-100 dark:hover:bg-[#0842A0]/75 text-blue-700 dark:text-[#A8C7FA] inline-flex items-center gap-1"
                         >
                           {getRecordPhotos(lead).length > 0 ? (
                             <>
@@ -1559,13 +1559,13 @@ export default function FleetDirectoryDesk() {
                     </header>
 
                     <div className="space-y-2 text-xs">
-                      <div className="flex items-center gap-1 text-slate-700">
+                      <div className="flex items-center gap-1 text-slate-700 dark:text-[#C4C7C5]">
                         <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                         <span className="font-semibold">{lead.area}</span>
                         {lead.pincode && (
                           <>
-                            <span className="text-slate-400">·</span>
-                            <span className="font-mono text-[11px] text-slate-500">{lead.pincode}</span>
+                            <span className="text-slate-400 dark:text-[#9AA0A6]">·</span>
+                            <span className="font-mono text-[11px] text-slate-500 dark:text-[#9AA0A6]">{lead.pincode}</span>
                           </>
                         )}
                       </div>
@@ -1577,16 +1577,16 @@ export default function FleetDirectoryDesk() {
                               key={photo.key}
                               type="button"
                               onClick={() => openDocViewer(lead, idx)}
-                              className="group inline-flex items-center gap-1.5 pr-2 pl-1 py-0.5 rounded-lg border border-slate-200 bg-slate-50 hover:border-blue-400 hover:bg-blue-50 transition-colors"
+                              className="group inline-flex items-center gap-1.5 pr-2 pl-1 py-0.5 rounded-lg border border-slate-200 dark:border-[#3C4043] bg-slate-50 dark:bg-[#242628] hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-[#0842A0]/45 transition-colors"
                               title={`View ${photo.fullLabel}`}
                             >
                               <img
                                 src={photo.url}
                                 alt={`${lead.name} ${photo.fullLabel}`}
                                 loading="lazy"
-                                className="w-6 h-6 rounded object-cover bg-slate-200"
+                                className="w-6 h-6 rounded object-cover bg-slate-200 dark:bg-[#303235]"
                               />
-                              <span className="text-[11px] font-bold text-slate-700 group-hover:text-blue-700">
+                              <span className="text-[11px] font-bold text-slate-700 dark:text-[#C4C7C5] group-hover:text-blue-700">
                                 {photo.label}
                               </span>
                             </button>
@@ -1599,18 +1599,18 @@ export default function FleetDirectoryDesk() {
                           {lead.vehicles.map((v, i) => (
                             <div
                               key={i}
-                              className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200"
+                              className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043]"
                             >
                               <div className="min-w-0">
-                                <div className="font-bold text-blue-800 truncate">{v.model}</div>
+                                <div className="font-bold text-blue-800 dark:text-[#D3E3FD] truncate">{v.model}</div>
                                 {(v.boardType || v.carrier) && (
-                                  <div className="text-[11px] text-slate-500">
+                                  <div className="text-[11px] text-slate-500 dark:text-[#9AA0A6]">
                                     {[v.boardType, v.carrier].filter(Boolean).join(' · ')}
                                   </div>
                                 )}
                               </div>
                               {v.plate && (
-                                <span className="shrink-0 font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-950 border border-amber-300">
+                                <span className="shrink-0 font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/45 text-amber-950 dark:text-amber-200 border border-amber-300 dark:border-amber-700/60">
                                   {v.plate}
                                 </span>
                               )}
@@ -1618,24 +1618,24 @@ export default function FleetDirectoryDesk() {
                           ))}
                         </div>
                       ) : (
-                        <div className="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200">
-                          <div className="font-bold text-slate-800">Acting Driver</div>
+                        <div className="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043]">
+                          <div className="font-bold text-slate-800 dark:text-[#E3E3E3]">Acting Driver</div>
                           {lead.extraNotes && (
-                            <div className="text-[11px] text-slate-500 mt-0.5">{lead.extraNotes}</div>
+                            <div className="text-[11px] text-slate-500 dark:text-[#9AA0A6] mt-0.5">{lead.extraNotes}</div>
                           )}
                         </div>
                       )}
 
                       {!lead.isActing && lead.extraNotes && (
-                        <p className="text-[11px] text-slate-500">{lead.extraNotes}</p>
+                        <p className="text-[11px] text-slate-500 dark:text-[#9AA0A6]">{lead.extraNotes}</p>
                       )}
                     </div>
 
-                    <footer className="flex items-center justify-between gap-1.5 pt-2 border-t border-slate-100">
+                    <footer className="flex items-center justify-between gap-1.5 pt-2 border-t border-slate-100 dark:border-[#2E3134]">
                       <div className="flex items-center gap-1.5">
                         <a
                           href={`tel:+91${lead.phone}`}
-                          className="min-h-[38px] px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center gap-1"
+                          className="min-h-[38px] px-2.5 rounded-lg bg-slate-100 dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#383B3F] text-slate-800 dark:text-[#E3E3E3] text-xs font-bold inline-flex items-center gap-1"
                         >
                           <Phone className="w-3.5 h-3.5" /> Call
                         </a>
@@ -1643,7 +1643,7 @@ export default function FleetDirectoryDesk() {
                           href={buildWaLink(lead.phone)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="min-h-[38px] px-2.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold inline-flex items-center gap-1"
+                          className="min-h-[38px] px-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/45 hover:bg-emerald-100 dark:hover:bg-emerald-950/85 text-emerald-800 dark:text-emerald-200 text-xs font-bold inline-flex items-center gap-1"
                         >
                           <MessageCircle className="w-3.5 h-3.5" /> WA
                         </a>
@@ -1653,7 +1653,7 @@ export default function FleetDirectoryDesk() {
                         <button
                           type="button"
                           onClick={() => handleDismissLead(lead)}
-                          className="min-h-[38px] px-2.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold"
+                          className="min-h-[38px] px-2.5 rounded-lg bg-red-50 dark:bg-red-950/45 hover:bg-red-100 dark:hover:bg-red-950/85 text-red-700 dark:text-red-300 text-xs font-bold"
                         >
                           Dismiss
                         </button>
@@ -1670,42 +1670,42 @@ export default function FleetDirectoryDesk() {
                 ))}
               </div>
             ) : (
-              <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+              <div className="bg-white dark:bg-[#1E1F20] rounded-2xl border border-slate-200 dark:border-[#3C4043] overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-500">
+                    <tr className="bg-slate-50 dark:bg-[#242628] border-b border-slate-200 dark:border-[#3C4043] text-[11px] uppercase text-slate-500 dark:text-[#9AA0A6]">
                       <th scope="col" className="py-2.5 px-3 font-bold">Applicant</th>
                       <th scope="col" className="py-2.5 px-3 font-bold">Vehicle &amp; Plate</th>
                       <th scope="col" className="py-2.5 px-3 font-bold">Location</th>
                       <th scope="col" className="py-2.5 px-3 font-bold text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-[#2E3134]">
                     {filteredPending.map((lead) => (
-                      <tr key={lead.key} className="hover:bg-slate-50">
+                      <tr key={lead.key} className="hover:bg-slate-50 dark:hover:bg-[#282A2C]">
                         <td className="py-2.5 px-3">
-                          <div className="font-bold text-slate-900">{lead.name}</div>
-                          <div className="font-mono text-slate-500">+91 {lead.phone}</div>
+                          <div className="font-bold text-slate-900 dark:text-[#E3E3E3]">{lead.name}</div>
+                          <div className="font-mono text-slate-500 dark:text-[#9AA0A6]">+91 {lead.phone}</div>
                         </td>
                         <td className="py-2.5 px-3">
                           {lead.vehicles.length > 0 ? (
                             lead.vehicles.map((v, i) => (
                               <div key={i} className="flex items-center gap-1.5 flex-wrap">
-                                <span className="font-bold text-blue-800">{v.model}</span>
+                                <span className="font-bold text-blue-800 dark:text-[#D3E3FD]">{v.model}</span>
                                 {v.plate && (
-                                  <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200">
+                                  <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/45 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
                                     {v.plate}
                                   </span>
                                 )}
                               </div>
                             ))
                           ) : (
-                            <span className="font-semibold text-slate-700">Acting Driver</span>
+                            <span className="font-semibold text-slate-700 dark:text-[#C4C7C5]">Acting Driver</span>
                           )}
                         </td>
                         <td className="py-2.5 px-3">
-                          <div className="font-semibold text-slate-800">{lead.area}</div>
-                          {lead.pincode && <div className="font-mono text-[11px] text-slate-500">{lead.pincode}</div>}
+                          <div className="font-semibold text-slate-800 dark:text-[#E3E3E3]">{lead.area}</div>
+                          {lead.pincode && <div className="font-mono text-[11px] text-slate-500 dark:text-[#9AA0A6]">{lead.pincode}</div>}
                         </td>
                         <td className="py-2.5 px-3">
                           <div className="flex items-center justify-end gap-1">
@@ -1714,7 +1714,7 @@ export default function FleetDirectoryDesk() {
                                 type="button"
                                 onClick={() => openDocViewer(lead, 0)}
                                 aria-label={`View documents for ${lead.name}`}
-                                className="min-h-[34px] px-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold inline-flex items-center gap-1"
+                                className="min-h-[34px] px-2 rounded-lg bg-indigo-50 dark:bg-indigo-950/45 hover:bg-indigo-100 dark:hover:bg-indigo-950/85 text-indigo-700 dark:text-indigo-300 font-bold inline-flex items-center gap-1"
                               >
                                 <ImageIcon className="w-3.5 h-3.5" />
                                 <span>{getRecordPhotos(lead).length || 'Drive'}</span>
@@ -1746,7 +1746,7 @@ export default function FleetDirectoryDesk() {
                             <button
                               type="button"
                               onClick={() => handleDismissLead(lead)}
-                              className="min-h-[34px] px-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-bold"
+                              className="min-h-[34px] px-2 rounded-lg bg-red-50 dark:bg-red-950/45 hover:bg-red-100 dark:hover:bg-red-950/85 text-red-700 dark:text-red-300 font-bold"
                             >
                               Dismiss
                             </button>
@@ -1770,16 +1770,16 @@ export default function FleetDirectoryDesk() {
           aria-labelledby="driver-modal-title"
           className="fixed inset-0 z-50 bg-slate-950/60 flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[90dvh] overflow-y-auto">
-            <div className="sticky top-0 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-              <h2 id="driver-modal-title" className="font-bold text-sm text-slate-900">
+          <div className="bg-white dark:bg-[#1E1F20] w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[90dvh] overflow-y-auto">
+            <div className="sticky top-0 bg-white dark:bg-[#1E1F20] border-b border-slate-200 dark:border-[#3C4043] px-4 py-3 flex items-center justify-between">
+              <h2 id="driver-modal-title" className="font-bold text-sm text-slate-900 dark:text-[#E3E3E3]">
                 {editingDriverId ? 'Edit Driver' : 'Add Driver'}
               </h2>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
                 aria-label="Close"
-                className="min-h-[36px] min-w-[36px] rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center"
+                className="min-h-[36px] min-w-[36px] rounded-lg bg-slate-100 dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#383B3F] text-slate-600 dark:text-[#C4C7C5] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1788,7 +1788,7 @@ export default function FleetDirectoryDesk() {
             <form onSubmit={handleSaveDriver} className="p-4 space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="drv-name" className="block text-xs font-bold text-slate-700 mb-1">
+                  <label htmlFor="drv-name" className="block text-xs font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">
                     Driver Name *
                   </label>
                   <input
@@ -1797,12 +1797,12 @@ export default function FleetDirectoryDesk() {
                     required
                     value={formState.name}
                     onChange={(e) => setFormState((p) => ({ ...p, name: e.target.value }))}
-                    className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 text-base sm:text-sm"
+                    className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-[#4A4E52] text-base sm:text-sm"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="drv-phone" className="block text-xs font-bold text-slate-700 mb-1">
+                  <label htmlFor="drv-phone" className="block text-xs font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">
                     10-Digit Mobile *
                   </label>
                   <input
@@ -1813,12 +1813,12 @@ export default function FleetDirectoryDesk() {
                     pattern="\d{10}"
                     value={formState.phone}
                     onChange={(e) => setFormState((p) => ({ ...p, phone: cleanPhone(e.target.value) }))}
-                    className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 font-mono text-base sm:text-sm"
+                    className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-[#4A4E52] font-mono text-base sm:text-sm"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="drv-vehicle" className="block text-xs font-bold text-slate-700 mb-1">
+                  <label htmlFor="drv-vehicle" className="block text-xs font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">
                     Vehicle Model
                   </label>
                   <input
@@ -1830,7 +1830,7 @@ export default function FleetDirectoryDesk() {
                       const val = e.target.value;
                       setFormState((p) => ({ ...p, vehicle: val, category: normalizeVehicleCategory(val) }));
                     }}
-                    className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 text-base sm:text-sm"
+                    className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-[#4A4E52] text-base sm:text-sm"
                   />
                   <datalist id="modal-models">
                     {ALL_STANDARDIZED_MODELS.map((m) => (
@@ -1840,14 +1840,14 @@ export default function FleetDirectoryDesk() {
                 </div>
 
                 <div>
-                  <label htmlFor="drv-category" className="block text-xs font-bold text-slate-700 mb-1">
+                  <label htmlFor="drv-category" className="block text-xs font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">
                     Category
                   </label>
                   <select
                     id="drv-category"
                     value={formState.category}
                     onChange={(e) => setFormState((p) => ({ ...p, category: e.target.value }))}
-                    className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-base sm:text-sm"
+                    className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-[#4A4E52] bg-white dark:bg-[#1E1F20] text-base sm:text-sm"
                   >
                     {VEHICLE_CATEGORIES.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -1859,7 +1859,7 @@ export default function FleetDirectoryDesk() {
                 </div>
 
                 <div>
-                  <label htmlFor="drv-plate" className="block text-xs font-bold text-slate-700 mb-1">
+                  <label htmlFor="drv-plate" className="block text-xs font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">
                     Plate Number
                   </label>
                   <input
@@ -1874,12 +1874,12 @@ export default function FleetDirectoryDesk() {
                       }))
                     }
                     placeholder="TN 14 AK 2026"
-                    className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 font-mono uppercase text-base sm:text-sm"
+                    className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-[#4A4E52] font-mono uppercase text-base sm:text-sm"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="drv-area" className="block text-xs font-bold text-slate-700 mb-1">
+                  <label htmlFor="drv-area" className="block text-xs font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">
                     Place / Locality
                   </label>
                   <input
@@ -1893,7 +1893,7 @@ export default function FleetDirectoryDesk() {
                       setFormState((p) => ({ ...p, area: val, pincode: autoPin || p.pincode }));
                     }}
                     placeholder="Tambaram, Pallavaram, Porur…"
-                    className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 text-base sm:text-sm"
+                    className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-[#4A4E52] text-base sm:text-sm"
                   />
                   <datalist id="modal-areas">
                     {ALL_CHENNAI_LOCALITIES.map((loc) => (
@@ -1905,7 +1905,7 @@ export default function FleetDirectoryDesk() {
                 </div>
 
                 <div>
-                  <label htmlFor="drv-pincode" className="block text-xs font-bold text-slate-700 mb-1">
+                  <label htmlFor="drv-pincode" className="block text-xs font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">
                     Pincode
                   </label>
                   <input
@@ -1924,12 +1924,12 @@ export default function FleetDirectoryDesk() {
                       }));
                     }}
                     placeholder="600045"
-                    className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 font-mono text-base sm:text-sm"
+                    className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-[#4A4E52] font-mono text-base sm:text-sm"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="drv-board" className="block text-xs font-bold text-slate-700 mb-1">
+                  <label htmlFor="drv-board" className="block text-xs font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">
                     Board / Carrier
                   </label>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -1938,7 +1938,7 @@ export default function FleetDirectoryDesk() {
                       aria-label="Board Type"
                       value={formState.boardType}
                       onChange={(e) => setFormState((p) => ({ ...p, boardType: e.target.value }))}
-                      className="min-h-[42px] px-2 py-1.5 rounded-xl border border-slate-300 bg-white text-xs"
+                      className="min-h-[42px] px-2 py-1.5 rounded-xl border border-slate-300 dark:border-[#4A4E52] bg-white dark:bg-[#1E1F20] text-xs"
                     >
                       <option value="Yellow Board">Yellow Board</option>
                       <option value="White Board">White Board</option>
@@ -1948,7 +1948,7 @@ export default function FleetDirectoryDesk() {
                       aria-label="Carrier"
                       value={formState.carrier}
                       onChange={(e) => setFormState((p) => ({ ...p, carrier: e.target.value }))}
-                      className="min-h-[42px] px-2 py-1.5 rounded-xl border border-slate-300 bg-white text-xs"
+                      className="min-h-[42px] px-2 py-1.5 rounded-xl border border-slate-300 dark:border-[#4A4E52] bg-white dark:bg-[#1E1F20] text-xs"
                     >
                       <option value="With Carrier">With Carrier</option>
                       <option value="No Carrier">No Carrier</option>
@@ -1959,7 +1959,7 @@ export default function FleetDirectoryDesk() {
               </div>
 
               <div>
-                <label htmlFor="drv-notes" className="block text-xs font-bold text-slate-700 mb-1">
+                <label htmlFor="drv-notes" className="block text-xs font-bold text-slate-700 dark:text-[#C4C7C5] mb-1">
                   Notes
                 </label>
                 <input
@@ -1968,16 +1968,16 @@ export default function FleetDirectoryDesk() {
                   value={formState.notes}
                   onChange={(e) => setFormState((p) => ({ ...p, notes: e.target.value }))}
                   placeholder="Optional notes"
-                  className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 text-base sm:text-sm"
+                  className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-[#4A4E52] text-base sm:text-sm"
                 />
               </div>
 
               {/* Documents & Photos Section */}
-              <div className="pt-2 border-t border-slate-100 space-y-2.5">
+              <div className="pt-2 border-t border-slate-100 dark:border-[#2E3134] space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-700">Attached Photos (DL, RC, Car)</span>
+                  <span className="text-xs font-bold text-slate-700 dark:text-[#C4C7C5]">Attached Photos (DL, RC, Car)</span>
                   {uploadingDoc && (
-                    <span className="text-[11px] font-semibold text-blue-600">
+                    <span className="text-[11px] font-semibold text-blue-600 dark:text-[#A8C7FA]">
                       Uploading {uploadingDoc.toUpperCase()}…
                     </span>
                   )}
@@ -1993,10 +1993,10 @@ export default function FleetDirectoryDesk() {
                     return (
                       <div
                         key={doc.key}
-                        className="rounded-xl border border-slate-200 bg-slate-50 p-2 flex flex-col items-center gap-1.5 text-center"
+                        className="rounded-xl border border-slate-200 dark:border-[#3C4043] bg-slate-50 dark:bg-[#242628] p-2 flex flex-col items-center gap-1.5 text-center"
                       >
                         {url ? (
-                          <div className="relative w-full h-16 rounded-lg overflow-hidden bg-slate-200">
+                          <div className="relative w-full h-16 rounded-lg overflow-hidden bg-slate-200 dark:bg-[#303235]">
                             <img
                               src={url}
                               alt={doc.label}
@@ -2013,12 +2013,12 @@ export default function FleetDirectoryDesk() {
                             </button>
                           </div>
                         ) : (
-                          <div className="w-full h-16 rounded-lg border border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-400">
+                          <div className="w-full h-16 rounded-lg border border-dashed border-slate-300 dark:border-[#4A4E52] flex flex-col items-center justify-center text-slate-400 dark:text-[#9AA0A6]">
                             <ImageIcon className="w-4 h-4" />
                             <span className="text-[10px] mt-0.5">No photo</span>
                           </div>
                         )}
-                        <label className="w-full cursor-pointer text-[11px] font-bold py-1 px-2 rounded-lg bg-white border border-slate-200 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 inline-flex items-center justify-center gap-1">
+                        <label className="w-full cursor-pointer text-[11px] font-bold py-1 px-2 rounded-lg bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] hover:bg-blue-50 dark:hover:bg-[#0842A0]/45 hover:text-blue-700 dark:hover:text-[#C2D7FC] hover:border-blue-300 dark:hover:border-[#A8C7FA]/55 inline-flex items-center justify-center gap-1">
                           <Upload className="w-3 h-3" />
                           <span>{url ? 'Replace' : doc.label}</span>
                           <input
@@ -2039,7 +2039,7 @@ export default function FleetDirectoryDesk() {
                 </div>
 
                 <div>
-                  <label htmlFor="drv-drive-url" className="block text-[11px] font-bold text-slate-600 mb-1">
+                  <label htmlFor="drv-drive-url" className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">
                     Google Drive Folder Link (Optional)
                   </label>
                   <input
@@ -2048,16 +2048,16 @@ export default function FleetDirectoryDesk() {
                     value={formState.driveFolderUrl}
                     onChange={(e) => setFormState((p) => ({ ...p, driveFolderUrl: e.target.value }))}
                     placeholder="https://drive.google.com/drive/folders/…"
-                    className="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-300 text-xs"
+                    className="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-[#4A4E52] text-xs"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-[#2E3134]">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="min-h-[40px] px-4 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold"
+                  className="min-h-[40px] px-4 rounded-xl bg-slate-100 dark:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] text-xs font-bold"
                 >
                   Cancel
                 </button>
@@ -2085,15 +2085,15 @@ export default function FleetDirectoryDesk() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]"
+            className="bg-white dark:bg-[#1E1F20] w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]"
           >
-            <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-3">
+            <div className="px-4 py-3 border-b border-slate-200 dark:border-[#3C4043] flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <h2 id="doc-viewer-title" className="font-bold text-sm text-slate-900 truncate">
+                <h2 id="doc-viewer-title" className="font-bold text-sm text-slate-900 dark:text-[#E3E3E3] truncate">
                   {docViewer.title}
                 </h2>
                 {docViewer.subtitle && (
-                  <p className="text-xs text-slate-500 truncate">{docViewer.subtitle}</p>
+                  <p className="text-xs text-slate-500 dark:text-[#9AA0A6] truncate">{docViewer.subtitle}</p>
                 )}
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -2102,7 +2102,7 @@ export default function FleetDirectoryDesk() {
                     href={docViewer.driveFolderUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[34px] px-3 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold inline-flex items-center gap-1.5"
+                    className="min-h-[34px] px-3 rounded-lg bg-blue-50 dark:bg-[#0842A0]/35 hover:bg-blue-100 dark:hover:bg-[#0842A0]/75 text-blue-700 dark:text-[#A8C7FA] text-xs font-bold inline-flex items-center gap-1.5"
                   >
                     <FolderOpen className="w-3.5 h-3.5" /> Open Drive
                   </a>
@@ -2111,7 +2111,7 @@ export default function FleetDirectoryDesk() {
                   type="button"
                   onClick={() => setDocViewer(null)}
                   aria-label="Close viewer"
-                  className="min-h-[34px] min-w-[34px] rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center"
+                  className="min-h-[34px] min-w-[34px] rounded-lg bg-slate-100 dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#383B3F] text-slate-700 dark:text-[#C4C7C5] flex items-center justify-center"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -2130,7 +2130,7 @@ export default function FleetDirectoryDesk() {
                         className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${
                           docViewer.activeIndex === idx
                             ? 'bg-slate-900 text-white border-slate-900'
-                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                            : 'bg-slate-50 dark:bg-[#242628] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043] hover:bg-slate-100 dark:hover:bg-[#303235]'
                         }`}
                       >
                         {photo.fullLabel}
@@ -2139,7 +2139,7 @@ export default function FleetDirectoryDesk() {
                   </div>
                 )}
 
-                <div className="bg-slate-100 rounded-xl border border-slate-200 p-2 flex items-center justify-center min-h-[260px] max-h-[62dvh]">
+                <div className="bg-slate-100 dark:bg-[#282A2C] rounded-xl border border-slate-200 dark:border-[#3C4043] p-2 flex items-center justify-center min-h-[260px] max-h-[62dvh]">
                   <img
                     src={docViewer.photos[docViewer.activeIndex]?.url}
                     alt={docViewer.photos[docViewer.activeIndex]?.fullLabel || 'Attached document'}
@@ -2147,22 +2147,22 @@ export default function FleetDirectoryDesk() {
                   />
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-slate-500">
-                  <span className="font-semibold text-slate-700">
+                <div className="flex items-center justify-between text-xs text-slate-500 dark:text-[#9AA0A6]">
+                  <span className="font-semibold text-slate-700 dark:text-[#C4C7C5]">
                     {docViewer.photos[docViewer.activeIndex]?.fullLabel}
                   </span>
                   <a
                     href={docViewer.photos[docViewer.activeIndex]?.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-bold text-blue-600 hover:underline"
+                    className="inline-flex items-center gap-1 font-bold text-blue-600 dark:text-[#A8C7FA] hover:underline"
                   >
                     Open Full Size <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 </div>
               </div>
             ) : (
-              <div className="p-8 text-center text-xs text-slate-500 space-y-3">
+              <div className="p-8 text-center text-xs text-slate-500 dark:text-[#9AA0A6] space-y-3">
                 <p>No direct photos attached yet for this driver.</p>
                 {docViewer.driveFolderUrl && (
                   <a
