@@ -6,6 +6,7 @@ import WhatsAppIcon from "../../components/WhatsAppIcon.astro";
 import TempoQuotationEngine from "../../components/TempoQuotationEngine.jsx";
 import GoogleRatingBadge from "../../components/GoogleRatingBadge.astro";
 import Reviews from "../../components/Reviews.astro";
+import TollAndPermitReference from "../../components/TollAndPermitReference.astro";
 import OptimizedImage from "../../components/OptimizedImage.astro";
 import HeroVisualCard from "../../components/HeroVisualCard.astro";
 import { WHATSAPP_CONFIG } from "../../utils/whatsapp";
@@ -1115,7 +1116,7 @@ const schema = {
         </div>
 
         <p class="mt-5 text-xs text-m3-on-surface-variant text-center">
-          Standard 300 km/day minimum for outstation • Garage-to-garage distance • Highway FASTag tolls &amp; interstate permits at actual receipts • GST invoices available.
+          Standard 300 km/day minimum for outstation • Doorstep-to-doorstep odometer billing • ₹0 night driving extra charge • Highway FASTag tolls &amp; interstate permits at actual receipts • GST invoices available.
         </p>
       </div>
     </section>
@@ -1355,6 +1356,9 @@ const schema = {
 
     <!-- SECTION 4.5: VERIFIED GOOGLE MAPS CUSTOMER REVIEWS -->
     <Reviews />
+
+    <!-- SECTION 4.8: CRAWLABLE NHAI TOLL, STATE PERMIT & MULTI-CITY CIRCUIT REFERENCE -->
+    <TollAndPermitReference focus="tempo" />
 
     <!-- SECTION 5: TOP 7 PASSENGER FAQS -->
     <section id="faq-section" class="py-10 sm:py-16 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">

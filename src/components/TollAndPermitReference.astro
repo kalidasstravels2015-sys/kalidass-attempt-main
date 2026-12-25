@@ -1,0 +1,310 @@
+---
+/**
+ * Shared Crawlable NHAI FASTag Toll, South India Interstate Permit & Multi-City Circuit Reference
+ *
+ * Single Source of Truth backed by:
+ *   - src/lib/tollCorridors.js (All 64 NHAI corridors + 5 Parivahan state permit schedules)
+ *   - src/data/verifiedMultiCityCircuits.js (6 Google Routes verified multi-stop circuits)
+ *
+ * Designed for both human travelers and AI search crawlers (ChatGPT Search / OAI-SearchBot / Bingbot):
+ *   - 100% SSR HTML (zero client JS required to read every table row)
+ *   - Top 12 corridors visible by default; remaining corridors inside native <details> for clean mobile UX
+ */
+import {
+  getAllTollCorridors,
+  getAllStatePermitSchedules,
+} from '../lib/tollCorridors.js';
+import { VERIFIED_MULTI_CITY_CIRCUITS } from '../data/verifiedMultiCityCircuits.js';
+
+interface Props {
+  focus?: 'tempo' | 'car' | 'all';
+  sectionId?: string;
+}
+
+const { focus = 'all', sectionId = 'toll-and-permit-reference' } = Astro.props;
+
+const allCorridors = getAllTollCorridors();
+const statePermits = getAllStatePermitSchedules();
+const topCorridors = allCorridors.slice(0, 12);
+const moreCorridors = allCorridors.slice(12);
+
+const fmt = (n: number) => `₹${Math.round(Number(n || 0)).toLocaleString('en-IN')}`;
+---
+
+<section id={sectionId} class="py-10 sm:py-16 bg-m3-surface-container-low border-t border-m3-outline-variant/50">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+    <!-- Section Header -->
+    <div class="max-w-3xl">
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#0B57D0]/10 text-[#0B57D0] mb-3">
+        NHAI FASTag &amp; Parivahan Verified Reference
+      </span>
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-m3-on-surface tracking-tight">
+        Exact NHAI FASTag Tolls, State Permits &amp; Multi-City Route Tariffs from Chennai
+      </h2>
+      <p class="mt-2 text-sm sm:text-base text-m3-on-surface-variant">
+        Upfront corridor distances, highway toll plaza totals, and South India interstate border entry permits for Cars, SUVs, Tempo Travellers, and Force Urbania. For any custom multi-stop route, use our{' '}
+        <a href="/calculator/" class="font-semibold text-[#0B57D0] underline hover:text-[#0842A0]">live Google Routes Fare Calculator</a>{' '}
+        or{' '}
+        <a href="/toll-and-permit/" class="font-semibold text-[#0B57D0] underline hover:text-[#0842A0]">Toll &amp; Permit Finder</a>.
+      </p>
+    </div>
+
+    <!-- 1. Explicit Billing & Dispatch Policy Box -->
+    <div class="rounded-2xl bg-white border border-m3-outline-variant/70 p-5 sm:p-6 shadow-sm">
+      <h3 class="text-base sm:text-lg font-bold text-m3-on-surface mb-3">
+        Official Kalidass Travels Billing &amp; Dispatch Policy (No Hidden Extras)
+      </h3>
+      <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+        <div class="p-3 rounded-xl bg-m3-surface-container-low/70">
+          <dt class="font-bold text-m3-on-surface">Distance Billing</dt>
+          <dd class="text-m3-on-surface-variant mt-1">
+            <strong>Doorstep-to-doorstep odometer reading</strong> (never garage-to-garage). Fuel &amp; AC included.
+          </dd>
+        </div>
+        <div class="p-3 rounded-xl bg-m3-surface-container-low/70">
+          <dt class="font-bold text-m3-on-surface">Night Driving Charge</dt>
+          <dd class="text-m3-on-surface-variant mt-1">
+            <strong>₹0 extra night driving fee</strong> on all outstation cabs, Tempo Travellers &amp; tour packages.
+          </dd>
+        </div>
+        <div class="p-3 rounded-xl bg-m3-surface-container-low/70">
+          <dt class="font-bold text-m3-on-surface">Refundable Advance</dt>
+          <dd class="text-m3-on-surface-variant mt-1">
+            <strong>₹500</strong> for Cars (≤7 seats) • <strong>₹1,000</strong> for Tempo Traveller / Urbania via UPI (<code>saravn.appu@okhdfcbank</code>). 100% deducted from final bill; free cancellation 6h+ prior.
+          </dd>
+        </div>
+        <div class="p-3 rounded-xl bg-m3-surface-container-low/70">
+          <dt class="font-bold text-m3-on-surface">24/7 Primary Dispatch</dt>
+          <dd class="text-m3-on-surface-variant mt-1">
+            Call <a href="tel:+918939539211" class="font-bold text-[#0B57D0] hover:underline">+91 89395 39211</a> •{' '}
+            <a href="https://wa.me/918939539211" class="font-bold text-emerald-700 hover:underline">WhatsApp Desk</a>
+            <br />
+            <span class="text-xs">Alt: +91 63819 39769 / +91 90923 03060</span>
+          </dd>
+        </div>
+      </dl>
+    </div>
+
+    <!-- 2. 6 Pre-Computed Multi-City South India Circuits (Google Routes Verified) -->
+    <div class="rounded-2xl bg-white border border-m3-outline-variant/70 overflow-hidden shadow-sm">
+      <div class="px-5 py-4 border-b border-m3-outline-variant/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-m3-on-surface">
+            Popular Multi-City South India Circuits (Google Routes Verified)
+          </h3>
+          <p class="text-xs sm:text-sm text-m3-on-surface-variant">
+            Includes exact road distance, total FASTag toll plazas, interstate entry permit, and estimated all-in trip cost (excluding parking at actuals).
+          </p>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="bg-m3-surface-container-high/70 text-m3-on-surface">
+            <tr>
+              <th class="px-4 py-3 font-bold">Multi-City Round-Trip Circuit</th>
+              <th class="px-3 py-3 font-bold whitespace-nowrap">Days</th>
+              <th class="px-3 py-3 font-bold whitespace-nowrap">Google Km</th>
+              <th class="px-3 py-3 font-bold whitespace-nowrap">FASTag Tolls</th>
+              <th class="px-3 py-3 font-bold whitespace-nowrap">State Permit</th>
+              {focus !== 'tempo' && (
+                <th class="px-3 py-3 font-bold whitespace-nowrap">Sedan All-In Est.</th>
+              )}
+              {focus !== 'car' && (
+                <th class="px-3 py-3 font-bold whitespace-nowrap">12S Tempo All-In Est.</th>
+              )}
+              <th class="px-3 py-3 font-bold whitespace-nowrap">Quote</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-m3-outline-variant/40">
+            {VERIFIED_MULTI_CITY_CIRCUITS.map((c) => (
+              <tr class="hover:bg-m3-surface-container-low/50">
+                <td class="px-4 py-3 font-semibold text-m3-on-surface">{c.title}</td>
+                <td class="px-3 py-3 whitespace-nowrap">{c.days} Days</td>
+                <td class="px-3 py-3 whitespace-nowrap font-medium">{c.googleRouteKm.toLocaleString('en-IN')} km</td>
+                <td class="px-3 py-3 whitespace-nowrap">
+                  {fmt(focus === 'tempo' ? c.tempoTollInr : c.carTollInr)} ({c.plazaCount} plazas)
+                </td>
+                <td class="px-3 py-3 whitespace-nowrap">
+                  {c.states.length === 0 ? (
+                    <span class="text-m3-on-surface-variant">₹0 (TN)</span>
+                  ) : focus === 'tempo' ? (
+                    <span>{fmt(c.tempoPermitInr)} ({c.states.join('+')})</span>
+                  ) : focus === 'car' ? (
+                    <span>{fmt(c.carPermitInr)} ({c.states.join('+')})</span>
+                  ) : (
+                    <span>Car {fmt(c.carPermitInr)} / Tempo {fmt(c.tempoPermitInr)} ({c.states.join('+')})</span>
+                  )}
+                </td>
+                {focus !== 'tempo' && (
+                  <td class="px-3 py-3 whitespace-nowrap font-bold text-m3-on-surface">
+                    {fmt(c.sedanAllInEstInr)}
+                  </td>
+                )}
+                {focus !== 'car' && (
+                  <td class="px-3 py-3 whitespace-nowrap font-bold text-[#0B57D0]">
+                    {fmt(c.tempo12AllInEstInr)}
+                  </td>
+                )}
+                <td class="px-3 py-3 whitespace-nowrap">
+                  <a
+                    href={`/?tab=outstation&stops=${encodeURIComponent(c.stopsCsv)}&days=${c.days}&vehicle=${focus === 'tempo' ? 'Tempo+Traveller' : 'Swift+Dzire'}`}
+                    class="font-semibold text-[#0B57D0] hover:underline"
+                  >
+                    Live Quote →
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 3. South India Interstate Border Permit Schedule (5 States) -->
+    <div class="rounded-2xl bg-white border border-m3-outline-variant/70 overflow-hidden shadow-sm">
+      <div class="px-5 py-4 border-b border-m3-outline-variant/60">
+        <h3 class="text-base sm:text-lg font-bold text-m3-on-surface">
+          South India Interstate Border Entry Permit Charges (TN-Registered Commercial Vehicles)
+        </h3>
+        <p class="text-xs sm:text-sm text-m3-on-surface-variant">
+          Official Parivahan CheckPost commercial entry tax schedules when crossing from Tamil Nadu into neighboring states.
+        </p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="bg-m3-surface-container-high/70 text-m3-on-surface">
+            <tr>
+              <th class="px-4 py-3 font-bold">State / UT</th>
+              <th class="px-3 py-3 font-bold whitespace-nowrap">Validity</th>
+              <th class="px-3 py-3 font-bold whitespace-nowrap">Sedan (4+1)</th>
+              <th class="px-3 py-3 font-bold whitespace-nowrap">SUV / Ertiga (6+1)</th>
+              <th class="px-3 py-3 font-bold whitespace-nowrap">Innova / Crysta</th>
+              <th class="px-3 py-3 font-bold whitespace-nowrap">12–14S Tempo</th>
+              <th class="px-3 py-3 font-bold whitespace-nowrap">17S / Urbania</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-m3-outline-variant/40">
+            {statePermits.map((st) => (
+              <tr class="hover:bg-m3-surface-container-low/50">
+                <td class="px-4 py-3 font-semibold text-m3-on-surface">
+                  {st.stateName} ({st.code})
+                </td>
+                <td class="px-3 py-3 whitespace-nowrap text-m3-on-surface-variant">
+                  {st.validityDays === 1 ? 'Per Day' : `${st.validityDays} Days`}
+                </td>
+                <td class="px-3 py-3 whitespace-nowrap font-medium">{fmt(st.rates.sedan)}</td>
+                <td class="px-3 py-3 whitespace-nowrap font-medium">{fmt(st.rates.suv)}</td>
+                <td class="px-3 py-3 whitespace-nowrap font-medium">{fmt(st.rates.muv)}</td>
+                <td class="px-3 py-3 whitespace-nowrap font-bold text-[#0B57D0]">{fmt(st.rates.tempo)}</td>
+                <td class="px-3 py-3 whitespace-nowrap font-bold text-[#0B57D0]">{fmt(st.rates.coach)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 4. All 64 NHAI Highway Corridors from Chennai (Top 12 Visible + Native <details> for Remaining) -->
+    <div class="rounded-2xl bg-white border border-m3-outline-variant/70 overflow-hidden shadow-sm">
+      <div class="px-5 py-4 border-b border-m3-outline-variant/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-m3-on-surface">
+            NHAI FASTag Toll &amp; Distance Catalog ({allCorridors.length} Corridors from Chennai)
+          </h3>
+          <p class="text-xs sm:text-sm text-m3-on-surface-variant">
+            Verified round-trip road distances, one-way toll plaza counts, FASTag round-trip toll estimates (Car vs. 12–14S Tempo Traveller), and applicable state permits.
+          </p>
+        </div>
+        <a href="/toll-and-permit/" class="text-xs sm:text-sm font-bold text-[#0B57D0] hover:underline whitespace-nowrap">
+          Open Interactive Toll Finder →
+        </a>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="bg-m3-surface-container-high/70 text-m3-on-surface">
+            <tr>
+              <th class="px-4 py-3 font-bold">Corridor from Chennai</th>
+              <th class="px-3 py-3 font-bold whitespace-nowrap">Round-Trip Km</th>
+              <th class="px-3 py-3 font-bold whitespace-nowrap">Plazas (1-Way)</th>
+              <th class="px-3 py-3 font-bold whitespace-nowrap">Car Toll (RT)</th>
+              <th class="px-3 py-3 font-bold whitespace-nowrap">Tempo Toll (RT)</th>
+              <th class="px-3 py-3 font-bold whitespace-nowrap">State Permit</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-m3-outline-variant/40">
+            {topCorridors.map((c) => (
+              <tr class="hover:bg-m3-surface-container-low/50">
+                <td class="px-4 py-2.5 font-semibold text-m3-on-surface">
+                  <a href={`/toll-charges/${c.slug}/`} class="hover:text-[#0B57D0] hover:underline">
+                    {c.title}
+                  </a>
+                </td>
+                <td class="px-3 py-2.5 whitespace-nowrap">{c.roundTripKm.toLocaleString('en-IN')} km</td>
+                <td class="px-3 py-2.5 whitespace-nowrap">{c.plazaCount} plazas</td>
+                <td class="px-3 py-2.5 whitespace-nowrap">
+                  {fmt(c.defaultDays === 1 ? c.totals.carReturn24h : c.totals.carRoundTripMultiDay)}
+                </td>
+                <td class="px-3 py-2.5 whitespace-nowrap font-semibold text-[#0B57D0]">
+                  {fmt(c.defaultDays === 1 ? c.totals.tempoReturn24h : c.totals.tempoRoundTripMultiDay)}
+                </td>
+                <td class="px-3 py-2.5 whitespace-nowrap">
+                  {c.permits?.sedan?.totalPermit > 0
+                    ? `Car ${fmt(c.permits.sedan.totalPermit)} / Tempo ${fmt(c.permits.tempo.totalPermit)} (${c.permits.sedan.stateCodeLabel})`
+                    : '₹0 (TN)'}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {moreCorridors.length > 0 && (
+        <details class="border-t border-m3-outline-variant/60 group">
+          <summary class="cursor-pointer list-none px-5 py-3.5 bg-m3-surface-container-low/60 hover:bg-m3-surface-container-high/60 flex items-center justify-between text-xs sm:text-sm font-bold text-[#0B57D0]">
+            <span>View all {allCorridors.length} NHAI FASTag corridors from Chennai (+{moreCorridors.length} more destinations)</span>
+            <span class="transition-transform group-open:rotate-180">▼</span>
+          </summary>
+          <div class="overflow-x-auto border-t border-m3-outline-variant/40">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead class="bg-m3-surface-container-high/50 text-m3-on-surface">
+                <tr>
+                  <th class="px-4 py-2.5 font-bold">Corridor from Chennai</th>
+                  <th class="px-3 py-2.5 font-bold whitespace-nowrap">Round-Trip Km</th>
+                  <th class="px-3 py-2.5 font-bold whitespace-nowrap">Plazas (1-Way)</th>
+                  <th class="px-3 py-2.5 font-bold whitespace-nowrap">Car Toll (RT)</th>
+                  <th class="px-3 py-2.5 font-bold whitespace-nowrap">Tempo Toll (RT)</th>
+                  <th class="px-3 py-2.5 font-bold whitespace-nowrap">State Permit</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-m3-outline-variant/40">
+                {moreCorridors.map((c) => (
+                  <tr class="hover:bg-m3-surface-container-low/50">
+                    <td class="px-4 py-2 font-medium text-m3-on-surface">
+                      <a href={`/toll-charges/${c.slug}/`} class="hover:text-[#0B57D0] hover:underline">
+                        {c.title}
+                      </a>
+                    </td>
+                    <td class="px-3 py-2 whitespace-nowrap">{c.roundTripKm.toLocaleString('en-IN')} km</td>
+                    <td class="px-3 py-2 whitespace-nowrap">{c.plazaCount} plazas</td>
+                    <td class="px-3 py-2 whitespace-nowrap">
+                      {fmt(c.defaultDays === 1 ? c.totals.carReturn24h : c.totals.carRoundTripMultiDay)}
+                    </td>
+                    <td class="px-3 py-2 whitespace-nowrap font-semibold text-[#0B57D0]">
+                      {fmt(c.defaultDays === 1 ? c.totals.tempoReturn24h : c.totals.tempoRoundTripMultiDay)}
+                    </td>
+                    <td class="px-3 py-2 whitespace-nowrap">
+                      {c.permits?.sedan?.totalPermit > 0
+                        ? `Car ${fmt(c.permits.sedan.totalPermit)} / Tempo ${fmt(c.permits.tempo.totalPermit)} (${c.permits.sedan.stateCodeLabel})`
+                        : '₹0 (TN)'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+    </div>
+  </div>
+</section>

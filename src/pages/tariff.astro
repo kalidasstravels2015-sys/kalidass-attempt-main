@@ -2,6 +2,7 @@
 import Layout from "../layouts/Layout.astro";
 import Breadcrumbs from "../components/SEO/Breadcrumbs.astro";
 import FAQAccordion from "../components/FAQAccordion.astro";
+import TollAndPermitReference from "../components/TollAndPermitReference.astro";
 import tariffConfig from "../data/tariff_config.json";
 import WhatsAppIcon from "../components/WhatsAppIcon.astro";
 import { buildWhatsAppUrl } from "../utils/whatsapp";
@@ -867,6 +868,11 @@ const faqSchema = {
           </div>
         </div>
       </section>
+
+      <!-- NHAI Toll, State Permit & Multi-City Circuit Reference -->
+      <div class="mb-14 rounded-2xl overflow-hidden border border-m3-outline-variant/60">
+        <TollAndPermitReference focus="all" />
+      </div>
 
       <!-- FAQ Section Accordion -->
       <section id="faq" class="mb-14 scroll-mt-40">

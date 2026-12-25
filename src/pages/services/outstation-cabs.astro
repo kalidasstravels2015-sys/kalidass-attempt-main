@@ -5,6 +5,7 @@ import FAQAccordion from '../../components/FAQAccordion.astro';
 import OptimizedImage from '../../components/OptimizedImage.astro';
 import GoogleRatingBadge from '../../components/GoogleRatingBadge.astro';
 import Reviews from '../../components/Reviews.astro';
+import TollAndPermitReference from '../../components/TollAndPermitReference.astro';
 import WhatsAppButton from '../../components/WhatsAppButton.astro';
 import WhatsAppIcon from '../../components/WhatsAppIcon.astro';
 import VehicleCard from '../../components/VehicleCard.astro';
@@ -309,7 +310,7 @@ const outstationFleet = [
 const faqs = [
   {
     q: "How is outstation distance and billing calculated?",
-    a: "Outstation round-trips follow a standard minimum of 250 km per calendar day (300 km for Tempo Traveller). Kilometers are calculated garage-to-garage from Chennai. If you travel 210 km, the minimum 250 km applies; if you travel 330 km, you pay for the exact 330 km."
+    a: "Outstation round-trips follow a standard minimum of 250 km per calendar day (300 km for Tempo Traveller). Kilometers are calculated doorstep-to-doorstep from your pickup location with ₹0 night driving extra charge. If you travel 210 km, the minimum 250 km applies; if you travel 330 km, you pay for the exact 330 km."
   },
   {
     q: "Are highway tolls, parking fees, and driver bata included in the per-km rate?",
@@ -612,10 +613,10 @@ const faqSchema = {
             </span>
             <div class="min-w-0">
               <h4 class="text-xs sm:text-sm font-bold text-m3-on-surface font-heading leading-tight">
-                Honest Odometer Metering — Garage to Garage
+                Honest Odometer Metering — Doorstep to Doorstep
               </h4>
               <p class="text-xs text-m3-on-surface-variant mt-1 leading-relaxed">
-                Clear start and end odometer snapshots shared via WhatsApp. Transparent garage-to-garage distance tracking.
+                Clear start and end odometer snapshots shared via WhatsApp. Transparent doorstep-to-doorstep distance tracking with ₹0 night driving extra charge.
               </p>
             </div>
           </div>
@@ -744,7 +745,7 @@ const faqSchema = {
         </div>
 
         <p class="mt-4 text-xs text-m3-on-surface-variant text-center">
-          Standard minimum 250 km/day (300 km for Tempo) • Garage-to-garage distance • Fuel &amp; AC included • FASTag highway tolls &amp; permits at actuals.
+          Standard minimum 250 km/day (300 km for Tempo) • Doorstep odometer billing • ₹0 night driving charge • Fuel &amp; AC included • FASTag highway tolls &amp; permits at actuals.
         </p>
 
         <!-- SEO/AEO: Visually-hidden fare summary for Google mobile-first index -->
@@ -1027,6 +1028,11 @@ const faqSchema = {
           </div>
         </div>
       </section>
+
+      <!-- 6.5. NHAI TOLL, STATE PERMIT & MULTI-CITY CIRCUIT REFERENCE -->
+      <div class="my-12 rounded-2xl overflow-hidden border border-m3-outline-variant/60">
+        <TollAndPermitReference focus="car" />
+      </div>
 
       <!-- 7. FREQUENTLY ASKED QUESTIONS (Matching Airport FAQ Section) -->
       <section id="faqs" class="max-w-3xl mx-auto my-14 sm:my-20 scroll-mt-28">
