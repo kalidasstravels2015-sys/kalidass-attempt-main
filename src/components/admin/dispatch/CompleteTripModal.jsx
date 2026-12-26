@@ -112,49 +112,47 @@ export default function CompleteTripModal({
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose();
       }}
-      className="p-0 m-auto bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-t-3xl sm:rounded-2xl max-w-md w-full shadow-2xl max-h-[92dvh] overflow-y-auto"
+      className="p-0 m-auto bg-[var(--md-sys-color-surface-container-low)] border border-[var(--md-sys-color-outline-variant)] rounded-[28px] max-w-md w-[calc(100%-24px)] sm:w-full shadow-2xl max-h-[90dvh] overflow-y-auto text-[var(--md-sys-color-on-surface)]"
     >
-      <div className="p-4 sm:p-5 pb-safe space-y-3.5">
-        <div className="w-10 h-1 bg-slate-300 dark:bg-[#3C4043] rounded-full mx-auto sm:hidden" />
-
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#2E3134] pb-3">
+      <div className="p-5 space-y-4">
+        <div className="flex items-center justify-between border-b border-[var(--md-sys-color-outline-variant)] pb-3">
           <div className="min-w-0">
-            <h1 id="close-trip-dialog-title" className="font-extrabold text-base text-slate-900 dark:text-[#E3E3E3]">
-              Close Customer Trip
+            <h1 id="close-trip-dialog-title" className="font-semibold text-base text-[var(--md-sys-color-on-surface)]">
+              Close customer trip
             </h1>
-            <p className="text-[11px] text-slate-500 dark:text-[#9AA0A6] truncate">
-              #{trip.id} • {trip.customerName} • {trip.driverName || 'Driver'}
+            <p className="text-xs text-[var(--md-sys-color-on-surface-variant)] truncate">
+              #{trip.id} · {trip.customerName} · {trip.driverName || 'Driver'}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-slate-100 dark:bg-[#282A2C] text-slate-600 dark:text-[#C4C7C5] flex items-center justify-center shrink-0"
+            className="min-h-[48px] min-w-[48px] rounded-full hover:bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] flex items-center justify-center shrink-0"
             aria-label="Close"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* 1-Tap Driver Link Option */}
-        <div className="bg-blue-50 dark:bg-[#0842A0]/35 border border-blue-200 dark:border-[#A8C7FA]/30 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] font-bold text-blue-950 dark:text-[#D3E3FD]">Want driver to fill &amp; collect?</span>
-          <div className="flex items-center gap-1.5">
+        <div className="bg-[var(--md-sys-color-surface-container)] border border-[var(--md-sys-color-outline-variant)] rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-medium text-[var(--md-sys-color-on-surface)]">Let driver fill &amp; collect?</span>
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => onSendCloseLink?.(trip)}
-              className="min-h-[36px] px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-[11px] font-bold inline-flex items-center gap-1"
+              className="min-h-[44px] px-4 bg-[var(--md-sys-color-primary-container)] hover:brightness-105 text-[var(--md-sys-color-on-primary-container)] rounded-full text-xs font-semibold inline-flex items-center gap-1.5"
             >
-              <Send className="w-3 h-3" />
-              <span>Send Close Link (WA)</span>
+              <Send className="w-3.5 h-3.5" />
+              <span>Send link</span>
             </button>
             <button
               type="button"
               onClick={handleCopy}
-              className="min-h-[36px] px-2.5 py-1 bg-white dark:bg-[#1E1F20] border border-blue-200 dark:border-[#A8C7FA]/30 text-blue-900 dark:text-[#D3E3FD] rounded-lg text-[11px] font-bold inline-flex items-center gap-1"
+              className="min-h-[44px] px-3.5 bg-[var(--md-sys-color-surface-container-high)] border border-[var(--md-sys-color-outline-variant)] text-[var(--md-sys-color-on-surface)] rounded-full text-xs font-semibold inline-flex items-center gap-1.5"
               title="Copy Driver Close Link"
             >
-              {copied ? <Check className="w-3 h-3 text-emerald-700 dark:text-emerald-300" /> : <Copy className="w-3 h-3" />}
+              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copied ? 'Copied' : 'Copy'}</span>
             </button>
           </div>

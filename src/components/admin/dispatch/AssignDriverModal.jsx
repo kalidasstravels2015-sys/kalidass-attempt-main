@@ -452,11 +452,10 @@ export default function AssignDriverModal({
       closedby="any"
       aria-labelledby="assign-driver-dialog-title"
       onClose={handleDialogClose}
-      className="m-0 mt-auto sm:m-auto w-full max-w-2xl h-[92dvh] sm:h-[86dvh] sm:max-h-[780px] p-0 bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-t-3xl sm:rounded-2xl shadow-2xl open:flex flex-col overflow-hidden text-slate-900 dark:text-[#E3E3E3]"
+      className="m-auto w-[calc(100%-16px)] sm:w-full max-w-2xl h-[86dvh] sm:max-h-[780px] p-0 bg-[var(--md-sys-color-surface-container-low)] border border-[var(--md-sys-color-outline-variant)] rounded-[28px] shadow-2xl open:flex flex-col overflow-hidden text-[var(--md-sys-color-on-surface)]"
     >
       {/* PINNED TOP HEADER */}
-      <div className="shrink-0 px-4 pt-2.5 pb-3 sm:px-5 sm:pt-4 border-b border-slate-100 dark:border-[#2E3134] bg-white dark:bg-[#1E1F20]">
-        <div className="w-10 h-1 bg-slate-300 dark:bg-[#3C4043] rounded-full mx-auto mb-2.5 sm:hidden" />
+      <div className="shrink-0 px-5 py-4 border-b border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-container-low)]">
 
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">

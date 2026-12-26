@@ -60,8 +60,8 @@ export async function onRequestGet({ env }) {
   }
 
   const [tripsRes, driversRes] = await Promise.all([
-    supabaseRequest(env, 'dispatch_trips?select=*&order=updated_at.asc&limit=1000'),
-    supabaseRequest(env, 'dispatch_drivers?select=*&order=updated_at.asc&limit=500')
+    supabaseRequest(env, 'dispatch_trips?select=*&order=updated_at.desc&limit=1000'),
+    supabaseRequest(env, 'dispatch_drivers?select=*&order=updated_at.desc&limit=500')
   ]);
 
   if (!tripsRes.ok || !driversRes.ok) {

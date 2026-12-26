@@ -1081,26 +1081,25 @@ export default function VehicleCalendarView({
         </div>
       )}
 
-      {/* ==================== FILTER, SEARCH & PIN SHEET ==================== */}
+      {/* ==================== FILTER, SEARCH & PIN DIALOG ==================== */}
       {showFilterSheet && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3 sm:p-4"
           onClick={() => setShowFilterSheet(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-[#1E1F20] w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl p-4 pb-safe shadow-2xl space-y-3.5 border border-slate-200 dark:border-[#3C4043]"
+            className="bg-[var(--md-sys-color-surface-container-low)] w-full sm:max-w-sm rounded-[28px] p-5 shadow-2xl space-y-4 border border-[var(--md-sys-color-outline-variant)]"
           >
-            <div className="w-10 h-1 bg-slate-300 dark:bg-[#3C4043] rounded-full mx-auto sm:hidden" />
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-[#2E3134]">
-              <h3 className="font-extrabold text-sm text-slate-900 dark:text-[#E3E3E3]">Calendar Options</h3>
+            <div className="flex items-center justify-between pb-2 border-b border-[var(--md-sys-color-outline-variant)]">
+              <h3 className="font-semibold text-base text-[var(--md-sys-color-on-surface)]">Calendar options</h3>
               <button
                 type="button"
                 onClick={() => setShowFilterSheet(false)}
-                className="p-1.5 rounded-full bg-slate-100 dark:bg-[#282A2C] text-slate-600 dark:text-[#C4C7C5]"
+                className="min-h-[44px] min-w-[44px] rounded-full hover:bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] flex items-center justify-center"
                 aria-label="Close options"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
@@ -1171,14 +1170,14 @@ export default function VehicleCalendarView({
         </div>
       )}
 
-      {/* ==================== VEHICLE DAY DETAIL MODAL ==================== */}
+      {/* ==================== VEHICLE DAY DETAIL DIALOG ==================== */}
       {inspectCell && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3 sm:p-4"
           onClick={() => setInspectCell(null)}
         >
           <div
-            className="bg-white dark:bg-[#1E1F20] rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-[#3C4043] max-w-lg w-full p-4 sm:p-5 space-y-4 shadow-2xl max-h-[90dvh] overflow-y-auto"
+            className="bg-[var(--md-sys-color-surface-container-low)] rounded-[28px] border border-[var(--md-sys-color-outline-variant)] max-w-lg w-full p-5 space-y-4 shadow-2xl max-h-[88dvh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-2 border-b border-slate-100 dark:border-[#2E3134] pb-3">
@@ -1362,16 +1361,16 @@ export default function VehicleCalendarView({
         </div>
       )}
 
-      {/* ==================== QUICK BOOK / SERVICE BLOCK MODAL ==================== */}
+      {/* ==================== QUICK BOOK / SERVICE BLOCK DIALOG ==================== */}
       {quickBookModal && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3 sm:p-4"
           onClick={() => setQuickBookModal(null)}
         >
           <form
             onSubmit={handleQuickBookSubmit}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-[#1E1F20] rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-[#3C4043] max-w-lg w-full p-4 sm:p-5 space-y-3 shadow-2xl max-h-[92dvh] overflow-y-auto"
+            className="bg-[var(--md-sys-color-surface-container-low)] rounded-[28px] border border-[var(--md-sys-color-outline-variant)] max-w-lg w-full p-5 space-y-3.5 shadow-2xl max-h-[90dvh] overflow-y-auto"
           >
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#2E3134] pb-2.5">
               <div>

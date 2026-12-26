@@ -165,24 +165,22 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-t-3xl sm:rounded-2xl p-4 sm:p-6 pb-safe max-w-xl w-full shadow-2xl space-y-3.5 max-h-[92dvh] overflow-y-auto"
+        className="bg-[var(--md-sys-color-surface-container-low)] border border-[var(--md-sys-color-outline-variant)] rounded-[28px] p-5 sm:p-6 max-w-xl w-full shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="w-10 h-1 bg-slate-300 dark:bg-[#3C4043] rounded-full mx-auto sm:hidden" />
-
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#2E3134] pb-2.5">
+        <div className="flex items-center justify-between border-b border-[var(--md-sys-color-outline-variant)] pb-3">
           <div>
-            <h3 className="font-bold text-base text-slate-900 dark:text-[#E3E3E3]">Edit Booking #{form.id}</h3>
-            <p className="text-[11px] text-slate-500 dark:text-[#9AA0A6]">Update trip details, fare, fuel advances, or driver.</p>
+            <h3 className="font-semibold text-base text-[var(--md-sys-color-on-surface)]">Edit Booking #{form.id}</h3>
+            <p className="text-xs text-[var(--md-sys-color-on-surface-variant)]">Update trip details, fare, fuel advances, or driver.</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-slate-100 dark:bg-[#282A2C] text-slate-600 dark:text-[#C4C7C5] flex items-center justify-center"
+            className="min-h-[48px] min-w-[48px] rounded-full hover:bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] flex items-center justify-center"
             aria-label="Close"
           >
             <X className="w-4 h-4" />

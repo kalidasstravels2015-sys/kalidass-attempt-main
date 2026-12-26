@@ -119,21 +119,21 @@ export default function QuickRepliesModal({ isOpen, onClose, showToast }) {
   return (
     <div
       data-hide-contact-dock="true"
-      className="fixed inset-0 z-50 bg-slate-900/65 flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="bg-white dark:bg-[#1E1F20] w-full sm:max-w-2xl max-h-[90vh] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden"
+        className="bg-[var(--md-sys-color-surface-container-low)] border border-[var(--md-sys-color-outline-variant)] w-full sm:max-w-2xl max-h-[88dvh] rounded-[28px] shadow-2xl flex flex-col overflow-hidden text-[var(--md-sys-color-on-surface)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-4 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <MessageSquareText className="w-5 h-5 text-amber-400" />
+        <div className="px-5 py-4 bg-[var(--md-sys-color-surface-container)] border-b border-[var(--md-sys-color-outline-variant)] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <MessageSquareText className="w-5 h-5 text-[var(--md-sys-color-on-surface-variant)]" />
             <div>
-              <h2 className="font-bold text-sm">WhatsApp Quick Replies</h2>
-              <p className="text-[11px] text-slate-300">
-                1-tap copy for WhatsApp Web or send directly to a phone
+              <h2 className="font-semibold text-base text-[var(--md-sys-color-on-surface)]">WhatsApp quick replies</h2>
+              <p className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
+                Tap to copy or send directly to a phone
               </p>
             </div>
           </div>
@@ -141,16 +141,16 @@ export default function QuickRepliesModal({ isOpen, onClose, showToast }) {
             <button
               type="button"
               onClick={() => setShowAddForm((v) => !v)}
-              className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 dark:text-[#E3E3E3] text-xs font-extrabold flex items-center gap-1"
+              className="min-h-[44px] px-4 rounded-full bg-[var(--md-sys-color-primary-container)] hover:brightness-105 text-[var(--md-sys-color-on-primary-container)] text-xs font-semibold flex items-center gap-1.5"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-4 h-4" />
               <span>Add</span>
             </button>
             <button
               type="button"
               onClick={handleResetDefaults}
               title="Reset to Defaults"
-              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300"
+              className="min-h-[44px] min-w-[44px] rounded-full hover:bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] flex items-center justify-center"
             >
               <RotateCcw className="w-4 h-4" />
             </button>

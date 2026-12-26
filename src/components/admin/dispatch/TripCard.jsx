@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useRef, useEffect } from 'react';
 import {
   Phone,
   MessageCircle,
@@ -10,8 +10,7 @@ import {
   IndianRupee,
   CheckCircle2,
   Link2,
-  MoreVertical,
-  X
+  MoreVertical
 } from 'lucide-react';
 import {
   formatShortDate,
@@ -37,7 +36,10 @@ export default function TripCard({
   onTogglePaid,
   onSendReview
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
+  const reactId = useId();
+  const menuId = `m3-trip-menu-${reactId.replace(/:/g, '')}`;
+  const triggerRef = useRef(null);
+  const popoverRef = useRef(null);
 
   const stage = normalizeManifestStatus(trip.manifestStatus);
   const hasDriver = Boolean(String(trip.driverName || '').trim() || String(trip.vehicleNumber || '').trim());
@@ -47,87 +49,135 @@ export default function TripCard({
   const driverSettled = Boolean(trip.driverSettledOffline || trip.commissionSettled);
   const routeHeadline = formatTripRouteDisplay(trip) || trip.route || trip.tripCategory || 'Trip';
 
-  // Status badge metadata
+  // Fallback anchor positioning for browsers without CSS Anchor Positioning (`position-area`)
+  useEffect(() => {
+    const pop = popoverRef.current;
+    const trig = triggerRef.current;
+    if (!pop || !trig) return;
+
+    const handleToggle = (e) => {
+      const isOpen = e.newState === 'open';
+      trig.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      if (!isOpen) return;
+
+      const supportsAnchor = typeof CSS !== 'undefined' && CSS.supports?.('position-area: block-end');
+      if (supportsAnchor) return;
+
+      const rect = trig.getBoundingClientRect();
+      const menuWidth = Math.min(248, window.innerWidth - 24);
+      const menuHeight = pop.offsetHeight || 220;
+      const spaceBelow = window.innerHeight - rect.bottom - 12;
+      const openUpward = spaceBelow < menuHeight && rect.top > menuHeight + 12;
+
+      const top = openUpward
+        ? Math.max(12, rect.top - menuHeight - 6)
+        : Math.min(window.innerHeight - menuHeight - 12, rect.bottom + 6);
+      const left = Math.max(12, Math.min(window.innerWidth - menuWidth - 12, rect.right - menuWidth));
+
+      pop.style.top = `${top}px`;
+      pop.style.left = `${left}px`;
+    };
+
+    pop.addEventListener('toggle', handleToggle);
+    return () => pop.removeEventListener('toggle', handleToggle);
+  }, []);
+
+  const closeMenu = () => {
+    try {
+      popoverRef.current?.hidePopover?.();
+    } catch (_) {}
+  };
+
+  // Calm M3 status label — monochrome neutral surfaces; muted error tone ONLY when truly overdue
   const statusPill = (() => {
     if (trip.isServiceBlock) {
-      return { label: 'Service', cls: 'bg-slate-200 text-slate-800 dark:bg-[#303235] dark:text-[#E3E3E3]' };
+      return {
+        label: 'Service',
+        cls: 'bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)]'
+      };
     }
     if (stage === 'Quotation') {
-      return { label: 'Quote', cls: 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200' };
+      return {
+        label: 'Quote',
+        cls: 'bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)]'
+      };
     }
     if (stage === 'Confirmed' && !hasDriver) {
       return {
-        label: overdue ? 'Overdue · No Car' : 'Needs Car',
+        label: overdue ? 'Overdue' : 'Needs car',
         cls: overdue
-          ? 'bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-200'
-          : 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200'
+          ? 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]'
+          : 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
       };
     }
     if (stage === 'Confirmed') {
-      return { label: 'Assigned', cls: 'bg-blue-100 text-blue-800 dark:bg-[#0842A0]/60 dark:text-[#D3E3FD]' };
+      return {
+        label: 'Assigned',
+        cls: 'bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)]'
+      };
     }
     if (stage === 'On Trip') {
-      return { label: 'On Trip', cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-200' };
+      return {
+        label: 'On trip',
+        cls: 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)]'
+      };
     }
     return {
-      label: driverSettled ? 'Settled ✓' : 'Closed',
-      cls: driverSettled
-        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-200'
-        : 'bg-slate-200 text-slate-700 dark:bg-[#303235] dark:text-[#C4C7C5]'
+      label: driverSettled ? 'Settled' : 'Closed',
+      cls: 'bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)]'
     };
   })();
 
-  // Single primary CTA per stage (Google M3 Filled Tonal buttons — calm semantic hierarchy in Light & Dark)
+  // True M3 Pill Primary CTA (48dp fat-thumb height, single calm accent reserved for highest-priority action)
   const primaryAction = (() => {
     if (stage === 'Quotation') {
       return {
-        label: 'Confirm & Advance',
+        label: 'Confirm & advance',
         icon: CheckCircle2,
-        cls: 'bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200/90 dark:bg-amber-950/50 dark:hover:bg-amber-950/80 dark:text-amber-200 dark:border-amber-800/60',
+        cls: 'bg-[var(--md-sys-color-primary-container)] hover:brightness-105 text-[var(--md-sys-color-on-primary-container)]',
         onClick: () => onConfirmAdvance(trip)
       };
     }
     if (stage === 'Confirmed' && !hasDriver) {
       return {
-        label: 'Assign Car & Driver',
+        label: 'Assign car & driver',
         icon: Users,
         cls: overdue
-          ? 'bg-red-600 hover:bg-red-700 text-white shadow-xs dark:bg-red-500/90 dark:hover:bg-red-500'
-          : 'bg-[#D3E3FD] hover:bg-[#C2D7FC] text-[#041E49] border border-blue-200/80 dark:bg-[#0842A0]/65 dark:hover:bg-[#0842A0]/90 dark:text-[#D3E3FD] dark:border-[#A8C7FA]/25',
+          ? 'bg-[var(--md-sys-color-error-container)] hover:brightness-105 text-[var(--md-sys-color-on-error-container)]'
+          : 'bg-[var(--md-sys-color-primary-container)] hover:brightness-105 text-[var(--md-sys-color-on-primary-container)]',
         onClick: () => onAssignDriver(trip)
       };
     }
     if (stage === 'Confirmed' && hasDriver) {
       return {
-        label: 'Start Trip',
+        label: 'Start trip',
         icon: ArrowUpRight,
-        cls: 'bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200/90 dark:bg-[#1B3A5C]/70 dark:hover:bg-[#1B3A5C] dark:text-[#C2E7FF] dark:border-[#7FCFFF]/20',
+        cls: 'bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)]',
         onClick: () => onStartTrip(trip)
       };
     }
     if (stage === 'On Trip') {
       return {
-        label: 'Close Trip',
+        label: 'Close trip',
         icon: IndianRupee,
-        cls: 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200/90 dark:bg-emerald-950/60 dark:hover:bg-emerald-950/90 dark:text-emerald-200 dark:border-emerald-700/50',
+        cls: 'bg-[var(--md-sys-color-primary-container)] hover:brightness-105 text-[var(--md-sys-color-on-primary-container)]',
         onClick: () => onCompleteTrip(trip)
       };
     }
-    // Completed stage
     if (!driverSettled) {
       return {
-        label: 'Mark Driver Settled',
+        label: 'Mark driver settled',
         icon: CheckCircle2,
-        cls: 'bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 dark:bg-[#282A2C] dark:hover:bg-[#33363A] dark:text-[#E3E3E3] dark:border-[#3C4043]',
+        cls: 'bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)]',
         onClick: () => onTogglePaid(trip)
       };
     }
     return {
-      label: trip.reviewSent ? 'Bill & Review Sent ✓' : 'Send Bill & Review',
+      label: trip.reviewSent ? 'Bill & review sent' : 'Send bill & review',
       icon: MessageCircle,
       cls: trip.reviewSent
-        ? 'bg-slate-50 text-slate-500 border border-slate-200 dark:bg-[#242628] dark:text-[#9AA0A6] dark:border-[#3C4043]'
-        : 'bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200/90 dark:bg-[#1B3A5C]/70 dark:hover:bg-[#1B3A5C] dark:text-[#C2E7FF] dark:border-[#7FCFFF]/20',
+        ? 'bg-transparent border border-[var(--md-sys-color-outline-variant)] text-[var(--md-sys-color-on-surface-variant)]'
+        : 'bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)]',
       onClick: () => onSendReview(trip)
     };
   })();
@@ -137,262 +187,241 @@ export default function TripCard({
     ? formatPhoneForDisplay(trip.phone).replace(/[^\d+]/g, '') || trip.phone
     : '';
 
+  const menuItemClass =
+    'w-full min-h-[48px] px-4 text-left text-sm font-medium text-[var(--md-sys-color-on-surface)] hover:bg-[var(--md-sys-color-surface-container-highest)] active:bg-[var(--md-sys-color-surface-container-highest)] flex items-center gap-3.5 transition-colors';
+
   return (
-    <>
-      <article
-        className={`bg-white dark:bg-[#1E1F20] rounded-2xl p-3 shadow-xs border space-y-2 transition active:scale-[0.995] ${
-          overdue
-            ? 'border-red-300 ring-1 ring-red-100 dark:border-red-700/80 dark:ring-red-900/40'
-            : 'border-slate-200 dark:border-[#3C4043]'
-        }`}
-      >
-        {/* Row 1: Schedule, Vehicle/Plate, Status Pill & Admin Stamp */}
-        <div className="flex items-center justify-between gap-2 text-[11px]">
-          <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-            <span className="font-extrabold text-slate-900 dark:text-[#E3E3E3]">
-              {formatShortDate(trip.pickupDate)}
-              {trip.returnDate && trip.returnDate !== trip.pickupDate
-                ? `–${formatShortDate(trip.returnDate)}`
-                : ''}
+    <article
+      className={`bg-[var(--md-sys-color-surface-container-low)] rounded-2xl p-4 border space-y-3 transition-colors ${
+        overdue
+          ? 'border-[var(--md-sys-color-error)]/60'
+          : 'border-[var(--md-sys-color-outline-variant)]'
+      }`}
+    >
+      {/* Row 1: Schedule, Plate/Vehicle & Calm Status Label */}
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-1.5 min-w-0 flex-wrap text-[var(--md-sys-color-on-surface-variant)]">
+          <span className="font-semibold text-[var(--md-sys-color-on-surface)]">
+            {formatShortDate(trip.pickupDate)}
+            {trip.returnDate && trip.returnDate !== trip.pickupDate
+              ? `–${formatShortDate(trip.returnDate)}`
+              : ''}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>{trip.pickupTime || 'ASAP'}</span>
+          {trip.vehicleNumber ? (
+            <span className="font-mono text-[11px] font-medium px-2 py-0.5 rounded-md bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)]">
+              {trip.vehicleNumber}
             </span>
-            <span className="text-slate-400 dark:text-[#8E918F]">·</span>
-            <span className="font-semibold text-slate-700 dark:text-[#C4C7C5]">{trip.pickupTime || 'ASAP'}</span>
-            {trip.vehicleNumber ? (
-              <span className="font-mono font-bold text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#282A2C] text-slate-800 dark:text-[#E3E3E3] border border-slate-200 dark:border-[#3C4043]">
-                {trip.vehicleNumber}
-              </span>
-            ) : (
-              trip.vehicle && (
-                <span className="text-[10px] font-semibold text-slate-600 dark:text-[#C4C7C5] truncate max-w-[110px]">
-                  {trip.vehicle}
-                </span>
-              )
-            )}
-          </div>
-          <div className="flex items-center gap-1 shrink-0">
-            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${statusPill.cls}`}>
-              {statusPill.label}
-            </span>
-          </div>
-        </div>
-
-        {/* Row 2: Customer, Route & Balance */}
-        <div className="flex items-start justify-between gap-2.5">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
-              <h4 className="font-extrabold text-sm text-slate-900 dark:text-[#E3E3E3] truncate">
-                {trip.customerName || 'Customer'}
-              </h4>
-              <span className="text-[10px] font-mono text-slate-400 dark:text-[#9AA0A6] shrink-0">#{trip.id}</span>
-              {trip.bookedBy && (
-                <span className="text-[10px] font-bold text-slate-500 dark:text-[#C4C7C5] bg-slate-100 dark:bg-[#282A2C] px-1.5 py-0.2 rounded shrink-0">
-                  {trip.bookedBy}
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-slate-600 dark:text-[#C4C7C5] truncate mt-0.5">{routeHeadline}</p>
-            {(trip.driverName || cleanNote) && (
-              <p className="text-[11px] text-slate-500 dark:text-[#9AA0A6] truncate mt-0.5">
-                {trip.driverName ? `Driver: ${trip.driverName}` : ''}
-                {trip.driverName && cleanNote ? ' · ' : ''}
-                {cleanNote ? <span className="italic text-amber-800 dark:text-amber-300">{cleanNote}</span> : ''}
-              </p>
-            )}
-          </div>
-
-          <div className="text-right shrink-0">
-            <div className="font-mono font-extrabold text-sm text-slate-900 dark:text-[#E3E3E3]">
-              {stage === 'Completed'
-                ? `₹${math.grossCustomerBill.toLocaleString('en-IN')}`
-                : `₹${math.customerBalanceToCollect.toLocaleString('en-IN')}`}
-            </div>
-            <div className="text-[10px] font-mono text-slate-500 dark:text-[#9AA0A6]">
-              {stage === 'Completed'
-                ? math.collector === 'Office'
-                  ? 'Office QR'
-                  : 'Driver Cash'
-                : math.bookingAdvance > 0
-                ? `Adv ₹${math.bookingAdvance.toLocaleString('en-IN')}`
-                : 'Bal due'}
-            </div>
-          </div>
-        </div>
-
-        {/* Row 3: 1 Primary Action + Quick Call + More Overflow */}
-        <div className="flex items-center gap-1.5 pt-0.5">
-          <button
-            type="button"
-            onClick={primaryAction.onClick}
-            className={`flex-1 min-h-[42px] px-3 py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition active:scale-[0.98] ${primaryAction.cls}`}
-          >
-            <PrimaryIcon className="w-3.5 h-3.5 shrink-0" />
-            <span>{primaryAction.label}</span>
-          </button>
-
-          {cleanTel && (
-            <a
-              href={`tel:${cleanTel}`}
-              className="min-h-[42px] min-w-[42px] rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#282A2C] dark:hover:bg-[#33363A] text-slate-700 dark:text-[#C4C7C5] flex items-center justify-center transition"
-              title={`Call ${trip.customerName || 'Guest'}`}
-              aria-label="Call Customer"
-            >
-              <Phone className="w-4 h-4" />
-            </a>
+          ) : (
+            trip.vehicle && (
+              <span className="truncate max-w-[140px]">{trip.vehicle}</span>
+            )
           )}
-
-          <button
-            type="button"
-            onClick={() => setMenuOpen(true)}
-            className="min-h-[42px] min-w-[42px] rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#282A2C] dark:hover:bg-[#33363A] text-slate-700 dark:text-[#C4C7C5] flex items-center justify-center transition"
-            title="More actions"
-            aria-label="More trip actions"
-          >
-            <MoreVertical className="w-4 h-4" />
-          </button>
         </div>
-      </article>
+        <span className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full shrink-0 ${statusPill.cls}`}>
+          {statusPill.label}
+        </span>
+      </div>
 
-      {/* Android Bottom Sheet for Secondary Actions */}
-      {menuOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/70 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
-          onClick={() => setMenuOpen(false)}
+      {/* Row 2: Customer, Route & Amount */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <h4 className="font-semibold text-[15px] leading-snug text-[var(--md-sys-color-on-surface)] truncate">
+              {trip.customerName || 'Customer'}
+            </h4>
+            <span className="text-[11px] font-mono text-[var(--md-sys-color-on-surface-variant)] shrink-0">
+              #{trip.id}
+            </span>
+          </div>
+          <p className="text-[13px] text-[var(--md-sys-color-on-surface-variant)] truncate">
+            {routeHeadline}
+          </p>
+          {(trip.driverName || cleanNote) && (
+            <p className="text-xs text-[var(--md-sys-color-on-surface-variant)] truncate pt-0.5">
+              {trip.driverName ? `Driver: ${trip.driverName}` : ''}
+              {trip.driverName && cleanNote ? ' · ' : ''}
+              {cleanNote || ''}
+            </p>
+          )}
+        </div>
+
+        <div className="text-right shrink-0">
+          <div className="font-mono font-semibold text-[15px] text-[var(--md-sys-color-on-surface)]">
+            {stage === 'Completed'
+              ? `₹${math.grossCustomerBill.toLocaleString('en-IN')}`
+              : `₹${math.customerBalanceToCollect.toLocaleString('en-IN')}`}
+          </div>
+          <div className="text-[11px] font-mono text-[var(--md-sys-color-on-surface-variant)] mt-0.5">
+            {stage === 'Completed'
+              ? math.collector === 'Office'
+                ? 'Office QR'
+                : 'Driver cash'
+              : math.bookingAdvance > 0
+              ? `Adv ₹${math.bookingAdvance.toLocaleString('en-IN')}`
+              : 'Bal due'}
+          </div>
+        </div>
+      </div>
+
+      {/* Row 3: Fat-Thumb 48dp M3 Pill Primary CTA + 48dp Anchored Overflow Menu (No Call button on card) */}
+      <div className="flex items-center gap-2 pt-0.5">
+        <button
+          type="button"
+          onClick={primaryAction.onClick}
+          className={`flex-1 min-h-[48px] px-4 rounded-full text-sm font-semibold flex items-center justify-center gap-2 transition active:scale-[0.985] ${primaryAction.cls}`}
         >
-          <div
-            className="bg-white dark:bg-[#1E1F20] w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl p-4 pb-safe shadow-2xl space-y-2 border border-slate-200 dark:border-[#3C4043]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="w-10 h-1 bg-slate-300 dark:bg-[#5F6368] rounded-full mx-auto sm:hidden mb-1" />
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-[#3C4043]">
-              <div className="min-w-0">
-                <div className="font-extrabold text-sm text-slate-900 dark:text-[#E3E3E3] truncate">
-                  {trip.customerName || 'Customer'} · #{trip.id}
-                </div>
-                <div className="text-[11px] text-slate-500 dark:text-[#9AA0A6] truncate">{routeHeadline}</div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setMenuOpen(false)}
-                className="p-1.5 rounded-full bg-slate-100 dark:bg-[#282A2C] text-slate-600 dark:text-[#C4C7C5]"
-                aria-label="Close menu"
+          <PrimaryIcon className="w-[18px] h-[18px] shrink-0" />
+          <span>{primaryAction.label}</span>
+        </button>
+
+        <button
+          ref={triggerRef}
+          type="button"
+          popoverTarget={menuId}
+          popoverTargetAction="toggle"
+          aria-expanded="false"
+          aria-controls={menuId}
+          className="min-h-[48px] min-w-[48px] rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] flex items-center justify-center transition active:scale-95 shrink-0"
+          title="More actions"
+          aria-label="More trip actions"
+        >
+          <MoreVertical className="w-5 h-5" />
+        </button>
+
+        {/* Native M3 Anchored Popover Menu — opens directly beside the ⋮ trigger with zero thumb travel */}
+        <div
+          ref={popoverRef}
+          id={menuId}
+          popover="auto"
+          className="m3-menu-popover"
+        >
+          <div className="min-w-[236px] max-w-[min(280px,calc(100vw-24px))] rounded-2xl py-2 bg-[var(--md-sys-color-surface-container-high)] border border-[var(--md-sys-color-outline-variant)] shadow-[0_8px_28px_rgba(0,0,0,0.32)]">
+            {cleanTel && (
+              <a
+                href={`tel:${cleanTel}`}
+                onClick={closeMenu}
+                className={menuItemClass}
               >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+                <Phone className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
+                <span>Call customer</span>
+              </a>
+            )}
 
-            <div className="space-y-1">
-              {stage === 'Quotation' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onSendQuoteReminder(trip);
-                  }}
-                  className="w-full min-h-[44px] px-3 rounded-xl hover:bg-slate-50 dark:hover:bg-[#282A2C] text-left text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-3"
-                >
-                  <MessageCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>Send WhatsApp Quote Follow-up</span>
-                </button>
-              )}
-
-              {hasDriver && stage !== 'Quotation' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onSendDutySlip(trip);
-                  }}
-                  className="w-full min-h-[44px] px-3 rounded-xl hover:bg-slate-50 dark:hover:bg-[#282A2C] text-left text-xs font-bold text-slate-800 dark:text-[#E3E3E3] flex items-center gap-3"
-                >
-                  <Send className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>Send Driver Duty Slip (WA)</span>
-                </button>
-              )}
-
-              {hasDriver && stage === 'Confirmed' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onSendGuestInfo(trip);
-                  }}
-                  className="w-full min-h-[44px] px-3 rounded-xl hover:bg-slate-50 dark:hover:bg-[#282A2C] text-left text-xs font-bold text-slate-800 dark:text-[#E3E3E3] flex items-center gap-3"
-                >
-                  <MessageCircle className="w-4 h-4 text-blue-600 dark:text-[#A8C7FA]" />
-                  <span>Send Guest Cab Details (WA)</span>
-                </button>
-              )}
-
-              {stage === 'On Trip' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onSendCloseLink(trip);
-                  }}
-                  className="w-full min-h-[44px] px-3 rounded-xl hover:bg-slate-50 dark:hover:bg-[#282A2C] text-left text-xs font-bold text-slate-800 dark:text-[#E3E3E3] flex items-center gap-3"
-                >
-                  <Link2 className="w-4 h-4 text-blue-600 dark:text-[#A8C7FA]" />
-                  <span>Send Driver Self-Close Link</span>
-                </button>
-              )}
-
-              {stage !== 'Quotation' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onAssignDriver(trip);
-                  }}
-                  className="w-full min-h-[44px] px-3 rounded-xl hover:bg-slate-50 dark:hover:bg-[#282A2C] text-left text-xs font-bold text-slate-800 dark:text-[#E3E3E3] flex items-center gap-3"
-                >
-                  <ArrowLeftRight className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                  <span>{hasDriver ? 'Swap Car / Driver' : 'Assign Car & Driver'}</span>
-                </button>
-              )}
-
-              {stage === 'Completed' && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onTogglePaid(trip);
-                    }}
-                    className="w-full min-h-[44px] px-3 rounded-xl hover:bg-slate-50 dark:hover:bg-[#282A2C] text-left text-xs font-bold text-slate-800 dark:text-[#E3E3E3] flex items-center gap-3"
-                  >
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                    <span>{driverSettled ? 'Mark Driver Pending' : 'Mark Driver Settled'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onSendReview(trip);
-                    }}
-                    className="w-full min-h-[44px] px-3 rounded-xl hover:bg-slate-50 dark:hover:bg-[#282A2C] text-left text-xs font-bold text-slate-800 dark:text-[#E3E3E3] flex items-center gap-3"
-                  >
-                    <MessageCircle className="w-4 h-4 text-blue-600 dark:text-[#A8C7FA]" />
-                    <span>Send Final Bill &amp; Google Review</span>
-                  </button>
-                </>
-              )}
-
+            {stage === 'Quotation' && (
               <button
                 type="button"
                 onClick={() => {
-                  setMenuOpen(false);
-                  onEditTrip(trip);
+                  closeMenu();
+                  onSendQuoteReminder(trip);
                 }}
-                className="w-full min-h-[44px] px-3 rounded-xl hover:bg-slate-50 dark:hover:bg-[#282A2C] text-left text-xs font-bold text-slate-800 dark:text-[#E3E3E3] flex items-center gap-3 border-t border-slate-100 dark:border-[#3C4043] mt-1 pt-1"
+                className={menuItemClass}
               >
-                <Edit3 className="w-4 h-4 text-slate-600 dark:text-[#9AA0A6]" />
-                <span>Edit Trip / Delete</span>
+                <MessageCircle className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
+                <span>WhatsApp follow-up</span>
               </button>
-            </div>
+            )}
+
+            {hasDriver && stage !== 'Quotation' && (
+              <button
+                type="button"
+                onClick={() => {
+                  closeMenu();
+                  onSendDutySlip(trip);
+                }}
+                className={menuItemClass}
+              >
+                <Send className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
+                <span>Driver duty slip</span>
+              </button>
+            )}
+
+            {hasDriver && stage === 'Confirmed' && (
+              <button
+                type="button"
+                onClick={() => {
+                  closeMenu();
+                  onSendGuestInfo(trip);
+                }}
+                className={menuItemClass}
+              >
+                <MessageCircle className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
+                <span>Send cab details</span>
+              </button>
+            )}
+
+            {stage === 'On Trip' && (
+              <button
+                type="button"
+                onClick={() => {
+                  closeMenu();
+                  onSendCloseLink(trip);
+                }}
+                className={menuItemClass}
+              >
+                <Link2 className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
+                <span>Driver self-close link</span>
+              </button>
+            )}
+
+            {stage !== 'Quotation' && (
+              <button
+                type="button"
+                onClick={() => {
+                  closeMenu();
+                  onAssignDriver(trip);
+                }}
+                className={menuItemClass}
+              >
+                <ArrowLeftRight className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
+                <span>{hasDriver ? 'Swap car / driver' : 'Assign car & driver'}</span>
+              </button>
+            )}
+
+            {stage === 'Completed' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    onTogglePaid(trip);
+                  }}
+                  className={menuItemClass}
+                >
+                  <CheckCircle2 className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
+                  <span>{driverSettled ? 'Mark driver pending' : 'Mark driver settled'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    onSendReview(trip);
+                  }}
+                  className={menuItemClass}
+                >
+                  <MessageCircle className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
+                  <span>Send bill &amp; review</span>
+                </button>
+              </>
+            )}
+
+            <hr aria-hidden="true" className="my-1.5 border-[var(--md-sys-color-outline-variant)]" />
+
+            <button
+              type="button"
+              onClick={() => {
+                closeMenu();
+                onEditTrip(trip);
+              }}
+              className={menuItemClass}
+            >
+              <Edit3 className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
+              <span>Edit / Delete</span>
+            </button>
           </div>
         </div>
-      )}
-    </>
+      </div>
+    </article>
   );
 }

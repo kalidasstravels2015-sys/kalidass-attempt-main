@@ -341,16 +341,14 @@ export default function PasteQuoteModal({
   return (
     <div
       data-hide-contact-dock
-      className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-t-3xl sm:rounded-2xl p-4 sm:p-6 pb-safe max-w-lg w-full shadow-2xl space-y-3.5 max-h-[92dvh] overflow-y-auto"
+        className="bg-[var(--md-sys-color-surface-container-low)] border border-[var(--md-sys-color-outline-variant)] rounded-[28px] p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="w-10 h-1 bg-slate-300 dark:bg-[#3C4043] rounded-full mx-auto sm:hidden" />
-
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#2E3134] pb-2.5">
+        <div className="flex items-center justify-between border-b border-[var(--md-sys-color-outline-variant)] pb-3">
           <div>
             <h3 className="font-bold text-base text-slate-900 dark:text-[#E3E3E3]">Paste WhatsApp Quotation</h3>
             <p className="text-[11px] text-slate-500 dark:text-[#9AA0A6]">Paste customer quote, verify trip type &amp; rates, save directly.</p>

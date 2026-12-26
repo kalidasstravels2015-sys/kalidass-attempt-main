@@ -151,6 +151,14 @@
     - **Polite Quality & Safety Positioning:** Explain simply and politely that we provide new, clean, well-maintained AC vehicles with experienced drivers (hill-experienced on ghat routes) who assist with luggage and guide the trip — and that going lower would mean using older vehicles and compromising on safety and trip experience, which we prefer not to do.
     - **Returning-Customer Discount Policy:** State clearly that we offer a **₹1/km outstation discount only for returning customers**.
 
+14. **B2B / Commercial Monthly Contract Terminology (Mandatory Standard Terms)**:
+    - Always use crisp, standard B2B billing terms in corporate/logistics quotes and invoices:
+      - **Payment Cycle:** Use **Net 15 EOM** (15 days from End of Month — e.g., January bill cleared by Feb 15), or `Net 7 EOM` / `Net 10 EOM` as applicable.
+      - **Tax & Scope:** Always state `+ GST` explicitly, and list `Toll, Parking & Entry/Airport Pass: Client scope (at actuals)` and `Loading / Unloading: Client scope`.
+      - **Confirmation Gate:** Always request `Company GSTIN & official PO (Purchase Order)` before deploying any monthly B2B vehicle.
+    - Never reveal internal vendor/lease arrangements to B2B clients — refer to fixed costs as `Vehicle EMI`, `Driver salary + PF/ESI`, `Diesel, insurance & maintenance`, and `Backup driver support`.
+
+
 
 
 

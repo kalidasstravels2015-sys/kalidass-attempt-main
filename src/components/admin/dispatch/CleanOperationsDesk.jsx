@@ -30,7 +30,8 @@ import {
   ArrowDown,
   Sun,
   Moon,
-  Monitor
+  Monitor,
+  Check
 } from 'lucide-react';
 import TripCard from './TripCard.jsx';
 import { DEFAULT_TURNAROUND_BUFFER_MINS, getVehicleTripsForDate, getVehicleMatchKey } from '../../../utils/vehicleCalendarHelper.js';
@@ -177,7 +178,7 @@ export default function CleanOperationsDesk() {
       const csMeta = document.getElementById('kt-color-scheme-meta');
       if (csMeta) csMeta.setAttribute('content', themePref === 'system' ? 'light dark' : resolved);
       const meta = document.getElementById('kt-theme-color-meta');
-      if (meta) meta.setAttribute('content', resolved === 'dark' ? '#1E1F20' : '#FFFFFF');
+      if (meta) meta.setAttribute('content', resolved === 'dark' ? '#121316' : '#F7F8FA');
     };
     applyTheme();
     try {
@@ -1084,7 +1085,7 @@ export default function CleanOperationsDesk() {
           />
           <button
             type="submit"
-            className="w-full min-h-[48px] bg-blue-600 text-white font-bold text-sm rounded-xl"
+            className="w-full min-h-[48px] bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] font-semibold text-sm rounded-full hover:brightness-105 transition"
           >
             Unlock Dispatch
           </button>
@@ -1187,64 +1188,67 @@ export default function CleanOperationsDesk() {
   );
 
   return (
-    <div className="min-h-[100dvh] bg-slate-100 dark:bg-[#131314] text-slate-900 dark:text-[#E3E3E3] pb-24 md:pb-8 transition-colors duration-150">
-      {/* Toast */}
+    <div className="min-h-[100dvh] bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)] pb-36 md:pb-8 transition-colors duration-150">
+      {/* M3 Snackbar Toast */}
       {toast && (
         <div
-          className={`fixed top-3 left-1/2 -translate-x-1/2 z-[100] px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold text-white ${
-            toast.type === 'error' ? 'bg-red-600' : 'bg-slate-800 dark:bg-[#E3E3E3] dark:text-[#1E1F20]'
+          role="status"
+          className={`fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-[100] px-4 py-3 rounded-xl shadow-lg text-sm font-medium ${
+            toast.type === 'error'
+              ? 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]'
+              : 'bg-[var(--md-sys-color-inverse-surface)] text-[var(--md-sys-color-inverse-on-surface)]'
           }`}
         >
           {toast.msg}
         </div>
       )}
 
-      {/* Slim Google Material 3 Surface Top App Bar */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#1E1F20]/95 backdrop-blur-sm text-slate-900 dark:text-[#E3E3E3] px-3 sm:px-5 py-2.5 border-b border-slate-200/90 dark:border-[#3C4043] shadow-2xs transition-colors">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
+      {/* Material Design 3 Top App Bar (64dp height, 48dp icon buttons, calm neutral tone) */}
+      <header className="sticky top-0 z-30 bg-[var(--md-sys-color-surface-container)]/95 backdrop-blur-md text-[var(--md-sys-color-on-surface)] px-2 sm:px-5 py-2 border-b border-[var(--md-sys-color-outline-variant)] transition-colors">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 min-h-[48px]">
+          <div className="flex items-center gap-1.5 min-w-0">
             {isSubScreen ? (
               <button
                 type="button"
                 onClick={() => setActiveTab('settings')}
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#282A2C] dark:hover:bg-[#33363A] text-slate-700 dark:text-[#C4C7C5] flex items-center justify-center shrink-0 transition"
+                className="min-h-[48px] min-w-[48px] rounded-full hover:bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)] flex items-center justify-center shrink-0 transition"
                 aria-label="Back to More"
               >
-                <ArrowLeft className="w-4 h-4" />
+                <ArrowLeft className="w-5 h-5" />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => setShowMobileDrawer(true)}
-                className="md:hidden w-9 h-9 -ml-1 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#282A2C] dark:hover:bg-[#33363A] border border-slate-200/80 dark:border-[#3C4043] flex items-center justify-center shrink-0 transition"
+                className="md:hidden min-h-[48px] min-w-[48px] rounded-full hover:bg-[var(--md-sys-color-surface-container-high)] flex items-center justify-center shrink-0 transition"
                 aria-label="Open menu"
               >
-                <Menu className="w-5 h-5 text-slate-700 dark:text-[#E3E3E3]" />
+                <Menu className="w-6 h-6 text-[var(--md-sys-color-on-surface)]" />
               </button>
             )}
-            <span className="font-extrabold text-sm sm:text-base tracking-tight text-slate-900 dark:text-[#E3E3E3] truncate">
+            <span className="font-semibold text-base sm:text-lg tracking-tight text-[var(--md-sys-color-on-surface)] truncate pl-1">
               {activeScreenTitle}
             </span>
             <button
               type="button"
               onClick={() => syncFromSheet()}
-              className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200/80 dark:bg-[#282A2C] dark:hover:bg-[#33363A] border border-slate-200 dark:border-[#3C4043] text-[10px] font-bold shrink-0 transition"
+              className="flex items-center gap-1.5 min-h-[32px] px-2.5 rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] shrink-0 transition ml-1"
               title="Tap to sync with Supabase"
             >
               <span
-                className={`w-2 h-2 rounded-full ${
+                className={`w-1.5 h-1.5 rounded-full ${
                   syncStatus === 'syncing'
-                    ? 'bg-amber-500 animate-pulse'
+                    ? 'bg-[var(--md-sys-color-primary)] animate-pulse'
                     : syncStatus === 'error'
-                    ? 'bg-red-500'
-                    : 'bg-emerald-500'
+                    ? 'bg-[var(--md-sys-color-error)]'
+                    : 'bg-[var(--md-sys-color-on-surface-variant)]'
                 }`}
               />
-              <span className="text-slate-700 dark:text-[#C4C7C5]">
+              <span>
                 {syncStatus === 'syncing'
                   ? 'Syncing'
                   : pendingOutboxCount > 0
-                  ? `${pendingOutboxCount} Pending`
+                  ? `${pendingOutboxCount} pending`
                   : syncStatus === 'error'
                   ? 'Offline'
                   : 'Live'}
@@ -1252,20 +1256,20 @@ export default function CleanOperationsDesk() {
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
               onClick={cycleTheme}
-              className="min-h-[36px] px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#282A2C] dark:hover:bg-[#33363A] text-slate-700 dark:text-[#C4C7C5] border border-slate-200/80 dark:border-[#3C4043] flex items-center justify-center gap-1.5 text-[11px] font-bold transition"
+              className="min-h-[48px] min-w-[48px] sm:px-3.5 rounded-full hover:bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] flex items-center justify-center gap-2 text-xs font-medium transition"
               title={`Theme: ${themePref === 'system' ? 'System (Auto)' : themePref === 'dark' ? 'Dark' : 'Light'} — tap to switch`}
               aria-label={`Switch theme (current: ${themePref})`}
             >
               {themePref === 'system' ? (
-                <Monitor className="w-3.5 h-3.5" />
+                <Monitor className="w-5 h-5" />
               ) : themePref === 'dark' ? (
-                <Moon className="w-3.5 h-3.5 text-[#A8C7FA]" />
+                <Moon className="w-5 h-5" />
               ) : (
-                <Sun className="w-3.5 h-3.5 text-amber-500" />
+                <Sun className="w-5 h-5" />
               )}
               <span className="hidden sm:inline capitalize">{themePref}</span>
             </button>
@@ -1277,35 +1281,35 @@ export default function CleanOperationsDesk() {
                   setShowSearchBar((v) => !v);
                   if (showSearchBar) setSearchQuery('');
                 }}
-                className={`min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center transition ${
+                className={`min-h-[48px] min-w-[48px] rounded-full flex items-center justify-center transition ${
                   showSearchBar || searchQuery
-                    ? 'bg-[#D3E3FD] text-[#041E49] border border-blue-200 dark:bg-[#0842A0]/70 dark:text-[#D3E3FD] dark:border-[#A8C7FA]/30'
-                    : 'bg-slate-100 hover:bg-slate-200 dark:bg-[#282A2C] dark:hover:bg-[#33363A] text-slate-700 dark:text-[#C4C7C5] border border-slate-200/80 dark:border-[#3C4043]'
+                    ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
+                    : 'hover:bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-surface)]'
                 }`}
                 aria-label="Search trips"
               >
-                {showSearchBar ? <X className="w-4 h-4" /> : <Search className="w-4 h-4" />}
+                {showSearchBar ? <X className="w-5 h-5" /> : <Search className="w-5 h-5" />}
               </button>
             )}
 
             <button
               type="button"
               onClick={() => setShowPasteModal(true)}
-              className="hidden sm:flex min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[#0B57D0] hover:bg-blue-700 dark:bg-[#A8C7FA] dark:hover:bg-[#C2D7FC] text-white dark:text-[#062E6F] text-xs font-extrabold items-center gap-1.5 shadow-xs transition"
+              className="hidden sm:flex min-h-[44px] px-5 rounded-full bg-[var(--md-sys-color-primary-container)] hover:brightness-105 text-[var(--md-sys-color-on-primary-container)] text-sm font-semibold items-center gap-2 transition ml-1"
             >
-              <ClipboardPaste className="w-3.5 h-3.5" />
-              <span>+ Paste Quote</span>
+              <ClipboardPaste className="w-4 h-4" />
+              <span>Paste quote</span>
             </button>
           </div>
         </div>
 
-        {/* Desktop 4-Tab Nav (Google M3 Tonal Active Pill) */}
-        <div className="hidden md:flex max-w-7xl mx-auto mt-2 gap-1.5">
+        {/* Desktop M3 Navigation Pills (calm tonal surfaces, zero loud badges) */}
+        <div className="hidden md:flex max-w-7xl mx-auto mt-1.5 gap-1.5 pb-0.5">
           {[
             { id: 'dispatch', label: 'Trips', icon: LayoutGrid, badge: tripsBySegment.action.length },
             { id: 'calendar', label: 'Calendar', icon: CalendarDays, badge: needsCabCount },
             { id: 'drivers', label: `Fleet (${drivers.length})`, icon: Users, badge: 0 },
-            { id: 'settings', label: 'More & Tools', icon: Settings, badge: 0 }
+            { id: 'settings', label: 'Tools', icon: Settings, badge: 0 }
           ].map((nav) => {
             const Icon = nav.icon;
             const active =
@@ -1315,16 +1319,16 @@ export default function CleanOperationsDesk() {
                 key={nav.id}
                 type="button"
                 onClick={() => setActiveTab(nav.id)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition ${
+                className={`min-h-[40px] px-4 rounded-full text-sm font-medium flex items-center gap-2 transition ${
                   active
-                    ? 'bg-[#D3E3FD] text-[#041E49] dark:bg-[#0842A0]/70 dark:text-[#D3E3FD]'
-                    : 'text-slate-600 dark:text-[#C4C7C5] hover:bg-slate-100 dark:hover:bg-[#282A2C] hover:text-slate-900 dark:hover:text-[#E3E3E3]'
+                    ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
+                    : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)] hover:text-[var(--md-sys-color-on-surface)]'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
+                <Icon className="w-4 h-4" />
                 <span>{nav.label}</span>
                 {nav.badge > 0 && (
-                  <span className="text-[10px] font-mono font-extrabold px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-900 border border-amber-200/80 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-800/60">
+                  <span className="text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded-full bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)]">
                     {nav.badge}
                   </span>
                 )}
@@ -1362,112 +1366,119 @@ export default function CleanOperationsDesk() {
 
         {activeTab === 'dispatch' && (
           <>
-            {/* Expandable Search Bar (Mobile) / Inline (Desktop) */}
+            {/* Material Design 3 Search Bar (48dp fat-thumb pill) */}
             {(showSearchBar || searchQuery) && (
               <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-5 h-5 text-[var(--md-sys-color-on-surface-variant)] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   autoFocus
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search guest, phone, ID, driver, plate..."
-                  className="w-full min-h-[42px] pl-9 pr-9 py-2 bg-white dark:bg-[#1E1F20] text-slate-900 dark:text-[#E3E3E3] border border-blue-300 dark:border-[#A8C7FA]/50 rounded-xl text-xs font-medium focus:outline-none focus:border-blue-500 dark:focus:border-[#A8C7FA] shadow-xs"
+                  className="w-full min-h-[48px] pl-12 pr-12 py-2.5 bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-outline-variant)] rounded-full text-sm font-normal focus:outline-none focus:border-[var(--md-sys-color-primary)]"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:text-[#9AA0A6] dark:hover:text-[#E3E3E3]"
+                    aria-label="Clear search"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-surface)]"
                   >
-                    <X className="w-4 h-4" />
+                    <X className="w-5 h-5" />
                   </button>
                 )}
               </div>
             )}
 
-            {/* Compact 3 Date Filter Pills (Google M3 Tonal Filter Chips) */}
+            {/* Material Design 3 Filter Chips (44dp+ fat-thumb height, leading checkmark, calm tonal state) */}
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
                 {[
                   { id: 'all', label: 'All' },
                   { id: 'today', label: 'Today' },
                   { id: 'tomorrow', label: 'Tomorrow' }
-                ].map((df) => (
-                  <button
-                    key={df.id}
-                    type="button"
-                    onClick={() => setDateFilter(df.id)}
-                    className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs font-bold whitespace-nowrap border transition ${
-                      dateFilter === df.id
-                        ? 'bg-[#D3E3FD] text-[#041E49] border-blue-200 dark:bg-[#0842A0]/70 dark:text-[#D3E3FD] dark:border-[#A8C7FA]/30'
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 dark:bg-[#1E1F20] dark:text-[#C4C7C5] dark:border-[#3C4043] dark:hover:bg-[#282A2C]'
-                    }`}
-                  >
-                    {df.label}
-                  </button>
-                ))}
+                ].map((df) => {
+                  const selected = dateFilter === df.id;
+                  return (
+                    <button
+                      key={df.id}
+                      type="button"
+                      onClick={() => setDateFilter(df.id)}
+                      className={`min-h-[44px] px-4 rounded-xl text-sm font-medium whitespace-nowrap border flex items-center gap-1.5 transition ${
+                        selected
+                          ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-transparent'
+                          : 'bg-transparent text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)] hover:bg-[var(--md-sys-color-surface-container-high)]'
+                      }`}
+                    >
+                      {selected && <Check className="w-4 h-4 shrink-0" />}
+                      <span>{df.label}</span>
+                    </button>
+                  );
+                })}
               </div>
               {tripsSegment === 'closed' && (
                 <button
                   type="button"
                   onClick={() => setHideClosed((v) => !v)}
-                  className={`md:hidden min-h-[32px] px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap border transition ${
+                  className={`md:hidden min-h-[44px] px-3.5 rounded-xl text-xs font-medium whitespace-nowrap border transition ${
                     hideClosed
-                      ? 'bg-[#D3E3FD] text-[#041E49] border-blue-200 dark:bg-[#0842A0]/70 dark:text-[#D3E3FD] dark:border-[#A8C7FA]/30'
-                      : 'bg-white text-slate-600 border-slate-200 dark:bg-[#1E1F20] dark:text-[#C4C7C5] dark:border-[#3C4043]'
+                      ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-transparent'
+                      : 'bg-transparent text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)]'
                   }`}
                 >
-                  {hideClosed ? 'Settled Hidden' : 'Hide Settled'}
+                  {hideClosed ? 'Settled hidden' : 'Hide settled'}
                 </button>
               )}
             </div>
 
-            {/* Mobile 3-Segment Switcher (< md) */}
-            <div className="grid grid-cols-3 gap-1.5 md:hidden sticky top-[54px] z-20 bg-slate-100/95 dark:bg-[#131314]/95 backdrop-blur-xs py-1">
-              {[
-                { id: 'action', label: 'Action', count: tripsBySegment.action.length, dot: 'bg-amber-500' },
-                { id: 'active', label: 'Active', count: tripsBySegment.active.length, dot: 'bg-blue-600' },
-                { id: 'closed', label: 'Closed', count: tripsBySegment.closed.length, dot: 'bg-emerald-600' }
-              ].map((seg) => (
-                <button
-                  key={seg.id}
-                  type="button"
-                  onClick={() => setTripsSegment(seg.id)}
-                  className={`min-h-[40px] px-2 py-1.5 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 transition ${
-                    tripsSegment === seg.id
-                      ? 'bg-[#D3E3FD] text-[#041E49] border-blue-200 dark:bg-[#0842A0]/70 dark:text-[#D3E3FD] dark:border-[#A8C7FA]/30 shadow-2xs'
-                      : 'bg-white text-slate-700 border-slate-200 dark:bg-[#1E1F20] dark:text-[#C4C7C5] dark:border-[#3C4043]'
-                  }`}
-                >
-                  <span className={`w-2 h-2 rounded-full ${seg.dot}`} />
-                  <span>{seg.label}</span>
-                  <span className="text-[11px] opacity-80">({seg.count})</span>
-                </button>
-              ))}
+            {/* Mobile Material Design 3 Connected Segmented Button (48dp fat-thumb, zero colored dots) */}
+            <div className="md:hidden sticky top-[65px] z-20 bg-[var(--md-sys-color-surface)]/95 backdrop-blur-xs py-1.5">
+              <div className="grid grid-cols-3 rounded-full border border-[var(--md-sys-color-outline-variant)] divide-x divide-[var(--md-sys-color-outline-variant)] overflow-hidden bg-[var(--md-sys-color-surface-container-low)]">
+                {[
+                  { id: 'action', label: 'Action', count: tripsBySegment.action.length },
+                  { id: 'active', label: 'Active', count: tripsBySegment.active.length },
+                  { id: 'closed', label: 'Closed', count: tripsBySegment.closed.length }
+                ].map((seg) => {
+                  const selected = tripsSegment === seg.id;
+                  return (
+                    <button
+                      key={seg.id}
+                      type="button"
+                      onClick={() => setTripsSegment(seg.id)}
+                      className={`min-h-[48px] px-2 text-[13px] font-semibold flex items-center justify-center gap-1.5 transition ${
+                        selected
+                          ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
+                          : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)]'
+                      }`}
+                    >
+                      {selected && <Check className="w-3.5 h-3.5 shrink-0" />}
+                      <span>{seg.label}</span>
+                      <span className="text-xs font-mono opacity-75">{seg.count}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            {/* 3-Column Board on Desktop, Single Segment on Mobile */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {/* 3-Column Board on Desktop, Single Segment on Mobile (Calm M3 Headers, zero rainbow dots) */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {[
                 {
                   id: 'action',
-                  title: '1. Needs Action (Quotes & No Car)',
-                  dot: 'bg-amber-500',
+                  title: 'Needs action',
                   list: tripsBySegment.action,
-                  empty: 'All caught up! No pending quotes or unassigned trips.'
+                  empty: 'No pending quotes or unassigned trips.'
                 },
                 {
                   id: 'active',
-                  title: '2. Upcoming & On Trip',
-                  dot: 'bg-blue-600',
+                  title: 'Upcoming & on trip',
                   list: tripsBySegment.active,
                   empty: 'No assigned or live trips in this filter.'
                 },
                 {
                   id: 'closed',
-                  title: '3. Closed & Settlement',
-                  dot: 'bg-emerald-600',
+                  title: 'Closed & settlement',
                   list: tripsBySegment.closed,
                   empty: 'No completed trips to settle.'
                 }
@@ -1477,41 +1488,40 @@ export default function CleanOperationsDesk() {
                 return (
                   <section
                     key={col.id}
-                    className={`${visibleOnMobile ? 'block' : 'hidden'} md:block space-y-2.5`}
+                    className={`${visibleOnMobile ? 'block' : 'hidden'} md:block space-y-3`}
                   >
                     <div
                       className={`${
                         isSearching ? 'flex' : 'hidden md:flex'
-                      } items-center justify-between bg-white dark:bg-[#1E1F20] px-3 py-2 rounded-xl border border-slate-200 dark:border-[#3C4043]`}
+                      } items-center justify-between bg-[var(--md-sys-color-surface-container)] px-4 py-2.5 rounded-xl border border-[var(--md-sys-color-outline-variant)]`}
                     >
-                      <div className="flex items-center gap-2">
-                        <span className={`w-2.5 h-2.5 rounded-full ${col.dot}`} />
-                        <h2 className="font-bold text-xs text-slate-800 dark:text-[#E3E3E3] uppercase">{col.title}</h2>
-                      </div>
+                      <h2 className="font-semibold text-sm text-[var(--md-sys-color-on-surface)]">{col.title}</h2>
                       <div className="flex items-center gap-2">
                         {col.id === 'closed' && (
                           <button
                             type="button"
                             onClick={() => setHideClosed((v) => !v)}
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border transition ${
+                            className={`text-xs font-medium px-2.5 py-1 rounded-full border transition ${
                               hideClosed
-                                ? 'bg-[#D3E3FD] text-[#041E49] border-blue-200 dark:bg-[#0842A0]/70 dark:text-[#D3E3FD] dark:border-[#A8C7FA]/30'
-                                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 dark:bg-[#282A2C] dark:text-[#C4C7C5] dark:border-[#3C4043] dark:hover:bg-[#33363A]'
+                                ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-transparent'
+                                : 'bg-transparent text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)] hover:bg-[var(--md-sys-color-surface-container-high)]'
                             }`}
                           >
-                            {hideClosed ? 'Settled Hidden' : 'Hide Settled'}
+                            {hideClosed ? 'Settled hidden' : 'Hide settled'}
                           </button>
                         )}
-                        <span className="text-xs font-mono font-bold text-slate-600 dark:text-[#C4C7C5]">{col.list.length}</span>
+                        <span className="text-xs font-mono font-semibold text-[var(--md-sys-color-on-surface-variant)]">
+                          {col.list.length}
+                        </span>
                       </div>
                     </div>
 
                     {col.list.length === 0 ? (
-                      <div className="bg-white/70 dark:bg-[#1E1F20]/70 border border-dashed border-slate-300 dark:border-[#3C4043] rounded-2xl p-6 text-center text-xs text-slate-500 dark:text-[#9AA0A6]">
+                      <div className="bg-[var(--md-sys-color-surface-container-low)] border border-dashed border-[var(--md-sys-color-outline-variant)] rounded-2xl p-6 text-center text-sm text-[var(--md-sys-color-on-surface-variant)]">
                         {col.empty}
                       </div>
                     ) : (
-                      <div className="space-y-2">{col.list.map(renderTripCard)}</div>
+                      <div className="space-y-3">{col.list.map(renderTripCard)}</div>
                     )}
                   </section>
                 );
@@ -1702,10 +1712,10 @@ export default function CleanOperationsDesk() {
               </div>
             )}
 
-            {/* Add Car / Driver Modal (only opens when tapping + Add) */}
+            {/* Add Car / Driver M3 Dialog (Centered) */}
             {showAddFleetModal && (
               <div
-                className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+                className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3 sm:p-4"
                 onClick={() => setShowAddFleetModal(false)}
               >
                 <form
@@ -1715,7 +1725,7 @@ export default function CleanOperationsDesk() {
                     }
                   }}
                   onClick={(e) => e.stopPropagation()}
-                  className="bg-white dark:bg-[#1E1F20] rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-[#3C4043] p-4 sm:p-5 pb-safe max-w-md w-full max-h-[90dvh] overflow-y-auto space-y-3 shadow-2xl"
+                  className="bg-[var(--md-sys-color-surface-container-low)] rounded-[28px] border border-[var(--md-sys-color-outline-variant)] p-5 max-w-md w-full max-h-[90dvh] overflow-y-auto space-y-3.5 shadow-2xl"
                 >
                   <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-[#2E3134]">
                     <h2 className="font-extrabold text-sm text-slate-900 dark:text-[#E3E3E3]">Add Vehicle or Driver</h2>
@@ -2027,39 +2037,39 @@ export default function CleanOperationsDesk() {
         )}
       </main>
 
-      {/* Mobile Slide-Out Hamburger Navigation Drawer */}
+      {/* Material Design 3 Navigation Drawer (52dp fat-thumb pill items) */}
       {showMobileDrawer && (
         <div
-          className="md:hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex"
+          className="md:hidden fixed inset-0 z-50 bg-black/50 flex"
           onClick={() => setShowMobileDrawer(false)}
         >
           <aside
             onClick={(e) => e.stopPropagation()}
-            className="w-72 max-w-[82vw] bg-white dark:bg-[#1E1F20] h-full shadow-2xl flex flex-col overflow-y-auto pb-safe"
+            className="w-80 max-w-[85vw] bg-[var(--md-sys-color-surface-container-low)] rounded-r-3xl h-full shadow-2xl flex flex-col overflow-y-auto pb-safe"
           >
-            <div className="bg-slate-50 dark:bg-[#242628] text-slate-900 dark:text-[#E3E3E3] border-b border-slate-200 dark:border-[#3C4043] px-4 py-4 flex items-center justify-between">
+            <div className="px-5 py-4 border-b border-[var(--md-sys-color-outline-variant)] flex items-center justify-between">
               <div>
-                <div className="font-extrabold text-sm tracking-tight text-slate-900 dark:text-[#E3E3E3]">KT Ops</div>
-                <div className="text-[11px] text-slate-500 dark:text-[#9AA0A6]">Kalidass Travels Dispatch</div>
+                <div className="font-semibold text-base text-[var(--md-sys-color-on-surface)]">KT Ops</div>
+                <div className="text-xs text-[var(--md-sys-color-on-surface-variant)]">Kalidass Travels</div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowMobileDrawer(false)}
-                className="w-8 h-8 rounded-full bg-slate-200/80 hover:bg-slate-200 dark:bg-[#303235] dark:hover:bg-[#3C4043] flex items-center justify-center text-slate-700 dark:text-[#E3E3E3]"
+                className="min-h-[48px] min-w-[48px] rounded-full hover:bg-[var(--md-sys-color-surface-container-high)] flex items-center justify-center text-[var(--md-sys-color-on-surface-variant)]"
                 aria-label="Close menu"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="p-3 space-y-4 flex-1">
               <div className="space-y-1">
-                <div className="px-2.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-[#9AA0A6]">
+                <div className="px-4 py-1 text-xs font-medium text-[var(--md-sys-color-on-surface-variant)]">
                   Tools
                 </div>
                 {[
                   {
-                    label: 'Rate & Quote Calculator',
+                    label: 'Rate & quote calculator',
                     icon: Calculator,
                     onClick: () => {
                       setActiveTab('quotes');
@@ -2067,7 +2077,7 @@ export default function CleanOperationsDesk() {
                     }
                   },
                   {
-                    label: 'AI Co-Pilot',
+                    label: 'AI co-pilot',
                     icon: Bot,
                     onClick: () => {
                       setActiveTab('copilot');
@@ -2075,7 +2085,7 @@ export default function CleanOperationsDesk() {
                     }
                   },
                   {
-                    label: 'WhatsApp Quick Replies',
+                    label: 'WhatsApp quick replies',
                     icon: MessageSquareText,
                     onClick: () => {
                       setShowMobileDrawer(false);
@@ -2089,33 +2099,33 @@ export default function CleanOperationsDesk() {
                       key={tool.label}
                       type="button"
                       onClick={tool.onClick}
-                      className="w-full min-h-[44px] px-3 rounded-xl text-xs font-bold text-slate-800 dark:text-[#E3E3E3] hover:bg-slate-100 dark:hover:bg-[#282A2C] flex items-center gap-3 transition"
+                      className="w-full min-h-[52px] px-4 rounded-full text-sm font-medium text-[var(--md-sys-color-on-surface)] hover:bg-[var(--md-sys-color-surface-container-high)] flex items-center gap-3.5 transition"
                     >
-                      <Icon className="w-4 h-4 text-slate-500 dark:text-[#9AA0A6]" />
+                      <Icon className="w-5 h-5 text-[var(--md-sys-color-on-surface-variant)]" />
                       <span>{tool.label}</span>
                     </button>
                   );
                 })}
                 <a
                   href="/admin/rnd/"
-                  className="w-full min-h-[44px] px-3 rounded-xl text-xs font-bold text-slate-800 dark:text-[#E3E3E3] hover:bg-slate-100 dark:hover:bg-[#282A2C] flex items-center gap-3 transition"
+                  className="w-full min-h-[52px] px-4 rounded-full text-sm font-medium text-[var(--md-sys-color-on-surface)] hover:bg-[var(--md-sys-color-surface-container-high)] flex items-center gap-3.5 transition"
                 >
-                  <Activity className="w-4 h-4 text-slate-500 dark:text-[#9AA0A6]" />
-                  <span>Website R&amp;D Leads</span>
+                  <Activity className="w-5 h-5 text-[var(--md-sys-color-on-surface-variant)]" />
+                  <span>Website R&amp;D leads</span>
                 </a>
               </div>
 
-              <div className="space-y-1 border-t border-slate-100 dark:border-[#3C4043] pt-3">
+              <div className="space-y-1 border-t border-[var(--md-sys-color-outline-variant)] pt-3">
                 <button
                   type="button"
                   onClick={() => {
                     syncFromSheet();
                     setShowMobileDrawer(false);
                   }}
-                  className="w-full min-h-[44px] px-3 rounded-xl text-xs font-bold text-slate-800 dark:text-[#E3E3E3] hover:bg-slate-100 dark:hover:bg-[#282A2C] flex items-center gap-3 transition"
+                  className="w-full min-h-[52px] px-4 rounded-full text-sm font-medium text-[var(--md-sys-color-on-surface)] hover:bg-[var(--md-sys-color-surface-container-high)] flex items-center gap-3.5 transition"
                 >
-                  <RefreshCw className={`w-4 h-4 text-slate-500 dark:text-[#9AA0A6] ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
-                  <span>Sync Now</span>
+                  <RefreshCw className={`w-5 h-5 text-[var(--md-sys-color-on-surface-variant)] ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
+                  <span>Sync now</span>
                 </button>
                 <button
                   type="button"
@@ -2123,10 +2133,10 @@ export default function CleanOperationsDesk() {
                     setActiveTab('settings');
                     setShowMobileDrawer(false);
                   }}
-                  className="w-full min-h-[44px] px-3 rounded-xl text-xs font-bold text-slate-800 dark:text-[#E3E3E3] hover:bg-slate-100 dark:hover:bg-[#282A2C] flex items-center gap-3 transition"
+                  className="w-full min-h-[52px] px-4 rounded-full text-sm font-medium text-[var(--md-sys-color-on-surface)] hover:bg-[var(--md-sys-color-surface-container-high)] flex items-center gap-3.5 transition"
                 >
-                  <Settings className="w-4 h-4 text-slate-500 dark:text-[#9AA0A6]" />
-                  <span>Settings &amp; Webhooks</span>
+                  <Settings className="w-5 h-5 text-[var(--md-sys-color-on-surface-variant)]" />
+                  <span>Settings</span>
                 </button>
               </div>
             </div>
@@ -2134,79 +2144,63 @@ export default function CleanOperationsDesk() {
         </div>
       )}
 
-      {/* Thumb-Zone Android Material 3 Primary Container FAB (Mobile only — Desktop uses top bar) */}
-      <button
-        type="button"
-        onClick={() => setShowFabMenu(true)}
-        className="md:hidden fixed right-4 bottom-20 z-30 w-14 h-14 rounded-2xl bg-[#D3E3FD] hover:bg-[#C2D7FC] dark:bg-[#0842A0] dark:hover:bg-[#0B57D0] active:scale-95 text-[#041E49] dark:text-[#D3E3FD] border border-blue-200/80 dark:border-[#A8C7FA]/25 shadow-lg flex items-center justify-center transition"
-        aria-label="Add Booking or Paste Quote"
-        title="Paste Quote / New Booking"
-      >
-        <Plus className="w-6 h-6" />
-      </button>
-
-      {/* FAB Bottom Sheet */}
+      {/* M3 Expressive Anchored FAB Menu (Fans directly above thumb — zero bottom sheet!) */}
       {showFabMenu && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="md:hidden fixed inset-0 z-30 bg-black/30"
           onClick={() => setShowFabMenu(false)}
+          aria-hidden="true"
+        />
+      )}
+      {showFabMenu && (
+        <div
+          className="md:hidden fixed right-4 bottom-[168px] z-40 flex flex-col items-end gap-2.5 animate-fadeIn"
+          role="menu"
+          aria-label="Quick create actions"
         >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-[#1E1F20] w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl p-4 pb-safe shadow-2xl space-y-2 border border-slate-200 dark:border-[#3C4043]"
+          <button
+            type="button"
+            onClick={() => {
+              setShowFabMenu(false);
+              setActiveTab('new-booking');
+            }}
+            className="min-h-[52px] px-5 rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-outline-variant)] shadow-lg flex items-center gap-3 text-sm font-semibold active:scale-95 transition"
           >
-            <div className="w-10 h-1 bg-slate-300 dark:bg-[#5F6368] rounded-full mx-auto sm:hidden mb-1" />
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-[#2E3134]">
-              <h3 className="font-extrabold text-sm text-slate-900 dark:text-[#E3E3E3]">Quick Action</h3>
-              <button
-                type="button"
-                onClick={() => setShowFabMenu(false)}
-                className="p-1.5 rounded-full bg-slate-100 dark:bg-[#282A2C] text-slate-600 dark:text-[#C4C7C5]"
-                aria-label="Close"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+            <FilePlus2 className="w-5 h-5 text-[var(--md-sys-color-on-surface-variant)]" />
+            <span>New manual booking</span>
+          </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setShowFabMenu(false);
-                setShowPasteModal(true);
-              }}
-              className="w-full min-h-[52px] px-3.5 py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/45 dark:hover:bg-amber-950/70 border border-amber-200 dark:border-amber-800/60 text-left flex items-center gap-3 transition"
-            >
-              <span className="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0">
-                <ClipboardPaste className="w-4 h-4" />
-              </span>
-              <div>
-                <div className="font-extrabold text-xs text-slate-950 dark:text-amber-100">Paste WhatsApp Quote</div>
-                <div className="text-[11px] text-slate-600 dark:text-amber-200/80">Auto-parses &amp; adds to Trips + Calendar</div>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setShowFabMenu(false);
-                setActiveTab('new-booking');
-              }}
-              className="w-full min-h-[52px] px-3.5 py-2.5 rounded-2xl bg-slate-50 hover:bg-slate-100 dark:bg-[#242628] dark:hover:bg-[#282A2C] border border-slate-200 dark:border-[#3C4043] text-left flex items-center gap-3 transition"
-            >
-              <span className="w-9 h-9 rounded-xl bg-[#D3E3FD] text-[#041E49] dark:bg-[#0842A0]/70 dark:text-[#D3E3FD] flex items-center justify-center shrink-0">
-                <FilePlus2 className="w-4 h-4" />
-              </span>
-              <div>
-                <div className="font-extrabold text-xs text-slate-900 dark:text-[#E3E3E3]">New Manual Booking</div>
-                <div className="text-[11px] text-slate-500 dark:text-[#9AA0A6]">Enter guest, route, car &amp; fare directly</div>
-              </div>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setShowFabMenu(false);
+              setShowPasteModal(true);
+            }}
+            className="min-h-[52px] px-5 rounded-full bg-[var(--md-sys-color-primary-container)] hover:brightness-105 text-[var(--md-sys-color-on-primary-container)] shadow-lg flex items-center gap-3 text-sm font-semibold active:scale-95 transition"
+          >
+            <ClipboardPaste className="w-5 h-5" />
+            <span>Paste WhatsApp quote</span>
+          </button>
         </div>
       )}
 
-      {/* Clean 3-Tab Android Bottom Navigation (Trips · Calendar · Fleet — Tools live in ☰) */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white dark:bg-[#1E1F20] border-t border-slate-200 dark:border-[#3C4043] grid grid-cols-3 pb-safe shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
+      {/* Material Design 3 Standard 56dp FAB (Morphs + to × cleanly in place) */}
+      <button
+        type="button"
+        onClick={() => setShowFabMenu((v) => !v)}
+        className={`md:hidden fixed right-4 bottom-[96px] z-40 w-14 h-14 shadow-lg flex items-center justify-center transition-all active:scale-95 ${
+          showFabMenu
+            ? 'rounded-full bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-outline-variant)]'
+            : 'rounded-2xl bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
+        }`}
+        aria-label={showFabMenu ? 'Close actions' : 'Add booking or paste quote'}
+        aria-expanded={showFabMenu}
+      >
+        {showFabMenu ? <X className="w-6 h-6" /> : <Plus className="w-6 h-6" />}
+      </button>
+
+      {/* Official Material Design 3 80dp Navigation Bar (64×32dp active pill, calm neutral counts) */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--md-sys-color-surface-container)] border-t border-[var(--md-sys-color-outline-variant)] grid grid-cols-3 pb-safe">
         {[
           { id: 'dispatch', label: 'Trips', icon: LayoutGrid, badge: tripsBySegment.action.length },
           { id: 'calendar', label: 'Calendar', icon: CalendarDays, badge: needsCabCount },
@@ -2218,24 +2212,31 @@ export default function CleanOperationsDesk() {
             <button
               key={nav.id}
               type="button"
-              onClick={() => setActiveTab(nav.id)}
-              className={`min-h-[60px] flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition ${
-                active ? 'text-[#041E49] dark:text-[#D3E3FD]' : 'text-slate-500 dark:text-[#9AA0A6]'
+              onClick={() => {
+                setShowFabMenu(false);
+                setActiveTab(nav.id);
+              }}
+              className={`min-h-[80px] flex flex-col items-center justify-center gap-1 text-xs font-medium transition ${
+                active
+                  ? 'text-[var(--md-sys-color-on-surface)]'
+                  : 'text-[var(--md-sys-color-on-surface-variant)]'
               }`}
             >
               <span
-                className={`relative px-5 py-1 rounded-full transition ${
-                  active ? 'bg-[#D3E3FD] text-[#041E49] dark:bg-[#0842A0]/70 dark:text-[#D3E3FD]' : ''
+                className={`relative w-16 h-8 rounded-full flex items-center justify-center transition-colors ${
+                  active
+                    ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
+                    : ''
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-[22px] h-[22px]" />
                 {nav.badge > 0 && (
-                  <span className="absolute -top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-slate-950 text-[9px] font-extrabold flex items-center justify-center">
+                  <span className="absolute -top-0.5 right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-outline-variant)] text-[10px] font-mono font-semibold flex items-center justify-center">
                     {nav.badge > 9 ? '9+' : nav.badge}
                   </span>
                 )}
               </span>
-              <span>{nav.label}</span>
+              <span className={active ? 'font-semibold' : ''}>{nav.label}</span>
             </button>
           );
         })}
@@ -2311,42 +2312,41 @@ export default function CleanOperationsDesk() {
         )}
       </Suspense>
 
-      {/* Post-Assign 1-Tap WhatsApp Dispatch Sheet */}
+      {/* Post-Assign M3 Dialog (Centered, calm tonal pill buttons, 48dp touch targets) */}
       {postAssignTrip && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/65 dark:bg-black/75 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4"
           onClick={() => setPostAssignTrip(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-t-3xl sm:rounded-2xl p-5 pb-safe max-w-sm w-full space-y-3 shadow-2xl"
+            className="bg-[var(--md-sys-color-surface-container-high)] border border-[var(--md-sys-color-outline-variant)] rounded-[28px] p-6 max-w-sm w-full space-y-4 shadow-2xl"
           >
-            <div className="w-10 h-1 bg-slate-300 dark:bg-[#5F6368] rounded-full mx-auto sm:hidden" />
             <div>
-              <h3 className="font-bold text-base text-slate-900 dark:text-[#E3E3E3]">Driver Assigned! Send WhatsApp Now?</h3>
-              <p className="text-xs text-slate-500 dark:text-[#9AA0A6] mt-0.5">
+              <h3 className="font-semibold text-lg text-[var(--md-sys-color-on-surface)]">Driver assigned</h3>
+              <p className="text-sm text-[var(--md-sys-color-on-surface-variant)] mt-1">
                 {postAssignTrip.driverName} {postAssignTrip.vehicleNumber ? `(${postAssignTrip.vehicleNumber})` : ''} → {postAssignTrip.customerName}
               </p>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <button
                 type="button"
                 onClick={() => handleSendDutySlip(postAssignTrip)}
-                className="w-full min-h-[48px] bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl"
+                className="w-full min-h-[48px] px-4 rounded-full bg-[var(--md-sys-color-primary-container)] hover:brightness-105 text-[var(--md-sys-color-on-primary-container)] font-semibold text-sm transition"
               >
-                1. Send Duty Slip to Driver (WhatsApp)
+                1. Send duty slip to driver
               </button>
               <button
                 type="button"
                 onClick={() => handleSendGuestInfo(postAssignTrip)}
-                className="w-full min-h-[48px] bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl"
+                className="w-full min-h-[48px] px-4 rounded-full bg-[var(--md-sys-color-surface-container-highest)] hover:brightness-105 text-[var(--md-sys-color-on-surface)] font-semibold text-sm transition"
               >
-                2. Send Driver Details to Customer (WhatsApp)
+                2. Send cab details to customer
               </button>
               <button
                 type="button"
                 onClick={() => setPostAssignTrip(null)}
-                className="w-full min-h-[44px] bg-slate-100 hover:bg-slate-200 dark:bg-[#282A2C] dark:hover:bg-[#33363A] text-slate-700 dark:text-[#C4C7C5] font-bold text-xs rounded-xl"
+                className="w-full min-h-[48px] px-4 rounded-full text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-highest)] font-medium text-sm transition"
               >
                 Done
               </button>
@@ -2355,25 +2355,27 @@ export default function CleanOperationsDesk() {
         </div>
       )}
 
-      {/* Confirm Quote & Advance Modal */}
+      {/* Confirm Quote & Advance M3 Dialog (Centered, 48dp touch targets) */}
       {confirmingQuoteTrip && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/65 dark:bg-black/75 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4"
           onClick={() => setConfirmingQuoteTrip(null)}
         >
           <form
             onSubmit={handleConfirmQuoteSubmit}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-t-3xl sm:rounded-2xl p-5 pb-safe max-w-md w-full space-y-3 shadow-2xl max-h-[92dvh] overflow-y-auto"
+            className="bg-[var(--md-sys-color-surface-container-high)] border border-[var(--md-sys-color-outline-variant)] rounded-[28px] p-6 max-w-md w-full space-y-4 shadow-2xl max-h-[90dvh] overflow-y-auto"
           >
-            <h3 className="font-bold text-base text-slate-900 dark:text-[#E3E3E3]">Confirm &amp; Record Advance</h3>
-            <p className="text-xs text-slate-500 dark:text-[#9AA0A6]">
-              {confirmingQuoteTrip.customerName}
-              {confirmingQuoteTrip.vehicle ? ` • ${confirmingQuoteTrip.vehicle}` : ''}
-            </p>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div>
+              <h3 className="font-semibold text-lg text-[var(--md-sys-color-on-surface)]">Confirm &amp; record advance</h3>
+              <p className="text-sm text-[var(--md-sys-color-on-surface-variant)] mt-0.5">
+                {confirmingQuoteTrip.customerName}
+                {confirmingQuoteTrip.vehicle ? ` · ${confirmingQuoteTrip.vehicle}` : ''}
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Standard Fare (₹)</label>
+                <label className="block text-xs font-medium text-[var(--md-sys-color-on-surface-variant)] mb-1.5">Standard fare (₹)</label>
                 <input
                   type="number"
                   required
@@ -2392,11 +2394,11 @@ export default function CleanOperationsDesk() {
                       calc.discountAmount > 0 ? String(calc.finalFare) : nextBase
                     );
                   }}
-                  className="w-full min-h-[44px] px-3 py-2 border border-slate-300 dark:border-[#3C4043] dark:bg-[#282A2C] dark:text-[#E3E3E3] rounded-xl text-sm font-mono font-bold"
+                  className="w-full min-h-[48px] px-3.5 py-2 border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-container-low)] text-[var(--md-sys-color-on-surface)] rounded-xl text-sm font-mono font-semibold"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Final Agreed Fare (₹)</label>
+                <label className="block text-xs font-medium text-[var(--md-sys-color-on-surface-variant)] mb-1.5">Final agreed fare (₹)</label>
                 <input
                   type="number"
                   required
@@ -2413,7 +2415,7 @@ export default function CleanOperationsDesk() {
                       });
                     }
                   }}
-                  className="w-full min-h-[44px] px-3 py-2 border border-slate-300 dark:border-[#3C4043] dark:bg-[#282A2C] rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-[#E3E3E3]"
+                  className="w-full min-h-[48px] px-3.5 py-2 border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-container-low)] text-[var(--md-sys-color-on-surface)] rounded-xl text-sm font-mono font-semibold"
                 />
               </div>
             </div>
@@ -2438,18 +2440,18 @@ export default function CleanOperationsDesk() {
             </Suspense>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">Advance Received (₹)</label>
+              <label className="block text-xs font-medium text-[var(--md-sys-color-on-surface-variant)] mb-1.5">Advance received (₹)</label>
               <input
                 type="number"
                 required
                 value={confirmAdvInput}
                 onChange={(e) => setConfirmAdvInput(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 border border-slate-300 dark:border-[#3C4043] dark:bg-[#282A2C] dark:text-[#E3E3E3] rounded-xl text-sm font-mono font-bold"
+                className="w-full min-h-[48px] px-3.5 py-2 border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-container-low)] text-[var(--md-sys-color-on-surface)] rounded-xl text-sm font-mono font-semibold"
               />
             </div>
-            <div className="bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043] rounded-xl px-3 py-2 flex items-center justify-between text-xs font-mono">
-              <span className="text-slate-600 dark:text-[#C4C7C5]">Balance after Advance</span>
-              <strong className="text-slate-900 dark:text-[#E3E3E3]">
+            <div className="bg-[var(--md-sys-color-surface-container-low)] border border-[var(--md-sys-color-outline-variant)] rounded-xl px-4 py-3 flex items-center justify-between text-sm font-mono">
+              <span className="text-[var(--md-sys-color-on-surface-variant)]">Balance after advance</span>
+              <strong className="text-[var(--md-sys-color-on-surface)]">
                 ₹{Math.max(0, (Number(confirmFareInput) || 0) - (Number(confirmAdvInput) || 0)).toLocaleString('en-IN')}
               </strong>
             </div>
@@ -2457,22 +2459,22 @@ export default function CleanOperationsDesk() {
               <button
                 type="button"
                 onClick={() => setConfirmingQuoteTrip(null)}
-                className="min-h-[44px] px-3 rounded-xl text-xs font-semibold text-slate-600 dark:text-[#C4C7C5] hover:bg-slate-100 dark:hover:bg-[#282A2C]"
+                className="min-h-[48px] px-4 rounded-full text-sm font-medium text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-highest)]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="min-h-[46px] px-3.5 bg-slate-900 hover:bg-slate-800 dark:bg-[#282A2C] dark:hover:bg-[#33363A] dark:border dark:border-[#3C4043] text-white dark:text-[#E3E3E3] font-bold text-xs rounded-xl"
+                className="min-h-[48px] px-4 rounded-full bg-[var(--md-sys-color-surface-container-highest)] hover:brightness-105 text-[var(--md-sys-color-on-surface)] font-semibold text-sm"
               >
                 Confirm
               </button>
               <button
                 type="button"
                 onClick={() => handleConfirmQuoteSubmit(null, true)}
-                className="flex-1 min-h-[46px] bg-blue-600 hover:bg-blue-700 dark:bg-[#A8C7FA] dark:hover:bg-[#C2D7FC] text-white dark:text-[#062E6F] font-bold text-xs rounded-xl"
+                className="flex-1 min-h-[48px] px-4 rounded-full bg-[var(--md-sys-color-primary-container)] hover:brightness-105 text-[var(--md-sys-color-on-primary-container)] font-semibold text-sm"
               >
-                Confirm &amp; Assign
+                Confirm &amp; assign
               </button>
             </div>
           </form>
