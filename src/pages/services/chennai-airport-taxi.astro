@@ -1074,18 +1074,18 @@ const tripListSchema = {
                 role="region"
                 aria-label="Chennai Airport Zone Transfer Tariff Table"
                 tabindex="0"
-                class="overflow-x-auto max-h-[75vh] overflow-y-auto lg:max-h-none lg:overflow-y-visible kt-table-clip-lg rounded-xl border border-m3-outline-variant bg-white shadow-2xs focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2"
+                class="overflow-x-auto max-h-[75vh] overflow-y-auto xl:max-h-none xl:overflow-y-visible kt-table-clip-xl rounded-xl border border-m3-outline-variant bg-white shadow-2xs focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2"
               >
                 <table class="kt-table w-full text-left text-xs font-sans">
                   <thead class="text-m3-on-surface text-xs font-bold uppercase tracking-wider">
                     <tr>
-                      <th scope="col" class="kt-sticky-corner bg-m3-surface-container px-4 py-3 border-b border-m3-outline-variant border-r border-m3-outline-variant/60 lg:border-r-0 rounded-tl-xl min-w-[200px]" id="table-col-location">Destination &amp; Landmarks</th>
-                      <th scope="col" class="kt-sticky-th bg-m3-surface-container px-3 py-3 text-center border-b border-m3-outline-variant whitespace-nowrap">Drive &amp; Distance</th>
-                      <th scope="col" class="kt-sticky-th bg-m3-surface-container px-3 py-3 text-center border-b border-m3-outline-variant whitespace-nowrap">Sedan (4 Seats)</th>
-                      <th scope="col" class="kt-sticky-th bg-m3-surface-container px-3 py-3 text-center border-b border-m3-outline-variant whitespace-nowrap">Innova (7 Seats)</th>
-                      <th scope="col" class="kt-sticky-th bg-m3-surface-container px-3 py-3 text-center border-b border-m3-outline-variant whitespace-nowrap">Innova Crysta</th>
-                      <th scope="col" class="kt-sticky-th bg-m3-surface-container px-3 py-3 text-center border-b border-m3-outline-variant whitespace-nowrap">Tempo (12 Seats)</th>
-                      <th scope="col" class="kt-sticky-th bg-m3-surface-container px-4 py-3 text-right border-b border-m3-outline-variant rounded-tr-xl whitespace-nowrap">Instant Action</th>
+                      <th scope="col" class="kt-sticky-corner bg-m3-surface-container px-3.5 py-3 border-b border-m3-outline-variant border-r border-m3-outline-variant/60 xl:border-r-0 rounded-tl-xl min-w-[190px]" id="table-col-location">Destination &amp; Landmarks</th>
+                      <th scope="col" class="kt-sticky-th bg-m3-surface-container px-2.5 py-3 text-center border-b border-m3-outline-variant">Drive &amp; Distance</th>
+                      <th scope="col" class="kt-sticky-th bg-m3-surface-container px-2 py-3 text-center border-b border-m3-outline-variant">Sedan<span class="block font-semibold text-[10px] opacity-80">(4 Seats)</span></th>
+                      <th scope="col" class="kt-sticky-th bg-m3-surface-container px-2 py-3 text-center border-b border-m3-outline-variant">Innova<span class="block font-semibold text-[10px] opacity-80">(7 Seats)</span></th>
+                      <th scope="col" class="kt-sticky-th bg-m3-surface-container px-2 py-3 text-center border-b border-m3-outline-variant">Innova<span class="block font-semibold text-[10px] opacity-80">Crysta</span></th>
+                      <th scope="col" class="kt-sticky-th bg-m3-surface-container px-2 py-3 text-center border-b border-m3-outline-variant">Tempo<span class="block font-semibold text-[10px] opacity-80">(12 Seats)</span></th>
+                      <th scope="col" class="kt-sticky-th bg-m3-surface-container px-3.5 py-3 text-right border-b border-m3-outline-variant rounded-tr-xl whitespace-nowrap">Action</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1101,7 +1101,7 @@ const tripListSchema = {
                         data-service-title={`Chennai Airport Taxi — ${t.zone}`}
                         data-slug="chennai-airport-taxi"
                       >
-                        <th scope="row" class={`kt-sticky-col px-4 py-3 text-left align-middle font-normal min-w-[200px] border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors ${stickyBg} ${rowBorder} ${isLast ? 'rounded-bl-xl' : ''}`}>
+                        <th scope="row" class={`kt-sticky-col px-3.5 py-3 text-left align-middle font-normal min-w-[190px] border-r border-m3-outline-variant/50 xl:border-r-0 transition-colors ${stickyBg} ${rowBorder} ${isLast ? 'rounded-bl-xl' : ''}`}>
                           <div class="flex items-center gap-2">
                             <span class="font-bold text-m3-on-surface font-heading text-sm">{t.zone}</span>
                             {t.popular && (
@@ -1112,13 +1112,13 @@ const tripListSchema = {
                           </div>
                           <p class="text-xs text-m3-on-surface-variant leading-relaxed mt-0.5">{t.destinations}</p>
                         </th>
-                        <td class={`px-3 py-3 text-center text-xs font-medium text-m3-on-surface-variant whitespace-nowrap align-middle ${rowBorder}`}>
+                        <td class={`px-2.5 py-3 text-center text-xs font-medium text-m3-on-surface-variant whitespace-nowrap align-middle ${rowBorder}`}>
                           <span class="inline-flex items-center gap-1 bg-m3-surface-container px-2 py-0.5 rounded-full">
-                            <svg class="w-3.5 h-3.5 text-m3-on-surface-variant" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            <svg class="w-3.5 h-3.5 text-m3-on-surface-variant shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                             <span>{t.eta} · {t.distance}</span>
                           </span>
                         </td>
-                        <td class={`px-3 py-3 text-center align-middle ${rowBorder}`}>
+                        <td class={`px-2 py-3 text-center align-middle ${rowBorder}`}>
                           <button
                             type="button"
                             data-corridor={t.destText}
@@ -1127,12 +1127,12 @@ const tripListSchema = {
                             data-fare={t.sedan}
                             data-distance={t.distance}
                             data-eta={t.eta}
-                            class="highway-vehicle-select-btn font-extrabold text-m3-primary hover:underline hover:bg-m3-primary/10 px-2 py-1 rounded cursor-pointer transition-colors tabular-nums min-h-[36px] inline-flex items-center justify-center whitespace-nowrap"
+                            class="highway-vehicle-select-btn font-extrabold text-m3-primary hover:underline hover:bg-m3-primary/10 px-1.5 py-1 rounded cursor-pointer transition-colors tabular-nums min-h-[36px] inline-flex items-center justify-center whitespace-nowrap"
                           >
                             {t.sedan}
                           </button>
                         </td>
-                        <td class={`px-3 py-3 text-center align-middle ${rowBorder}`}>
+                        <td class={`px-2 py-3 text-center align-middle ${rowBorder}`}>
                           <button
                             type="button"
                             data-corridor={t.destText}
@@ -1141,12 +1141,12 @@ const tripListSchema = {
                             data-fare={t.innova}
                             data-distance={t.distance}
                             data-eta={t.eta}
-                            class="highway-vehicle-select-btn font-extrabold text-m3-primary hover:underline hover:bg-m3-primary/10 px-2 py-1 rounded cursor-pointer transition-colors tabular-nums min-h-[36px] inline-flex items-center justify-center whitespace-nowrap"
+                            class="highway-vehicle-select-btn font-extrabold text-m3-primary hover:underline hover:bg-m3-primary/10 px-1.5 py-1 rounded cursor-pointer transition-colors tabular-nums min-h-[36px] inline-flex items-center justify-center whitespace-nowrap"
                           >
                             {t.innova}
                           </button>
                         </td>
-                        <td class={`px-3 py-3 text-center align-middle ${rowBorder}`}>
+                        <td class={`px-2 py-3 text-center align-middle ${rowBorder}`}>
                           <button
                             type="button"
                             data-corridor={t.destText}
@@ -1155,12 +1155,12 @@ const tripListSchema = {
                             data-fare={t.crysta}
                             data-distance={t.distance}
                             data-eta={t.eta}
-                            class="highway-vehicle-select-btn font-extrabold text-m3-primary hover:underline hover:bg-m3-primary/10 px-2 py-1 rounded cursor-pointer transition-colors tabular-nums min-h-[36px] inline-flex items-center justify-center whitespace-nowrap"
+                            class="highway-vehicle-select-btn font-extrabold text-m3-primary hover:underline hover:bg-m3-primary/10 px-1.5 py-1 rounded cursor-pointer transition-colors tabular-nums min-h-[36px] inline-flex items-center justify-center whitespace-nowrap"
                           >
                             {t.crysta}
                           </button>
                         </td>
-                        <td class={`px-3 py-3 text-center align-middle ${rowBorder}`}>
+                        <td class={`px-2 py-3 text-center align-middle ${rowBorder}`}>
                           <button
                             type="button"
                             data-corridor={t.destText}
@@ -1169,12 +1169,12 @@ const tripListSchema = {
                             data-fare={t.tempo}
                             data-distance={t.distance}
                             data-eta={t.eta}
-                            class="highway-vehicle-select-btn font-extrabold text-m3-primary hover:underline hover:bg-m3-primary/10 px-2 py-1 rounded cursor-pointer transition-colors tabular-nums min-h-[36px] inline-flex items-center justify-center whitespace-nowrap"
+                            class="highway-vehicle-select-btn font-extrabold text-m3-primary hover:underline hover:bg-m3-primary/10 px-1.5 py-1 rounded cursor-pointer transition-colors tabular-nums min-h-[36px] inline-flex items-center justify-center whitespace-nowrap"
                           >
                             {t.tempo}
                           </button>
                         </td>
-                        <td class={`px-4 py-3 text-right whitespace-nowrap align-middle ${rowBorder} ${isLast ? 'rounded-br-xl' : ''}`}>
+                        <td class={`px-3.5 py-3 text-right whitespace-nowrap align-middle ${rowBorder} ${isLast ? 'rounded-br-xl' : ''}`}>
                           <button
                             type="button"
                             data-corridor={t.destText}
@@ -1183,10 +1183,9 @@ const tripListSchema = {
                             data-fare={t.sedan}
                             data-distance={t.distance}
                             data-eta={t.eta}
-                            class="highway-vehicle-select-btn min-h-[36px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] active:bg-[#124ca0] text-white text-xs font-bold shadow-xs transition-all cursor-pointer select-none active:scale-[0.98]"
+                            class="highway-vehicle-select-btn min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] active:bg-[#124ca0] text-white text-xs font-bold shadow-xs transition-all cursor-pointer select-none active:scale-[0.98]"
                           >
-                            <span>Book Now</span>
-                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                            <span>Book</span>
                           </button>
                         </td>
                       </tr>
@@ -1195,7 +1194,7 @@ const tripListSchema = {
                   </tbody>
                 </table>
               </div>
-              <div class="hidden sm:flex lg:hidden items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant mt-2">
+              <div class="hidden sm:flex xl:hidden items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant mt-2">
                 <span>👉 Swipe horizontally to compare all vehicle airport fares</span>
               </div>
             </div>
