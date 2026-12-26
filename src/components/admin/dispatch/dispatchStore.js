@@ -2,7 +2,9 @@ import {
   encodeTripForSheet,
   decodeTripFromSheet,
   normalizeManifestStatus,
-  toIsoDate
+  toIsoDate,
+  compareTripsByUpcomingNext,
+  getTripSortTimestampIST
 } from '../../../utils/adminBookingHelper.js';
 import { buildCanonicalRouteString } from '../../../utils/tripSchema.js';
 import {
@@ -410,4 +412,47 @@ export async function flushOutbox(sheetUrl) {
 
 export function buildSheetTripPayload(trip) {
   return { action: 'SAVE_TRIP', trip: encodeTripForSheet(trip) };
+}
+
+/**
+ * Partition filtered dispatch trips into the 4 operational columns/pills:
+ * 1. action   — Pending quotations + Confirmed trips still needing a car/driver
+ * 2. assigned — Confirmed trips with car/driver assigned, waiting for pickup
+ * 3. ontrip   — Live trips currently running (auto-moved at IST pickup time or started manually)
+ * 4. closed   — Completed trips awaiting driver settlement / bill & review
+ */
+export function groupTripsByOperationsColumn(trips = [], { hideClosed = false } = {}) {
+  const action = [];
+  const assigned = [];
+  const ontrip = [];
+  const closed = [];
+
+  for (const t of trips) {
+    if (!t) continue;
+    const s = normalizeManifestStatus(t.manifestStatus);
+    const hasCar = Boolean(String(t.driverName || '').trim() || String(t.vehicleNumber || '').trim());
+    if (s === 'Completed') {
+      const settled = Boolean(t.driverSettledOffline || t.commissionSettled);
+      if (hideClosed && settled && t.reviewSent) continue;
+      closed.push(t);
+    } else if (s === 'On Trip') {
+      ontrip.push(t);
+    } else if (s === 'Quotation' || (s === 'Confirmed' && !hasCar)) {
+      action.push(t);
+    } else {
+      assigned.push(t);
+    }
+  }
+
+  action.sort(compareTripsByUpcomingNext);
+  assigned.sort(compareTripsByUpcomingNext);
+  ontrip.sort(compareTripsByUpcomingNext);
+  closed.sort((a, b) => {
+    const aClosed = (a.driverSettledOffline || a.commissionSettled) && a.reviewSent ? 1 : 0;
+    const bClosed = (b.driverSettledOffline || b.commissionSettled) && b.reviewSent ? 1 : 0;
+    if (aClosed !== bClosed) return aClosed - bClosed;
+    return getTripSortTimestampIST(b) - getTripSortTimestampIST(a);
+  });
+
+  return { action, assigned, ontrip, closed };
 }

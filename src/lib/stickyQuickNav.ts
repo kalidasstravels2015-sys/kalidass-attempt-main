@@ -97,13 +97,41 @@ function scrollActivePillIntoView(link: HTMLElement) {
   });
 }
 
+function syncStickyTableTop(): void {
+  const mainNav = document.getElementById('main-navbar');
+  const mainNavHeight = mainNav ? Math.round(mainNav.getBoundingClientRect().height) : 64;
+  const quickNav = document.querySelector<HTMLElement>(
+    'nav[data-quick-nav], nav[aria-label*="Quick Navigation"]'
+  );
+
+  let stickyTop = Math.max(56, mainNavHeight);
+  if (quickNav) {
+    const navTop = parseFloat(window.getComputedStyle(quickNav).top) || stickyTop;
+    const navHeight = quickNav.getBoundingClientRect().height || 52;
+    stickyTop = Math.max(stickyTop, Math.round(navTop + navHeight) - 1);
+  }
+
+  document.documentElement.style.setProperty('--sticky-table-top', `${stickyTop}px`);
+  document.documentElement.style.setProperty('--tariff-sticky-top', `${stickyTop}px`);
+}
+
 export function initStickyQuickNav(): () => void {
+  syncStickyTableTop();
+  const onGlobalResize = () => syncStickyTableTop();
+  window.addEventListener('resize', onGlobalResize, { passive: true });
+
   const navElements = document.querySelectorAll<HTMLElement>(
     'nav[data-quick-nav], nav[aria-label*="Quick Navigation"]'
   );
-  if (!navElements.length) return () => {};
+  if (!navElements.length) {
+    return () => {
+      window.removeEventListener('resize', onGlobalResize);
+    };
+  }
 
-  const cleanups: Array<() => void> = [];
+  const cleanups: Array<() => void> = [
+    () => window.removeEventListener('resize', onGlobalResize),
+  ];
 
   navElements.forEach((nav) => {
     const rawLinks = Array.from(nav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'));

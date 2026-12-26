@@ -385,8 +385,9 @@ export function compareTripsByUpcomingNext(a, b) {
 export function shouldAutoMoveToOnTrip(trip, nowMs = Date.now()) {
   if (!trip) return false;
   if (trip.disableAutoStart) return false;
+  if (trip.isServiceBlock) return false;
   if (normalizeManifestStatus(trip.manifestStatus) !== 'Confirmed') return false;
-  const hasDriver = Boolean(String(trip.driverName || '').trim());
+  const hasDriver = Boolean(String(trip.driverName || '').trim() || String(trip.vehicleNumber || '').trim());
   if (!hasDriver) return false;
   const pickupMs = parseTripPickupTimestampIST(trip.pickupDate, trip.pickupTime);
   if (pickupMs === null) return false;
@@ -399,8 +400,9 @@ export function shouldAutoMoveToOnTrip(trip, nowMs = Date.now()) {
 
 export function isOverdueWithoutDriver(trip, nowMs = Date.now()) {
   if (!trip) return false;
+  if (trip.isServiceBlock) return false;
   if (normalizeManifestStatus(trip.manifestStatus) !== 'Confirmed') return false;
-  const hasDriver = Boolean(String(trip.driverName || '').trim());
+  const hasDriver = Boolean(String(trip.driverName || '').trim() || String(trip.vehicleNumber || '').trim());
   if (hasDriver) return false;
   const pickupMs = parseTripPickupTimestampIST(trip.pickupDate, trip.pickupTime);
   if (pickupMs === null) return false;

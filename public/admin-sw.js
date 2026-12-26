@@ -1,7 +1,7 @@
 // KT Ops (/admin/) Lightweight App-Shell Service Worker
 // Cache-first for immutable Astro JS/CSS/font bundles; network-first for /admin/ HTML; network-only for /api/*
 
-const CACHE_NAME = 'kt-ops-shell-v1';
+const CACHE_NAME = 'kt-ops-shell-v2';
 const APP_SHELL_URLS = [
   '/admin/',
   '/admin-manifest.webmanifest',
@@ -56,21 +56,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // /admin/ HTML shell: Stale-while-revalidate (opens instantly from cache, updates in background)
+  // /admin/ HTML shell: Network-first with cache fallback so deployed UI updates show immediately
   if (url.pathname === '/admin' || url.pathname === '/admin/') {
     event.respondWith(
-      caches.match(req).then((cached) => {
-        const networkPromise = fetch(req)
-          .then((res) => {
-            if (res && res.ok) {
-              const copy = res.clone();
-              caches.open(CACHE_NAME).then((c) => c.put(req, copy));
-            }
-            return res;
-          })
-          .catch(() => cached);
-        return cached || networkPromise;
-      })
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req))
     );
   }
 });

@@ -315,9 +315,9 @@ export default function TempleTours() {
 
       {/* 2. ⚡ MASTER "ALL TEMPLE TOURS AT A GLANCE" COMPARISON MATRIX */}
       <section id="tour-matrix" className="py-8 md:py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24 sm:scroll-mt-28">
-        <div className="bg-m3-surface rounded-m3-2xl shadow-m3-1 border border-m3-outline-variant overflow-hidden">
+        <div className="bg-m3-surface rounded-m3-2xl shadow-m3-1 border border-m3-outline-variant overflow-x-clip">
           
-          <div className="p-5 md:p-6 bg-m3-surface-container text-m3-on-surface flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-m3-outline-variant/60">
+          <div className="p-5 md:p-6 bg-m3-surface-container text-m3-on-surface flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-m3-outline-variant/60 rounded-t-m3-2xl">
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-m3-full bg-m3-primary-container text-m3-on-primary-container text-xs font-bold uppercase tracking-wider mb-2 border border-m3-primary/20">
                 <Sparkles className="w-3.5 h-3.5" /> All-Inclusive Flat Rates
@@ -353,53 +353,67 @@ export default function TempleTours() {
           </div>
 
           {/* Desktop Master Comparative Table (>= md screens) */}
-          <div className="hidden md:block overflow-x-auto">
-            <table className="w-full text-left text-sm font-sans">
-              <thead className="bg-m3-surface-container-low text-m3-on-surface-variant text-xs font-bold uppercase tracking-wider border-b border-m3-outline-variant/60">
+          <div
+            role="region"
+            aria-label="Temple Tour & Pilgrimage Circuits Tariff Comparison"
+            tabIndex={0}
+            className="hidden md:block overflow-x-auto kt-table-clip-lg focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2"
+          >
+            <table className="kt-table w-full text-left text-sm font-sans">
+              <thead className="text-m3-on-surface-variant text-xs font-bold uppercase tracking-wider">
                 <tr>
-                  <th className="px-5 py-4 sticky left-0 z-10 bg-m3-surface-container-low">Pilgrimage Circuit</th>
-                  <th className="px-4 py-4">Duration</th>
-                  <th className="px-4 py-4">Sedan</th>
-                  <th className="px-4 py-4">Ertiga</th>
-                  <th className="px-4 py-4">Innova</th>
-                  <th className="px-4 py-4">Crysta</th>
-                  <th className="px-4 py-4">Tempo</th>
-                  <th className="px-5 py-4 text-right">Details</th>
+                  <th scope="col" className="kt-sticky-corner bg-m3-surface-container-low px-5 py-4 border-b border-m3-outline-variant/60 border-r border-m3-outline-variant/50 lg:border-r-0 min-w-[195px]">Pilgrimage Circuit</th>
+                  <th scope="col" className="kt-sticky-th bg-m3-surface-container-low px-4 py-4 border-b border-m3-outline-variant/60 whitespace-nowrap">Duration</th>
+                  <th scope="col" className="kt-sticky-th bg-m3-surface-container-low px-4 py-4 text-center border-b border-m3-outline-variant/60 whitespace-nowrap">Sedan</th>
+                  <th scope="col" className="kt-sticky-th bg-m3-surface-container-low px-4 py-4 text-center border-b border-m3-outline-variant/60 whitespace-nowrap">Ertiga</th>
+                  <th scope="col" className="kt-sticky-th bg-m3-surface-container-low px-4 py-4 text-center border-b border-m3-outline-variant/60 whitespace-nowrap">Innova</th>
+                  <th scope="col" className="kt-sticky-th bg-m3-surface-container-low px-4 py-4 text-center border-b border-m3-outline-variant/60 whitespace-nowrap">Crysta</th>
+                  <th scope="col" className="kt-sticky-th bg-m3-surface-container-low px-4 py-4 text-center border-b border-m3-outline-variant/60 whitespace-nowrap">Tempo</th>
+                  <th scope="col" className="kt-sticky-th bg-m3-surface-container-low px-5 py-4 text-right border-b border-m3-outline-variant/60 whitespace-nowrap">Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-m3-outline-variant/40">
-                {filteredTours.map((row, idx) => (
-                  <tr 
-                    key={row.id} 
-                    className={`hover:bg-m3-surface-container-low transition-colors ${idx % 2 === 0 ? 'bg-m3-surface' : 'bg-m3-surface-container-lowest/40'}`}
-                  >
-                    <td className="px-5 py-4 sticky left-0 z-10 bg-inherit">
-                      <div className="font-bold text-m3-on-surface text-base">{row.name}</div>
-                      <span className="inline-block mt-0.5 text-badge font-semibold text-m3-on-surface-variant bg-m3-surface-container px-2.5 py-0.5 rounded-m3-full border border-m3-outline-variant">
-                        {row.badge}
-                      </span>
-                    </td>
-                    <td className="px-4 py-4 text-m3-on-surface-variant text-xs font-medium whitespace-nowrap">
-                      {row.duration}
-                    </td>
-                    <td className="px-4 py-4 font-bold text-m3-on-surface">{row.sedan}</td>
-                    <td className="px-4 py-4 font-bold text-m3-on-surface">{row.ertiga}</td>
-                    <td className="px-4 py-4 font-bold text-m3-on-surface">{row.innova}</td>
-                    <td className="px-4 py-4 font-bold text-m3-on-surface">{row.crysta}</td>
-                    <td className="px-4 py-4 font-bold text-m3-on-surface">{row.tempo}</td>
-                    <td className="px-5 py-4 text-right whitespace-nowrap">
-                      <a
-                        href={`/services/${row.slug}/`}
-                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 bg-m3-surface-container hover:bg-m3-primary hover:text-white text-m3-on-surface border border-m3-outline-variant rounded-m3-full text-xs font-bold transition-all group"
-                      >
-                        <span>Itinerary</span>
-                        <ChevronRight className="w-3.5 h-3.5 text-m3-primary group-hover:text-white transform group-hover:translate-x-0.5 transition-transform" />
-                      </a>
-                    </td>
-                  </tr>
-                ))}
+              <tbody>
+                {filteredTours.map((row, idx) => {
+                  const isEven = idx % 2 === 0;
+                  const isLast = idx === filteredTours.length - 1;
+                  const rowBorder = isLast ? '' : 'border-b border-m3-outline-variant/40';
+                  const baseBg = isEven ? 'bg-m3-surface' : 'bg-m3-surface-container-lowest';
+                  return (
+                    <tr
+                      key={row.id}
+                      className={`group ${baseBg} hover:bg-m3-surface-container-low transition-colors`}
+                    >
+                      <th scope="row" className={`kt-sticky-col ${baseBg} group-hover:bg-m3-surface-container-low px-5 py-4 text-left align-middle font-normal min-w-[195px] border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors ${rowBorder}`}>
+                        <div className="font-bold text-m3-on-surface text-base">{row.name}</div>
+                        <span className="inline-block mt-0.5 text-badge font-semibold text-m3-on-surface-variant bg-m3-surface-container px-2.5 py-0.5 rounded-m3-full border border-m3-outline-variant">
+                          {row.badge}
+                        </span>
+                      </th>
+                      <td className={`px-4 py-4 text-m3-on-surface-variant text-xs font-medium whitespace-nowrap align-middle ${rowBorder}`}>
+                        {row.duration}
+                      </td>
+                      <td className={`px-4 py-4 text-center font-bold text-m3-on-surface whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>{row.sedan}</td>
+                      <td className={`px-4 py-4 text-center font-bold text-m3-on-surface whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>{row.ertiga}</td>
+                      <td className={`px-4 py-4 text-center font-bold text-m3-on-surface whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>{row.innova}</td>
+                      <td className={`px-4 py-4 text-center font-bold text-m3-on-surface whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>{row.crysta}</td>
+                      <td className={`px-4 py-4 text-center font-bold text-m3-on-surface whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>{row.tempo}</td>
+                      <td className={`px-5 py-4 text-right whitespace-nowrap align-middle ${rowBorder}`}>
+                        <a
+                          href={`/services/${row.slug}/`}
+                          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 bg-m3-surface-container hover:bg-m3-primary hover:text-white text-m3-on-surface border border-m3-outline-variant rounded-m3-full text-xs font-bold transition-all group/link"
+                        >
+                          <span>Itinerary</span>
+                          <ChevronRight className="w-3.5 h-3.5 text-m3-primary group-hover/link:text-white transform group-hover/link:translate-x-0.5 transition-transform" />
+                        </a>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
+          </div>
+          <div className="hidden md:flex lg:hidden items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant py-2 border-t border-m3-outline-variant/40">
+            <span>👉 Swipe horizontally to compare all pilgrimage tariffs</span>
           </div>
 
           {/* Mobile-Friendly Rate Cards (< md screens) */}

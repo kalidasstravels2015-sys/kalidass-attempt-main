@@ -8,7 +8,9 @@ import {
   buildEnhancedDriverDutySlipWA,
   buildDriverCloseLinkWA,
   buildCustomerFinalBillAndReviewWA,
-  stripWhatsAppIcons
+  stripWhatsAppIcons,
+  shouldAutoMoveToOnTrip,
+  isOverdueWithoutDriver
 } from '../src/utils/adminBookingHelper.js';
 import {
   TRIP_CATEGORY,
@@ -17,7 +19,7 @@ import {
   isLocalPackageTrip
 } from '../src/utils/tripSchema.js';
 import { cleanWhatsAppText } from '../src/utils/cleanWhatsAppText.js';
-import { computeTripClosingMath } from '../src/components/admin/dispatch/dispatchStore.js';
+import { computeTripClosingMath, groupTripsByOperationsColumn } from '../src/components/admin/dispatch/dispatchStore.js';
 
 test('EXACT SCREENSHOT REGRESSION: Local Package (5h / 50 km) with Google Maps Pin round-trips cleanly without Outstation corruption or missing extra hours', () => {
   const websiteQuote = `*KALIDASS TRAVELS — QUOTATION*
@@ -212,4 +214,86 @@ test('Route display never duplicates origin or leaks raw Maps URLs, and icon str
   );
   assert.equal(stripWhatsAppIcons('Chennai ➔ Tirupati 🚕'), 'Chennai → Tirupati');
   assert.equal(cleanWhatsAppText('#KT-101\nChennai ➔ Madurai'), '#KT-101\nChennai → Madurai');
+});
+
+test('4-column operations bucketing separates Action, Assigned, On Trip, and Closed cleanly', () => {
+  const sampleTrips = [
+    { id: 'KT-1', manifestStatus: 'Quotation', pickupDate: '2026-12-26', pickupTime: '11:00 AM' },
+    { id: 'KT-2', manifestStatus: 'Confirmed', pickupDate: '2026-12-26', pickupTime: '09:00 AM' }, // no car -> Action
+    { id: 'KT-3', manifestStatus: 'Confirmed', driverName: 'Vinoth', vehicleNumber: 'TN 09 DF 9308', pickupDate: '2026-12-26', pickupTime: '10:00 AM' }, // -> Assigned
+    { id: 'KT-4', manifestStatus: 'Confirmed', vehicleNumber: 'TN 11 BR 8553', pickupDate: '2026-12-26', pickupTime: '10:30 AM' }, // plate-only -> Assigned
+    { id: 'KT-5', manifestStatus: 'On Trip', driverName: 'Manikandan', vehicleNumber: 'TN 09 DQ 7988', pickupDate: '2026-12-26', pickupTime: '06:00 AM' }, // -> On Trip
+    { id: 'KT-6', manifestStatus: 'On Trip', driverName: 'Hari Ko', pickupDate: '2026-12-26', pickupTime: '05:30 AM' }, // -> On Trip (earlier)
+    { id: 'KT-7', manifestStatus: 'Completed', driverSettledOffline: false, reviewSent: false, pickupDate: '2026-12-25', pickupTime: '08:00 AM' },
+    { id: 'KT-8', manifestStatus: 'Completed', driverSettledOffline: true, reviewSent: true, pickupDate: '2026-12-25', pickupTime: '09:00 AM' }
+  ];
+
+  const grouped = groupTripsByOperationsColumn(sampleTrips);
+  assert.deepEqual(grouped.action.map((t) => t.id), ['KT-2', 'KT-1']);
+  assert.deepEqual(grouped.assigned.map((t) => t.id), ['KT-3', 'KT-4']);
+  assert.deepEqual(grouped.ontrip.map((t) => t.id), ['KT-6', 'KT-5']);
+  assert.deepEqual(grouped.closed.map((t) => t.id), ['KT-7', 'KT-8']);
+
+  const groupedHideSettled = groupTripsByOperationsColumn(sampleTrips, { hideClosed: true });
+  assert.deepEqual(groupedHideSettled.closed.map((t) => t.id), ['KT-7']);
+});
+
+test('shouldAutoMoveToOnTrip auto-promotes assigned Confirmed trips at IST pickup time while respecting guards', () => {
+  const nowAt0725IST = Date.parse('2026-12-26T07:25:00+05:30');
+  const createdBefore = '2026-12-25T10:00:00+05:30';
+
+  // Past pickup + driver -> auto-moves to On Trip
+  assert.equal(
+    shouldAutoMoveToOnTrip(
+      { manifestStatus: 'Confirmed', driverName: 'Manikandan', pickupDate: '2026-12-26', pickupTime: '06:00 AM', createdAt: createdBefore },
+      nowAt0725IST
+    ),
+    true
+  );
+
+  // Past pickup + plate-only company car -> auto-moves to On Trip
+  assert.equal(
+    shouldAutoMoveToOnTrip(
+      { manifestStatus: 'Confirmed', vehicleNumber: 'TN 14 AM 6796', pickupDate: '2026-12-26', pickupTime: '06:00 AM', createdAt: createdBefore },
+      nowAt0725IST
+    ),
+    true
+  );
+
+  // Future pickup (10:00 AM vs 07:25 AM) -> stays in Assigned
+  assert.equal(
+    shouldAutoMoveToOnTrip(
+      { manifestStatus: 'Confirmed', driverName: 'Vinoth', pickupDate: '2026-12-26', pickupTime: '10:00 AM', createdAt: createdBefore },
+      nowAt0725IST
+    ),
+    false
+  );
+
+  // Unassigned trip -> stays in Action (and flagged overdue)
+  const unassignedPast = { manifestStatus: 'Confirmed', pickupDate: '2026-12-26', pickupTime: '06:00 AM', createdAt: createdBefore };
+  assert.equal(shouldAutoMoveToOnTrip(unassignedPast, nowAt0725IST), false);
+  assert.equal(isOverdueWithoutDriver(unassignedPast, nowAt0725IST), true);
+
+  // Service block -> never auto-moves or flagged overdue
+  const serviceBlock = { manifestStatus: 'Confirmed', isServiceBlock: true, vehicleNumber: 'TN 14 AM 6796', pickupDate: '2026-12-26', pickupTime: '06:00 AM', createdAt: createdBefore };
+  assert.equal(shouldAutoMoveToOnTrip(serviceBlock, nowAt0725IST), false);
+  assert.equal(isOverdueWithoutDriver(serviceBlock, nowAt0725IST), false);
+
+  // Manually disabled auto-start -> stays in Assigned
+  assert.equal(
+    shouldAutoMoveToOnTrip(
+      { manifestStatus: 'Confirmed', driverName: 'Vinoth', disableAutoStart: true, pickupDate: '2026-12-26', pickupTime: '06:00 AM', createdAt: createdBefore },
+      nowAt0725IST
+    ),
+    false
+  );
+
+  // Created after listed pickup time had already passed -> does not prematurely promote
+  assert.equal(
+    shouldAutoMoveToOnTrip(
+      { manifestStatus: 'Confirmed', driverName: 'Vinoth', pickupDate: '2026-12-26', pickupTime: '06:00 AM', createdAt: '2026-12-26T07:10:00+05:30' },
+      nowAt0725IST
+    ),
+    false
+  );
 });

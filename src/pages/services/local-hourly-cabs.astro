@@ -722,7 +722,7 @@ const breadcrumbsSchema = {
       <section id="hourly-packages" class="pt-6 sm:pt-8 mt-6 sm:mt-8 border-t border-m3-outline-variant mb-10 sm:mb-14 scroll-mt-28">
         <div class="text-center max-w-2xl mx-auto mb-6 sm:mb-10">
           <span class="text-xs font-bold uppercase tracking-wider text-m3-primary">Standard City Packages • Zero Hidden Costs</span>
-          <h2 class="text-xl sm:text-2xl md:text-3xl font-bold text-m3-on-surface font-heading tracking-tight mt-1">
+          <h2 id="hourly-packages-heading" class="text-xl sm:text-2xl md:text-3xl font-bold text-m3-on-surface font-heading tracking-tight mt-1">
             Transparent Chennai Hourly Package Rate Card
           </h2>
           <p class="text-m3-on-surface-variant mt-2 text-xs sm:text-sm">
@@ -730,81 +730,98 @@ const breadcrumbsSchema = {
           </p>
         </div>
 
-        <div class="overflow-x-auto rounded-2xl border border-m3-outline-variant bg-m3-surface-container-lowest shadow-sm mb-6">
-          <table class="w-full text-left text-xs sm:text-sm text-m3-on-surface">
-            <thead class="bg-m3-surface-container text-m3-on-surface font-bold border-b border-m3-outline-variant text-[11px] sm:text-xs uppercase tracking-wider">
-              <tr>
-                <th scope="col" class="py-3.5 px-3 sm:px-5">Vehicle Model</th>
-                <th scope="col" class="py-3.5 px-2.5 sm:px-3 text-center">Capacity</th>
-                <th scope="col" class="py-3.5 px-2.5 sm:px-3 text-center">4h / 40km</th>
-                <th scope="col" class="py-3.5 px-2.5 sm:px-3 text-center">5h / 50km</th>
-                <th scope="col" class="py-3.5 px-2.5 sm:px-3 text-center">8h / 80km</th>
-                <th scope="col" class="py-3.5 px-2.5 sm:px-3 text-center">12h / 120km</th>
-                <th scope="col" class="py-3.5 px-2 sm:px-3 text-center">Extra Km</th>
-                <th scope="col" class="py-3.5 px-2 sm:px-3 text-center">Extra Hr</th>
-                <th scope="col" class="py-3.5 px-3 sm:px-5 text-right">Quick Book</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-m3-outline-variant/60">
-              {hourlyTariff.map((item) => (
-                <tr class="hover:bg-m3-surface-container-low transition-colors">
-                  <td class="py-3.5 px-3 sm:px-5 font-semibold text-m3-on-surface">
-                    <div class="flex items-center gap-3">
-                      <!-- Car Image: object-contain with padding, NEVER cropped -->
-                      <div class="w-12 h-9 rounded-lg bg-white border border-m3-outline-variant/70 p-1 flex items-center justify-center shrink-0">
-                        <img 
-                          src={item.image} 
-                          alt={`${item.vehicle} local rental`} 
-                          class="max-w-full max-h-full object-contain" 
-                          loading="lazy" 
-                          width={getFleetImageDimensions(item.image, 48).width}
-                          height={getFleetImageDimensions(item.image, 48).height}
-                        />
-                      </div>
-                      <div class="min-w-0">
-                        <div class="font-bold text-xs sm:text-sm text-m3-on-surface leading-tight">{item.vehicle}</div>
-                        <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-m3-primary/10 text-m3-primary">
-                          {item.badge}
-                        </span>
-                      </div>
-                    </div>
-                  </td>
-                  <td class="py-3.5 px-2.5 sm:px-3 text-center whitespace-nowrap text-xs text-m3-on-surface-variant font-medium">
-                    {item.capacity}
-                  </td>
-                  <td class="py-3.5 px-2.5 sm:px-3 text-center font-bold text-m3-on-surface text-xs sm:text-sm">
-                    {item.pkg4hr}
-                  </td>
-                  <td class="py-3.5 px-2.5 sm:px-3 text-center text-xs text-m3-on-surface-variant">
-                    {item.pkg5hr}
-                  </td>
-                  <td class="py-3.5 px-2.5 sm:px-3 text-center font-bold text-m3-primary text-xs sm:text-sm">
-                    {item.pkg8hr}
-                  </td>
-                  <td class="py-3.5 px-2.5 sm:px-3 text-center font-bold text-m3-on-surface text-xs sm:text-sm">
-                    {item.pkg12hr}
-                  </td>
-                  <td class="py-3.5 px-2 sm:px-3 text-center text-xs text-m3-on-surface-variant whitespace-nowrap">
-                    {item.extraKm}
-                  </td>
-                  <td class="py-3.5 px-2 sm:px-3 text-center text-xs text-m3-on-surface-variant whitespace-nowrap">
-                    {item.extraHr}
-                  </td>
-                  <td class="py-3.5 px-3 sm:px-5 text-right whitespace-nowrap">
-                    <a
-                      href={`#fare-calculator`}
-                      data-vehicle-select={item.vehicleKey}
-                      data-pkg-select="local_4hr_pkg"
-                      class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-m3-primary hover:bg-m3-primary/90 text-white font-semibold text-xs shadow-xs transition-all active:scale-95"
-                    >
-                      <span>Book</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </a>
-                  </td>
+        <div class="rounded-2xl border border-m3-outline-variant bg-m3-surface-container-lowest shadow-sm mb-3">
+          <div
+            role="region"
+            aria-labelledby="hourly-packages-heading"
+            tabindex="0"
+            class="overflow-x-auto md:max-h-[75vh] md:overflow-y-auto xl:max-h-none xl:overflow-y-visible kt-table-clip-xl rounded-2xl focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2"
+          >
+            <table class="kt-table w-full text-left text-xs sm:text-sm text-m3-on-surface">
+              <caption class="sr-only">Transparent Chennai Hourly Cab Rental Package Rates by Vehicle Model</caption>
+              <thead class="text-m3-on-surface font-bold text-[11px] sm:text-xs uppercase tracking-wider">
+                <tr>
+                  <th scope="col" class="kt-sticky-corner bg-m3-surface-container py-3.5 px-3 sm:px-4 rounded-tl-2xl border-b border-m3-outline-variant border-r border-m3-outline-variant/60 xl:border-r-0 min-w-[185px] sm:min-w-[210px]">Vehicle Model</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container py-3.5 px-2.5 sm:px-3 text-center border-b border-m3-outline-variant whitespace-nowrap">Capacity</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container py-3.5 px-2.5 sm:px-3 text-center border-b border-m3-outline-variant whitespace-nowrap">4h / 40km</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container py-3.5 px-2.5 sm:px-3 text-center border-b border-m3-outline-variant whitespace-nowrap">5h / 50km</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container py-3.5 px-2.5 sm:px-3 text-center border-b border-m3-outline-variant whitespace-nowrap">8h / 80km</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container py-3.5 px-2.5 sm:px-3 text-center border-b border-m3-outline-variant whitespace-nowrap">12h / 120km</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container py-3.5 px-2 sm:px-3 text-center border-b border-m3-outline-variant whitespace-nowrap">Extra Km</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container py-3.5 px-2 sm:px-3 text-center border-b border-m3-outline-variant whitespace-nowrap">Extra Hr</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container py-3.5 px-3 sm:px-4 text-right rounded-tr-2xl border-b border-m3-outline-variant whitespace-nowrap">Quick Book</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {hourlyTariff.map((item, idx) => {
+                  const isLast = idx === hourlyTariff.length - 1;
+                  const rowBorder = isLast ? "" : "border-b border-m3-outline-variant/60";
+                  return (
+                    <tr class="group bg-m3-surface-container-lowest hover:bg-m3-surface-container-low transition-colors">
+                      <th scope="row" class={`kt-sticky-col bg-m3-surface-container-lowest group-hover:bg-m3-surface-container-low py-3.5 px-3 sm:px-4 font-semibold text-m3-on-surface text-left align-middle min-w-[185px] sm:min-w-[210px] border-r border-m3-outline-variant/50 xl:border-r-0 transition-colors ${rowBorder} ${isLast ? "rounded-bl-2xl" : ""}`}>
+                        <div class="flex items-center gap-2.5 sm:gap-3">
+                          <!-- Car Image: object-contain with padding, NEVER cropped -->
+                          <div class="w-11 h-8 sm:w-12 sm:h-9 rounded-lg bg-white border border-m3-outline-variant/70 p-1 flex items-center justify-center shrink-0">
+                            <img 
+                              src={item.image} 
+                              alt={`${item.vehicle} local rental`} 
+                              class="max-w-full max-h-full object-contain" 
+                              loading="lazy" 
+                              width={getFleetImageDimensions(item.image, 48).width}
+                              height={getFleetImageDimensions(item.image, 48).height}
+                            />
+                          </div>
+                          <div class="min-w-0">
+                            <div class="font-bold text-xs sm:text-sm text-m3-on-surface leading-tight">{item.vehicle}</div>
+                            <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-m3-primary/10 text-m3-primary">
+                              {item.badge}
+                            </span>
+                          </div>
+                        </div>
+                      </th>
+                      <td class={`py-3.5 px-2.5 sm:px-3 text-center whitespace-nowrap text-xs text-m3-on-surface-variant font-medium align-middle ${rowBorder}`}>
+                        {item.capacity}
+                      </td>
+                      <td class={`py-3.5 px-2.5 sm:px-3 text-center font-bold text-m3-on-surface text-xs sm:text-sm whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>
+                        {item.pkg4hr}
+                      </td>
+                      <td class={`py-3.5 px-2.5 sm:px-3 text-center text-xs text-m3-on-surface-variant whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>
+                        {item.pkg5hr}
+                      </td>
+                      <td class={`py-3.5 px-2.5 sm:px-3 text-center font-bold text-m3-primary text-xs sm:text-sm whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>
+                        {item.pkg8hr}
+                      </td>
+                      <td class={`py-3.5 px-2.5 sm:px-3 text-center font-bold text-m3-on-surface text-xs sm:text-sm whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>
+                        {item.pkg12hr}
+                      </td>
+                      <td class={`py-3.5 px-2 sm:px-3 text-center text-xs text-m3-on-surface-variant whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>
+                        {item.extraKm}
+                      </td>
+                      <td class={`py-3.5 px-2 sm:px-3 text-center text-xs text-m3-on-surface-variant whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>
+                        {item.extraHr}
+                      </td>
+                      <td class={`py-3.5 px-3 sm:px-4 text-right whitespace-nowrap align-middle ${rowBorder} ${isLast ? "rounded-br-2xl" : ""}`}>
+                        <a
+                          href={`#fare-calculator`}
+                          data-vehicle-select={item.vehicleKey}
+                          data-pkg-select="local_4hr_pkg"
+                          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-m3-primary hover:bg-m3-primary/90 text-white font-semibold text-xs shadow-xs transition-all active:scale-95"
+                        >
+                          <span>Book</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </a>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Mobile & Tablet Swipe Hint -->
+        <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant xl:hidden mb-4">
+          <span>👉 Swipe horizontally to compare all hourly package tariffs</span>
         </div>
 
         <p class="text-xs text-m3-on-surface-variant text-center">

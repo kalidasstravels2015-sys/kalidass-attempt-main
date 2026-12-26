@@ -1068,30 +1068,40 @@ const tripListSchema = {
           </div>
 
           <!-- DESKTOP/TABLET: Full table (hidden on mobile, shown sm+) -->
-          <div class="hidden sm:block rounded-xl border border-m3-outline-variant bg-white overflow-hidden shadow-sm">
+          <div class="hidden sm:block rounded-xl border border-m3-outline-variant bg-white shadow-sm">
             <div class="p-3.5 sm:p-5 pt-3 sm:pt-4">
-              <div class="overflow-x-auto rounded-xl border border-m3-outline-variant bg-white shadow-2xs">
-                <table class="w-full text-left text-xs font-sans border-collapse">
-                  <thead class="bg-m3-surface-container text-m3-on-surface text-xs font-bold uppercase tracking-wider border-b border-m3-outline-variant">
+              <div
+                role="region"
+                aria-label="Chennai Airport Zone Transfer Tariff Table"
+                tabindex="0"
+                class="overflow-x-auto max-h-[75vh] overflow-y-auto lg:max-h-none lg:overflow-y-visible kt-table-clip-lg rounded-xl border border-m3-outline-variant bg-white shadow-2xs focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2"
+              >
+                <table class="kt-table w-full text-left text-xs font-sans">
+                  <thead class="text-m3-on-surface text-xs font-bold uppercase tracking-wider">
                     <tr>
-                      <th class="px-4 py-3" id="table-col-location">Destination &amp; Landmarks</th>
-                      <th class="px-3 py-3 text-center">Drive &amp; Distance</th>
-                      <th class="px-3 py-3 text-center">Sedan (4 Seats)</th>
-                      <th class="px-3 py-3 text-center">Innova (7 Seats)</th>
-                      <th class="px-3 py-3 text-center">Innova Crysta</th>
-                      <th class="px-3 py-3 text-center">Tempo (12 Seats)</th>
-                      <th class="px-4 py-3 text-right">Instant Action</th>
+                      <th scope="col" class="kt-sticky-corner bg-m3-surface-container px-4 py-3 border-b border-m3-outline-variant border-r border-m3-outline-variant/60 lg:border-r-0 rounded-tl-xl min-w-[200px]" id="table-col-location">Destination &amp; Landmarks</th>
+                      <th scope="col" class="kt-sticky-th bg-m3-surface-container px-3 py-3 text-center border-b border-m3-outline-variant whitespace-nowrap">Drive &amp; Distance</th>
+                      <th scope="col" class="kt-sticky-th bg-m3-surface-container px-3 py-3 text-center border-b border-m3-outline-variant whitespace-nowrap">Sedan (4 Seats)</th>
+                      <th scope="col" class="kt-sticky-th bg-m3-surface-container px-3 py-3 text-center border-b border-m3-outline-variant whitespace-nowrap">Innova (7 Seats)</th>
+                      <th scope="col" class="kt-sticky-th bg-m3-surface-container px-3 py-3 text-center border-b border-m3-outline-variant whitespace-nowrap">Innova Crysta</th>
+                      <th scope="col" class="kt-sticky-th bg-m3-surface-container px-3 py-3 text-center border-b border-m3-outline-variant whitespace-nowrap">Tempo (12 Seats)</th>
+                      <th scope="col" class="kt-sticky-th bg-m3-surface-container px-4 py-3 text-right border-b border-m3-outline-variant rounded-tr-xl whitespace-nowrap">Instant Action</th>
                     </tr>
                   </thead>
-                  <tbody class="divide-y divide-slate-200">
-                    {zoneTariffs.map((t) => (
+                  <tbody>
+                    {zoneTariffs.map((t, idx) => {
+                      const isLast = idx === zoneTariffs.length - 1;
+                      const rowBg = t.popular ? 'bg-m3-surface-container-low hover:bg-m3-surface' : 'bg-white hover:bg-m3-surface';
+                      const stickyBg = t.popular ? 'bg-m3-surface-container-low group-hover:bg-m3-surface' : 'bg-white group-hover:bg-m3-surface';
+                      const rowBorder = isLast ? '' : 'border-b border-slate-200';
+                      return (
                       <tr
-                        class={`hover:bg-m3-surface transition-colors ${t.popular ? 'bg-m3-surface-container-low' : ''}`}
+                        class={`group transition-colors ${rowBg}`}
                         data-zone={t.zone}
                         data-service-title={`Chennai Airport Taxi — ${t.zone}`}
                         data-slug="chennai-airport-taxi"
                       >
-                        <td class="px-4 py-3">
+                        <th scope="row" class={`kt-sticky-col px-4 py-3 text-left align-middle font-normal min-w-[200px] border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors ${stickyBg} ${rowBorder} ${isLast ? 'rounded-bl-xl' : ''}`}>
                           <div class="flex items-center gap-2">
                             <span class="font-bold text-m3-on-surface font-heading text-sm">{t.zone}</span>
                             {t.popular && (
@@ -1101,14 +1111,14 @@ const tripListSchema = {
                             )}
                           </div>
                           <p class="text-xs text-m3-on-surface-variant leading-relaxed mt-0.5">{t.destinations}</p>
-                        </td>
-                        <td class="px-3 py-3 text-center text-xs font-medium text-m3-on-surface-variant whitespace-nowrap">
+                        </th>
+                        <td class={`px-3 py-3 text-center text-xs font-medium text-m3-on-surface-variant whitespace-nowrap align-middle ${rowBorder}`}>
                           <span class="inline-flex items-center gap-1 bg-m3-surface-container px-2 py-0.5 rounded-full">
                             <svg class="w-3.5 h-3.5 text-m3-on-surface-variant" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                             <span>{t.eta} · {t.distance}</span>
                           </span>
                         </td>
-                        <td class="px-3 py-3 text-center">
+                        <td class={`px-3 py-3 text-center align-middle ${rowBorder}`}>
                           <button
                             type="button"
                             data-corridor={t.destText}
@@ -1117,12 +1127,12 @@ const tripListSchema = {
                             data-fare={t.sedan}
                             data-distance={t.distance}
                             data-eta={t.eta}
-                            class="highway-vehicle-select-btn font-extrabold text-m3-primary hover:underline hover:bg-m3-primary/10 px-2 py-1 rounded cursor-pointer transition-colors tabular-nums min-h-[36px] inline-flex items-center justify-center"
+                            class="highway-vehicle-select-btn font-extrabold text-m3-primary hover:underline hover:bg-m3-primary/10 px-2 py-1 rounded cursor-pointer transition-colors tabular-nums min-h-[36px] inline-flex items-center justify-center whitespace-nowrap"
                           >
                             {t.sedan}
                           </button>
                         </td>
-                        <td class="px-3 py-3 text-center">
+                        <td class={`px-3 py-3 text-center align-middle ${rowBorder}`}>
                           <button
                             type="button"
                             data-corridor={t.destText}
@@ -1131,12 +1141,12 @@ const tripListSchema = {
                             data-fare={t.innova}
                             data-distance={t.distance}
                             data-eta={t.eta}
-                            class="highway-vehicle-select-btn font-extrabold text-m3-primary hover:underline hover:bg-m3-primary/10 px-2 py-1 rounded cursor-pointer transition-colors tabular-nums min-h-[36px] inline-flex items-center justify-center"
+                            class="highway-vehicle-select-btn font-extrabold text-m3-primary hover:underline hover:bg-m3-primary/10 px-2 py-1 rounded cursor-pointer transition-colors tabular-nums min-h-[36px] inline-flex items-center justify-center whitespace-nowrap"
                           >
                             {t.innova}
                           </button>
                         </td>
-                        <td class="px-3 py-3 text-center">
+                        <td class={`px-3 py-3 text-center align-middle ${rowBorder}`}>
                           <button
                             type="button"
                             data-corridor={t.destText}
@@ -1145,12 +1155,12 @@ const tripListSchema = {
                             data-fare={t.crysta}
                             data-distance={t.distance}
                             data-eta={t.eta}
-                            class="highway-vehicle-select-btn font-extrabold text-m3-primary hover:underline hover:bg-m3-primary/10 px-2 py-1 rounded cursor-pointer transition-colors tabular-nums min-h-[36px] inline-flex items-center justify-center"
+                            class="highway-vehicle-select-btn font-extrabold text-m3-primary hover:underline hover:bg-m3-primary/10 px-2 py-1 rounded cursor-pointer transition-colors tabular-nums min-h-[36px] inline-flex items-center justify-center whitespace-nowrap"
                           >
                             {t.crysta}
                           </button>
                         </td>
-                        <td class="px-3 py-3 text-center">
+                        <td class={`px-3 py-3 text-center align-middle ${rowBorder}`}>
                           <button
                             type="button"
                             data-corridor={t.destText}
@@ -1159,12 +1169,12 @@ const tripListSchema = {
                             data-fare={t.tempo}
                             data-distance={t.distance}
                             data-eta={t.eta}
-                            class="highway-vehicle-select-btn font-extrabold text-m3-primary hover:underline hover:bg-m3-primary/10 px-2 py-1 rounded cursor-pointer transition-colors tabular-nums min-h-[36px] inline-flex items-center justify-center"
+                            class="highway-vehicle-select-btn font-extrabold text-m3-primary hover:underline hover:bg-m3-primary/10 px-2 py-1 rounded cursor-pointer transition-colors tabular-nums min-h-[36px] inline-flex items-center justify-center whitespace-nowrap"
                           >
                             {t.tempo}
                           </button>
                         </td>
-                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <td class={`px-4 py-3 text-right whitespace-nowrap align-middle ${rowBorder} ${isLast ? 'rounded-br-xl' : ''}`}>
                           <button
                             type="button"
                             data-corridor={t.destText}
@@ -1180,9 +1190,13 @@ const tripListSchema = {
                           </button>
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
+              </div>
+              <div class="hidden sm:flex lg:hidden items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant mt-2">
+                <span>👉 Swipe horizontally to compare all vehicle airport fares</span>
               </div>
             </div>
           </div>
@@ -1208,55 +1222,63 @@ const tripListSchema = {
             </p>
           </div>
 
-          <div class="overflow-x-auto rounded-xl border border-m3-outline-variant">
-            <table class="w-full text-left text-xs sm:text-sm font-sans border-collapse">
-              <thead class="bg-m3-surface-container text-m3-on-surface-variant font-bold uppercase tracking-wider text-xs">
+          <div
+            role="region"
+            aria-labelledby="prepaid-comparison-heading"
+            tabindex="0"
+            class="overflow-x-auto kt-table-clip-lg rounded-xl border border-m3-outline-variant focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2"
+          >
+            <table class="kt-table w-full text-left text-xs sm:text-sm font-sans">
+              <thead class="text-m3-on-surface-variant font-bold uppercase tracking-wider text-xs">
                 <tr>
-                  <th class="p-3 sm:p-4 w-1/4">Feature</th>
-                  <th class="p-3 sm:p-4 bg-m3-primary text-white font-extrabold whitespace-nowrap">Kalidass Pre-Booked</th>
-                  <th class="p-3 sm:p-4 text-m3-on-surface-variant">Airport Prepaid / Counters</th>
-                  <th class="p-3 sm:p-4 text-m3-on-surface-variant">App Aggregators (Uber / Ola)</th>
+                  <th scope="col" class="kt-sticky-corner bg-m3-surface-container p-3 sm:p-4 min-w-[130px] sm:w-1/4 border-b border-m3-outline-variant border-r border-m3-outline-variant/60 lg:border-r-0 rounded-tl-xl">Feature</th>
+                  <th scope="col" class="kt-sticky-th p-3 sm:p-4 bg-m3-primary text-white font-extrabold min-w-[190px] border-b border-m3-primary whitespace-nowrap">Kalidass Pre-Booked</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container p-3 sm:p-4 text-m3-on-surface-variant min-w-[175px] border-b border-m3-outline-variant">Airport Prepaid / Counters</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container p-3 sm:p-4 text-m3-on-surface-variant min-w-[175px] border-b border-m3-outline-variant rounded-tr-xl">App Aggregators (Uber / Ola)</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-m3-outline-variant text-m3-on-surface">
-                <tr class="hover:bg-m3-surface-container-low transition-colors">
-                  <td class="p-3 sm:p-4 font-semibold align-top">All-In Upfront Fare</td>
-                  <td class="p-3 sm:p-4 bg-m3-surface-container-low font-bold text-m3-on-surface align-top">Fixed all-in from ₹1,065 (incl. ₹115 AAI MLCP parking)</td>
-                  <td class="p-3 sm:p-4 text-m3-on-surface-variant align-top">Counter rates + separate parking / night surcharges</td>
-                  <td class="p-3 sm:p-4 text-m3-on-surface-variant align-top">1.5x–3x rain/night surge + frequent cancellations</td>
+              <tbody class="text-m3-on-surface">
+                <tr class="group bg-m3-surface hover:bg-m3-surface-container-low transition-colors">
+                  <th scope="row" class="kt-sticky-col bg-m3-surface group-hover:bg-m3-surface-container-low p-3 sm:p-4 font-semibold align-top text-left border-b border-m3-outline-variant border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors">All-In Upfront Fare</th>
+                  <td class="p-3 sm:p-4 bg-m3-surface-container-low font-bold text-m3-on-surface align-top border-b border-m3-outline-variant">Fixed all-in from ₹1,065 (incl. ₹115 AAI MLCP parking)</td>
+                  <td class="p-3 sm:p-4 text-m3-on-surface-variant align-top border-b border-m3-outline-variant">Counter rates + separate parking / night surcharges</td>
+                  <td class="p-3 sm:p-4 text-m3-on-surface-variant align-top border-b border-m3-outline-variant">1.5x–3x rain/night surge + frequent cancellations</td>
                 </tr>
-                <tr class="hover:bg-m3-surface-container-low transition-colors">
-                  <td class="p-3 sm:p-4 font-semibold align-top">Driver Details Timing</td>
-                  <td class="p-3 sm:p-4 bg-m3-surface-container-low font-bold text-m3-on-surface align-top">Driver name, phone &amp; plate sent before flight takeoff</td>
-                  <td class="p-3 sm:p-4 text-m3-on-surface-variant align-top">Assigned only after queueing at arrival counter</td>
-                  <td class="p-3 sm:p-4 text-m3-on-surface-variant align-top">Matched only after landing; 15–30 min wait</td>
+                <tr class="group bg-m3-surface hover:bg-m3-surface-container-low transition-colors">
+                  <th scope="row" class="kt-sticky-col bg-m3-surface group-hover:bg-m3-surface-container-low p-3 sm:p-4 font-semibold align-top text-left border-b border-m3-outline-variant border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors">Driver Details Timing</th>
+                  <td class="p-3 sm:p-4 bg-m3-surface-container-low font-bold text-m3-on-surface align-top border-b border-m3-outline-variant">Driver name, phone &amp; plate sent before flight takeoff</td>
+                  <td class="p-3 sm:p-4 text-m3-on-surface-variant align-top border-b border-m3-outline-variant">Assigned only after queueing at arrival counter</td>
+                  <td class="p-3 sm:p-4 text-m3-on-surface-variant align-top border-b border-m3-outline-variant">Matched only after landing; 15–30 min wait</td>
                 </tr>
-                <tr class="hover:bg-m3-surface-container-low transition-colors">
-                  <td class="p-3 sm:p-4 font-semibold align-top">Flight Delay Handling</td>
-                  <td class="p-3 sm:p-4 bg-m3-surface-container-low font-bold text-m3-on-surface align-top">Zero flight-delay waiting penalty; schedule monitored</td>
-                  <td class="p-3 sm:p-4 text-m3-on-surface-variant align-top">Manual queue after landing</td>
-                  <td class="p-3 sm:p-4 text-m3-on-surface-variant align-top">Driver cancels or charges waiting fee</td>
+                <tr class="group bg-m3-surface hover:bg-m3-surface-container-low transition-colors">
+                  <th scope="row" class="kt-sticky-col bg-m3-surface group-hover:bg-m3-surface-container-low p-3 sm:p-4 font-semibold align-top text-left border-b border-m3-outline-variant border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors">Flight Delay Handling</th>
+                  <td class="p-3 sm:p-4 bg-m3-surface-container-low font-bold text-m3-on-surface align-top border-b border-m3-outline-variant">Zero flight-delay waiting penalty; schedule monitored</td>
+                  <td class="p-3 sm:p-4 text-m3-on-surface-variant align-top border-b border-m3-outline-variant">Manual queue after landing</td>
+                  <td class="p-3 sm:p-4 text-m3-on-surface-variant align-top border-b border-m3-outline-variant">Driver cancels or charges waiting fee</td>
                 </tr>
-                <tr class="hover:bg-m3-surface-container-low transition-colors">
-                  <td class="p-3 sm:p-4 font-semibold align-top">Vehicle Class Lock</td>
-                  <td class="p-3 sm:p-4 bg-m3-surface-container-low font-bold text-m3-on-surface align-top">Zero downgrade: exact Sedan, Ertiga, Innova, Crysta or Tempo</td>
-                  <td class="p-3 sm:p-4 text-m3-on-surface-variant align-top">Random allocation; frequent SUV-to-Sedan swaps</td>
-                  <td class="p-3 sm:p-4 text-m3-on-surface-variant align-top">Unpredictable AC &amp; boot space for suitcases</td>
+                <tr class="group bg-m3-surface hover:bg-m3-surface-container-low transition-colors">
+                  <th scope="row" class="kt-sticky-col bg-m3-surface group-hover:bg-m3-surface-container-low p-3 sm:p-4 font-semibold align-top text-left border-b border-m3-outline-variant border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors">Vehicle Class Lock</th>
+                  <td class="p-3 sm:p-4 bg-m3-surface-container-low font-bold text-m3-on-surface align-top border-b border-m3-outline-variant">Zero downgrade: exact Sedan, Ertiga, Innova, Crysta or Tempo</td>
+                  <td class="p-3 sm:p-4 text-m3-on-surface-variant align-top border-b border-m3-outline-variant">Random allocation; frequent SUV-to-Sedan swaps</td>
+                  <td class="p-3 sm:p-4 text-m3-on-surface-variant align-top border-b border-m3-outline-variant">Unpredictable AC &amp; boot space for suitcases</td>
                 </tr>
-                <tr class="hover:bg-m3-surface-container-low transition-colors">
-                  <td class="p-3 sm:p-4 font-semibold align-top">Terminal Pickup &amp; Luggage</td>
-                  <td class="p-3 sm:p-4 bg-m3-surface-container-low font-bold text-m3-on-surface align-top">T1 Gate A2 direct plaza / T2 &amp; T4 exit meet + luggage help</td>
-                  <td class="p-3 sm:p-4 text-m3-on-surface-variant align-top">Self-walk with luggage to distant bay</td>
-                  <td class="p-3 sm:p-4 text-m3-on-surface-variant align-top">Confusing MLCP walk + driver asks extra cash</td>
+                <tr class="group bg-m3-surface hover:bg-m3-surface-container-low transition-colors">
+                  <th scope="row" class="kt-sticky-col bg-m3-surface group-hover:bg-m3-surface-container-low p-3 sm:p-4 font-semibold align-top text-left border-b border-m3-outline-variant border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors">Terminal Pickup &amp; Luggage</th>
+                  <td class="p-3 sm:p-4 bg-m3-surface-container-low font-bold text-m3-on-surface align-top border-b border-m3-outline-variant">T1 Gate A2 direct plaza / T2 &amp; T4 exit meet + luggage help</td>
+                  <td class="p-3 sm:p-4 text-m3-on-surface-variant align-top border-b border-m3-outline-variant">Self-walk with luggage to distant bay</td>
+                  <td class="p-3 sm:p-4 text-m3-on-surface-variant align-top border-b border-m3-outline-variant">Confusing MLCP walk + driver asks extra cash</td>
                 </tr>
-                <tr class="hover:bg-m3-surface-container-low transition-colors">
-                  <td class="p-3 sm:p-4 font-semibold align-top">GST &amp; Corporate Billing</td>
+                <tr class="group bg-m3-surface hover:bg-m3-surface-container-low transition-colors">
+                  <th scope="row" class="kt-sticky-col bg-m3-surface group-hover:bg-m3-surface-container-low p-3 sm:p-4 font-semibold align-top text-left rounded-bl-xl border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors">GST &amp; Corporate Billing</th>
                   <td class="p-3 sm:p-4 bg-m3-surface-container-low font-bold text-m3-on-surface align-top">5% GST Tax Invoice (100% ITC) + Corporate Desk</td>
                   <td class="p-3 sm:p-4 text-m3-on-surface-variant align-top">Paper slip only; hard to claim corporate ITC</td>
-                  <td class="p-3 sm:p-4 text-m3-on-surface-variant align-top">Automated receipt without dedicated support</td>
+                  <td class="p-3 sm:p-4 text-m3-on-surface-variant align-top rounded-br-xl">Automated receipt without dedicated support</td>
                 </tr>
               </tbody>
             </table>
+          </div>
+          <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant lg:hidden mt-2">
+            <span>👉 Swipe horizontally to compare all airport cab options</span>
           </div>
 
           <!-- Popular Chennai Airport Corridor Direct Links -->

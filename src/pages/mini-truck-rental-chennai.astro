@@ -765,37 +765,41 @@ const schema = {
         </dl>
       </div>
 
-      <!-- Rate Card Table (Sticky Headers per RULES.md §23) -->
+      <!-- Rate Card Table (Sticky Headers & Fixed First Column per RULES.md §23) -->
       <div class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-xl shadow-m3-1">
-        <div role="region" aria-label="Chennai Bada Dost Mini Truck Rate Card" tabindex="0" class="overflow-x-auto lg:overflow-x-clip rounded-m3-xl">
-          <table class="w-full text-left border-separate border-spacing-0 text-xs sm:text-sm font-sans">
+        <div role="region" aria-label="Chennai Bada Dost Mini Truck Rate Card" tabindex="0" class="overflow-x-auto kt-table-clip-lg rounded-m3-xl focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2">
+          <table class="kt-table w-full text-left text-xs sm:text-sm font-sans">
             <caption class="sr-only">Kalidass Transparent Tariff for Bada Dost i4 9.8 ft Open-Body Mini Truck in Chennai</caption>
             <thead>
-              <tr class="bg-m3-surface-container-low text-m3-on-surface">
-                <th scope="col" class="sticky top-14 sm:top-16 z-10 bg-m3-surface-container-low px-4 py-3 font-bold border-b border-m3-outline-variant">Rental Mode</th>
-                <th scope="col" class="sticky top-14 sm:top-16 z-10 bg-m3-surface-container-low px-4 py-3 font-bold border-b border-m3-outline-variant">Base Fare</th>
-                <th scope="col" class="sticky top-14 sm:top-16 z-10 bg-m3-surface-container-low px-4 py-3 font-bold border-b border-m3-outline-variant">Included Limit</th>
-                <th scope="col" class="sticky top-14 sm:top-16 z-10 bg-m3-surface-container-low px-4 py-3 font-bold border-b border-m3-outline-variant">Extra Charges</th>
-                <th scope="col" class="sticky top-14 sm:top-16 z-10 bg-m3-surface-container-low px-4 py-3 font-bold border-b border-m3-outline-variant">Advance</th>
-                <th scope="col" class="sticky top-14 sm:top-16 z-10 bg-m3-surface-container-low px-4 py-3 font-bold border-b border-m3-outline-variant">Best For</th>
+              <tr class="text-m3-on-surface">
+                <th scope="col" class="kt-sticky-corner bg-m3-surface-container-low px-4 py-3 font-bold border-b border-m3-outline-variant border-r border-m3-outline-variant/60 lg:border-r-0 rounded-tl-m3-xl min-w-[145px]">Rental Mode</th>
+                <th scope="col" class="kt-sticky-th bg-m3-surface-container-low px-4 py-3 font-bold border-b border-m3-outline-variant whitespace-nowrap">Base Fare</th>
+                <th scope="col" class="kt-sticky-th bg-m3-surface-container-low px-4 py-3 font-bold border-b border-m3-outline-variant whitespace-nowrap">Included Limit</th>
+                <th scope="col" class="kt-sticky-th bg-m3-surface-container-low px-4 py-3 font-bold border-b border-m3-outline-variant whitespace-nowrap">Extra Charges</th>
+                <th scope="col" class="kt-sticky-th bg-m3-surface-container-low px-4 py-3 font-bold border-b border-m3-outline-variant whitespace-nowrap">Advance</th>
+                <th scope="col" class="kt-sticky-th bg-m3-surface-container-low px-4 py-3 font-bold border-b border-m3-outline-variant rounded-tr-m3-xl min-w-[180px]">Best For</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-m3-outline-variant/60">
-              {tariffRows.map((row) => (
-                <tr class="hover:bg-m3-surface/70">
-                  <th scope="row" class="px-4 py-3 font-bold text-m3-on-surface whitespace-nowrap">{row.mode}</th>
-                  <td class="px-4 py-3 font-extrabold font-mono text-m3-on-surface whitespace-nowrap">{row.baseFare}</td>
-                  <td class="px-4 py-3 text-m3-on-surface-variant whitespace-nowrap">{row.included}</td>
-                  <td class="px-4 py-3 text-m3-on-surface-variant whitespace-nowrap">{row.extra}</td>
-                  <td class="px-4 py-3 font-semibold text-m3-on-surface whitespace-nowrap">{row.advance}</td>
-                  <td class="px-4 py-3 text-m3-on-surface-variant">{row.bestFor}</td>
-                </tr>
-              ))}
+            <tbody>
+              {tariffRows.map((row, idx) => {
+                const isLast = idx === tariffRows.length - 1;
+                const rowBorder = isLast ? "" : "border-b border-m3-outline-variant/60";
+                return (
+                  <tr class="group bg-m3-surface-container-lowest hover:bg-m3-surface transition-colors">
+                    <th scope="row" class={`kt-sticky-col bg-m3-surface-container-lowest group-hover:bg-m3-surface px-4 py-3 font-bold text-m3-on-surface text-left whitespace-nowrap border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors ${rowBorder} ${isLast ? "rounded-bl-m3-xl" : ""}`}>{row.mode}</th>
+                    <td class={`px-4 py-3 font-extrabold font-mono text-m3-on-surface whitespace-nowrap tabular-nums ${rowBorder}`}>{row.baseFare}</td>
+                    <td class={`px-4 py-3 text-m3-on-surface-variant whitespace-nowrap ${rowBorder}`}>{row.included}</td>
+                    <td class={`px-4 py-3 text-m3-on-surface-variant whitespace-nowrap ${rowBorder}`}>{row.extra}</td>
+                    <td class={`px-4 py-3 font-semibold text-m3-on-surface whitespace-nowrap tabular-nums ${rowBorder}`}>{row.advance}</td>
+                    <td class={`px-4 py-3 text-m3-on-surface-variant min-w-[180px] ${rowBorder} ${isLast ? "rounded-br-m3-xl" : ""}`}>{row.bestFor}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       </div>
-      <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant md:hidden -mt-3">
+      <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant lg:hidden -mt-3">
         <span>👉 Swipe horizontally to view full rate card</span>
       </div>
 
@@ -809,34 +813,38 @@ const schema = {
             Following the Indian Motor Vehicles Act (yellow-board Goods Carriage permit) and standard Chennai market practice, all mini truck rentals include our verified commercial driver and diesel — no self-drive risk and no fuel-gauge disputes.
           </p>
         </div>
-        <div role="region" aria-label="Chennai Mini Truck Rental Models Comparison" tabindex="0" class="overflow-x-auto lg:overflow-x-clip rounded-m3-lg border border-m3-outline-variant/70">
-          <table class="w-full text-left border-separate border-spacing-0 text-xs sm:text-sm font-sans">
+        <div role="region" aria-label="Chennai Mini Truck Rental Models Comparison" tabindex="0" class="overflow-x-auto kt-table-clip-lg rounded-m3-lg border border-m3-outline-variant/70 focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2">
+          <table class="kt-table w-full text-left text-xs sm:text-sm font-sans">
             <caption class="sr-only">Comparison of Chennai Mini Truck Hourly, Full-Day, With Fuel, Without Fuel, and Self-Drive Options</caption>
             <thead>
-              <tr class="bg-m3-surface-container-low text-m3-on-surface">
-                <th scope="col" class="sticky top-14 sm:top-16 z-10 bg-m3-surface-container-low px-3.5 py-2.5 font-bold border-b border-m3-outline-variant">Rental Option</th>
-                <th scope="col" class="sticky top-14 sm:top-16 z-10 bg-m3-surface-container-low px-3.5 py-2.5 font-bold border-b border-m3-outline-variant">Driver</th>
-                <th scope="col" class="sticky top-14 sm:top-16 z-10 bg-m3-surface-container-low px-3.5 py-2.5 font-bold border-b border-m3-outline-variant">Fuel</th>
-                <th scope="col" class="sticky top-14 sm:top-16 z-10 bg-m3-surface-container-low px-3.5 py-2.5 font-bold border-b border-m3-outline-variant">Rate</th>
-                <th scope="col" class="sticky top-14 sm:top-16 z-10 bg-m3-surface-container-low px-3.5 py-2.5 font-bold border-b border-m3-outline-variant">Extra / Settlement</th>
-                <th scope="col" class="sticky top-14 sm:top-16 z-10 bg-m3-surface-container-low px-3.5 py-2.5 font-bold border-b border-m3-outline-variant">Eligibility &amp; Legal Rule</th>
+              <tr class="text-m3-on-surface">
+                <th scope="col" class="kt-sticky-corner bg-m3-surface-container-low px-3.5 py-2.5 font-bold border-b border-m3-outline-variant border-r border-m3-outline-variant/60 lg:border-r-0 rounded-tl-m3-lg min-w-[145px]">Rental Option</th>
+                <th scope="col" class="kt-sticky-th bg-m3-surface-container-low px-3.5 py-2.5 font-bold border-b border-m3-outline-variant whitespace-nowrap">Driver</th>
+                <th scope="col" class="kt-sticky-th bg-m3-surface-container-low px-3.5 py-2.5 font-bold border-b border-m3-outline-variant whitespace-nowrap">Fuel</th>
+                <th scope="col" class="kt-sticky-th bg-m3-surface-container-low px-3.5 py-2.5 font-bold border-b border-m3-outline-variant whitespace-nowrap">Rate</th>
+                <th scope="col" class="kt-sticky-th bg-m3-surface-container-low px-3.5 py-2.5 font-bold border-b border-m3-outline-variant whitespace-nowrap">Extra / Settlement</th>
+                <th scope="col" class="kt-sticky-th bg-m3-surface-container-low px-3.5 py-2.5 font-bold border-b border-m3-outline-variant rounded-tr-m3-lg min-w-[190px]">Eligibility &amp; Legal Rule</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-m3-outline-variant/60">
-              {rentalModelMatrix.map((row) => (
-                <tr class="hover:bg-m3-surface/70">
-                  <th scope="row" class="px-3.5 py-2.5 font-bold text-m3-on-surface whitespace-nowrap">{row.option}</th>
-                  <td class="px-3.5 py-2.5 text-m3-on-surface whitespace-nowrap">{row.driver}</td>
-                  <td class="px-3.5 py-2.5 text-m3-on-surface-variant whitespace-nowrap">{row.fuel}</td>
-                  <td class="px-3.5 py-2.5 font-extrabold font-mono text-m3-on-surface whitespace-nowrap">{row.rate}</td>
-                  <td class="px-3.5 py-2.5 text-m3-on-surface-variant whitespace-nowrap">{row.overage}</td>
-                  <td class="px-3.5 py-2.5 text-m3-on-surface-variant">{row.policy}</td>
-                </tr>
-              ))}
+            <tbody>
+              {rentalModelMatrix.map((row, idx) => {
+                const isLast = idx === rentalModelMatrix.length - 1;
+                const rowBorder = isLast ? "" : "border-b border-m3-outline-variant/60";
+                return (
+                  <tr class="group bg-m3-surface-container-lowest hover:bg-m3-surface transition-colors">
+                    <th scope="row" class={`kt-sticky-col bg-m3-surface-container-lowest group-hover:bg-m3-surface px-3.5 py-2.5 font-bold text-m3-on-surface text-left whitespace-nowrap border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors ${rowBorder} ${isLast ? "rounded-bl-m3-lg" : ""}`}>{row.option}</th>
+                    <td class={`px-3.5 py-2.5 text-m3-on-surface whitespace-nowrap ${rowBorder}`}>{row.driver}</td>
+                    <td class={`px-3.5 py-2.5 text-m3-on-surface-variant whitespace-nowrap ${rowBorder}`}>{row.fuel}</td>
+                    <td class={`px-3.5 py-2.5 font-extrabold font-mono text-m3-on-surface whitespace-nowrap tabular-nums ${rowBorder}`}>{row.rate}</td>
+                    <td class={`px-3.5 py-2.5 text-m3-on-surface-variant whitespace-nowrap ${rowBorder}`}>{row.overage}</td>
+                    <td class={`px-3.5 py-2.5 text-m3-on-surface-variant min-w-[190px] ${rowBorder} ${isLast ? "rounded-br-m3-lg" : ""}`}>{row.policy}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
-        <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant md:hidden">
+        <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant lg:hidden">
           <span>👉 Swipe horizontally to compare driver &amp; fuel options</span>
         </div>
       </div>
@@ -846,27 +854,34 @@ const schema = {
         <h3 class="text-base sm:text-lg font-extrabold font-heading text-m3-on-surface">
           Sample Chennai Local Shifting Fares (Exact Formula: ₹650 for 5 km + ₹35/km)
         </h3>
-        <div role="region" aria-label="Sample Chennai Mini Truck Shifting Fares" tabindex="0" class="overflow-x-auto">
-          <table class="w-full text-left border-separate border-spacing-0 text-xs sm:text-sm font-sans">
+        <div role="region" aria-label="Sample Chennai Mini Truck Shifting Fares" tabindex="0" class="overflow-x-auto kt-table-clip-lg rounded-m3-lg border border-m3-outline-variant/70 focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2">
+          <table class="kt-table w-full text-left text-xs sm:text-sm font-sans">
             <thead>
-              <tr class="bg-m3-surface-container-low text-m3-on-surface">
-                <th scope="col" class="px-3.5 py-2.5 font-bold border-b border-m3-outline-variant">Chennai Route</th>
-                <th scope="col" class="px-3.5 py-2.5 font-bold border-b border-m3-outline-variant">Road Distance</th>
-                <th scope="col" class="px-3.5 py-2.5 font-bold border-b border-m3-outline-variant">Truck Only (We Load)</th>
-                <th scope="col" class="px-3.5 py-2.5 font-bold border-b border-m3-outline-variant">Truck + 2 Helpers</th>
+              <tr class="text-m3-on-surface">
+                <th scope="col" class="kt-sticky-corner bg-m3-surface-container-low px-3.5 py-2.5 font-bold border-b border-m3-outline-variant border-r border-m3-outline-variant/60 lg:border-r-0 rounded-tl-m3-lg min-w-[155px]">Chennai Route</th>
+                <th scope="col" class="kt-sticky-th bg-m3-surface-container-low px-3.5 py-2.5 font-bold border-b border-m3-outline-variant whitespace-nowrap">Road Distance</th>
+                <th scope="col" class="kt-sticky-th bg-m3-surface-container-low px-3.5 py-2.5 font-bold border-b border-m3-outline-variant whitespace-nowrap">Truck Only (We Load)</th>
+                <th scope="col" class="kt-sticky-th bg-m3-surface-container-low px-3.5 py-2.5 font-bold border-b border-m3-outline-variant rounded-tr-m3-lg whitespace-nowrap">Truck + 2 Helpers</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-m3-outline-variant/60">
-              {localSampleRoutes.map((r) => (
-                <tr>
-                  <th scope="row" class="px-3.5 py-2.5 font-semibold text-m3-on-surface whitespace-nowrap">{r.route}</th>
-                  <td class="px-3.5 py-2.5 text-m3-on-surface-variant whitespace-nowrap">~{r.km} km</td>
-                  <td class="px-3.5 py-2.5 font-extrabold font-mono text-m3-on-surface whitespace-nowrap">₹{r.truckOnly.toLocaleString("en-IN")}</td>
-                  <td class="px-3.5 py-2.5 font-bold font-mono text-m3-on-surface whitespace-nowrap">₹{r.with2Helpers.toLocaleString("en-IN")}</td>
-                </tr>
-              ))}
+            <tbody>
+              {localSampleRoutes.map((r, idx) => {
+                const isLast = idx === localSampleRoutes.length - 1;
+                const rowBorder = isLast ? "" : "border-b border-m3-outline-variant/60";
+                return (
+                  <tr class="group bg-m3-surface-container-lowest hover:bg-m3-surface transition-colors">
+                    <th scope="row" class={`kt-sticky-col bg-m3-surface-container-lowest group-hover:bg-m3-surface px-3.5 py-2.5 font-semibold text-m3-on-surface text-left whitespace-nowrap border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors ${rowBorder} ${isLast ? "rounded-bl-m3-lg" : ""}`}>{r.route}</th>
+                    <td class={`px-3.5 py-2.5 text-m3-on-surface-variant whitespace-nowrap tabular-nums ${rowBorder}`}>~{r.km} km</td>
+                    <td class={`px-3.5 py-2.5 font-extrabold font-mono text-m3-on-surface whitespace-nowrap tabular-nums ${rowBorder}`}>₹{r.truckOnly.toLocaleString("en-IN")}</td>
+                    <td class={`px-3.5 py-2.5 font-bold font-mono text-m3-on-surface whitespace-nowrap tabular-nums ${rowBorder} ${isLast ? "rounded-br-m3-lg" : ""}`}>₹{r.with2Helpers.toLocaleString("en-IN")}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
+        </div>
+        <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant sm:hidden">
+          <span>👉 Swipe horizontally to view all route fares</span>
         </div>
       </div>
     </section>

@@ -86,10 +86,10 @@ const fmt = (n: number) => `₹${Math.round(Number(n || 0)).toLocaleString('en-I
     </div>
 
     <!-- 2. 6 Pre-Computed Multi-City South India Circuits (Google Routes Verified) -->
-    <div class="rounded-2xl bg-white border border-m3-outline-variant/70 overflow-hidden shadow-sm">
-      <div class="px-5 py-4 border-b border-m3-outline-variant/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <div class="rounded-2xl bg-white border border-m3-outline-variant/70 shadow-sm">
+      <div class="px-5 py-4 border-b border-m3-outline-variant/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-t-2xl">
         <div>
-          <h3 class="text-base sm:text-lg font-bold text-m3-on-surface">
+          <h3 id="multicity-circuits-heading" class="text-base sm:text-lg font-bold text-m3-on-surface">
             Popular Multi-City South India Circuits (Google Routes Verified)
           </h3>
           <p class="text-xs sm:text-sm text-m3-on-surface-variant">
@@ -97,118 +97,142 @@ const fmt = (n: number) => `₹${Math.round(Number(n || 0)).toLocaleString('en-I
           </p>
         </div>
       </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-xs sm:text-sm">
-          <thead class="bg-m3-surface-container-high/70 text-m3-on-surface">
+      <div
+        role="region"
+        aria-labelledby="multicity-circuits-heading"
+        tabindex="0"
+        class="overflow-x-auto kt-table-clip-xl rounded-b-2xl focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2"
+      >
+        <table class="kt-table w-full text-left text-xs sm:text-sm">
+          <thead class="text-m3-on-surface">
             <tr>
-              <th class="px-4 py-3 font-bold">Multi-City Round-Trip Circuit</th>
-              <th class="px-3 py-3 font-bold whitespace-nowrap">Days</th>
-              <th class="px-3 py-3 font-bold whitespace-nowrap">Google Km</th>
-              <th class="px-3 py-3 font-bold whitespace-nowrap">FASTag Tolls</th>
-              <th class="px-3 py-3 font-bold whitespace-nowrap">State Permit</th>
+              <th scope="col" class="kt-sticky-corner bg-m3-surface-container-high px-4 py-3 font-bold border-b border-m3-outline-variant/60 border-r border-m3-outline-variant/50 xl:border-r-0 min-w-[175px] sm:min-w-[205px]">Multi-City Round-Trip Circuit</th>
+              <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant/60 whitespace-nowrap">Days</th>
+              <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant/60 text-right whitespace-nowrap">Google Km</th>
+              <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant/60 whitespace-nowrap">FASTag Tolls</th>
+              <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant/60 min-w-[140px]">State Permit</th>
               {focus !== 'tempo' && (
-                <th class="px-3 py-3 font-bold whitespace-nowrap">Sedan All-In Est.</th>
+                <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant/60 text-right whitespace-nowrap">Sedan All-In Est.</th>
               )}
               {focus !== 'car' && (
-                <th class="px-3 py-3 font-bold whitespace-nowrap">12S Tempo All-In Est.</th>
+                <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant/60 text-right whitespace-nowrap">12S Tempo All-In Est.</th>
               )}
-              <th class="px-3 py-3 font-bold whitespace-nowrap">Quote</th>
+              <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant/60 text-right whitespace-nowrap">Quote</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-m3-outline-variant/40">
-            {VERIFIED_MULTI_CITY_CIRCUITS.map((c) => (
-              <tr class="hover:bg-m3-surface-container-low/50">
-                <td class="px-4 py-3 font-semibold text-m3-on-surface">{c.title}</td>
-                <td class="px-3 py-3 whitespace-nowrap">{c.days} Days</td>
-                <td class="px-3 py-3 whitespace-nowrap font-medium">{c.googleRouteKm.toLocaleString('en-IN')} km</td>
-                <td class="px-3 py-3 whitespace-nowrap">
-                  {fmt(focus === 'tempo' ? c.tempoTollInr : c.carTollInr)} ({c.plazaCount} plazas)
-                </td>
-                <td class="px-3 py-3 whitespace-nowrap">
-                  {c.states.length === 0 ? (
-                    <span class="text-m3-on-surface-variant">₹0 (TN)</span>
-                  ) : focus === 'tempo' ? (
-                    <span>{fmt(c.tempoPermitInr)} ({c.states.join('+')})</span>
-                  ) : focus === 'car' ? (
-                    <span>{fmt(c.carPermitInr)} ({c.states.join('+')})</span>
-                  ) : (
-                    <span>Car {fmt(c.carPermitInr)} / Tempo {fmt(c.tempoPermitInr)} ({c.states.join('+')})</span>
+          <tbody>
+            {VERIFIED_MULTI_CITY_CIRCUITS.map((c, idx) => {
+              const isLast = idx === VERIFIED_MULTI_CITY_CIRCUITS.length - 1;
+              const rowBorder = isLast ? '' : 'border-b border-m3-outline-variant/40';
+              return (
+                <tr class="group bg-white hover:bg-m3-surface-container-low transition-colors">
+                  <th scope="row" class={`kt-sticky-col bg-white group-hover:bg-m3-surface-container-low px-4 py-3 font-semibold text-m3-on-surface text-left align-middle leading-snug min-w-[175px] sm:min-w-[205px] border-r border-m3-outline-variant/50 xl:border-r-0 transition-colors ${rowBorder} ${isLast ? 'rounded-bl-2xl' : ''}`}>{c.title}</th>
+                  <td class={`px-3 py-3 whitespace-nowrap align-middle ${rowBorder}`}>{c.days} Days</td>
+                  <td class={`px-3 py-3 whitespace-nowrap font-medium text-right tabular-nums align-middle ${rowBorder}`}>{c.googleRouteKm.toLocaleString('en-IN')} km</td>
+                  <td class={`px-3 py-3 whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>
+                    {fmt(focus === 'tempo' ? c.tempoTollInr : c.carTollInr)} ({c.plazaCount} plazas)
+                  </td>
+                  <td class={`px-3 py-3 leading-snug min-w-[140px] max-w-[190px] tabular-nums align-middle ${rowBorder}`}>
+                    {c.states.length === 0 ? (
+                      <span class="text-m3-on-surface-variant">₹0 (TN)</span>
+                    ) : focus === 'tempo' ? (
+                      <span>{fmt(c.tempoPermitInr)} ({c.states.join('+')})</span>
+                    ) : focus === 'car' ? (
+                      <span>{fmt(c.carPermitInr)} ({c.states.join('+')})</span>
+                    ) : (
+                      <span>Car {fmt(c.carPermitInr)} / Tempo {fmt(c.tempoPermitInr)} ({c.states.join('+')})</span>
+                    )}
+                  </td>
+                  {focus !== 'tempo' && (
+                    <td class={`px-3 py-3 whitespace-nowrap font-bold text-m3-on-surface text-right tabular-nums align-middle ${rowBorder}`}>
+                      {fmt(c.sedanAllInEstInr)}
+                    </td>
                   )}
-                </td>
-                {focus !== 'tempo' && (
-                  <td class="px-3 py-3 whitespace-nowrap font-bold text-m3-on-surface">
-                    {fmt(c.sedanAllInEstInr)}
+                  {focus !== 'car' && (
+                    <td class={`px-3 py-3 whitespace-nowrap font-bold text-[#0B57D0] text-right tabular-nums align-middle ${rowBorder}`}>
+                      {fmt(c.tempo12AllInEstInr)}
+                    </td>
+                  )}
+                  <td class={`px-3 py-3 whitespace-nowrap text-right align-middle ${rowBorder} ${isLast ? 'rounded-br-2xl' : ''}`}>
+                    <a
+                      href={`/?tab=outstation&stops=${encodeURIComponent(c.stopsCsv)}&days=${c.days}&vehicle=${focus === 'tempo' ? 'Tempo+Traveller' : 'Swift+Dzire'}`}
+                      class="font-semibold text-[#0B57D0] hover:underline"
+                    >
+                      Live Quote →
+                    </a>
                   </td>
-                )}
-                {focus !== 'car' && (
-                  <td class="px-3 py-3 whitespace-nowrap font-bold text-[#0B57D0]">
-                    {fmt(c.tempo12AllInEstInr)}
-                  </td>
-                )}
-                <td class="px-3 py-3 whitespace-nowrap">
-                  <a
-                    href={`/?tab=outstation&stops=${encodeURIComponent(c.stopsCsv)}&days=${c.days}&vehicle=${focus === 'tempo' ? 'Tempo+Traveller' : 'Swift+Dzire'}`}
-                    class="font-semibold text-[#0B57D0] hover:underline"
-                  >
-                    Live Quote →
-                  </a>
-                </td>
-              </tr>
-            ))}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
+      </div>
+      <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant xl:hidden py-2 border-t border-m3-outline-variant/40">
+        <span>👉 Swipe horizontally to compare all multi-city circuits</span>
       </div>
     </div>
 
     <!-- 3. South India Interstate Border Permit Schedule (5 States) -->
-    <div class="rounded-2xl bg-white border border-m3-outline-variant/70 overflow-hidden shadow-sm">
-      <div class="px-5 py-4 border-b border-m3-outline-variant/60">
-        <h3 class="text-base sm:text-lg font-bold text-m3-on-surface">
+    <div class="rounded-2xl bg-white border border-m3-outline-variant/70 shadow-sm">
+      <div class="px-5 py-4 border-b border-m3-outline-variant/60 rounded-t-2xl">
+        <h3 id="border-permits-heading" class="text-base sm:text-lg font-bold text-m3-on-surface">
           South India Interstate Border Entry Permit Charges (TN-Registered Commercial Vehicles)
         </h3>
         <p class="text-xs sm:text-sm text-m3-on-surface-variant">
           Official Parivahan CheckPost commercial entry tax schedules when crossing from Tamil Nadu into neighboring states.
         </p>
       </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-xs sm:text-sm">
-          <thead class="bg-m3-surface-container-high/70 text-m3-on-surface">
+      <div
+        role="region"
+        aria-labelledby="border-permits-heading"
+        tabindex="0"
+        class="overflow-x-auto kt-table-clip-lg rounded-b-2xl focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2"
+      >
+        <table class="kt-table w-full text-left text-xs sm:text-sm">
+          <thead class="text-m3-on-surface">
             <tr>
-              <th class="px-4 py-3 font-bold">State / UT</th>
-              <th class="px-3 py-3 font-bold whitespace-nowrap">Validity</th>
-              <th class="px-3 py-3 font-bold whitespace-nowrap">Sedan (4+1)</th>
-              <th class="px-3 py-3 font-bold whitespace-nowrap">SUV / Ertiga (6+1)</th>
-              <th class="px-3 py-3 font-bold whitespace-nowrap">Innova / Crysta</th>
-              <th class="px-3 py-3 font-bold whitespace-nowrap">12–14S Tempo</th>
-              <th class="px-3 py-3 font-bold whitespace-nowrap">17S / Urbania</th>
+              <th scope="col" class="kt-sticky-corner bg-m3-surface-container-high px-4 py-3 font-bold border-b border-m3-outline-variant/60 border-r border-m3-outline-variant/50 lg:border-r-0 min-w-[155px]">State / UT</th>
+              <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant/60 whitespace-nowrap">Validity</th>
+              <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant/60 text-right whitespace-nowrap">Sedan (4+1)</th>
+              <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant/60 text-right whitespace-nowrap">SUV / Ertiga (6+1)</th>
+              <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant/60 text-right whitespace-nowrap">Innova / Crysta</th>
+              <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant/60 text-right whitespace-nowrap">12–14S Tempo</th>
+              <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant/60 text-right whitespace-nowrap">17S / Urbania</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-m3-outline-variant/40">
-            {statePermits.map((st) => (
-              <tr class="hover:bg-m3-surface-container-low/50">
-                <td class="px-4 py-3 font-semibold text-m3-on-surface">
-                  {st.stateName} ({st.code})
-                </td>
-                <td class="px-3 py-3 whitespace-nowrap text-m3-on-surface-variant">
-                  {st.validityDays === 1 ? 'Per Day' : `${st.validityDays} Days`}
-                </td>
-                <td class="px-3 py-3 whitespace-nowrap font-medium">{fmt(st.rates.sedan)}</td>
-                <td class="px-3 py-3 whitespace-nowrap font-medium">{fmt(st.rates.suv)}</td>
-                <td class="px-3 py-3 whitespace-nowrap font-medium">{fmt(st.rates.muv)}</td>
-                <td class="px-3 py-3 whitespace-nowrap font-bold text-[#0B57D0]">{fmt(st.rates.tempo)}</td>
-                <td class="px-3 py-3 whitespace-nowrap font-bold text-[#0B57D0]">{fmt(st.rates.coach)}</td>
-              </tr>
-            ))}
+          <tbody>
+            {statePermits.map((st, idx) => {
+              const isLast = idx === statePermits.length - 1;
+              const rowBorder = isLast ? '' : 'border-b border-m3-outline-variant/40';
+              return (
+                <tr class="group bg-white hover:bg-m3-surface-container-low transition-colors">
+                  <th scope="row" class={`kt-sticky-col bg-white group-hover:bg-m3-surface-container-low px-4 py-3 font-semibold text-m3-on-surface text-left min-w-[155px] border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors ${rowBorder} ${isLast ? 'rounded-bl-2xl' : ''}`}>
+                    {st.stateName} ({st.code})
+                  </th>
+                  <td class={`px-3 py-3 whitespace-nowrap text-m3-on-surface-variant ${rowBorder}`}>
+                    {st.validityDays === 1 ? 'Per Day' : `${st.validityDays} Days`}
+                  </td>
+                  <td class={`px-3 py-3 whitespace-nowrap font-medium text-right tabular-nums ${rowBorder}`}>{fmt(st.rates.sedan)}</td>
+                  <td class={`px-3 py-3 whitespace-nowrap font-medium text-right tabular-nums ${rowBorder}`}>{fmt(st.rates.suv)}</td>
+                  <td class={`px-3 py-3 whitespace-nowrap font-medium text-right tabular-nums ${rowBorder}`}>{fmt(st.rates.muv)}</td>
+                  <td class={`px-3 py-3 whitespace-nowrap font-bold text-[#0B57D0] text-right tabular-nums ${rowBorder}`}>{fmt(st.rates.tempo)}</td>
+                  <td class={`px-3 py-3 whitespace-nowrap font-bold text-[#0B57D0] text-right tabular-nums ${rowBorder} ${isLast ? 'rounded-br-2xl' : ''}`}>{fmt(st.rates.coach)}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
+      </div>
+      <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant lg:hidden py-2 border-t border-m3-outline-variant/40">
+        <span>👉 Swipe horizontally to compare state permit charges</span>
       </div>
     </div>
 
     <!-- 4. All 64 NHAI Highway Corridors from Chennai (Top 12 Visible + Native <details> for Remaining) -->
-    <div class="rounded-2xl bg-white border border-m3-outline-variant/70 overflow-hidden shadow-sm">
-      <div class="px-5 py-4 border-b border-m3-outline-variant/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <div class="rounded-2xl bg-white border border-m3-outline-variant/70 shadow-sm">
+      <div class="px-5 py-4 border-b border-m3-outline-variant/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-t-2xl">
         <div>
-          <h3 class="text-base sm:text-lg font-bold text-m3-on-surface">
+          <h3 id="nhai-corridors-heading" class="text-base sm:text-lg font-bold text-m3-on-surface">
             NHAI FASTag Toll &amp; Distance Catalog ({allCorridors.length} Corridors from Chennai)
           </h3>
           <p class="text-xs sm:text-sm text-m3-on-surface-variant">
@@ -220,86 +244,107 @@ const fmt = (n: number) => `₹${Math.round(Number(n || 0)).toLocaleString('en-I
         </a>
       </div>
 
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-xs sm:text-sm">
-          <thead class="bg-m3-surface-container-high/70 text-m3-on-surface">
+      <div
+        role="region"
+        aria-labelledby="nhai-corridors-heading"
+        tabindex="0"
+        class="overflow-x-auto md:max-h-[70vh] md:overflow-y-auto lg:max-h-none lg:overflow-y-visible kt-table-clip-lg focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2"
+      >
+        <table class="kt-table w-full text-left text-xs sm:text-sm">
+          <thead class="text-m3-on-surface">
             <tr>
-              <th class="px-4 py-3 font-bold">Corridor from Chennai</th>
-              <th class="px-3 py-3 font-bold whitespace-nowrap">Round-Trip Km</th>
-              <th class="px-3 py-3 font-bold whitespace-nowrap">Plazas (1-Way)</th>
-              <th class="px-3 py-3 font-bold whitespace-nowrap">Car Toll (RT)</th>
-              <th class="px-3 py-3 font-bold whitespace-nowrap">Tempo Toll (RT)</th>
-              <th class="px-3 py-3 font-bold whitespace-nowrap">State Permit</th>
+              <th scope="col" class="kt-sticky-corner bg-m3-surface-container-high px-4 py-3 font-bold border-b border-m3-outline-variant/60 border-r border-m3-outline-variant/50 lg:border-r-0 min-w-[165px] sm:min-w-[195px]">Corridor from Chennai</th>
+              <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant/60 text-right whitespace-nowrap">Round-Trip Km</th>
+              <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant/60 text-right whitespace-nowrap">Plazas (1-Way)</th>
+              <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant/60 text-right whitespace-nowrap">Car Toll (RT)</th>
+              <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant/60 text-right whitespace-nowrap">Tempo Toll (RT)</th>
+              <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant/60 min-w-[155px]">State Permit</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-m3-outline-variant/40">
-            {topCorridors.map((c) => (
-              <tr class="hover:bg-m3-surface-container-low/50">
-                <td class="px-4 py-2.5 font-semibold text-m3-on-surface">
-                  <a href={`/toll-charges/${c.slug}/`} class="hover:text-[#0B57D0] hover:underline">
-                    {c.title}
-                  </a>
-                </td>
-                <td class="px-3 py-2.5 whitespace-nowrap">{c.roundTripKm.toLocaleString('en-IN')} km</td>
-                <td class="px-3 py-2.5 whitespace-nowrap">{c.plazaCount} plazas</td>
-                <td class="px-3 py-2.5 whitespace-nowrap">
-                  {fmt(c.defaultDays === 1 ? c.totals.carReturn24h : c.totals.carRoundTripMultiDay)}
-                </td>
-                <td class="px-3 py-2.5 whitespace-nowrap font-semibold text-[#0B57D0]">
-                  {fmt(c.defaultDays === 1 ? c.totals.tempoReturn24h : c.totals.tempoRoundTripMultiDay)}
-                </td>
-                <td class="px-3 py-2.5 whitespace-nowrap">
-                  {c.permits?.sedan?.totalPermit > 0
-                    ? `Car ${fmt(c.permits.sedan.totalPermit)} / Tempo ${fmt(c.permits.tempo.totalPermit)} (${c.permits.sedan.stateCodeLabel})`
-                    : '₹0 (TN)'}
-                </td>
-              </tr>
-            ))}
+          <tbody>
+            {topCorridors.map((c, idx) => {
+              const isLast = idx === topCorridors.length - 1;
+              const rowBorder = isLast ? '' : 'border-b border-m3-outline-variant/40';
+              return (
+                <tr class="group bg-white hover:bg-m3-surface-container-low transition-colors">
+                  <th scope="row" class={`kt-sticky-col bg-white group-hover:bg-m3-surface-container-low px-4 py-2.5 font-semibold text-m3-on-surface text-left min-w-[165px] sm:min-w-[195px] border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors ${rowBorder}`}>
+                    <a href={`/toll-charges/${c.slug}/`} class="hover:text-[#0B57D0] hover:underline">
+                      {c.title}
+                    </a>
+                  </th>
+                  <td class={`px-3 py-2.5 whitespace-nowrap text-right tabular-nums ${rowBorder}`}>{c.roundTripKm.toLocaleString('en-IN')} km</td>
+                  <td class={`px-3 py-2.5 whitespace-nowrap text-right tabular-nums ${rowBorder}`}>{c.plazaCount} plazas</td>
+                  <td class={`px-3 py-2.5 whitespace-nowrap text-right tabular-nums ${rowBorder}`}>
+                    {fmt(c.defaultDays === 1 ? c.totals.carReturn24h : c.totals.carRoundTripMultiDay)}
+                  </td>
+                  <td class={`px-3 py-2.5 whitespace-nowrap font-semibold text-[#0B57D0] text-right tabular-nums ${rowBorder}`}>
+                    {fmt(c.defaultDays === 1 ? c.totals.tempoReturn24h : c.totals.tempoRoundTripMultiDay)}
+                  </td>
+                  <td class={`px-3 py-2.5 leading-snug tabular-nums ${rowBorder}`}>
+                    {c.permits?.sedan?.totalPermit > 0
+                      ? `Car ${fmt(c.permits.sedan.totalPermit)} / Tempo ${fmt(c.permits.tempo.totalPermit)} (${c.permits.sedan.stateCodeLabel})`
+                      : '₹0 (TN)'}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
+      <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant lg:hidden py-2 border-t border-m3-outline-variant/40">
+        <span>👉 Swipe horizontally to compare all corridor tolls</span>
+      </div>
 
       {moreCorridors.length > 0 && (
-        <details class="border-t border-m3-outline-variant/60 group">
-          <summary class="cursor-pointer list-none px-5 py-3.5 bg-m3-surface-container-low/60 hover:bg-m3-surface-container-high/60 flex items-center justify-between text-xs sm:text-sm font-bold text-[#0B57D0]">
+        <details class="border-t border-m3-outline-variant/60 group rounded-b-2xl">
+          <summary class="cursor-pointer list-none px-5 py-3.5 bg-m3-surface-container-low/60 hover:bg-m3-surface-container-high/60 flex items-center justify-between text-xs sm:text-sm font-bold text-[#0B57D0] rounded-b-2xl group-open:rounded-b-none">
             <span>View all {allCorridors.length} NHAI FASTag corridors from Chennai (+{moreCorridors.length} more destinations)</span>
             <span class="transition-transform group-open:rotate-180">▼</span>
           </summary>
-          <div class="overflow-x-auto border-t border-m3-outline-variant/40">
-            <table class="w-full text-left border-collapse text-xs sm:text-sm">
-              <thead class="bg-m3-surface-container-high/50 text-m3-on-surface">
+          <div
+            role="region"
+            aria-label="Additional NHAI FASTag corridors from Chennai"
+            tabindex="0"
+            class="overflow-x-auto max-h-[70vh] overflow-y-auto lg:max-h-none lg:overflow-y-visible kt-table-clip-lg border-t border-m3-outline-variant/40 rounded-b-2xl focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2"
+          >
+            <table class="kt-table w-full text-left text-xs sm:text-sm">
+              <thead class="text-m3-on-surface">
                 <tr>
-                  <th class="px-4 py-2.5 font-bold">Corridor from Chennai</th>
-                  <th class="px-3 py-2.5 font-bold whitespace-nowrap">Round-Trip Km</th>
-                  <th class="px-3 py-2.5 font-bold whitespace-nowrap">Plazas (1-Way)</th>
-                  <th class="px-3 py-2.5 font-bold whitespace-nowrap">Car Toll (RT)</th>
-                  <th class="px-3 py-2.5 font-bold whitespace-nowrap">Tempo Toll (RT)</th>
-                  <th class="px-3 py-2.5 font-bold whitespace-nowrap">State Permit</th>
+                  <th scope="col" class="kt-sticky-corner bg-m3-surface-container-high px-4 py-2.5 font-bold border-b border-m3-outline-variant/60 border-r border-m3-outline-variant/50 lg:border-r-0 min-w-[165px] sm:min-w-[195px]">Corridor from Chennai</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-2.5 font-bold border-b border-m3-outline-variant/60 text-right whitespace-nowrap">Round-Trip Km</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-2.5 font-bold border-b border-m3-outline-variant/60 text-right whitespace-nowrap">Plazas (1-Way)</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-2.5 font-bold border-b border-m3-outline-variant/60 text-right whitespace-nowrap">Car Toll (RT)</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-2.5 font-bold border-b border-m3-outline-variant/60 text-right whitespace-nowrap">Tempo Toll (RT)</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-2.5 font-bold border-b border-m3-outline-variant/60 min-w-[155px]">State Permit</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-m3-outline-variant/40">
-                {moreCorridors.map((c) => (
-                  <tr class="hover:bg-m3-surface-container-low/50">
-                    <td class="px-4 py-2 font-medium text-m3-on-surface">
-                      <a href={`/toll-charges/${c.slug}/`} class="hover:text-[#0B57D0] hover:underline">
-                        {c.title}
-                      </a>
-                    </td>
-                    <td class="px-3 py-2 whitespace-nowrap">{c.roundTripKm.toLocaleString('en-IN')} km</td>
-                    <td class="px-3 py-2 whitespace-nowrap">{c.plazaCount} plazas</td>
-                    <td class="px-3 py-2 whitespace-nowrap">
-                      {fmt(c.defaultDays === 1 ? c.totals.carReturn24h : c.totals.carRoundTripMultiDay)}
-                    </td>
-                    <td class="px-3 py-2 whitespace-nowrap font-semibold text-[#0B57D0]">
-                      {fmt(c.defaultDays === 1 ? c.totals.tempoReturn24h : c.totals.tempoRoundTripMultiDay)}
-                    </td>
-                    <td class="px-3 py-2 whitespace-nowrap">
-                      {c.permits?.sedan?.totalPermit > 0
-                        ? `Car ${fmt(c.permits.sedan.totalPermit)} / Tempo ${fmt(c.permits.tempo.totalPermit)} (${c.permits.sedan.stateCodeLabel})`
-                        : '₹0 (TN)'}
-                    </td>
-                  </tr>
-                ))}
+              <tbody>
+                {moreCorridors.map((c, idx) => {
+                  const isLast = idx === moreCorridors.length - 1;
+                  const rowBorder = isLast ? '' : 'border-b border-m3-outline-variant/40';
+                  return (
+                    <tr class="group/row bg-white hover:bg-m3-surface-container-low transition-colors">
+                      <th scope="row" class={`kt-sticky-col bg-white group-hover/row:bg-m3-surface-container-low px-4 py-2 font-medium text-m3-on-surface text-left min-w-[165px] sm:min-w-[195px] border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors ${rowBorder} ${isLast ? 'rounded-bl-2xl' : ''}`}>
+                        <a href={`/toll-charges/${c.slug}/`} class="hover:text-[#0B57D0] hover:underline">
+                          {c.title}
+                        </a>
+                      </th>
+                      <td class={`px-3 py-2 whitespace-nowrap text-right tabular-nums ${rowBorder}`}>{c.roundTripKm.toLocaleString('en-IN')} km</td>
+                      <td class={`px-3 py-2 whitespace-nowrap text-right tabular-nums ${rowBorder}`}>{c.plazaCount} plazas</td>
+                      <td class={`px-3 py-2 whitespace-nowrap text-right tabular-nums ${rowBorder}`}>
+                        {fmt(c.defaultDays === 1 ? c.totals.carReturn24h : c.totals.carRoundTripMultiDay)}
+                      </td>
+                      <td class={`px-3 py-2 whitespace-nowrap font-semibold text-[#0B57D0] text-right tabular-nums ${rowBorder}`}>
+                        {fmt(c.defaultDays === 1 ? c.totals.tempoReturn24h : c.totals.tempoRoundTripMultiDay)}
+                      </td>
+                      <td class={`px-3 py-2 leading-snug tabular-nums ${rowBorder} ${isLast ? 'rounded-br-2xl' : ''}`}>
+                        {c.permits?.sedan?.totalPermit > 0
+                          ? `Car ${fmt(c.permits.sedan.totalPermit)} / Tempo ${fmt(c.permits.tempo.totalPermit)} (${c.permits.sedan.stateCodeLabel})`
+                          : '₹0 (TN)'}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

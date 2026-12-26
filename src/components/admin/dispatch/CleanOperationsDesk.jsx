@@ -99,15 +99,13 @@ import {
   mergeTripsByTimestamp,
   postWithOutbox,
   flushOutbox,
-  buildSheetTripPayload
+  buildSheetTripPayload,
+  groupTripsByOperationsColumn
 } from './dispatchStore.js';
 import {
   getTodayIsoIST,
   isTripActiveOnDate,
   normalizeManifestStatus,
-  parseTripPickupTimestampIST,
-  getTripSortTimestampIST,
-  compareTripsByUpcomingNext,
   shouldAutoMoveToOnTrip,
   buildWhatsAppUrl,
   buildCustomerConfirmationWA,
@@ -158,7 +156,8 @@ export default function CleanOperationsDesk() {
   const [showFabMenu, setShowFabMenu] = useState(false);
   const [showMobileDrawer, setShowMobileDrawer] = useState(false);
   const [showAddFleetModal, setShowAddFleetModal] = useState(false);
-  const [tripsSegment, setTripsSegment] = useState('action'); // 'action' | 'active' | 'closed'
+  const [tripsSegment, setTripsSegment] = useState('action'); // 'action' | 'assigned' | 'ontrip' | 'closed'
+  const segmentTabRefs = useRef({});
   const [themePref, setThemePref] = useState(() => {
     if (typeof window === 'undefined') return 'system';
     try {
@@ -231,7 +230,6 @@ export default function CleanOperationsDesk() {
       return DEFAULT_TURNAROUND_BUFFER_MINS;
     }
   });
-  const [mobileStage, setMobileStage] = useState('Confirmed'); // 'Quotation' | 'Confirmed' | 'On Trip' | 'Completed'
   const [dateFilter, setDateFilter] = useState('all'); // 'all' | 'today' | 'tomorrow' | 'needs_cab'
   const [hideClosed, setHideClosed] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -418,12 +416,22 @@ export default function CleanOperationsDesk() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  // Auto-move Confirmed trips with an assigned driver to On Trip at IST pickup time
+  // Auto-move Confirmed trips with an assigned driver/car to On Trip at IST pickup time
   const [nowTick, setNowTick] = useState(() => Date.now());
 
   useEffect(() => {
-    const interval = setInterval(() => setNowTick(Date.now()), 60000);
-    return () => clearInterval(interval);
+    const bumpNow = () => setNowTick(Date.now());
+    const interval = setInterval(bumpNow, 30000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') bumpNow();
+    };
+    window.addEventListener('focus', bumpNow);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', bumpNow);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, []);
 
   useEffect(() => {
@@ -435,20 +443,17 @@ export default function CleanOperationsDesk() {
     const dueIds = new Set(dueTrips.map((t) => normalizeIdKey(t.id)));
     const promoted = dueTrips.map((t) => ({
       ...t,
+      closeToken: t.closeToken || generateCloseToken(),
       manifestStatus: 'On Trip',
       startedAt: t.startedAt || nowIso,
       updatedAt: nowIso
     }));
 
+    const promotedById = new Map(promoted.map((t) => [normalizeIdKey(t.id), t]));
     setTrips((prev) => {
       const next = prev.map((t) => {
-        if (!dueIds.has(normalizeIdKey(t.id))) return t;
-        return {
-          ...t,
-          manifestStatus: 'On Trip',
-          startedAt: t.startedAt || nowIso,
-          updatedAt: nowIso
-        };
+        const key = normalizeIdKey(t.id);
+        return dueIds.has(key) ? promotedById.get(key) || t : t;
       });
       saveJsonArray(LOCAL_TRIPS_KEY, next);
       return next;
@@ -460,8 +465,8 @@ export default function CleanOperationsDesk() {
 
     showToast(
       dueTrips.length === 1
-        ? `Auto-moved #${dueTrips[0].id} (${dueTrips[0].customerName}) to 3. On Trip!`
-        : `Auto-moved ${dueTrips.length} trips to 3. On Trip!`
+        ? `Auto-moved #${dueTrips[0].id} (${dueTrips[0].customerName}) to On Trip!`
+        : `Auto-moved ${dueTrips.length} trips to On Trip!`
     );
   }, [isUnlocked, trips, nowTick, googleSheetUrl]);
 
@@ -487,7 +492,8 @@ export default function CleanOperationsDesk() {
       trips.filter(
         (t) =>
           normalizeManifestStatus(t.manifestStatus) === 'Confirmed' &&
-          !String(t.driverName || '').trim()
+          !String(t.driverName || '').trim() &&
+          !String(t.vehicleNumber || '').trim()
       ).length,
     [trips]
   );
@@ -505,7 +511,8 @@ export default function CleanOperationsDesk() {
         dateFilter === 'needs_cab' &&
         !(
           normalizeManifestStatus(t.manifestStatus) === 'Confirmed' &&
-          !String(t.driverName || '').trim()
+          !String(t.driverName || '').trim() &&
+          !String(t.vehicleNumber || '').trim()
         )
       ) {
         return false;
@@ -515,26 +522,6 @@ export default function CleanOperationsDesk() {
       return hay.includes(q);
     });
   }, [trips, dateFilter, searchQuery]);
-
-  const byStage = useMemo(() => {
-    const map = { Quotation: [], Confirmed: [], 'On Trip': [], Completed: [] };
-    filteredTrips.forEach((t) => {
-      const s = normalizeManifestStatus(t.manifestStatus);
-      const settled = Boolean(t.driverSettledOffline || t.commissionSettled);
-      if (s === 'Completed' && hideClosed && settled && t.reviewSent) return;
-      (map[s] || map.Confirmed).push(t);
-    });
-    map.Quotation.sort(compareTripsByUpcomingNext);
-    map.Confirmed.sort(compareTripsByUpcomingNext);
-    map['On Trip'].sort(compareTripsByUpcomingNext);
-    map.Completed.sort((a, b) => {
-      const aClosed = (a.driverSettledOffline || a.commissionSettled) && a.reviewSent ? 1 : 0;
-      const bClosed = (b.driverSettledOffline || b.commissionSettled) && b.reviewSent ? 1 : 0;
-      if (aClosed !== bClosed) return aClosed - bClosed;
-      return getTripSortTimestampIST(b) - getTripSortTimestampIST(a);
-    });
-    return map;
-  }, [filteredTrips, hideClosed]);
 
   // Actions
   const saveTrip = (trip) => {
@@ -691,7 +678,7 @@ export default function CleanOperationsDesk() {
       manifestStatus: 'On Trip',
       startedAt: trip.startedAt || new Date().toISOString()
     });
-    showToast(`Trip #${trip.id} is now On Trip.`);
+    showToast(`Trip #${trip.id} moved to On Trip.`);
   };
 
   const ensureTripCloseLink = async (trip) => {
@@ -1096,34 +1083,40 @@ export default function CleanOperationsDesk() {
 
   const todayIso = getTodayIsoIST(0);
 
-  // Clean 3-segment grouping for fast industrial Trips execution
-  const tripsBySegment = useMemo(() => {
-    const action = []; // Quotes + Confirmed needing car
-    const active = []; // Confirmed with car + On Trip
-    const closed = []; // Completed
-    for (const t of filteredTrips) {
-      const s = normalizeManifestStatus(t.manifestStatus);
-      const hasCar = Boolean(String(t.driverName || '').trim() || String(t.vehicleNumber || '').trim());
-      if (s === 'Completed') {
-        const settled = Boolean(t.driverSettledOffline || t.commissionSettled);
-        if (hideClosed && settled && t.reviewSent) continue;
-        closed.push(t);
-      } else if (s === 'Quotation' || (s === 'Confirmed' && !hasCar)) {
-        action.push(t);
-      } else {
-        active.push(t);
-      }
+  // Clean 4-segment grouping for fast industrial Trips execution:
+  // Action (Quotes + Needs car) | Assigned (Ready for pickup) | On Trip (Auto-moved at pickup) | Closed (Settlement)
+  const tripsBySegment = useMemo(
+    () => groupTripsByOperationsColumn(filteredTrips, { hideClosed }),
+    [filteredTrips, hideClosed]
+  );
+
+  const segmentDefs = [
+    { id: 'action', label: 'Action', count: tripsBySegment.action.length },
+    { id: 'assigned', label: 'Assigned', count: tripsBySegment.assigned.length },
+    { id: 'ontrip', label: 'On Trip', count: tripsBySegment.ontrip.length },
+    { id: 'closed', label: 'Closed', count: tripsBySegment.closed.length }
+  ];
+
+  const selectTripsSegment = (nextId, focusTab = false) => {
+    setTripsSegment(nextId);
+    const el = segmentTabRefs.current[nextId];
+    if (el) {
+      if (focusTab) el.focus();
+      el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     }
-    action.sort(compareTripsByUpcomingNext);
-    active.sort(compareTripsByUpcomingNext);
-    closed.sort((a, b) => {
-      const aClosed = (a.driverSettledOffline || a.commissionSettled) && a.reviewSent ? 1 : 0;
-      const bClosed = (b.driverSettledOffline || b.commissionSettled) && b.reviewSent ? 1 : 0;
-      if (aClosed !== bClosed) return aClosed - bClosed;
-      return getTripSortTimestampIST(b) - getTripSortTimestampIST(a);
-    });
-    return { action, active, closed };
-  }, [filteredTrips, hideClosed]);
+  };
+
+  const handleSegmentKeyDown = (e, currentIndex) => {
+    let nextIndex = null;
+    if (e.key === 'ArrowRight') nextIndex = (currentIndex + 1) % segmentDefs.length;
+    else if (e.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + segmentDefs.length) % segmentDefs.length;
+    else if (e.key === 'Home') nextIndex = 0;
+    else if (e.key === 'End') nextIndex = segmentDefs.length - 1;
+    if (nextIndex !== null) {
+      e.preventDefault();
+      selectTripsSegment(segmentDefs[nextIndex].id, true);
+    }
+  };
 
   const activeScreenTitle = (() => {
     switch (activeTab) {
@@ -1205,7 +1198,7 @@ export default function CleanOperationsDesk() {
 
       {/* Material Design 3 Top App Bar (64dp height, 48dp icon buttons, calm neutral tone) */}
       <header className="sticky top-0 z-30 bg-[var(--md-sys-color-surface-container)]/95 backdrop-blur-md text-[var(--md-sys-color-on-surface)] px-2 sm:px-5 py-2 border-b border-[var(--md-sys-color-outline-variant)] transition-colors">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 min-h-[48px]">
+        <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-2 min-h-[48px]">
           <div className="flex items-center gap-1.5 min-w-0">
             {isSubScreen ? (
               <button
@@ -1304,7 +1297,7 @@ export default function CleanOperationsDesk() {
         </div>
 
         {/* Desktop M3 Navigation Pills (calm tonal surfaces, zero loud badges) */}
-        <div className="hidden md:flex max-w-7xl mx-auto mt-1.5 gap-1.5 pb-0.5">
+        <div className="hidden md:flex max-w-[1440px] mx-auto mt-1.5 gap-1.5 pb-0.5">
           {[
             { id: 'dispatch', label: 'Trips', icon: LayoutGrid, badge: tripsBySegment.action.length },
             { id: 'calendar', label: 'Calendar', icon: CalendarDays, badge: needsCabCount },
@@ -1339,7 +1332,7 @@ export default function CleanOperationsDesk() {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto p-3 sm:p-5 space-y-3">
+      <main className="max-w-[1440px] mx-auto p-3 sm:p-5 space-y-3">
         {activeTab === 'calendar' && (
           <Suspense fallback={<LazyFallback label="Loading Vehicle Calendar…" />}>
             <VehicleCalendarView
@@ -1432,37 +1425,45 @@ export default function CleanOperationsDesk() {
               )}
             </div>
 
-            {/* Mobile Material Design 3 Connected Segmented Button (48dp fat-thumb, zero colored dots) */}
+            {/* Mobile Material Design 3 Connected 4-Pill Segmented Bar (48dp fat-thumb, accessible tablist) */}
             <div className="md:hidden sticky top-[65px] z-20 bg-[var(--md-sys-color-surface)]/95 backdrop-blur-xs py-1.5">
-              <div className="grid grid-cols-3 rounded-full border border-[var(--md-sys-color-outline-variant)] divide-x divide-[var(--md-sys-color-outline-variant)] overflow-hidden bg-[var(--md-sys-color-surface-container-low)]">
-                {[
-                  { id: 'action', label: 'Action', count: tripsBySegment.action.length },
-                  { id: 'active', label: 'Active', count: tripsBySegment.active.length },
-                  { id: 'closed', label: 'Closed', count: tripsBySegment.closed.length }
-                ].map((seg) => {
+              <div
+                role="tablist"
+                aria-label="Trip stages"
+                className="flex items-stretch overflow-x-auto no-scrollbar rounded-full border border-[var(--md-sys-color-outline-variant)] divide-x divide-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-container-low)]"
+              >
+                {segmentDefs.map((seg, idx) => {
                   const selected = tripsSegment === seg.id;
                   return (
                     <button
                       key={seg.id}
+                      ref={(el) => {
+                        segmentTabRefs.current[seg.id] = el;
+                      }}
+                      id={`trips-tab-${seg.id}`}
                       type="button"
-                      onClick={() => setTripsSegment(seg.id)}
-                      className={`min-h-[48px] px-2 text-[13px] font-semibold flex items-center justify-center gap-1.5 transition ${
+                      role="tab"
+                      aria-selected={selected}
+                      tabIndex={selected ? 0 : -1}
+                      onClick={() => selectTripsSegment(seg.id)}
+                      onKeyDown={(e) => handleSegmentKeyDown(e, idx)}
+                      className={`relative flex-1 shrink-0 min-h-[48px] px-2 text-[12px] sm:text-[13px] font-semibold whitespace-nowrap flex items-center justify-center gap-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--md-sys-color-primary)] ${
                         selected
-                          ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
+                          ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] forced-colors:after:content-[""] forced-colors:after:absolute forced-colors:after:inset-x-2 forced-colors:after:bottom-0 forced-colors:after:border-b-2 forced-colors:after:border-current'
                           : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)]'
                       }`}
                     >
-                      {selected && <Check className="w-3.5 h-3.5 shrink-0" />}
+                      {selected && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
                       <span>{seg.label}</span>
-                      <span className="text-xs font-mono opacity-75">{seg.count}</span>
+                      <span className="text-[11px] font-mono opacity-80">{seg.count}</span>
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            {/* 3-Column Board on Desktop, Single Segment on Mobile (Calm M3 Headers, zero rainbow dots) */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* 4-Column Board on Desktop (xl), 2x2 on Tablet (md), Single Segment on Mobile */}
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
               {[
                 {
                   id: 'action',
@@ -1471,14 +1472,21 @@ export default function CleanOperationsDesk() {
                   empty: 'No pending quotes or unassigned trips.'
                 },
                 {
-                  id: 'active',
-                  title: 'Upcoming & on trip',
-                  list: tripsBySegment.active,
-                  empty: 'No assigned or live trips in this filter.'
+                  id: 'assigned',
+                  title: 'Assigned',
+                  list: tripsBySegment.assigned,
+                  empty: 'No upcoming assigned trips.'
+                },
+                {
+                  id: 'ontrip',
+                  title: 'On trip',
+                  badge: 'Auto',
+                  list: tripsBySegment.ontrip,
+                  empty: 'No trips on road. Assigned trips move here automatically at pickup time.'
                 },
                 {
                   id: 'closed',
-                  title: 'Closed & settlement',
+                  title: 'Closed',
                   list: tripsBySegment.closed,
                   empty: 'No completed trips to settle.'
                 }
@@ -1488,15 +1496,31 @@ export default function CleanOperationsDesk() {
                 return (
                   <section
                     key={col.id}
-                    className={`${visibleOnMobile ? 'block' : 'hidden'} md:block space-y-3`}
+                    aria-labelledby={`trips-col-title-${col.id}`}
+                    className={`${visibleOnMobile ? 'block' : 'hidden'} md:block space-y-3 min-w-0`}
                   >
                     <div
                       className={`${
                         isSearching ? 'flex' : 'hidden md:flex'
-                      } items-center justify-between bg-[var(--md-sys-color-surface-container)] px-4 py-2.5 rounded-xl border border-[var(--md-sys-color-outline-variant)]`}
+                      } min-h-[46px] items-center justify-between gap-2 bg-[var(--md-sys-color-surface-container)] px-3.5 py-2 rounded-xl border border-[var(--md-sys-color-outline-variant)]`}
                     >
-                      <h2 className="font-semibold text-sm text-[var(--md-sys-color-on-surface)]">{col.title}</h2>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <h2
+                          id={`trips-col-title-${col.id}`}
+                          className="font-semibold text-sm text-[var(--md-sys-color-on-surface)] truncate"
+                        >
+                          {col.title}
+                        </h2>
+                        {col.badge && (
+                          <span
+                            title="Assigned trips move here automatically at IST pickup time"
+                            className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] shrink-0"
+                          >
+                            {col.badge}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
                         {col.id === 'closed' && (
                           <button
                             type="button"
@@ -1528,7 +1552,7 @@ export default function CleanOperationsDesk() {
               })}
 
               {searchQuery.trim() && filteredTrips.length === 0 && (
-                <div className="md:hidden bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-2xl p-6 text-center text-xs text-slate-500 dark:text-[#9AA0A6]">
+                <div className="md:hidden bg-[var(--md-sys-color-surface-container-low)] border border-[var(--md-sys-color-outline-variant)] rounded-2xl p-6 text-center text-xs text-[var(--md-sys-color-on-surface-variant)]">
                   No trips match &ldquo;{searchQuery}&rdquo;
                 </div>
               )}

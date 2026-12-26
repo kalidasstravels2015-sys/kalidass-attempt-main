@@ -224,9 +224,9 @@ export default function PopularDestinations() {
 
       {/* 2. ⚡ MASTER "ALL OUTSTATION RATES AT A GLANCE" COMPARISON MATRIX */}
       <section id="outstation-matrix" className="py-8 md:py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24 sm:scroll-mt-28">
-        <div className="bg-m3-surface rounded-m3-2xl shadow-m3-1 border border-m3-outline-variant overflow-hidden">
+        <div className="bg-m3-surface rounded-m3-2xl shadow-m3-1 border border-m3-outline-variant overflow-x-clip">
           
-          <div className="p-5 md:p-6 bg-m3-surface-container text-m3-on-surface flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-m3-outline-variant/60">
+          <div className="p-5 md:p-6 bg-m3-surface-container text-m3-on-surface flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-m3-outline-variant/60 rounded-t-m3-2xl">
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-m3-full bg-m3-surface-container-high text-m3-on-surface text-xs font-semibold uppercase tracking-wider mb-2 border border-m3-outline-variant/60">
                 <Sun className="w-3.5 h-3.5 text-m3-primary" /> Transparent Tariff Card
@@ -276,53 +276,67 @@ export default function PopularDestinations() {
               </div>
 
               {/* Desktop Packages Table (>= md) */}
-              <div className="hidden md:block overflow-x-auto">
-                <table className="w-full text-left text-sm font-sans">
-                  <thead className="bg-m3-surface-container-lowest text-m3-on-surface-variant text-xs font-bold uppercase tracking-wider border-b border-m3-outline-variant/60">
+              <div
+                role="region"
+                aria-label="Fixed All-Inclusive Day Getaway Packages Tariff Table"
+                tabIndex={0}
+                className="hidden md:block overflow-x-auto kt-table-clip-lg focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2"
+              >
+                <table className="kt-table w-full text-left text-sm font-sans">
+                  <thead className="text-m3-on-surface-variant text-xs font-bold uppercase tracking-wider">
                     <tr>
-                      <th className="px-5 py-3.5">Getaway Package</th>
-                      <th className="px-4 py-3.5">Duration & Scope</th>
-                      <th className="px-4 py-3.5">Sedan</th>
-                      <th className="px-4 py-3.5">Ertiga</th>
-                      <th className="px-4 py-3.5">Innova</th>
-                      <th className="px-4 py-3.5">Innova Crysta</th>
-                      <th className="px-4 py-3.5">Tempo</th>
-                      <th className="px-5 py-3.5 text-right">Details</th>
+                      <th scope="col" className="kt-sticky-corner bg-m3-surface-container-lowest px-5 py-3.5 border-b border-m3-outline-variant/60 border-r border-m3-outline-variant/50 lg:border-r-0 min-w-[185px]">Getaway Package</th>
+                      <th scope="col" className="kt-sticky-th bg-m3-surface-container-lowest px-4 py-3.5 border-b border-m3-outline-variant/60 whitespace-nowrap">Duration &amp; Scope</th>
+                      <th scope="col" className="kt-sticky-th bg-m3-surface-container-lowest px-4 py-3.5 text-center border-b border-m3-outline-variant/60 whitespace-nowrap">Sedan</th>
+                      <th scope="col" className="kt-sticky-th bg-m3-surface-container-lowest px-4 py-3.5 text-center border-b border-m3-outline-variant/60 whitespace-nowrap">Ertiga</th>
+                      <th scope="col" className="kt-sticky-th bg-m3-surface-container-lowest px-4 py-3.5 text-center border-b border-m3-outline-variant/60 whitespace-nowrap">Innova</th>
+                      <th scope="col" className="kt-sticky-th bg-m3-surface-container-lowest px-4 py-3.5 text-center border-b border-m3-outline-variant/60 whitespace-nowrap">Innova Crysta</th>
+                      <th scope="col" className="kt-sticky-th bg-m3-surface-container-lowest px-4 py-3.5 text-center border-b border-m3-outline-variant/60 whitespace-nowrap">Tempo</th>
+                      <th scope="col" className="kt-sticky-th bg-m3-surface-container-lowest px-5 py-3.5 text-right border-b border-m3-outline-variant/60 whitespace-nowrap">Details</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-m3-outline-variant/40">
-                    {packageTariff.map((row, idx) => (
-                      <tr 
-                        key={row.id} 
-                        className={`hover:bg-m3-surface-container-low transition-colors ${idx % 2 === 0 ? 'bg-m3-surface' : 'bg-m3-surface-container-lowest/40'}`}
-                      >
-                        <td className="px-5 py-4">
-                          <div className="font-bold text-m3-on-surface text-base">{row.name}</div>
-                          <span className="inline-block mt-0.5 text-badge font-semibold text-m3-on-surface-variant bg-m3-surface-container px-2.5 py-0.5 rounded-m3-full border border-m3-outline-variant">
-                            {row.badge}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4 text-m3-on-surface-variant text-xs font-medium whitespace-nowrap">
-                          {row.duration}
-                        </td>
-                        <td className="px-4 py-4 text-center font-bold text-m3-on-surface">{row.sedan}</td>
-                        <td className="px-4 py-4 text-center font-bold text-m3-on-surface">{row.ertiga}</td>
-                        <td className="px-4 py-4 text-center font-bold text-m3-on-surface">{row.innova}</td>
-                        <td className="px-4 py-4 text-center font-bold text-m3-on-surface">{row.crysta}</td>
-                        <td className="px-4 py-4 text-center font-bold text-m3-on-surface">{row.tempo}</td>
-                        <td className="px-5 py-4 text-right whitespace-nowrap">
-                          <a
-                            href={`/services/${row.slug}/`}
-                            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 bg-m3-surface-container hover:bg-m3-primary hover:text-white text-m3-on-surface border border-m3-outline-variant rounded-m3-full text-xs font-bold transition-all group"
-                          >
-                            <span>Details</span>
-                            <ChevronRight className="w-3.5 h-3.5 text-m3-primary group-hover:text-white transform group-hover:translate-x-0.5 transition-transform" />
-                          </a>
-                        </td>
-                      </tr>
-                    ))}
+                  <tbody>
+                    {packageTariff.map((row, idx) => {
+                      const isEven = idx % 2 === 0;
+                      const isLast = idx === packageTariff.length - 1;
+                      const rowBorder = isLast ? '' : 'border-b border-m3-outline-variant/40';
+                      const baseBg = isEven ? 'bg-m3-surface' : 'bg-m3-surface-container-lowest';
+                      return (
+                        <tr
+                          key={row.id}
+                          className={`group ${baseBg} hover:bg-m3-surface-container-low transition-colors`}
+                        >
+                          <th scope="row" className={`kt-sticky-col ${baseBg} group-hover:bg-m3-surface-container-low px-5 py-4 text-left align-middle font-normal min-w-[185px] border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors ${rowBorder}`}>
+                            <div className="font-bold text-m3-on-surface text-base">{row.name}</div>
+                            <span className="inline-block mt-0.5 text-badge font-semibold text-m3-on-surface-variant bg-m3-surface-container px-2.5 py-0.5 rounded-m3-full border border-m3-outline-variant">
+                              {row.badge}
+                            </span>
+                          </th>
+                          <td className={`px-4 py-4 text-m3-on-surface-variant text-xs font-medium whitespace-nowrap align-middle ${rowBorder}`}>
+                            {row.duration}
+                          </td>
+                          <td className={`px-4 py-4 text-center font-bold text-m3-on-surface whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>{row.sedan}</td>
+                          <td className={`px-4 py-4 text-center font-bold text-m3-on-surface whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>{row.ertiga}</td>
+                          <td className={`px-4 py-4 text-center font-bold text-m3-on-surface whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>{row.innova}</td>
+                          <td className={`px-4 py-4 text-center font-bold text-m3-on-surface whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>{row.crysta}</td>
+                          <td className={`px-4 py-4 text-center font-bold text-m3-on-surface whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>{row.tempo}</td>
+                          <td className={`px-5 py-4 text-right whitespace-nowrap align-middle ${rowBorder}`}>
+                            <a
+                              href={`/services/${row.slug}/`}
+                              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 bg-m3-surface-container hover:bg-m3-primary hover:text-white text-m3-on-surface border border-m3-outline-variant rounded-m3-full text-xs font-bold transition-all group/link"
+                            >
+                              <span>Details</span>
+                              <ChevronRight className="w-3.5 h-3.5 text-m3-primary group-hover/link:text-white transform group-hover/link:translate-x-0.5 transition-transform" />
+                            </a>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
+              </div>
+              <div className="hidden md:flex lg:hidden items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant py-2 border-t border-m3-outline-variant/40">
+                <span>👉 Swipe horizontally to compare all getaway package tariffs</span>
               </div>
 
               {/* Mobile Packages View (< md) */}
@@ -391,59 +405,73 @@ export default function PopularDestinations() {
               </div>
 
               {/* Desktop Per-KM Table (>= md) */}
-              <div className="hidden md:block overflow-x-auto">
-                <table className="w-full text-left text-sm font-sans">
-                  <thead className="bg-m3-surface-container-lowest text-m3-on-surface-variant text-xs font-bold uppercase tracking-wider border-b border-m3-outline-variant/60">
+              <div
+                role="region"
+                aria-label="Outstation Per-KM Cab Tariffs from Chennai"
+                tabIndex={0}
+                className="hidden md:block overflow-x-auto kt-table-clip-lg focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2"
+              >
+                <table className="kt-table w-full text-left text-sm font-sans">
+                  <thead className="text-m3-on-surface-variant text-xs font-bold uppercase tracking-wider">
                     <tr>
-                      <th className="px-5 py-3.5">Vehicle Model</th>
-                      <th className="px-4 py-3.5">Capacity</th>
-                      <th className="px-4 py-3.5 text-center">Round Trip (₹/km)</th>
-                      <th className="px-4 py-3.5 text-center">One Way (₹/km)</th>
-                      <th className="px-4 py-3.5 text-center">Min KM / Day</th>
-                      <th className="px-4 py-3.5 text-center">Driver Bata</th>
-                      <th className="px-5 py-3.5 text-right">Estimate</th>
+                      <th scope="col" className="kt-sticky-corner bg-m3-surface-container-lowest px-5 py-3.5 border-b border-m3-outline-variant/60 border-r border-m3-outline-variant/50 lg:border-r-0 min-w-[185px]">Vehicle Model</th>
+                      <th scope="col" className="kt-sticky-th bg-m3-surface-container-lowest px-4 py-3.5 border-b border-m3-outline-variant/60 whitespace-nowrap">Capacity</th>
+                      <th scope="col" className="kt-sticky-th bg-m3-surface-container-lowest px-4 py-3.5 text-center border-b border-m3-outline-variant/60 whitespace-nowrap">Round Trip (₹/km)</th>
+                      <th scope="col" className="kt-sticky-th bg-m3-surface-container-lowest px-4 py-3.5 text-center border-b border-m3-outline-variant/60 whitespace-nowrap">One Way (₹/km)</th>
+                      <th scope="col" className="kt-sticky-th bg-m3-surface-container-lowest px-4 py-3.5 text-center border-b border-m3-outline-variant/60 whitespace-nowrap">Min KM / Day</th>
+                      <th scope="col" className="kt-sticky-th bg-m3-surface-container-lowest px-4 py-3.5 text-center border-b border-m3-outline-variant/60 whitespace-nowrap">Driver Bata</th>
+                      <th scope="col" className="kt-sticky-th bg-m3-surface-container-lowest px-5 py-3.5 text-right border-b border-m3-outline-variant/60 whitespace-nowrap">Estimate</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-m3-outline-variant/40">
-                    {perKmTariff.map((row, idx) => (
-                      <tr 
-                        key={row.id} 
-                        className={`hover:bg-m3-surface-container-low transition-colors ${idx % 2 === 0 ? 'bg-m3-surface' : 'bg-m3-surface-container-lowest/40'}`}
-                      >
-                        <td className="px-5 py-4">
-                          <div className="font-bold text-m3-on-surface text-base">{row.name}</div>
-                          <span className="inline-block mt-0.5 text-badge font-semibold text-m3-on-surface-variant bg-m3-surface-container px-2.5 py-0.5 rounded-m3-full border border-m3-outline-variant/60">
-                            {row.badge}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4 text-m3-on-surface-variant text-xs font-medium whitespace-nowrap">
-                          {row.capacity}
-                        </td>
-                        <td className="px-4 py-4 text-center font-bold text-m3-on-surface text-sm">
-                          {row.roundTrip}
-                        </td>
-                        <td className="px-4 py-4 text-center font-bold text-m3-on-surface text-sm">
-                          {row.oneWay}
-                        </td>
-                        <td className="px-4 py-4 text-center text-m3-on-surface-variant text-xs font-medium">
-                          {row.minKm}
-                        </td>
-                        <td className="px-4 py-4 text-center font-semibold text-m3-on-surface text-xs">
-                          {row.driverBata}
-                        </td>
-                        <td className="px-5 py-4 text-right whitespace-nowrap">
-                          <a
-                            href="/calculator/"
-                            className="inline-flex items-center justify-center gap-1 px-3.5 py-1.5 bg-m3-surface-container hover:bg-m3-primary hover:text-white text-m3-on-surface border border-m3-outline-variant rounded-m3-full text-xs font-semibold transition-all"
-                          >
-                            <span>Calculate</span>
-                            <ChevronRight className="w-3 h-3" />
-                          </a>
-                        </td>
-                      </tr>
-                    ))}
+                  <tbody>
+                    {perKmTariff.map((row, idx) => {
+                      const isEven = idx % 2 === 0;
+                      const isLast = idx === perKmTariff.length - 1;
+                      const rowBorder = isLast ? '' : 'border-b border-m3-outline-variant/40';
+                      const baseBg = isEven ? 'bg-m3-surface' : 'bg-m3-surface-container-lowest';
+                      return (
+                        <tr
+                          key={row.id}
+                          className={`group ${baseBg} hover:bg-m3-surface-container-low transition-colors`}
+                        >
+                          <th scope="row" className={`kt-sticky-col ${baseBg} group-hover:bg-m3-surface-container-low px-5 py-4 text-left align-middle font-normal min-w-[185px] border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors ${rowBorder}`}>
+                            <div className="font-bold text-m3-on-surface text-base">{row.name}</div>
+                            <span className="inline-block mt-0.5 text-badge font-semibold text-m3-on-surface-variant bg-m3-surface-container px-2.5 py-0.5 rounded-m3-full border border-m3-outline-variant/60">
+                              {row.badge}
+                            </span>
+                          </th>
+                          <td className={`px-4 py-4 text-m3-on-surface-variant text-xs font-medium whitespace-nowrap align-middle ${rowBorder}`}>
+                            {row.capacity}
+                          </td>
+                          <td className={`px-4 py-4 text-center font-bold text-m3-on-surface text-sm whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>
+                            {row.roundTrip}
+                          </td>
+                          <td className={`px-4 py-4 text-center font-bold text-m3-on-surface text-sm whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>
+                            {row.oneWay}
+                          </td>
+                          <td className={`px-4 py-4 text-center text-m3-on-surface-variant text-xs font-medium whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>
+                            {row.minKm}
+                          </td>
+                          <td className={`px-4 py-4 text-center font-semibold text-m3-on-surface text-xs whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>
+                            {row.driverBata}
+                          </td>
+                          <td className={`px-5 py-4 text-right whitespace-nowrap align-middle ${rowBorder}`}>
+                            <a
+                              href="/calculator/"
+                              className="inline-flex items-center justify-center gap-1 px-3.5 py-1.5 bg-m3-surface-container hover:bg-m3-primary hover:text-white text-m3-on-surface border border-m3-outline-variant rounded-m3-full text-xs font-semibold transition-all"
+                            >
+                              <span>Calculate</span>
+                              <ChevronRight className="w-3 h-3" />
+                            </a>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
+              </div>
+              <div className="hidden md:flex lg:hidden items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant py-2 border-t border-m3-outline-variant/40">
+                <span>👉 Swipe horizontally to compare all outstation rates</span>
               </div>
 
               {/* Mobile Per-KM Cards (< md) */}

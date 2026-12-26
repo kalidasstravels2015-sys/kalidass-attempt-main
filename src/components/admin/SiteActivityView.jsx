@@ -385,18 +385,23 @@ export default function SiteActivityView({ googleSheetUrl = '' }) {
       </div>
 
       {/* Activity Table */}
-      <div className="bg-white dark:bg-[#1E1F20] border border-[#C4C7C5] rounded-2xl overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 dark:bg-[#242628] border-b border-slate-200 dark:border-[#3C4043] text-slate-600 dark:text-[#C4C7C5] font-bold uppercase tracking-wider">
+      <div className="bg-white dark:bg-[#1E1F20] border border-[#C4C7C5] rounded-2xl">
+        <div
+          role="region"
+          aria-label="Site Activity Log"
+          tabIndex={0}
+          className="overflow-x-auto max-h-[75vh] overflow-y-auto rounded-2xl focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2"
+        >
+          <table className="kt-table w-full text-left text-xs">
+            <thead className="text-slate-600 dark:text-[#C4C7C5] font-bold uppercase tracking-wider">
               <tr>
-                <th className="py-3 px-3">Time</th>
-                <th className="py-3 px-3">Action / Status</th>
-                <th className="py-3 px-3">Customer Contact</th>
-                <th className="py-3 px-3">Route / Search / Query</th>
-                <th className="py-3 px-3">Vehicle &amp; Fare</th>
-                <th className="py-3 px-3">Calculated On (Page)</th>
-                <th className="py-3 px-3">Ad / Keyword</th>
+                <th scope="col" className="kt-sticky-corner bg-slate-50 dark:bg-[#242628] border-b border-slate-200 dark:border-[#3C4043] border-r border-slate-200/80 dark:border-[#3C4043] py-3 px-3 rounded-tl-2xl whitespace-nowrap">Time</th>
+                <th scope="col" className="kt-sticky-th bg-slate-50 dark:bg-[#242628] border-b border-slate-200 dark:border-[#3C4043] py-3 px-3 whitespace-nowrap">Action / Status</th>
+                <th scope="col" className="kt-sticky-th bg-slate-50 dark:bg-[#242628] border-b border-slate-200 dark:border-[#3C4043] py-3 px-3 whitespace-nowrap">Customer Contact</th>
+                <th scope="col" className="kt-sticky-th bg-slate-50 dark:bg-[#242628] border-b border-slate-200 dark:border-[#3C4043] py-3 px-3 min-w-[200px]">Route / Search / Query</th>
+                <th scope="col" className="kt-sticky-th bg-slate-50 dark:bg-[#242628] border-b border-slate-200 dark:border-[#3C4043] py-3 px-3 whitespace-nowrap">Vehicle &amp; Fare</th>
+                <th scope="col" className="kt-sticky-th bg-slate-50 dark:bg-[#242628] border-b border-slate-200 dark:border-[#3C4043] py-3 px-3 whitespace-nowrap">Calculated On (Page)</th>
+                <th scope="col" className="kt-sticky-th bg-slate-50 dark:bg-[#242628] border-b border-slate-200 dark:border-[#3C4043] py-3 px-3 rounded-tr-2xl whitespace-nowrap">Ad / Keyword</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-[#2E3134]">
@@ -426,10 +431,10 @@ export default function SiteActivityView({ googleSheetUrl = '' }) {
                   const telHref = leadPhone ? `tel:+${normalizePhoneDigits(leadPhone)}` : '';
 
                   return (
-                    <tr key={`${r.quoteId}-${idx}`} className={cat === 'callback' ? 'bg-indigo-50/40 hover:bg-indigo-50/70 dark:bg-indigo-950/30 dark:hover:bg-indigo-950/50' : 'hover:bg-slate-50/70 dark:hover:bg-[#282A2C]/70'}>
-                      <td className="py-2.5 px-3 whitespace-nowrap text-slate-600 dark:text-[#C4C7C5] font-mono text-[11px]">
+                    <tr key={`${r.quoteId}-${idx}`} className={cat === 'callback' ? 'group bg-indigo-50 hover:bg-indigo-100/70 dark:bg-indigo-950/40 dark:hover:bg-indigo-950/60' : 'group bg-white dark:bg-[#1E1F20] hover:bg-slate-50 dark:hover:bg-[#282A2C]'}>
+                      <th scope="row" className={`kt-sticky-col py-2.5 px-3 text-left font-normal whitespace-nowrap text-slate-600 dark:text-[#C4C7C5] font-mono text-[11px] border-r border-slate-200/80 dark:border-[#3C4043] transition-colors ${cat === 'callback' ? 'bg-indigo-50 group-hover:bg-indigo-100 dark:bg-[#1c1f35] dark:group-hover:bg-[#232746]' : 'bg-white dark:bg-[#1E1F20] group-hover:bg-slate-50 dark:group-hover:bg-[#282A2C]'}`}>
                         {r.timestamp}
-                      </td>
+                      </th>
                       <td className="py-2.5 px-3 whitespace-nowrap">
                         <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeCls}`}>
                           {st || 'Calculated'}

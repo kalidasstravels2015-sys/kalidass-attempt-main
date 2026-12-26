@@ -1509,6 +1509,68 @@ const unifiedSchemaGraph = {
         color: var(--md-sys-color-on-surface);
       }
 
+      /* ── Responsive Sticky Data Tables (Modern Web Guidance + RULES.md §23) ── */
+      :root {
+        --sticky-table-top: 64px;
+      }
+
+      .kt-table {
+        border-collapse: separate;
+        border-spacing: 0;
+      }
+
+      .kt-sticky-col {
+        position: sticky;
+        inset-inline-start: 0;
+        z-index: 10;
+        box-shadow: 4px 0 8px -4px rgb(15 23 42 / 0.14);
+      }
+
+      .kt-sticky-th {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        box-shadow: 0 2px 6px -2px rgb(15 23 42 / 0.1);
+      }
+
+      .kt-sticky-corner {
+        position: sticky;
+        inset-inline-start: 0;
+        top: 0;
+        z-index: 25;
+        box-shadow: 4px 2px 8px -4px rgb(15 23 42 / 0.2);
+      }
+
+      @media (min-width: 1024px) {
+        .kt-table-clip-lg {
+          overflow-x: clip;
+          overflow-y: visible;
+        }
+        .kt-table-clip-lg .kt-sticky-th,
+        .kt-table-clip-lg .kt-sticky-corner {
+          top: var(--sticky-table-top, 64px);
+          box-shadow: 0 2px 6px -2px rgb(15 23 42 / 0.1);
+        }
+        .kt-table-clip-lg tbody .kt-sticky-col {
+          box-shadow: none;
+        }
+      }
+
+      @media (min-width: 1280px) {
+        .kt-table-clip-xl {
+          overflow-x: clip;
+          overflow-y: visible;
+        }
+        .kt-table-clip-xl .kt-sticky-th,
+        .kt-table-clip-xl .kt-sticky-corner {
+          top: var(--sticky-table-top, 64px);
+          box-shadow: 0 2px 6px -2px rgb(15 23 42 / 0.1);
+        }
+        .kt-table-clip-xl tbody .kt-sticky-col {
+          box-shadow: none;
+        }
+      }
+
       /* =========================================================================
          OFFICIAL PRINT / PDF LETTERHEAD RULES
          Guarantees zero webpage components, navbars, docks, floating buttons,

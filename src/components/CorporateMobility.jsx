@@ -216,9 +216,9 @@ export default function CorporateMobility() {
 
       {/* 2. ⚡ MASTER "ALL CORPORATE RATES AT A GLANCE" COMPARISON MATRIX */}
       <section id="corporate-matrix" className="py-8 md:py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24 sm:scroll-mt-28">
-        <div className="bg-m3-surface rounded-m3-2xl shadow-m3-1 border border-m3-outline-variant overflow-hidden">
+        <div className="bg-m3-surface rounded-m3-2xl shadow-m3-1 border border-m3-outline-variant overflow-x-clip">
           
-          <div className="p-5 md:p-6 bg-m3-surface-container text-m3-on-surface flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-m3-outline-variant/60">
+          <div className="p-5 md:p-6 bg-m3-surface-container text-m3-on-surface flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-m3-outline-variant/60 rounded-t-m3-2xl">
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-m3-full bg-m3-primary-container text-m3-on-primary-container text-xs font-bold uppercase tracking-wider mb-2 border border-m3-primary/20">
                 <FileText className="w-3.5 h-3.5" /> Upfront B2B Pricing
@@ -255,50 +255,61 @@ export default function CorporateMobility() {
           </div>
 
           {/* Desktop Table (>= md screens) */}
-          <div className="hidden md:block overflow-x-auto">
-            <table className="w-full text-left text-sm font-sans">
-              <thead className="bg-m3-surface-container-low text-m3-on-surface-variant text-xs font-bold uppercase tracking-wider border-b border-m3-outline-variant/60">
+          <div
+            role="region"
+            aria-label="Corporate Mobility Plans and Contract Tariffs"
+            tabIndex={0}
+            className="hidden md:block overflow-x-auto kt-table-clip-lg focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2"
+          >
+            <table className="kt-table w-full text-left text-sm font-sans">
+              <thead className="text-m3-on-surface-variant text-xs font-bold uppercase tracking-wider">
                 <tr>
-                  <th className="px-5 py-4">Solution / Plan</th>
-                  <th className="px-5 py-4">Operational Scope</th>
-                  <th className="px-5 py-4">Rate Structure</th>
-                  <th className="px-5 py-4 hidden md:table-cell">Key Business SLA</th>
-                  <th className="px-5 py-4 text-right">Details</th>
+                  <th scope="col" className="kt-sticky-corner bg-m3-surface-container-low px-5 py-4 border-b border-m3-outline-variant/60 border-r border-m3-outline-variant/50 lg:border-r-0 min-w-[185px]">Solution / Plan</th>
+                  <th scope="col" className="kt-sticky-th bg-m3-surface-container-low px-5 py-4 border-b border-m3-outline-variant/60 whitespace-nowrap">Operational Scope</th>
+                  <th scope="col" className="kt-sticky-th bg-m3-surface-container-low px-5 py-4 border-b border-m3-outline-variant/60 whitespace-nowrap">Rate Structure</th>
+                  <th scope="col" className="kt-sticky-th bg-m3-surface-container-low px-5 py-4 border-b border-m3-outline-variant/60 hidden md:table-cell">Key Business SLA</th>
+                  <th scope="col" className="kt-sticky-th bg-m3-surface-container-low px-5 py-4 border-b border-m3-outline-variant/60 text-right whitespace-nowrap">Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-m3-outline-variant/40">
-                {filteredCorporate.map((row, idx) => (
-                  <tr 
-                    key={row.id} 
-                    className={`hover:bg-m3-surface-container-low transition-colors ${idx % 2 === 0 ? 'bg-m3-surface' : 'bg-m3-surface-container-lowest/40'}`}
-                  >
-                    <td className="px-5 py-4">
-                      <div className="font-bold text-m3-on-surface text-base">{row.name}</div>
-                      <span className="inline-block mt-0.5 text-badge font-semibold text-m3-on-primary-container bg-m3-primary-container px-2.5 py-0.5 rounded-m3-full border border-m3-primary/20">
-                        {row.badge}
-                      </span>
-                    </td>
-                    <td className="px-5 py-4 text-m3-on-surface font-medium">
-                      {row.duration}
-                      <div className="text-xs text-m3-on-surface-variant">{row.extraRate}</div>
-                    </td>
-                    <td className="px-5 py-4">
-                      <span className="text-base font-bold text-m3-primary font-heading">{row.rate}</span>
-                    </td>
-                    <td className="px-5 py-4 hidden md:table-cell text-m3-on-surface-variant text-xs leading-relaxed max-w-xs">
-                      {row.highlight}
-                    </td>
-                    <td className="px-5 py-4 text-right whitespace-nowrap">
-                      <a
-                        href={`/services/${row.slug}/`}
-                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 bg-m3-surface-container hover:bg-m3-primary hover:text-white text-m3-on-surface rounded-m3-full text-xs font-bold border border-m3-outline-variant transition-all group"
-                      >
-                        <span>Details</span>
-                        <ChevronRight className="w-3.5 h-3.5 text-m3-primary group-hover:text-white transform group-hover:translate-x-0.5 transition-transform" />
-                      </a>
-                    </td>
-                  </tr>
-                ))}
+              <tbody>
+                {filteredCorporate.map((row, idx) => {
+                  const isEven = idx % 2 === 0;
+                  const isLast = idx === filteredCorporate.length - 1;
+                  const rowBorder = isLast ? '' : 'border-b border-m3-outline-variant/40';
+                  const baseBg = isEven ? 'bg-m3-surface' : 'bg-m3-surface-container-lowest';
+                  return (
+                    <tr
+                      key={row.id}
+                      className={`group ${baseBg} hover:bg-m3-surface-container-low transition-colors`}
+                    >
+                      <th scope="row" className={`kt-sticky-col ${baseBg} group-hover:bg-m3-surface-container-low px-5 py-4 text-left align-middle font-normal min-w-[185px] border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors ${rowBorder}`}>
+                        <div className="font-bold text-m3-on-surface text-base">{row.name}</div>
+                        <span className="inline-block mt-0.5 text-badge font-semibold text-m3-on-primary-container bg-m3-primary-container px-2.5 py-0.5 rounded-m3-full border border-m3-primary/20">
+                          {row.badge}
+                        </span>
+                      </th>
+                      <td className={`px-5 py-4 text-m3-on-surface font-medium align-middle ${rowBorder}`}>
+                        {row.duration}
+                        <div className="text-xs text-m3-on-surface-variant">{row.extraRate}</div>
+                      </td>
+                      <td className={`px-5 py-4 align-middle ${rowBorder}`}>
+                        <span className="text-base font-bold text-m3-primary font-heading tabular-nums">{row.rate}</span>
+                      </td>
+                      <td className={`px-5 py-4 hidden md:table-cell text-m3-on-surface-variant text-xs leading-relaxed max-w-xs align-middle ${rowBorder}`}>
+                        {row.highlight}
+                      </td>
+                      <td className={`px-5 py-4 text-right whitespace-nowrap align-middle ${rowBorder}`}>
+                        <a
+                          href={`/services/${row.slug}/`}
+                          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 bg-m3-surface-container hover:bg-m3-primary hover:text-white text-m3-on-surface rounded-m3-full text-xs font-bold border border-m3-outline-variant transition-all group/link"
+                        >
+                          <span>Details</span>
+                          <ChevronRight className="w-3.5 h-3.5 text-m3-primary group-hover/link:text-white transform group-hover/link:translate-x-0.5 transition-transform" />
+                        </a>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

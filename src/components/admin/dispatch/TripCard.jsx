@@ -10,7 +10,8 @@ import {
   IndianRupee,
   CheckCircle2,
   Link2,
-  MoreVertical
+  MoreVertical,
+  X
 } from 'lucide-react';
 import {
   formatShortDate,
@@ -37,9 +38,10 @@ export default function TripCard({
   onSendReview
 }) {
   const reactId = useId();
-  const menuId = `m3-trip-menu-${reactId.replace(/:/g, '')}`;
-  const triggerRef = useRef(null);
-  const popoverRef = useRef(null);
+  const safeId = reactId.replace(/:/g, '');
+  const dialogId = `m3-trip-actions-${safeId}`;
+  const dialogTitleId = `m3-trip-actions-title-${safeId}`;
+  const dialogRef = useRef(null);
 
   const stage = normalizeManifestStatus(trip.manifestStatus);
   const hasDriver = Boolean(String(trip.driverName || '').trim() || String(trip.vehicleNumber || '').trim());
@@ -49,42 +51,49 @@ export default function TripCard({
   const driverSettled = Boolean(trip.driverSettledOffline || trip.commissionSettled);
   const routeHeadline = formatTripRouteDisplay(trip) || trip.route || trip.tripCategory || 'Trip';
 
-  // Fallback anchor positioning for browsers without CSS Anchor Positioning (`position-area`)
+  // Fallback light-dismiss for browsers without native <dialog closedby="any"> (e.g. Safari)
   useEffect(() => {
-    const pop = popoverRef.current;
-    const trig = triggerRef.current;
-    if (!pop || !trig) return;
+    const dlg = dialogRef.current;
+    if (!dlg) return;
+    if (typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype) return;
 
-    const handleToggle = (e) => {
-      const isOpen = e.newState === 'open';
-      trig.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-      if (!isOpen) return;
-
-      const supportsAnchor = typeof CSS !== 'undefined' && CSS.supports?.('position-area: block-end');
-      if (supportsAnchor) return;
-
-      const rect = trig.getBoundingClientRect();
-      const menuWidth = Math.min(248, window.innerWidth - 24);
-      const menuHeight = pop.offsetHeight || 220;
-      const spaceBelow = window.innerHeight - rect.bottom - 12;
-      const openUpward = spaceBelow < menuHeight && rect.top > menuHeight + 12;
-
-      const top = openUpward
-        ? Math.max(12, rect.top - menuHeight - 6)
-        : Math.min(window.innerHeight - menuHeight - 12, rect.bottom + 6);
-      const left = Math.max(12, Math.min(window.innerWidth - menuWidth - 12, rect.right - menuWidth));
-
-      pop.style.top = `${top}px`;
-      pop.style.left = `${left}px`;
+    const isOutside = (e) => {
+      const r = dlg.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
     };
 
-    pop.addEventListener('toggle', handleToggle);
-    return () => pop.removeEventListener('toggle', handleToggle);
+    let pressedOutside = false;
+    const handlePointerDown = (e) => {
+      pressedOutside = isOutside(e);
+    };
+    const handlePointerUp = (e) => {
+      if (pressedOutside && isOutside(e) && dlg.open) {
+        dlg.close();
+      }
+      pressedOutside = false;
+    };
+
+    dlg.addEventListener('pointerdown', handlePointerDown);
+    dlg.addEventListener('pointerup', handlePointerUp);
+    return () => {
+      dlg.removeEventListener('pointerdown', handlePointerDown);
+      dlg.removeEventListener('pointerup', handlePointerUp);
+    };
   }, []);
 
-  const closeMenu = () => {
+  const openMenu = () => {
+    const dlg = dialogRef.current;
+    if (!dlg || dlg.open) return;
     try {
-      popoverRef.current?.hidePopover?.();
+      dlg.showModal();
+    } catch (_) {}
+  };
+
+  const closeMenu = () => {
+    const dlg = dialogRef.current;
+    if (!dlg || !dlg.open) return;
+    try {
+      dlg.close();
     } catch (_) {}
   };
 
@@ -183,12 +192,13 @@ export default function TripCard({
   })();
 
   const PrimaryIcon = primaryAction.icon;
-  const cleanTel = trip.phone
-    ? formatPhoneForDisplay(trip.phone).replace(/[^\d+]/g, '') || trip.phone
+  const formattedPhone = trip.phone ? formatPhoneForDisplay(trip.phone) : '';
+  const cleanTel = formattedPhone
+    ? formattedPhone.replace(/[^\d+]/g, '') || trip.phone
     : '';
 
   const menuItemClass =
-    'w-full min-h-[48px] px-4 text-left text-sm font-medium text-[var(--md-sys-color-on-surface)] hover:bg-[var(--md-sys-color-surface-container-highest)] active:bg-[var(--md-sys-color-surface-container-highest)] flex items-center gap-3.5 transition-colors';
+    'w-full min-h-[50px] px-3.5 rounded-2xl text-left text-sm font-medium text-[var(--md-sys-color-on-surface)] hover:bg-[var(--md-sys-color-surface-container-high)] active:bg-[var(--md-sys-color-surface-container-highest)] flex items-center gap-3.5 transition-colors';
 
   return (
     <article
@@ -265,7 +275,7 @@ export default function TripCard({
         </div>
       </div>
 
-      {/* Row 3: Fat-Thumb 48dp M3 Pill Primary CTA + 48dp Anchored Overflow Menu (No Call button on card) */}
+      {/* Row 3: Fat-Thumb 48dp M3 Pill Primary CTA + 48dp More Actions Trigger (No Call button on card) */}
       <div className="flex items-center gap-2 pt-0.5">
         <button
           type="button"
@@ -277,12 +287,10 @@ export default function TripCard({
         </button>
 
         <button
-          ref={triggerRef}
           type="button"
-          popoverTarget={menuId}
-          popoverTargetAction="toggle"
-          aria-expanded="false"
-          aria-controls={menuId}
+          onClick={openMenu}
+          aria-haspopup="dialog"
+          aria-controls={dialogId}
           className="min-h-[48px] min-w-[48px] rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] flex items-center justify-center transition active:scale-95 shrink-0"
           title="More actions"
           aria-label="More trip actions"
@@ -290,137 +298,172 @@ export default function TripCard({
           <MoreVertical className="w-5 h-5" />
         </button>
 
-        {/* Native M3 Anchored Popover Menu — opens directly beside the ⋮ trigger with zero thumb travel */}
-        <div
-          ref={popoverRef}
-          id={menuId}
-          popover="auto"
-          className="m3-menu-popover"
+        {/* Native M3 Centered Modal Dialog — opens centered in the middle of the viewport */}
+        <dialog
+          ref={dialogRef}
+          id={dialogId}
+          closedby="any"
+          aria-labelledby={dialogTitleId}
+          onClose={() => {
+            if (dialogRef.current) dialogRef.current.returnValue = '';
+          }}
+          className="m3-centered-dialog w-[min(360px,calc(100vw-32px))] max-h-[85dvh] rounded-[28px] bg-[var(--md-sys-color-surface-container-low)] border border-[var(--md-sys-color-outline-variant)] shadow-[0_20px_50px_rgba(0,0,0,0.35)] text-[var(--md-sys-color-on-surface)] overflow-hidden"
         >
-          <div className="min-w-[236px] max-w-[min(280px,calc(100vw-24px))] rounded-2xl py-2 bg-[var(--md-sys-color-surface-container-high)] border border-[var(--md-sys-color-outline-variant)] shadow-[0_8px_28px_rgba(0,0,0,0.32)]">
-            {cleanTel && (
-              <a
-                href={`tel:${cleanTel}`}
+          <div className="flex flex-col max-h-[85dvh]">
+            {/* Dialog Header */}
+            <div className="px-5 pt-4 pb-3 border-b border-[var(--md-sys-color-outline-variant)] flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <h1
+                  id={dialogTitleId}
+                  className="font-semibold text-[15px] leading-snug text-[var(--md-sys-color-on-surface)] truncate"
+                >
+                  {trip.customerName || 'Customer'} · #{trip.id}
+                </h1>
+                <p className="text-xs text-[var(--md-sys-color-on-surface-variant)] truncate mt-0.5">
+                  {routeHeadline}
+                </p>
+              </div>
+              <button
+                type="button"
                 onClick={closeMenu}
-                className={menuItemClass}
+                className="min-h-[44px] min-w-[44px] -mr-2 rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] flex items-center justify-center shrink-0 transition active:scale-95"
+                aria-label="Close"
               >
-                <Phone className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
-                <span>Call customer</span>
-              </a>
-            )}
-
-            {stage === 'Quotation' && (
-              <button
-                type="button"
-                onClick={() => {
-                  closeMenu();
-                  onSendQuoteReminder(trip);
-                }}
-                className={menuItemClass}
-              >
-                <MessageCircle className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
-                <span>WhatsApp follow-up</span>
+                <X className="w-5 h-5" />
               </button>
-            )}
+            </div>
 
-            {hasDriver && stage !== 'Quotation' && (
-              <button
-                type="button"
-                onClick={() => {
-                  closeMenu();
-                  onSendDutySlip(trip);
-                }}
-                className={menuItemClass}
-              >
-                <Send className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
-                <span>Driver duty slip</span>
-              </button>
-            )}
-
-            {hasDriver && stage === 'Confirmed' && (
-              <button
-                type="button"
-                onClick={() => {
-                  closeMenu();
-                  onSendGuestInfo(trip);
-                }}
-                className={menuItemClass}
-              >
-                <MessageCircle className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
-                <span>Send cab details</span>
-              </button>
-            )}
-
-            {stage === 'On Trip' && (
-              <button
-                type="button"
-                onClick={() => {
-                  closeMenu();
-                  onSendCloseLink(trip);
-                }}
-                className={menuItemClass}
-              >
-                <Link2 className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
-                <span>Driver self-close link</span>
-              </button>
-            )}
-
-            {stage !== 'Quotation' && (
-              <button
-                type="button"
-                onClick={() => {
-                  closeMenu();
-                  onAssignDriver(trip);
-                }}
-                className={menuItemClass}
-              >
-                <ArrowLeftRight className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
-                <span>{hasDriver ? 'Swap car / driver' : 'Assign car & driver'}</span>
-              </button>
-            )}
-
-            {stage === 'Completed' && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeMenu();
-                    onTogglePaid(trip);
-                  }}
+            {/* Action List */}
+            <div className="p-2 overflow-y-auto space-y-0.5">
+              {cleanTel && (
+                <a
+                  href={`tel:${cleanTel}`}
+                  onClick={closeMenu}
                   className={menuItemClass}
                 >
-                  <CheckCircle2 className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
-                  <span>{driverSettled ? 'Mark driver pending' : 'Mark driver settled'}</span>
-                </button>
+                  <Phone className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
+                  <span>Call customer</span>
+                  {formattedPhone && (
+                    <span className="ml-auto shrink-0 whitespace-nowrap text-xs font-mono text-[var(--md-sys-color-on-surface-variant)]">
+                      {formattedPhone}
+                    </span>
+                  )}
+                </a>
+              )}
+
+              {stage === 'Quotation' && (
                 <button
                   type="button"
                   onClick={() => {
                     closeMenu();
-                    onSendReview(trip);
+                    onSendQuoteReminder(trip);
                   }}
                   className={menuItemClass}
                 >
                   <MessageCircle className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
-                  <span>Send bill &amp; review</span>
+                  <span>WhatsApp follow-up</span>
                 </button>
-              </>
-            )}
+              )}
 
-            <hr aria-hidden="true" className="my-1.5 border-[var(--md-sys-color-outline-variant)]" />
+              {hasDriver && stage !== 'Quotation' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    onSendDutySlip(trip);
+                  }}
+                  className={menuItemClass}
+                >
+                  <Send className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
+                  <span>Send driver duty slip (WA)</span>
+                </button>
+              )}
 
-            <button
-              type="button"
-              onClick={() => {
-                closeMenu();
-                onEditTrip(trip);
-              }}
-              className={menuItemClass}
-            >
-              <Edit3 className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
-              <span>Edit / Delete</span>
-            </button>
+              {hasDriver && stage === 'Confirmed' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    onSendGuestInfo(trip);
+                  }}
+                  className={menuItemClass}
+                >
+                  <MessageCircle className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
+                  <span>Send cab details</span>
+                </button>
+              )}
+
+              {stage === 'On Trip' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    onSendCloseLink(trip);
+                  }}
+                  className={menuItemClass}
+                >
+                  <Link2 className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
+                  <span>Send driver self-close link</span>
+                </button>
+              )}
+
+              {stage !== 'Quotation' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    onAssignDriver(trip);
+                  }}
+                  className={menuItemClass}
+                >
+                  <ArrowLeftRight className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
+                  <span>{hasDriver ? 'Swap car / driver' : 'Assign car & driver'}</span>
+                </button>
+              )}
+
+              {stage === 'Completed' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeMenu();
+                      onTogglePaid(trip);
+                    }}
+                    className={menuItemClass}
+                  >
+                    <CheckCircle2 className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
+                    <span>{driverSettled ? 'Mark driver pending' : 'Mark driver settled'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeMenu();
+                      onSendReview(trip);
+                    }}
+                    className={menuItemClass}
+                  >
+                    <MessageCircle className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
+                    <span>Send bill &amp; review</span>
+                  </button>
+                </>
+              )}
+
+              <hr aria-hidden="true" className="my-1.5 mx-2 border-[var(--md-sys-color-outline-variant)]" />
+
+              <button
+                type="button"
+                onClick={() => {
+                  closeMenu();
+                  onEditTrip(trip);
+                }}
+                className={menuItemClass}
+              >
+                <Edit3 className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
+                <span>Edit trip / delete</span>
+              </button>
+            </div>
           </div>
-        </div>
+        </dialog>
       </div>
     </article>
   );

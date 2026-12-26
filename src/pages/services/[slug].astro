@@ -2674,43 +2674,46 @@ const parsedTips = service.travelGuide?.tips?.map((tip: string) => {
                 <span class="text-xs text-m3-on-surface-variant font-medium">Clean Western Restrooms &amp; Pure Veg Motels</span>
               </div>
 
-              <div tabindex="0" role="region" aria-labelledby="nh38-biobreak-caption" class="overflow-x-auto rounded-m3-xl border border-m3-outline-variant">
-                <table class="w-full text-left text-xs font-sans border-collapse">
-                  <thead class="bg-m3-surface-container text-m3-on-surface-variant font-bold uppercase tracking-wider">
+              <div tabindex="0" role="region" aria-labelledby="nh38-biobreak-caption" class="overflow-x-auto kt-table-clip-lg rounded-m3-xl border border-m3-outline-variant focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2">
+                <table class="kt-table w-full text-left text-xs font-sans">
+                  <thead class="text-m3-on-surface-variant font-bold uppercase tracking-wider">
                     <tr>
-                      <th class="p-2.5 sm:p-3">Highway Sector</th>
-                      <th class="p-2.5 sm:p-3">Approx. Time / Distance</th>
-                      <th class="p-2.5 sm:p-3">Verified Halt Hub</th>
-                      <th class="p-2.5 sm:p-3">Senior Citizen Facilities</th>
+                      <th scope="col" class="kt-sticky-corner bg-m3-surface-container p-2.5 sm:p-3 border-b border-m3-outline-variant border-r border-m3-outline-variant/60 lg:border-r-0 rounded-tl-m3-xl min-w-[165px]">Highway Sector</th>
+                      <th scope="col" class="kt-sticky-th bg-m3-surface-container p-2.5 sm:p-3 border-b border-m3-outline-variant whitespace-nowrap">Approx. Time / Distance</th>
+                      <th scope="col" class="kt-sticky-th bg-m3-surface-container p-2.5 sm:p-3 border-b border-m3-outline-variant min-w-[165px]">Verified Halt Hub</th>
+                      <th scope="col" class="kt-sticky-th bg-m3-surface-container p-2.5 sm:p-3 border-b border-m3-outline-variant rounded-tr-m3-xl min-w-[200px]">Senior Citizen Facilities</th>
                     </tr>
                   </thead>
-                  <tbody class="divide-y divide-m3-outline-variant text-m3-on-surface">
-                    <tr class="hover:bg-m3-surface-container-low">
-                      <th scope="row" class="p-2.5 sm:p-3 font-bold whitespace-nowrap">Stop 1 • Morning Tea &amp; Tiffin</th>
-                      <td class="p-2.5 sm:p-3 whitespace-nowrap">07:15 AM (~195 km)</td>
-                      <td class="p-2.5 sm:p-3 font-semibold">Ulundurpet Toll Plaza Hub (NH 38)</td>
-                      <td class="p-2.5 sm:p-3 text-m3-on-surface-variant">Steaming Idli/Pongal for morning BP &amp; diabetes tablets + clean Western toilets</td>
+                  <tbody class="text-m3-on-surface">
+                    <tr class="group bg-m3-surface hover:bg-m3-surface-container-low transition-colors">
+                      <th scope="row" class="kt-sticky-col bg-m3-surface group-hover:bg-m3-surface-container-low p-2.5 sm:p-3 font-bold text-left whitespace-nowrap border-b border-m3-outline-variant border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors">Stop 1 • Morning Tea &amp; Tiffin</th>
+                      <td class="p-2.5 sm:p-3 whitespace-nowrap tabular-nums border-b border-m3-outline-variant">07:15 AM (~195 km)</td>
+                      <td class="p-2.5 sm:p-3 font-semibold border-b border-m3-outline-variant">Ulundurpet Toll Plaza Hub (NH 38)</td>
+                      <td class="p-2.5 sm:p-3 text-m3-on-surface-variant border-b border-m3-outline-variant">Steaming Idli/Pongal for morning BP &amp; diabetes tablets + clean Western toilets</td>
                     </tr>
-                    <tr class="hover:bg-m3-surface-container-low">
-                      <th scope="row" class="p-2.5 sm:p-3 font-bold whitespace-nowrap">Stop 2 • Mid-Morning Stretch</th>
-                      <td class="p-2.5 sm:p-3 whitespace-nowrap">09:45 AM (~315 km)</td>
-                      <td class="p-2.5 sm:p-3 font-semibold">Samayapuram / Trichy Bypass</td>
-                      <td class="p-2.5 sm:p-3 text-m3-on-surface-variant">15-min leg stretch walk, filter coffee &amp; optional quick Samayapuram Amman arch view</td>
+                    <tr class="group bg-m3-surface hover:bg-m3-surface-container-low transition-colors">
+                      <th scope="row" class="kt-sticky-col bg-m3-surface group-hover:bg-m3-surface-container-low p-2.5 sm:p-3 font-bold text-left whitespace-nowrap border-b border-m3-outline-variant border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors">Stop 2 • Mid-Morning Stretch</th>
+                      <td class="p-2.5 sm:p-3 whitespace-nowrap tabular-nums border-b border-m3-outline-variant">09:45 AM (~315 km)</td>
+                      <td class="p-2.5 sm:p-3 font-semibold border-b border-m3-outline-variant">Samayapuram / Trichy Bypass</td>
+                      <td class="p-2.5 sm:p-3 text-m3-on-surface-variant border-b border-m3-outline-variant">15-min leg stretch walk, filter coffee &amp; optional quick Samayapuram Amman arch view</td>
                     </tr>
-                    <tr class="hover:bg-m3-surface-container-low">
-                      <th scope="row" class="p-2.5 sm:p-3 font-bold whitespace-nowrap">Stop 3 • Satvik Lunch Halt</th>
-                      <td class="p-2.5 sm:p-3 whitespace-nowrap">12:30 PM (~450 km)</td>
-                      <td class="p-2.5 sm:p-3 font-semibold">Melur / Madurai Ring Road Plazas</td>
-                      <td class="p-2.5 sm:p-3 text-m3-on-surface-variant">Light South Indian vegetarian meals (curd rice/rasam) + shaded parking &amp; ramp access</td>
+                    <tr class="group bg-m3-surface hover:bg-m3-surface-container-low transition-colors">
+                      <th scope="row" class="kt-sticky-col bg-m3-surface group-hover:bg-m3-surface-container-low p-2.5 sm:p-3 font-bold text-left whitespace-nowrap border-b border-m3-outline-variant border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors">Stop 3 • Satvik Lunch Halt</th>
+                      <td class="p-2.5 sm:p-3 whitespace-nowrap tabular-nums border-b border-m3-outline-variant">12:30 PM (~450 km)</td>
+                      <td class="p-2.5 sm:p-3 font-semibold border-b border-m3-outline-variant">Melur / Madurai Ring Road Plazas</td>
+                      <td class="p-2.5 sm:p-3 text-m3-on-surface-variant border-b border-m3-outline-variant">Light South Indian vegetarian meals (curd rice/rasam) + shaded parking &amp; ramp access</td>
                     </tr>
-                    <tr class="hover:bg-m3-surface-container-low">
-                      <th scope="row" class="p-2.5 sm:p-3 font-bold whitespace-nowrap">Stop 4 • Evening Refreshment</th>
-                      <td class="p-2.5 sm:p-3 whitespace-nowrap">02:45 PM (~550 km)</td>
+                    <tr class="group bg-m3-surface hover:bg-m3-surface-container-low transition-colors">
+                      <th scope="row" class="kt-sticky-col bg-m3-surface group-hover:bg-m3-surface-container-low p-2.5 sm:p-3 font-bold text-left whitespace-nowrap rounded-bl-m3-xl border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors">Stop 4 • Evening Refreshment</th>
+                      <td class="p-2.5 sm:p-3 whitespace-nowrap tabular-nums">02:45 PM (~550 km)</td>
                       <td class="p-2.5 sm:p-3 font-semibold">Kovilpatti / Ettayapuram Bypass</td>
-                      <td class="p-2.5 sm:p-3 text-m3-on-surface-variant">Final restroom &amp; sukku-malli coffee halt before smooth 90-min coastal arrival into Tiruchendur</td>
+                      <td class="p-2.5 sm:p-3 text-m3-on-surface-variant rounded-br-m3-xl">Final restroom &amp; sukku-malli coffee halt before smooth 90-min coastal arrival into Tiruchendur</td>
                     </tr>
                   </tbody>
                 </table>
+              </div>
+              <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant lg:hidden">
+                <span>👉 Swipe horizontally to view full bio-break schedule</span>
               </div>
             </div>
           </div>
@@ -3229,28 +3232,35 @@ Please share availability and confirmed quote.`;
             </p>
           </div>
 
-          <div class="overflow-x-auto rounded-m3-xl border border-m3-outline-variant">
-            <table class="w-full text-left text-xs sm:text-sm font-sans border-collapse">
-              <thead class="bg-m3-surface-container text-m3-on-surface-variant font-bold uppercase tracking-wider text-xs">
+          <div role="region" aria-label={pilgrimConfig.comparisonTitle} tabindex="0" class="overflow-x-auto kt-table-clip-lg rounded-m3-xl border border-m3-outline-variant focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2">
+            <table class="kt-table w-full text-left text-xs sm:text-sm font-sans min-w-[520px]">
+              <thead class="text-m3-on-surface-variant font-bold uppercase tracking-wider text-xs">
                 <tr>
-                  <th class="p-2.5 sm:p-4">Feature</th>
-                  <th class="p-2.5 sm:p-4 bg-m3-success-container/25 text-m3-on-surface font-extrabold whitespace-nowrap">Kalidass Travels</th>
-                  <th class="p-2.5 sm:p-4 text-m3-on-surface-variant">
+                  <th scope="col" class="kt-sticky-corner bg-m3-surface-container p-2.5 sm:p-4 border-b border-m3-outline-variant border-r border-m3-outline-variant/60 lg:border-r-0 rounded-tl-m3-xl min-w-[130px]">Feature</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container p-2.5 sm:p-4 text-m3-primary font-extrabold border-b border-m3-outline-variant whitespace-nowrap min-w-[190px]">Kalidass Travels</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container p-2.5 sm:p-4 text-m3-on-surface-variant border-b border-m3-outline-variant rounded-tr-m3-xl min-w-[180px]">
                     <span class="sm:hidden">Online App Cabs</span>
                     <span class="hidden sm:inline">Online Cab Aggregators</span>
                   </th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-m3-outline-variant text-m3-on-surface">
-                {pilgrimConfig.comparisonRows.map((row) => (
-                  <tr class="hover:bg-m3-surface-container-low transition-colors">
-                    <td class="p-2.5 sm:p-4 font-semibold align-top">{row.feature}</td>
-                    <td class="p-2.5 sm:p-4 bg-m3-success-container/15 font-bold text-m3-on-surface align-top">{row.kalidass}</td>
-                    <td class="p-2.5 sm:p-4 text-m3-on-surface-variant align-top">{row.aggregators}</td>
-                  </tr>
-                ))}
+              <tbody class="text-m3-on-surface">
+                {pilgrimConfig.comparisonRows.map((row, idx) => {
+                  const isLast = idx === pilgrimConfig.comparisonRows.length - 1;
+                  const rowBorder = isLast ? '' : 'border-b border-m3-outline-variant';
+                  return (
+                    <tr class="group bg-m3-surface hover:bg-m3-surface-container-low transition-colors">
+                      <th scope="row" class={`kt-sticky-col bg-m3-surface group-hover:bg-m3-surface-container-low p-2.5 sm:p-4 font-semibold text-left align-top border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors ${rowBorder} ${isLast ? 'rounded-bl-m3-xl' : ''}`}>{row.feature}</th>
+                      <td class={`p-2.5 sm:p-4 bg-m3-success-container/15 font-bold text-m3-on-surface align-top ${rowBorder}`}>{row.kalidass}</td>
+                      <td class={`p-2.5 sm:p-4 text-m3-on-surface-variant align-top ${rowBorder} ${isLast ? 'rounded-br-m3-xl' : ''}`}>{row.aggregators}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
+          </div>
+          <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant md:hidden mt-2">
+            <span>👉 Swipe horizontally to view full comparison</span>
           </div>
         </section>
       )}
@@ -3656,28 +3666,35 @@ Please share availability and confirmed quote.`;
             </p>
           </div>
 
-          <div class="overflow-x-auto rounded-m3-xl border border-m3-outline-variant">
-            <table class="w-full text-left text-xs sm:text-sm font-sans border-collapse">
-              <thead class="bg-m3-surface-container text-m3-on-surface-variant font-bold uppercase tracking-wider text-xs">
+          <div role="region" aria-label={pilgrimConfig.comparisonTitle} tabindex="0" class="overflow-x-auto kt-table-clip-lg rounded-m3-xl border border-m3-outline-variant focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2">
+            <table class="kt-table w-full text-left text-xs sm:text-sm font-sans min-w-[520px]">
+              <thead class="text-m3-on-surface-variant font-bold uppercase tracking-wider text-xs">
                 <tr>
-                  <th class="p-2.5 sm:p-4">Feature</th>
-                  <th class="p-2.5 sm:p-4 bg-m3-success-container/25 text-m3-on-surface font-extrabold whitespace-nowrap">Kalidass Travels</th>
-                  <th class="p-2.5 sm:p-4 text-m3-on-surface-variant">
+                  <th scope="col" class="kt-sticky-corner bg-m3-surface-container p-2.5 sm:p-4 border-b border-m3-outline-variant border-r border-m3-outline-variant/60 lg:border-r-0 rounded-tl-m3-xl min-w-[130px]">Feature</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container p-2.5 sm:p-4 text-m3-primary font-extrabold border-b border-m3-outline-variant whitespace-nowrap min-w-[190px]">Kalidass Travels</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container p-2.5 sm:p-4 text-m3-on-surface-variant border-b border-m3-outline-variant rounded-tr-m3-xl min-w-[180px]">
                     <span class="sm:hidden">Online App Cabs</span>
                     <span class="hidden sm:inline">Online Cab Aggregators</span>
                   </th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-m3-outline-variant text-m3-on-surface">
-                {pilgrimConfig.comparisonRows.map((row) => (
-                  <tr class="hover:bg-m3-surface-container-low transition-colors">
-                    <td class="p-2.5 sm:p-4 font-semibold align-top">{row.feature}</td>
-                    <td class="p-2.5 sm:p-4 bg-m3-success-container/15 font-bold text-m3-on-surface align-top">{row.kalidass}</td>
-                    <td class="p-2.5 sm:p-4 text-m3-on-surface-variant align-top">{row.aggregators}</td>
-                  </tr>
-                ))}
+              <tbody class="text-m3-on-surface">
+                {pilgrimConfig.comparisonRows.map((row, idx) => {
+                  const isLast = idx === pilgrimConfig.comparisonRows.length - 1;
+                  const rowBorder = isLast ? '' : 'border-b border-m3-outline-variant';
+                  return (
+                    <tr class="group bg-m3-surface hover:bg-m3-surface-container-low transition-colors">
+                      <th scope="row" class={`kt-sticky-col bg-m3-surface group-hover:bg-m3-surface-container-low p-2.5 sm:p-4 font-semibold text-left align-top border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors ${rowBorder} ${isLast ? 'rounded-bl-m3-xl' : ''}`}>{row.feature}</th>
+                      <td class={`p-2.5 sm:p-4 bg-m3-success-container/15 font-bold text-m3-on-surface align-top ${rowBorder}`}>{row.kalidass}</td>
+                      <td class={`p-2.5 sm:p-4 text-m3-on-surface-variant align-top ${rowBorder} ${isLast ? 'rounded-br-m3-xl' : ''}`}>{row.aggregators}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
+          </div>
+          <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant md:hidden mt-2">
+            <span>👉 Swipe horizontally to view full comparison</span>
           </div>
         </section>
       )}
@@ -3751,43 +3768,46 @@ Please share availability and confirmed quote.`;
             <h3 class="text-base sm:text-lg font-bold text-m3-on-surface font-heading">
               Why Devotees Prefer a Private Cab Over Train, Bus or Flight to Sabarimalai
             </h3>
-            <div class="overflow-x-auto rounded-m3-xl border border-m3-outline-variant">
-              <table class="w-full text-left text-xs sm:text-sm font-sans border-collapse">
-                <thead class="bg-m3-surface-container text-m3-on-surface-variant font-bold uppercase tracking-wider text-xs">
+            <div role="region" aria-label="Travel Options Comparison to Sabarimalai" tabindex="0" class="overflow-x-auto kt-table-clip-lg rounded-m3-xl border border-m3-outline-variant focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2">
+              <table class="kt-table w-full text-left text-xs sm:text-sm font-sans min-w-[600px]">
+                <thead class="text-m3-on-surface-variant font-bold uppercase tracking-wider text-xs">
                   <tr>
-                    <th class="p-2.5 sm:p-3.5">Travel Option</th>
-                    <th class="p-2.5 sm:p-3.5">Drop Point</th>
-                    <th class="p-2.5 sm:p-3.5">Total Time</th>
-                    <th class="p-2.5 sm:p-3.5">Pilgrim Experience &amp; Practicality</th>
+                    <th scope="col" class="kt-sticky-corner bg-m3-surface-container p-2.5 sm:p-3.5 border-b border-m3-outline-variant border-r border-m3-outline-variant/60 lg:border-r-0 rounded-tl-m3-xl min-w-[155px]">Travel Option</th>
+                    <th scope="col" class="kt-sticky-th bg-m3-surface-container p-2.5 sm:p-3.5 border-b border-m3-outline-variant min-w-[170px]">Drop Point</th>
+                    <th scope="col" class="kt-sticky-th bg-m3-surface-container p-2.5 sm:p-3.5 border-b border-m3-outline-variant whitespace-nowrap">Total Time</th>
+                    <th scope="col" class="kt-sticky-th bg-m3-surface-container p-2.5 sm:p-3.5 border-b border-m3-outline-variant rounded-tr-m3-xl min-w-[230px]">Pilgrim Experience &amp; Practicality</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-m3-outline-variant text-m3-on-surface">
-                  <tr class="bg-m3-success-container/15">
-                    <td class="p-2.5 sm:p-3.5 font-bold">Private Cab / Tempo Traveller (Kalidass)</td>
-                    <td class="p-2.5 sm:p-3.5 font-semibold">Direct to Nilakkal Base Camp (+ Erumeli stop)</td>
-                    <td class="p-2.5 sm:p-3.5 whitespace-nowrap font-semibold">13 – 15 hrs</td>
-                    <td class="p-2.5 sm:p-3.5 font-medium">Doorstep Chennai pickup, safe <em>Irumudi</em> storage, pure-veg halts, flexible darshan pacing, and your cab waits at Nilakkal for the return trip.</td>
+                <tbody class="text-m3-on-surface">
+                  <tr class="group bg-m3-surface hover:bg-m3-surface-container-low transition-colors">
+                    <th scope="row" class="kt-sticky-col bg-m3-surface group-hover:bg-m3-surface-container-low p-2.5 sm:p-3.5 font-bold text-left align-top border-b border-m3-outline-variant border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors">Private Cab / Tempo Traveller (Kalidass)</th>
+                    <td class="p-2.5 sm:p-3.5 bg-m3-success-container/15 font-semibold align-top border-b border-m3-outline-variant">Direct to Nilakkal Base Camp (+ Erumeli stop)</td>
+                    <td class="p-2.5 sm:p-3.5 bg-m3-success-container/15 whitespace-nowrap font-semibold tabular-nums align-top border-b border-m3-outline-variant">13 – 15 hrs</td>
+                    <td class="p-2.5 sm:p-3.5 bg-m3-success-container/15 font-medium align-top border-b border-m3-outline-variant">Doorstep Chennai pickup, safe <em>Irumudi</em> storage, pure-veg halts, flexible darshan pacing, and your cab waits at Nilakkal for the return trip.</td>
                   </tr>
-                  <tr>
-                    <td class="p-2.5 sm:p-3.5 font-semibold">Train (No Direct Station)</td>
-                    <td class="p-2.5 sm:p-3.5">Stops at Chengannur (90 km) or Kottayam (115 km)</td>
-                    <td class="p-2.5 sm:p-3.5 whitespace-nowrap">16 – 19 hrs</td>
-                    <td class="p-2.5 sm:p-3.5 text-m3-on-surface-variant">Heavy Mandala waiting lists, no direct rail access to Sabarimalai, and tiring luggage/<em>Irumudi</em> transfers onto crowded local buses or overpriced station taxis.</td>
+                  <tr class="group bg-m3-surface hover:bg-m3-surface-container-low transition-colors">
+                    <th scope="row" class="kt-sticky-col bg-m3-surface group-hover:bg-m3-surface-container-low p-2.5 sm:p-3.5 font-semibold text-left align-top border-b border-m3-outline-variant border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors">Train (No Direct Station)</th>
+                    <td class="p-2.5 sm:p-3.5 align-top border-b border-m3-outline-variant">Stops at Chengannur (90 km) or Kottayam (115 km)</td>
+                    <td class="p-2.5 sm:p-3.5 whitespace-nowrap tabular-nums align-top border-b border-m3-outline-variant">16 – 19 hrs</td>
+                    <td class="p-2.5 sm:p-3.5 text-m3-on-surface-variant align-top border-b border-m3-outline-variant">Heavy Mandala waiting lists, no direct rail access to Sabarimalai, and tiring luggage/<em>Irumudi</em> transfers onto crowded local buses or overpriced station taxis.</td>
                   </tr>
-                  <tr>
-                    <td class="p-2.5 sm:p-3.5 font-semibold">Public / Private Bus</td>
-                    <td class="p-2.5 sm:p-3.5">Fixed boarding points &amp; rigid schedules</td>
-                    <td class="p-2.5 sm:p-3.5 whitespace-nowrap">15 – 17 hrs</td>
-                    <td class="p-2.5 sm:p-3.5 text-m3-on-surface-variant">Cramped seating for elders, no Erumeli temple stopover, limited luggage space for <em>Irumudi</em>, and no guaranteed wait if darshan queues run late.</td>
+                  <tr class="group bg-m3-surface hover:bg-m3-surface-container-low transition-colors">
+                    <th scope="row" class="kt-sticky-col bg-m3-surface group-hover:bg-m3-surface-container-low p-2.5 sm:p-3.5 font-semibold text-left align-top border-b border-m3-outline-variant border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors">Public / Private Bus</th>
+                    <td class="p-2.5 sm:p-3.5 align-top border-b border-m3-outline-variant">Fixed boarding points &amp; rigid schedules</td>
+                    <td class="p-2.5 sm:p-3.5 whitespace-nowrap tabular-nums align-top border-b border-m3-outline-variant">15 – 17 hrs</td>
+                    <td class="p-2.5 sm:p-3.5 text-m3-on-surface-variant align-top border-b border-m3-outline-variant">Cramped seating for elders, no Erumeli temple stopover, limited luggage space for <em>Irumudi</em>, and no guaranteed wait if darshan queues run late.</td>
                   </tr>
-                  <tr>
-                    <td class="p-2.5 sm:p-3.5 font-semibold">Flight (No Direct Airport)</td>
-                    <td class="p-2.5 sm:p-3.5">Kochi Airport (165 km) + 5-hr ghat cab</td>
-                    <td class="p-2.5 sm:p-3.5 whitespace-nowrap">7 – 9 hrs</td>
-                    <td class="p-2.5 sm:p-3.5 text-m3-on-surface-variant">High seasonal airfare per person for families/groups, strict baggage rules for <em>Irumudi</em>/ghee coconuts, and still requires hiring a separate 5-hour taxi.</td>
+                  <tr class="group bg-m3-surface hover:bg-m3-surface-container-low transition-colors">
+                    <th scope="row" class="kt-sticky-col bg-m3-surface group-hover:bg-m3-surface-container-low p-2.5 sm:p-3.5 font-semibold text-left align-top rounded-bl-m3-xl border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors">Flight (No Direct Airport)</th>
+                    <td class="p-2.5 sm:p-3.5 align-top">Kochi Airport (165 km) + 5-hr ghat cab</td>
+                    <td class="p-2.5 sm:p-3.5 whitespace-nowrap tabular-nums align-top">7 – 9 hrs</td>
+                    <td class="p-2.5 sm:p-3.5 text-m3-on-surface-variant align-top rounded-br-m3-xl">High seasonal airfare per person for families/groups, strict baggage rules for <em>Irumudi</em>/ghee coconuts, and still requires hiring a separate 5-hour taxi.</td>
                   </tr>
                 </tbody>
               </table>
+            </div>
+            <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant lg:hidden">
+              <span>👉 Swipe horizontally to compare all travel options</span>
             </div>
           </div>
 

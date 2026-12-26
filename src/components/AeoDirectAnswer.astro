@@ -43,29 +43,41 @@ const {
     </p>
 
     <!-- SEMANTIC HTML TABLE FOR GOOGLE FEATURED TABLE SNIPPETS -->
-    <div class="overflow-x-auto rounded-xl border border-m3-outline-variant/40 bg-m3-surface-container-lowest shadow-none">
-      <table class="w-full text-left border-collapse text-m3-body-m text-m3-on-surface">
+    <div
+      role="region"
+      aria-labelledby={id}
+      tabindex="0"
+      class="overflow-x-auto rounded-xl border border-m3-outline-variant/40 bg-m3-surface-container-lowest shadow-none focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2"
+    >
+      <table class="kt-table w-full text-left text-m3-body-m text-m3-on-surface">
         <thead>
-          <tr class="bg-m3-surface-container-highest text-m3-label-l border-b border-m3-outline-variant/60">
-            <th class="py-3 px-4 font-semibold">Vehicle Type</th>
-            <th class="py-3 px-4 font-semibold">Seating</th>
-            {columns.map((col) => (
-              <th class="py-3 px-4 font-semibold">{col}</th>
+          <tr class="text-m3-label-l">
+            <th scope="col" class="kt-sticky-corner bg-m3-surface-container-highest py-3 px-4 font-semibold border-b border-m3-outline-variant/60 border-r border-m3-outline-variant/50 md:border-r-0 rounded-tl-xl min-w-[140px]">Vehicle Type</th>
+            <th scope="col" class="kt-sticky-th bg-m3-surface-container-highest py-3 px-4 font-semibold border-b border-m3-outline-variant/60 whitespace-nowrap">Seating</th>
+            {columns.map((col, colIdx) => (
+              <th scope="col" class={`kt-sticky-th bg-m3-surface-container-highest py-3 px-4 font-semibold border-b border-m3-outline-variant/60 whitespace-nowrap ${colIdx === columns.length - 1 ? "rounded-tr-xl" : ""}`}>{col}</th>
             ))}
           </tr>
         </thead>
-        <tbody class="divide-y divide-m3-outline-variant/30 text-m3-body-m">
-          {rows.map((row) => (
-            <tr class="hover:bg-m3-surface-container-low/50 transition-colors">
-              <td class="py-3 px-4 font-medium text-m3-on-surface">{row.vehicle}</td>
-              <td class="py-3 px-4 text-m3-on-surface-variant text-xs sm:text-sm">{row.seating}</td>
-              {columns.map((col) => (
-                <td class="py-3 px-4 font-semibold text-m3-on-surface">{row.rates[col] || "—"}</td>
-              ))}
-            </tr>
-          ))}
+        <tbody class="text-m3-body-m">
+          {rows.map((row, idx) => {
+            const isLast = idx === rows.length - 1;
+            const rowBorder = isLast ? "" : "border-b border-m3-outline-variant/30";
+            return (
+              <tr class="group bg-m3-surface-container-lowest hover:bg-m3-surface-container-low transition-colors">
+                <th scope="row" class={`kt-sticky-col bg-m3-surface-container-lowest group-hover:bg-m3-surface-container-low py-3 px-4 font-medium text-m3-on-surface text-left min-w-[140px] border-r border-m3-outline-variant/40 md:border-r-0 transition-colors ${rowBorder} ${isLast ? "rounded-bl-xl" : ""}`}>{row.vehicle}</th>
+                <td class={`py-3 px-4 text-m3-on-surface-variant text-xs sm:text-sm whitespace-nowrap ${rowBorder}`}>{row.seating}</td>
+                {columns.map((col, colIdx) => (
+                  <td class={`py-3 px-4 font-semibold text-m3-on-surface whitespace-nowrap tabular-nums ${rowBorder} ${isLast && colIdx === columns.length - 1 ? "rounded-br-xl" : ""}`}>{row.rates[col] || "—"}</td>
+                ))}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
+    </div>
+    <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant md:hidden mt-2">
+      <span>👉 Swipe horizontally to compare all rates</span>
     </div>
   </div>
 </section>

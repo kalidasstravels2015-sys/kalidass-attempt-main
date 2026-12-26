@@ -249,12 +249,13 @@ const faqSchema = {
           id="local-table-view"
           role="region"
           aria-label="Local city and hourly packages tariff table"
-          class="hidden md:block md:overflow-x-auto lg:overflow-x-clip rounded-m3-xl shadow-m3-1 border border-m3-outline-variant bg-m3-surface tariff-table-wrap"
+          tabindex="0"
+          class="hidden md:block md:overflow-x-auto lg:overflow-x-clip rounded-m3-xl shadow-m3-1 border border-m3-outline-variant bg-m3-surface tariff-table-wrap focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2"
         >
           <table class="w-full text-sm text-left font-sans border-separate border-spacing-0 tariff-sticky-table">
             <thead class="text-m3-on-surface text-xs font-bold uppercase tracking-wider">
               <tr>
-                <th scope="col" class="px-5 py-4 sticky left-0 z-30 lg:z-25 bg-m3-surface-container-high border-b border-m3-outline-variant rounded-tl-m3-xl tariff-sticky-th">Vehicle Type</th>
+                <th scope="col" class="px-5 py-4 sticky left-0 z-30 lg:z-25 bg-m3-surface-container-high border-b border-m3-outline-variant border-r border-m3-outline-variant/60 lg:border-r-0 rounded-tl-m3-xl tariff-sticky-th">Vehicle Type</th>
                 <th scope="col" class="px-4 py-4 text-center bg-m3-surface-container-high border-b border-m3-outline-variant tariff-sticky-th">5 Hrs / 50 KM</th>
                 <th scope="col" class="px-4 py-4 text-center bg-m3-surface-container-high border-b border-m3-outline-variant tariff-sticky-th">8 Hrs / 80 KM</th>
                 <th scope="col" class="px-4 py-4 text-center bg-m3-surface-container-high border-b border-m3-outline-variant tariff-sticky-th">10 Hrs / 100 KM</th>
@@ -272,9 +273,9 @@ const faqSchema = {
                 <tr
                   id={`local-row-${getVehicleSlug(name)}`}
                   data-vehicle-slug={getVehicleSlug(name)}
-                  class={`scroll-mt-48 transition-colors ${i % 2 === 0 ? "bg-m3-surface hover:bg-m3-surface-container" : "bg-m3-surface-container-lowest hover:bg-m3-surface-container"}`}
+                  class={`group scroll-mt-48 transition-colors ${i % 2 === 0 ? "bg-m3-surface hover:bg-m3-surface-container" : "bg-m3-surface-container-lowest hover:bg-m3-surface-container"}`}
                 >
-                  <td class={`px-5 py-3.5 font-bold text-m3-on-surface sticky left-0 z-10 font-heading ${!isLast ? "border-b border-m3-outline-variant/40" : "rounded-bl-m3-xl"} ${i % 2 === 0 ? "bg-m3-surface" : "bg-m3-surface-container-lowest"}`}>
+                  <th scope="row" class={`px-5 py-3.5 font-bold text-m3-on-surface text-left sticky left-0 z-10 font-heading border-r border-m3-outline-variant/50 lg:border-r-0 shadow-[4px_0_8px_-4px_rgba(15,23,42,0.14)] lg:shadow-none transition-colors group-hover:bg-m3-surface-container ${!isLast ? "border-b border-m3-outline-variant/40" : "rounded-bl-m3-xl"} ${i % 2 === 0 ? "bg-m3-surface" : "bg-m3-surface-container-lowest"}`}>
                     <div class="flex items-center gap-3.5">
                       <div class="w-28 h-20 sm:w-36 sm:h-24 shrink-0 flex items-center justify-center bg-white rounded-m3-md p-1.5 border border-m3-outline-variant/60 overflow-hidden">
                         <img
@@ -292,7 +293,7 @@ const faqSchema = {
                         <span class="text-xs text-m3-on-surface-variant font-semibold block mt-0.5">{meta.capacity}</span>
                       </div>
                     </div>
-                  </td>
+                  </th>
                   <td class={`px-4 py-3.5 text-center font-bold text-m3-on-surface tabular-nums ${!isLast ? "border-b border-m3-outline-variant/40" : ""}`}>
                     ₹{v.local_5hr_pkg ? v.local_5hr_pkg.toLocaleString("en-IN") : "-"}
                   </td>
@@ -456,12 +457,13 @@ const faqSchema = {
           id="outstation-table-view"
           role="region"
           aria-label="Outstation per-kilometer taxi tariff table"
-          class="hidden md:block md:overflow-x-auto lg:overflow-x-clip rounded-m3-xl shadow-m3-1 border border-m3-outline-variant bg-m3-surface tariff-table-wrap"
+          tabindex="0"
+          class="hidden md:block md:overflow-x-auto lg:overflow-x-clip rounded-m3-xl shadow-m3-1 border border-m3-outline-variant bg-m3-surface tariff-table-wrap focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2"
         >
           <table class="w-full text-sm text-left font-sans border-separate border-spacing-0 tariff-sticky-table">
             <thead class="text-m3-on-surface text-xs font-bold uppercase tracking-wider">
               <tr>
-                <th scope="col" class="px-5 py-4 sticky left-0 z-30 lg:z-25 bg-m3-surface-container-high border-b border-m3-outline-variant rounded-tl-m3-xl tariff-sticky-th">Vehicle</th>
+                <th scope="col" class="px-5 py-4 sticky left-0 z-30 lg:z-25 bg-m3-surface-container-high border-b border-m3-outline-variant border-r border-m3-outline-variant/60 lg:border-r-0 rounded-tl-m3-xl tariff-sticky-th">Vehicle</th>
                 <th scope="col" class="px-5 py-4 text-center bg-m3-surface-container-high border-b border-m3-outline-variant tariff-sticky-th">One Way (₹/km)</th>
                 <th scope="col" class="px-5 py-4 text-center bg-m3-surface-container-high border-b border-m3-outline-variant tariff-sticky-th">Round Trip (₹/km)</th>
                 <th scope="col" class="px-5 py-4 text-center bg-m3-surface-container-high border-b border-m3-outline-variant tariff-sticky-th">Min KM / Day</th>
@@ -477,9 +479,9 @@ const faqSchema = {
                 <tr
                   id={`outstation-row-${getVehicleSlug(name)}`}
                   data-vehicle-slug={getVehicleSlug(name)}
-                  class={`scroll-mt-48 transition-colors ${i % 2 === 0 ? "bg-m3-surface hover:bg-m3-surface-container" : "bg-m3-surface-container-lowest hover:bg-m3-surface-container"}`}
+                  class={`group scroll-mt-48 transition-colors ${i % 2 === 0 ? "bg-m3-surface hover:bg-m3-surface-container" : "bg-m3-surface-container-lowest hover:bg-m3-surface-container"}`}
                 >
-                  <td class={`px-5 py-3.5 font-bold text-m3-on-surface sticky left-0 z-10 font-heading ${!isLast ? "border-b border-m3-outline-variant/40" : "rounded-bl-m3-xl"} ${i % 2 === 0 ? "bg-m3-surface" : "bg-m3-surface-container-lowest"}`}>
+                  <th scope="row" class={`px-5 py-3.5 font-bold text-m3-on-surface text-left sticky left-0 z-10 font-heading border-r border-m3-outline-variant/50 lg:border-r-0 shadow-[4px_0_8px_-4px_rgba(15,23,42,0.14)] lg:shadow-none transition-colors group-hover:bg-m3-surface-container ${!isLast ? "border-b border-m3-outline-variant/40" : "rounded-bl-m3-xl"} ${i % 2 === 0 ? "bg-m3-surface" : "bg-m3-surface-container-lowest"}`}>
                     <div class="flex items-center gap-3.5">
                       <div class="w-28 h-20 sm:w-36 sm:h-24 shrink-0 flex items-center justify-center bg-white rounded-m3-md p-1.5 border border-m3-outline-variant/60 overflow-hidden">
                         <img
@@ -497,7 +499,7 @@ const faqSchema = {
                         <span class="text-xs text-m3-on-surface-variant font-semibold block mt-0.5">{meta.capacity}</span>
                       </div>
                     </div>
-                  </td>
+                  </th>
                   <td class={`px-5 py-3.5 text-center font-bold text-m3-on-surface tabular-nums ${!isLast ? "border-b border-m3-outline-variant/40" : ""}`}>₹{v.one_way_rate}</td>
                   <td class={`px-5 py-3.5 text-center font-bold text-m3-on-surface tabular-nums ${!isLast ? "border-b border-m3-outline-variant/40" : ""}`}>₹{v.round_trip_rate}</td>
                   <td class={`px-5 py-3.5 text-center text-m3-on-surface font-medium tabular-nums ${!isLast ? "border-b border-m3-outline-variant/40" : ""}`}>{v.min_km_per_day} km</td>
@@ -818,40 +820,45 @@ const faqSchema = {
             <span>👉 Swipe horizontally to compare full tariff transparency</span>
           </div>
 
-          <div class="overflow-x-auto rounded-xl border border-m3-outline-variant">
-            <table class="w-full text-left text-xs sm:text-sm border-collapse min-w-[540px]">
-              <thead class="bg-m3-surface-container text-m3-on-surface text-xs font-bold uppercase tracking-wider border-b border-m3-outline-variant">
+          <div
+            role="region"
+            aria-label="Kalidass Transparent Tariff vs Hidden-Extra Operators"
+            tabindex="0"
+            class="overflow-x-auto kt-table-clip-lg rounded-xl border border-m3-outline-variant focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2"
+          >
+            <table class="kt-table w-full text-left text-xs sm:text-sm min-w-[560px]">
+              <thead class="text-m3-on-surface text-xs font-bold uppercase tracking-wider">
                 <tr>
-                  <th class="px-4 py-3">Cost Component</th>
-                  <th class="px-4 py-3 text-m3-primary">Kalidass Transparent Tariff</th>
-                  <th class="px-4 py-3 text-m3-on-surface-variant">Typical Aggregators &amp; Bare-Rate Ads</th>
+                  <th scope="col" class="kt-sticky-corner bg-m3-surface-container px-4 py-3 border-b border-m3-outline-variant border-r border-m3-outline-variant/60 lg:border-r-0 rounded-tl-xl min-w-[145px]">Cost Component</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container px-4 py-3 text-m3-primary border-b border-m3-outline-variant min-w-[210px]">Kalidass Transparent Tariff</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container px-4 py-3 text-m3-on-surface-variant border-b border-m3-outline-variant rounded-tr-xl min-w-[200px]">Typical Aggregators &amp; Bare-Rate Ads</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-200">
-                <tr>
-                  <td class="px-4 py-3 font-semibold text-[#111827]">NHAI FASTag Tolls</td>
-                  <td class="px-4 py-3 text-[#111827]">Verified plaza-by-plaza upfront (included on 1-Day tours &amp; airport highway transfers; exact FASTag actuals on multi-day).</td>
-                  <td class="px-4 py-3 text-slate-600">Hidden as "tolls extra" until trip end, often with rounded cash demands.</td>
+              <tbody>
+                <tr class="group bg-white hover:bg-slate-50 transition-colors">
+                  <th scope="row" class="kt-sticky-col bg-white group-hover:bg-slate-50 px-4 py-3 font-semibold text-[#111827] text-left align-top border-b border-slate-200 border-r border-slate-200/80 lg:border-r-0 transition-colors">NHAI FASTag Tolls</th>
+                  <td class="px-4 py-3 text-[#111827] align-top border-b border-slate-200">Verified plaza-by-plaza upfront (included on 1-Day tours &amp; airport highway transfers; exact FASTag actuals on multi-day).</td>
+                  <td class="px-4 py-3 text-slate-600 align-top border-b border-slate-200">Hidden as "tolls extra" until trip end, often with rounded cash demands.</td>
                 </tr>
-                <tr class="bg-slate-50/60">
-                  <td class="px-4 py-3 font-semibold text-[#111827]">Interstate Border Permits (AP, PY, KA, KL, TS)</td>
-                  <td class="px-4 py-3 text-[#111827]">Official Parivahan state permit shown line-by-line upfront &amp; pre-cleared online before rollout.</td>
-                  <td class="px-4 py-3 text-slate-600">Rarely disclosed in initial quote; passengers asked to pay cash at state checkposts.</td>
+                <tr class="group bg-slate-50 hover:bg-slate-100 transition-colors">
+                  <th scope="row" class="kt-sticky-col bg-slate-50 group-hover:bg-slate-100 px-4 py-3 font-semibold text-[#111827] text-left align-top border-b border-slate-200 border-r border-slate-200/80 lg:border-r-0 transition-colors">Interstate Border Permits (AP, PY, KA, KL, TS)</th>
+                  <td class="px-4 py-3 text-[#111827] align-top border-b border-slate-200">Official Parivahan state permit shown line-by-line upfront &amp; pre-cleared online before rollout.</td>
+                  <td class="px-4 py-3 text-slate-600 align-top border-b border-slate-200">Rarely disclosed in initial quote; passengers asked to pay cash at state checkposts.</td>
                 </tr>
-                <tr>
-                  <td class="px-4 py-3 font-semibold text-[#111827]">Chennai Airport (MAA) MLCP Parking</td>
-                  <td class="px-4 py-3 text-[#111827]">Zero-markup official AAI MLCP receipt pass-through shown upfront (₹115 car / ₹345 Tempo / ₹695 Coach).</td>
-                  <td class="px-4 py-3 text-slate-600">Often omitted from quote or billed at flat ₹250–₹500 arbitrary surcharge.</td>
+                <tr class="group bg-white hover:bg-slate-50 transition-colors">
+                  <th scope="row" class="kt-sticky-col bg-white group-hover:bg-slate-50 px-4 py-3 font-semibold text-[#111827] text-left align-top border-b border-slate-200 border-r border-slate-200/80 lg:border-r-0 transition-colors">Chennai Airport (MAA) MLCP Parking</th>
+                  <td class="px-4 py-3 text-[#111827] align-top border-b border-slate-200">Zero-markup official AAI MLCP receipt pass-through shown upfront (₹115 car / ₹345 Tempo / ₹695 Coach).</td>
+                  <td class="px-4 py-3 text-slate-600 align-top border-b border-slate-200">Often omitted from quote or billed at flat ₹250–₹500 arbitrary surcharge.</td>
                 </tr>
-                <tr class="bg-slate-50/60">
-                  <td class="px-4 py-3 font-semibold text-[#111827]">Driver Bata &amp; Surge Pricing</td>
-                  <td class="px-4 py-3 text-[#111827]">Fixed published calendar-day bata (₹500–₹1,100/day) shown upfront. Zero rain, midnight, or festival surge.</td>
-                  <td class="px-4 py-3 text-slate-600">Dynamic 1.5x–2.5x peak surge plus unlisted night-halt or waiting fees.</td>
+                <tr class="group bg-slate-50 hover:bg-slate-100 transition-colors">
+                  <th scope="row" class="kt-sticky-col bg-slate-50 group-hover:bg-slate-100 px-4 py-3 font-semibold text-[#111827] text-left align-top border-b border-slate-200 border-r border-slate-200/80 lg:border-r-0 transition-colors">Driver Bata &amp; Surge Pricing</th>
+                  <td class="px-4 py-3 text-[#111827] align-top border-b border-slate-200">Fixed published calendar-day bata (₹500–₹1,100/day) shown upfront. Zero rain, midnight, or festival surge.</td>
+                  <td class="px-4 py-3 text-slate-600 align-top border-b border-slate-200">Dynamic 1.5x–2.5x peak surge plus unlisted night-halt or waiting fees.</td>
                 </tr>
-                <tr>
-                  <td class="px-4 py-3 font-semibold text-[#111827]">Booking Advance</td>
-                  <td class="px-4 py-3 text-[#111827]">₹500 for cars / ₹1,000 for Tempo &amp; Urbania — 100% deducted from final bill &amp; refundable up to 6h prior.</td>
-                  <td class="px-4 py-3 text-slate-600">Non-refundable convenience fees or 20%–50% upfront lock-in.</td>
+                <tr class="group bg-white hover:bg-slate-50 transition-colors">
+                  <th scope="row" class="kt-sticky-col bg-white group-hover:bg-slate-50 px-4 py-3 font-semibold text-[#111827] text-left align-top rounded-bl-xl border-r border-slate-200/80 lg:border-r-0 transition-colors">Booking Advance</th>
+                  <td class="px-4 py-3 text-[#111827] align-top">₹500 for cars / ₹1,000 for Tempo &amp; Urbania — 100% deducted from final bill &amp; refundable up to 6h prior.</td>
+                  <td class="px-4 py-3 text-slate-600 align-top rounded-br-xl">Non-refundable convenience fees or 20%–50% upfront lock-in.</td>
                 </tr>
               </tbody>
             </table>
@@ -870,7 +877,7 @@ const faqSchema = {
       </section>
 
       <!-- NHAI Toll, State Permit & Multi-City Circuit Reference -->
-      <div class="mb-14 rounded-2xl overflow-hidden border border-m3-outline-variant/60">
+      <div class="mb-14 rounded-2xl overflow-x-clip border border-m3-outline-variant/60">
         <TollAndPermitReference focus="all" />
       </div>
 

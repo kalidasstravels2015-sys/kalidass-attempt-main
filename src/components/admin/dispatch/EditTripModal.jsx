@@ -115,9 +115,9 @@ export default function EditTripModal({ trip, trips = [], onClose, onSave, onDel
     const pickupMs = parseTripPickupTimestampIST(form.pickupDate, form.pickupTime);
     const isPastPickup = pickupMs !== null && Date.now() >= pickupMs;
     const prevStatus = normalizeManifestStatus(trip?.manifestStatus);
-    const movedBackToConfirmed = status === 'Confirmed' && (prevStatus === 'On Trip' || isPastPickup);
-    const nextDisableAutoStart =
-      status === 'Confirmed' ? (isPastPickup || movedBackToConfirmed ? true : false) : false;
+    // Disable auto-start only if explicitly placed back in Confirmed while pickup time has already passed.
+    // Rescheduling to a future pickup time re-enables auto-move to On Trip.
+    const nextDisableAutoStart = status === 'Confirmed' ? isPastPickup : false;
 
     const updatedTrip = {
       ...form,

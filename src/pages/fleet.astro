@@ -1039,64 +1039,109 @@ const schema = {
             Commercial Fleet Specifications Matrix
           </h2>
           <p class="text-xs sm:text-sm text-m3-on-surface-variant font-normal font-sans max-w-2xl mx-auto mt-2">
-            Compare passenger seating, luggage holding capacity, AC configuration, and outstation rates across all 11 vehicles.
+            Compare passenger seating, luggage holding capacity, AC configuration, and outstation rates across all {fleetVehicles.length} vehicles.
           </p>
         </div>
 
-        <div class="bg-white rounded-m3-2xl border border-slate-200/90 shadow-ambient overflow-hidden">
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+        <div class="bg-white rounded-m3-2xl border border-slate-200/90 shadow-ambient">
+          <div
+            role="region"
+            aria-labelledby="fleet-comparison-heading"
+            tabindex="0"
+            class="overflow-x-auto md:max-h-[75vh] md:overflow-y-auto xl:max-h-none xl:overflow-y-visible kt-table-clip-xl rounded-m3-2xl focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2"
+          >
+            <table class="kt-table w-full text-left text-xs sm:text-sm">
+              <caption class="sr-only">
+                Commercial Fleet Specifications Matrix comparing seating, luggage capacity, AC system, per-km rate, minimum distance, and driver bata across all {fleetVehicles.length} Kalidass Travels vehicles
+              </caption>
               <thead>
-                <tr class="bg-slate-900 text-white font-heading text-xs uppercase tracking-wider">
-                  <th scope="col" class="py-3.5 px-4 font-bold">Vehicle Model</th>
-                  <th scope="col" class="py-3.5 px-4 font-bold">Seating</th>
-                  <th scope="col" class="py-3.5 px-4 font-bold">Luggage Capacity</th>
-                  <th scope="col" class="py-3.5 px-4 font-bold">AC System</th>
-                  <th scope="col" class="py-3.5 px-4 font-bold">Rate/KM</th>
-                  <th scope="col" class="py-3.5 px-4 font-bold">Min Distance</th>
-                  <th scope="col" class="py-3.5 px-4 font-bold">Driver Bata</th>
-                  <th scope="col" class="py-3.5 px-4 font-bold text-center">Action</th>
+                <tr class="text-white font-heading text-xs uppercase tracking-wider">
+                  <th scope="col" class="kt-sticky-corner bg-slate-900 py-3.5 px-3.5 font-bold rounded-tl-m3-2xl border-b border-slate-700 border-r border-slate-700/80 xl:border-r-0 min-w-[175px] sm:min-w-[205px] xl:min-w-[215px]">
+                    Vehicle Model
+                  </th>
+                  <th scope="col" class="kt-sticky-th bg-slate-900 py-3.5 px-3 font-bold border-b border-slate-700 whitespace-nowrap">
+                    Seating
+                  </th>
+                  <th scope="col" class="kt-sticky-th bg-slate-900 py-3.5 px-3 font-bold border-b border-slate-700 min-w-[165px]">
+                    Luggage Capacity
+                  </th>
+                  <th scope="col" class="kt-sticky-th bg-slate-900 py-3.5 px-3 font-bold border-b border-slate-700 min-w-[165px]">
+                    AC System
+                  </th>
+                  <th scope="col" class="kt-sticky-th bg-slate-900 py-3.5 px-3 font-bold border-b border-slate-700 text-right whitespace-nowrap">
+                    Rate/KM
+                  </th>
+                  <th scope="col" class="kt-sticky-th bg-slate-900 py-3.5 px-3 font-bold border-b border-slate-700 text-right whitespace-nowrap">
+                    Min Distance
+                  </th>
+                  <th scope="col" class="kt-sticky-th bg-slate-900 py-3.5 px-3 font-bold border-b border-slate-700 text-right whitespace-nowrap">
+                    Driver Bata
+                  </th>
+                  <th scope="col" class="kt-sticky-th bg-slate-900 py-3.5 px-3 font-bold border-b border-slate-700 text-center rounded-tr-m3-2xl whitespace-nowrap">
+                    Action
+                  </th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-200">
-                {fleetVehicles.map((v, idx) => (
-                  <tr class={idx % 2 === 0 ? "bg-white hover:bg-slate-50/80 transition-colors" : "bg-slate-50/50 hover:bg-slate-100/60 transition-colors"}>
-                    <td class="py-3.5 px-4 font-bold text-slate-900 whitespace-nowrap">
-                      <div class="flex items-center gap-2">
-                        <span class="w-1.5 h-1.5 rounded-full bg-m3-primary shrink-0"></span>
-                        <span>{v.name}</span>
-                      </div>
-                    </td>
-                    <td class="py-3.5 px-4 font-semibold text-slate-700 whitespace-nowrap">{v.seats}</td>
-                    <td class="py-3.5 px-4 text-slate-600 max-w-[200px] leading-tight">{v.baggage}</td>
-                    <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">{v.acType}</td>
-                    <td class="py-3.5 px-4 font-black text-slate-950 font-heading whitespace-nowrap">
-                      {v.category === "vintage" ? `₹${(v.event6hRate || v.roundTripRate).toLocaleString("en-IN")} (6h)` : `₹${v.roundTripRate}/km`}
-                    </td>
-                    <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">
-                      {v.category === "vintage" ? `${v.minKm} km / 6h` : `${v.minKm} km/day`}
-                    </td>
-                    <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">
-                      {v.category === "vintage" ? "Chauffeur Incl." : `₹${v.driverBata}/day`}
-                    </td>
-                    <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                      <WhatsAppButton
-                        variant="filled"
-                        size="sm"
-                        href={getWhatsAppQuoteHref(v)}
-                        text="Book on WhatsApp"
-                        ariaLabel={`Book ${v.name} on WhatsApp`}
-                      />
-                    </td>
-                  </tr>
-                ))}
+              <tbody>
+                {fleetVehicles.map((v, idx) => {
+                  const isEven = idx % 2 === 0;
+                  const isLast = idx === fleetVehicles.length - 1;
+                  const rowBg = isEven
+                    ? "bg-white hover:bg-slate-50"
+                    : "bg-slate-50 hover:bg-slate-100";
+                  const stickyBg = isEven
+                    ? "bg-white group-hover:bg-slate-50"
+                    : "bg-slate-50 group-hover:bg-slate-100";
+                  const rowBorder = isLast ? "" : "border-b border-slate-200";
+                  return (
+                    <tr class={`group transition-colors scroll-mt-32 ${rowBg}`}>
+                      <th
+                        scope="row"
+                        class={`kt-sticky-col py-3 px-3.5 font-bold text-slate-900 text-left align-middle leading-snug min-w-[175px] sm:min-w-[205px] xl:min-w-[215px] max-w-[235px] border-r border-slate-200/80 xl:border-r-0 transition-colors ${stickyBg} ${rowBorder} ${isLast ? "rounded-bl-m3-2xl" : ""}`}
+                      >
+                        <div class="flex items-start gap-2">
+                          <span class="w-1.5 h-1.5 rounded-full bg-m3-primary shrink-0 mt-1.5"></span>
+                          <span>{v.name}</span>
+                        </div>
+                      </th>
+                      <td class={`py-3 px-3 font-semibold text-slate-700 whitespace-nowrap align-middle ${rowBorder}`}>
+                        {v.seats}
+                      </td>
+                      <td class={`py-3 px-3 text-slate-600 min-w-[165px] max-w-[215px] leading-snug align-middle ${rowBorder}`}>
+                        {v.baggage}
+                      </td>
+                      <td class={`py-3 px-3 text-slate-600 min-w-[165px] max-w-[215px] leading-snug align-middle ${rowBorder}`}>
+                        {v.acType}
+                      </td>
+                      <td class={`py-3 px-3 font-black text-slate-950 font-heading whitespace-nowrap text-right tabular-nums align-middle ${rowBorder}`}>
+                        {v.category === "vintage" ? `₹${(v.event6hRate || v.roundTripRate).toLocaleString("en-IN")} (6h)` : `₹${v.roundTripRate}/km`}
+                      </td>
+                      <td class={`py-3 px-3 text-slate-600 whitespace-nowrap text-right tabular-nums align-middle ${rowBorder}`}>
+                        {v.category === "vintage" ? `${v.minKm} km / 6h` : `${v.minKm} km/day`}
+                      </td>
+                      <td class={`py-3 px-3 text-slate-600 whitespace-nowrap text-right tabular-nums align-middle ${rowBorder}`}>
+                        {v.category === "vintage" ? "Chauffeur Incl." : `₹${v.driverBata}/day`}
+                      </td>
+                      <td class={`py-3 px-3 text-center whitespace-nowrap align-middle ${rowBorder} ${isLast ? "rounded-br-m3-2xl" : ""}`}>
+                        <WhatsAppButton
+                          variant="filled"
+                          size="sm"
+                          href={getWhatsAppQuoteHref(v)}
+                          text="Book"
+                          className="!px-3.5"
+                          ariaLabel={`Book ${v.name} on WhatsApp`}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         </div>
 
-        <!-- Mobile Swipe Hint -->
-        <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant md:hidden mt-2">
+        <!-- Mobile & Tablet Swipe Hint -->
+        <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant xl:hidden mt-2">
           <span>👉 Swipe horizontally to compare all vehicle specifications</span>
         </div>
       </section>

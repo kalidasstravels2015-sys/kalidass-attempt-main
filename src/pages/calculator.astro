@@ -410,46 +410,64 @@ const serviceSchemas = [
           </p>
         </div>
 
-        <div class="overflow-x-auto rounded-m3-xl shadow-m3-1 border border-m3-outline-variant bg-m3-surface">
-          <table class="w-full text-left font-sans text-xs sm:text-sm">
-            <caption class="sr-only">Official Chennai Taxi Fare Benchmark Rates for 2026</caption>
-            <thead class="bg-m3-surface-container-high text-m3-on-surface text-micro sm:text-xs font-bold uppercase tracking-wider border-b border-m3-outline-variant">
-              <tr>
-                <th scope="col" class="px-4 py-3.5">Vehicle Category</th>
-                <th scope="col" class="px-3 py-3.5 text-center">Capacity</th>
-                <th scope="col" class="px-3 py-3.5 text-center">Airport (MAA) From</th>
-                <th scope="col" class="px-3 py-3.5 text-center">Local (5h / 50km)</th>
-                <th scope="col" class="px-3 py-3.5 text-center">Local (10h / 100km)</th>
-                <th scope="col" class="px-3 py-3.5 text-center">Outstation Per KM</th>
-                <th scope="col" class="px-3 py-3.5 text-center">Driver Bata / Day</th>
-                <th scope="col" class="px-3 py-3.5 text-right">Surge Fee</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-m3-outline-variant/40">
-              {benchmarkFleet.map((row, idx) => {
-                const v = tariffConfig.vehicles[row.key];
-                return (
-                  <tr class={idx % 2 === 1 ? "bg-m3-surface-container-lowest hover:bg-m3-surface-container-low transition-colors" : "hover:bg-m3-surface-container-low transition-colors"}>
-                    <th scope="row" class="px-4 py-3 font-bold text-m3-on-surface flex flex-col">
-                      <span>{row.name}</span>
-                      <span class="text-[10px] text-m3-on-surface-variant font-normal">{row.subtitle}</span>
-                    </th>
-                    <td class="px-3 py-3 text-center text-m3-on-surface-variant">{row.capacity}</td>
-                    <td class="px-3 py-3 text-center font-semibold text-m3-success">{row.airportFlat}</td>
-                    <td class="px-3 py-3 text-center font-semibold">₹{v.local_5hr_pkg.toLocaleString("en-IN")}</td>
-                    <td class="px-3 py-3 text-center font-semibold">₹{v.local_10hr_pkg.toLocaleString("en-IN")}</td>
-                    <td class="px-3 py-3 text-center font-semibold text-m3-primary">₹{v.round_trip_rate} / km</td>
-                    <td class="px-3 py-3 text-center text-m3-on-surface-variant">₹{v.driver_bata} / day</td>
-                    <td class="px-3 py-3 text-right font-bold text-m3-success">₹0 (Zero)</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div class="rounded-m3-xl shadow-m3-1 border border-m3-outline-variant bg-m3-surface">
+          <div
+            role="region"
+            aria-labelledby="fare-matrix-heading"
+            tabindex="0"
+            class="overflow-x-auto md:max-h-[75vh] md:overflow-y-auto xl:max-h-none xl:overflow-y-visible kt-table-clip-xl rounded-m3-xl focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2"
+          >
+            <table class="kt-table w-full text-left font-sans text-xs sm:text-sm">
+              <caption class="sr-only">Official Chennai Taxi Fare Benchmark Rates for 2026</caption>
+              <thead class="text-m3-on-surface text-micro sm:text-xs font-bold uppercase tracking-wider">
+                <tr>
+                  <th scope="col" class="kt-sticky-corner bg-m3-surface-container-high px-4 py-3.5 rounded-tl-m3-xl border-b border-m3-outline-variant border-r border-m3-outline-variant/60 xl:border-r-0 min-w-[160px] sm:min-w-[190px]">Vehicle Category</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3.5 text-center border-b border-m3-outline-variant whitespace-nowrap">Capacity</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3.5 text-center border-b border-m3-outline-variant whitespace-nowrap">Airport (MAA) From</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3.5 text-center border-b border-m3-outline-variant whitespace-nowrap">Local (5h / 50km)</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3.5 text-center border-b border-m3-outline-variant whitespace-nowrap">Local (10h / 100km)</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3.5 text-center border-b border-m3-outline-variant whitespace-nowrap">Outstation Per KM</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3.5 text-center border-b border-m3-outline-variant whitespace-nowrap">Driver Bata / Day</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3.5 text-right rounded-tr-m3-xl border-b border-m3-outline-variant whitespace-nowrap">Surge Fee</th>
+                </tr>
+              </thead>
+              <tbody>
+                {benchmarkFleet.map((row, idx) => {
+                  const v = tariffConfig.vehicles[row.key];
+                  const isOdd = idx % 2 === 1;
+                  const isLast = idx === benchmarkFleet.length - 1;
+                  const rowBg = isOdd
+                    ? "bg-m3-surface-container-lowest hover:bg-m3-surface-container-low"
+                    : "bg-m3-surface hover:bg-m3-surface-container-low";
+                  const stickyBg = isOdd
+                    ? "bg-m3-surface-container-lowest group-hover:bg-m3-surface-container-low"
+                    : "bg-m3-surface group-hover:bg-m3-surface-container-low";
+                  const rowBorder = isLast ? "" : "border-b border-m3-outline-variant/40";
+                  return (
+                    <tr class={`group transition-colors ${rowBg}`}>
+                      <th scope="row" class={`kt-sticky-col px-4 py-3 font-bold text-m3-on-surface text-left align-middle min-w-[160px] sm:min-w-[190px] border-r border-m3-outline-variant/50 xl:border-r-0 transition-colors ${stickyBg} ${rowBorder} ${isLast ? "rounded-bl-m3-xl" : ""}`}>
+                        <div class="flex flex-col">
+                          <span>{row.name}</span>
+                          <span class="text-[10px] text-m3-on-surface-variant font-normal">{row.subtitle}</span>
+                        </div>
+                      </th>
+                      <td class={`px-3 py-3 text-center text-m3-on-surface-variant whitespace-nowrap align-middle ${rowBorder}`}>{row.capacity}</td>
+                      <td class={`px-3 py-3 text-center font-semibold text-m3-success whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>{row.airportFlat}</td>
+                      <td class={`px-3 py-3 text-center font-semibold whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>₹{v.local_5hr_pkg.toLocaleString("en-IN")}</td>
+                      <td class={`px-3 py-3 text-center font-semibold whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>₹{v.local_10hr_pkg.toLocaleString("en-IN")}</td>
+                      <td class={`px-3 py-3 text-center font-semibold text-m3-primary whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>₹{v.round_trip_rate} / km</td>
+                      <td class={`px-3 py-3 text-center text-m3-on-surface-variant whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>₹{v.driver_bata} / day</td>
+                      <td class={`px-3 py-3 text-right font-bold text-m3-success whitespace-nowrap align-middle ${rowBorder} ${isLast ? "rounded-br-m3-xl" : ""}`}>₹0 (Zero)</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
 
-        <!-- Mobile Swipe Hint -->
-        <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant md:hidden mt-2">
+        <!-- Mobile & Tablet Swipe Hint -->
+        <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant xl:hidden mt-2">
           <span>👉 Swipe horizontally to view full benchmark table</span>
         </div>
         <div class="mt-3 flex flex-wrap items-center justify-between text-micro text-m3-on-surface-variant px-1 gap-2">
