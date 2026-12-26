@@ -216,6 +216,20 @@ const categoryHubs: Record<string, {
       "24/7 Breakdown Backup & Doorstep Dispatch"
     ],
     heroImage: "/images/services/corporate.webp"
+  },
+  "innova-hycross-rental-chennai": {
+    slug: "innova-hycross-rental-chennai",
+    title: "Toyota Innova Hycross Rental Chennai (6+1 Hybrid VIP Captain Seats)",
+    category: "Flagship Hybrid MPV",
+    route: "Chennai • Airport, Local & South India",
+    startingPrice: "₹24/km",
+    priceSub: "Round Trip • ₹800 Bata",
+    includes: [
+      "6+1 Hybrid VIP Captain Seats & Dual-Zone Auto AC",
+      "Local 4h ₹3,800 • 8h ₹6,000 • Airport MAA from ₹2,300",
+      "₹500 UPI Advance • 5% GST Billing • Zero Surge"
+    ],
+    heroImage: "/images/fleet/innova-hycross.webp"
   }
 };
 

@@ -33,7 +33,12 @@ export const GET: APIRoute = async () => {
       },
       ac_type: meta.acType,
       best_for: meta.badge,
-      image: meta.image
+      image: meta.image,
+      url: /hycross/i.test(model)
+        ? "https://kalidasstravels.in/services/innova-hycross-rental-chennai/"
+        : /tempo|urbania|mini bus/i.test(model)
+          ? "https://kalidasstravels.in/services/tempo-traveller-rental-chennai/"
+          : "https://kalidasstravels.in/fleet/"
     };
   });
 

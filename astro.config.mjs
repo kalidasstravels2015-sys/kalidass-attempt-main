@@ -39,6 +39,9 @@ export default defineConfig({
     '/careers': '/',
     '/cargo': '/mini-truck-rental-chennai/',
     '/services/bada-dost-i4-goods-delivery': '/mini-truck-rental-chennai/',
+    '/hycross': '/services/innova-hycross-rental-chennai/',
+    '/innova-hycross': '/services/innova-hycross-rental-chennai/',
+    '/innova-hycross-rental-chennai': '/services/innova-hycross-rental-chennai/',
   },
   integrations: [
     tailwind(),
@@ -66,7 +69,10 @@ export default defineConfig({
         !page.endsWith('/services/chennai-to-pondicherry-taxi/') &&
         !page.endsWith('/services/chennai-to-mahabalipuram-taxi/') &&
         !page.endsWith('/cargo/') &&
-        !page.endsWith('/services/bada-dost-i4-goods-delivery/'),
+        !page.endsWith('/services/bada-dost-i4-goods-delivery/') &&
+        page !== 'https://kalidasstravels.in/hycross/' &&
+        page !== 'https://kalidasstravels.in/innova-hycross/' &&
+        page !== 'https://kalidasstravels.in/innova-hycross-rental-chennai/',
       serialize(item) {
         const url = item.url;
         item.lastmod = new Date();
@@ -77,6 +83,7 @@ export default defineConfig({
           url.includes('/services/chennai-airport-taxi/') ||
           url.includes('/services/outstation-cabs/') ||
           url.includes('/services/tempo-traveller-rental-chennai/') ||
+          url.includes('/services/innova-hycross-rental-chennai/') ||
           url.includes('/services/tirupati-package/') ||
           url.includes('/services/kanchipuram-temple-trip/') ||
           url.includes('/services/one-day-chennai-city-tour/') ||

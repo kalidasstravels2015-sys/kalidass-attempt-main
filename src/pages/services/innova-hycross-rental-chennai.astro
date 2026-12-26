@@ -1,0 +1,1249 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Breadcrumbs from '../../components/SEO/Breadcrumbs.astro';
+import FAQAccordion from '../../components/FAQAccordion.astro';
+import GoogleRatingBadge from '../../components/GoogleRatingBadge.astro';
+import Reviews from '../../components/Reviews.astro';
+import WhatsAppButton from '../../components/WhatsAppButton.astro';
+import BookingEngine from '../../components/BookingEngine.jsx';
+import tariffConfig from '../../data/tariff_config.json';
+import { computeOutstationRoundTripEstimate } from '../../utils/outstationFareHelper.js';
+import { calculateAirportTransferFare } from '../../utils/airportTransferFare.js';
+import { buildWhatsAppUrl, WHATSAPP_CONFIG } from '../../utils/whatsapp';
+import {
+  ShieldCheck,
+  CheckCircle2,
+  XCircle,
+  Users,
+  Luggage,
+  Wind,
+  Sparkles,
+  Plane,
+  Building2,
+  Compass,
+  Clock,
+  Receipt,
+  CreditCard,
+  Car,
+} from 'lucide-react';
+
+const fmtInr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
+
+// Canonical SSOT vehicle configs
+const vehicles = tariffConfig.vehicles as Record<string, any>;
+const hycrossCfg = vehicles['Innova Hycross'];
+const crystaCfg = vehicles['Innova Crysta'];
+const innovaCfg = vehicles['Innova'];
+const airportSlabs = (tariffConfig as any).airport_tariffs?.city_vehicle_slabs || {};
+const hycrossAirportBase = Number(airportSlabs['Innova Hycross']?.base_fare || 2300);
+const hycrossAirportExtraKm = Number(airportSlabs['Innova Hycross']?.extra_km_rate || 48);
+const crystaAirportBase = Number(airportSlabs['Innova Crysta']?.base_fare || 2000);
+const innovaAirportBase = Number(airportSlabs['Innova']?.base_fare || 1750);
+
+const hycrossRtRate = Number(hycrossCfg.round_trip_rate || 24);
+const hycrossOwRate = Number(hycrossCfg.one_way_rate || 27);
+const hycrossMinKm = Number(hycrossCfg.min_km_per_day || 250);
+const hycrossMinDropKm = Number(hycrossCfg.min_drop_km || 130);
+const hycrossBata = Number(hycrossCfg.driver_bata || 800);
+const hycrossDay1Min = hycrossMinKm * hycrossRtRate + hycrossBata;
+const hycrossOwMin = hycrossMinDropKm * hycrossOwRate + hycrossBata;
+
+const heroImage = '/images/fleet/innova-hycross.webp';
+const canonicalURL = 'https://kalidasstravels.in/services/innova-hycross-rental-chennai/';
+const title = `Toyota Innova Hycross Rental Chennai — ₹${hycrossRtRate}/km Outstation & Local | Kalidass Travels`;
+const description = `Book chauffeur-driven Toyota Innova Hycross (6+1 Hybrid VIP Captain Seats) in Chennai from ₹${hycrossRtRate}/km Round Trip, ₹${hycrossOwRate}/km One-Way Drop, local 4h/40km at ${fmtInr(hycrossCfg.local_4hr_pkg)}, 8h/80km at ${fmtInr(hycrossCfg.local_8hr_pkg)}, and MAA airport transfers from ${fmtInr(hycrossAirportBase)}. ₹500 UPI advance.`;
+const keywords = 'innova hycross rental chennai, toyota innova hycross on rent in chennai, innova hycross cab booking chennai, innova hycross airport taxi chennai, innova hycross outstation fare chennai, innova hycross with driver chennai, innova hycross vs crysta rental chennai, hybrid captain seat car rental chennai, vip corporate car rental chennai';
+
+const breadcrumbItems = [
+  { name: 'Home', item: '/' },
+  { name: 'Fleet', item: '/fleet/' },
+  { name: 'Innova Hycross Rental Chennai', item: '/services/innova-hycross-rental-chennai/' },
+];
+
+// BookingEngine vehicle list with Innova Hycross placed FIRST for immediate visibility on mobile & desktop
+const hycrossFirstFleet = [
+  {
+    key: 'Innova Hycross',
+    altKeys: ['Hycross', 'Toyota Innova Hycross', 'Toyota Hycross', 'Innova Hycross (6+1)'],
+    name: 'Hycross',
+    fullName: 'Toyota Innova Hycross (6+1 Captain Seats)',
+    seats: 6,
+    bags: 5,
+    paxLabel: '6 Seats',
+    capacityLabel: '6 Seats + 5 Bags',
+    sizeTag: 'Hybrid VIP 6S',
+    image: '/images/fleet/innova-hycross.webp',
+    category: 'muv',
+    airportMultiplier: 2.42,
+    airportMinFare: hycrossAirportBase,
+  },
+  {
+    key: 'Innova Crysta',
+    name: 'Crysta',
+    fullName: 'Toyota Innova Crysta (7+1)',
+    seats: 7,
+    bags: 5,
+    paxLabel: '7 Seats',
+    capacityLabel: '7 Seats + 5 Bags',
+    sizeTag: 'Premium SUV 7S',
+    image: '/images/fleet/innova-crysta.webp',
+    category: 'muv',
+    airportMultiplier: 2.11,
+    airportMinFare: crystaAirportBase,
+  },
+  {
+    key: 'Innova',
+    name: 'Innova',
+    fullName: 'Toyota Innova (7+1)',
+    seats: 7,
+    bags: 4,
+    paxLabel: '7 Seats',
+    capacityLabel: '7 Seats + 4 Bags',
+    sizeTag: 'Large SUV 7S',
+    image: '/images/fleet/toyota-innova.webp',
+    category: 'muv',
+    airportMultiplier: 1.84,
+    airportMinFare: innovaAirportBase,
+  },
+  {
+    key: 'Kia Carens',
+    altKeys: ['Carens', 'Kia Carens (6+1)'],
+    name: 'Carens',
+    fullName: 'Kia Carens (6+1 Captain Seats)',
+    seats: 6,
+    bags: 4,
+    paxLabel: '6 Seats',
+    capacityLabel: '6 Seats + 4 Bags',
+    sizeTag: 'Exec MPV 6S',
+    image: '/images/fleet/kia-carens.webp',
+    category: 'suv',
+    airportMultiplier: 1.58,
+    airportMinFare: 1500,
+  },
+  {
+    key: 'Maruti Ertiga',
+    name: 'Ertiga',
+    fullName: 'Maruti Ertiga / XL6 (6+1)',
+    seats: 6,
+    bags: 3,
+    paxLabel: '6 Seats',
+    capacityLabel: '6 Seats + 3 Bags',
+    sizeTag: 'Family SUV 6S',
+    image: '/images/fleet/maruti-ertiga.webp',
+    category: 'suv',
+    airportMultiplier: 1.47,
+    airportMinFare: 1400,
+  },
+  {
+    key: 'Swift Dzire',
+    name: 'Sedan',
+    fullName: 'Swift Dzire / Etios (4+1)',
+    seats: 4,
+    bags: 2,
+    paxLabel: '4 Seats',
+    capacityLabel: '4 Seats + 2 Bags',
+    sizeTag: 'Sedan 4S',
+    image: '/images/fleet/swift-dzire.webp',
+    category: 'sedan',
+    airportMultiplier: 1.0,
+    airportMinFare: 950,
+  },
+];
+
+// Core Hycross Rate Card Rows (100% synced from tariff_config.json)
+const tariffRows = [
+  {
+    mode: 'Outstation Round Trip',
+    baseFare: `₹${hycrossRtRate} / km`,
+    included: `Min. ${hycrossMinKm} km/day + ${fmtInr(hycrossBata)}/day bata (${fmtInr(hycrossDay1Min)}/day min)`,
+    extra: `₹${hycrossRtRate}/km • Tolls, permit & parking actuals`,
+    advance: '₹500 UPI',
+    bestFor: 'Family tours, Tirupati, Pondicherry, hill stations & multi-day trips',
+  },
+  {
+    mode: 'Outstation One-Way Drop',
+    baseFare: `₹${hycrossOwRate} / km`,
+    included: `Min. ${hycrossMinDropKm} km + ${fmtInr(hycrossBata)} bata (from ${fmtInr(hycrossOwMin)})`,
+    extra: `₹${hycrossOwRate}/km • Tolls, permit & parking actuals`,
+    advance: '₹500 UPI',
+    bestFor: 'Point-to-point drops to Bangalore, Pondicherry, Vellore & Trichy',
+  },
+  {
+    mode: 'Chennai Local — 4 Hrs / 40 km',
+    baseFare: fmtInr(hycrossCfg.local_4hr_pkg),
+    included: '4 Hours / 40 km (Car, Fuel & Chauffeur Inc.)',
+    extra: `₹${hycrossCfg.extra_km_rate}/km • ₹${hycrossCfg.extra_hr_rate}/hr`,
+    advance: '₹500 UPI',
+    bestFor: 'CXO meetings, consulate visits & VIP hotel transfers',
+  },
+  {
+    mode: 'Chennai Local — 5 Hrs / 50 km',
+    baseFare: fmtInr(hycrossCfg.local_5hr_pkg),
+    included: '5 Hours / 50 km (Car, Fuel & Chauffeur Inc.)',
+    extra: `₹${hycrossCfg.extra_km_rate}/km • ₹${hycrossCfg.extra_hr_rate}/hr`,
+    advance: '₹500 UPI',
+    bestFor: 'Half-day corporate visits & wedding family errands',
+  },
+  {
+    mode: 'Chennai Local — 8 Hrs / 80 km',
+    baseFare: fmtInr(hycrossCfg.local_8hr_pkg),
+    included: '8 Hours / 80 km (Car, Fuel & Chauffeur Inc.)',
+    extra: `₹${hycrossCfg.extra_km_rate}/km • ₹${hycrossCfg.extra_hr_rate}/hr`,
+    advance: '₹500 UPI',
+    bestFor: 'Full business day, client roadshows & city sightseeing',
+  },
+  {
+    mode: 'Chennai Local — 10 Hrs / 100 km',
+    baseFare: fmtInr(hycrossCfg.local_10hr_pkg),
+    included: '10 Hours / 100 km (Car, Fuel & Chauffeur Inc.)',
+    extra: `₹${hycrossCfg.extra_km_rate}/km • ₹${hycrossCfg.extra_hr_rate}/hr`,
+    advance: '₹500 UPI',
+    bestFor: 'OMR / Sriperumbudur plant visits & extended city schedule',
+  },
+  {
+    mode: 'Chennai Local — 12 Hrs / 120 km',
+    baseFare: fmtInr(hycrossCfg.local_12hr_pkg),
+    included: '12 Hours / 120 km (Car, Fuel & Chauffeur Inc.)',
+    extra: `₹${hycrossCfg.extra_km_rate}/km • ₹${hycrossCfg.extra_hr_rate}/hr`,
+    advance: '₹500 UPI',
+    bestFor: 'Full-day weddings, NRI family visits & Mahabalipuram day trips',
+  },
+  {
+    mode: 'Chennai Airport (MAA) Transfer',
+    baseFare: `From ${fmtInr(hycrossAirportBase)}`,
+    included: `Up to 15 km • Drop: ₹0 parking • Pickup: +₹115 AAI MLCP`,
+    extra: `₹${hycrossAirportExtraKm}/extra km beyond 15 km`,
+    advance: '₹500 UPI',
+    bestFor: 'T1, T2 & T4 VIP arrival pickups & doorstep airport drops',
+  },
+];
+
+// Local Hourly Quick Cards (interactive — select package straight in BookingEngine)
+const localPackageCards = [
+  {
+    key: 'local_4hr_pkg',
+    label: '4 Hrs / 40 km',
+    price: Number(hycrossCfg.local_4hr_pkg),
+    tag: 'Quick Executive',
+    note: 'Best for meetings, airport wait & quick city stops',
+  },
+  {
+    key: 'local_8hr_pkg',
+    label: '8 Hrs / 80 km',
+    price: Number(hycrossCfg.local_8hr_pkg),
+    tag: 'Most Popular',
+    note: 'Full corporate workday, hospital visits or family shopping',
+  },
+  {
+    key: 'local_12hr_pkg',
+    label: '12 Hrs / 120 km',
+    price: Number(hycrossCfg.local_12hr_pkg),
+    tag: 'Full Day / Wedding',
+    note: 'Weddings, receptions, NRI tours & multi-stop Chennai itinerary',
+  },
+];
+
+// Chennai Airport (MAA) Zone-Wise Hycross Fares (100% computed via calculateAirportTransferFare)
+const airportZones = [
+  { label: 'South Chennai (Guindy, Velachery, Tambaram, Medavakkam)', destText: 'Velachery', km: 12, range: '4–15 km' },
+  { label: 'Central Chennai (T. Nagar, Adyar, Egmore, Nungambakkam)', destText: 'T. Nagar', km: 17, range: '14–21 km' },
+  { label: 'OMR IT Corridor (Perungudi, Sholinganallur, Navalur, Siruseri)', destText: 'Sholinganallur', km: 22, range: '16–31 km' },
+  { label: 'ECR Coastal Resorts (Neelankarai, Akkarai, Muttukadu, Kovalam)', destText: 'Akkarai', km: 28, range: '18–39 km' },
+  { label: 'North & West Chennai (Anna Nagar, Porur, Ambattur)', destText: 'Ambattur', km: 28, range: '12–34 km' },
+  { label: 'Sriperumbudur & Oragadam Industrial SIPCOT', destText: 'Sriperumbudur', km: 36, range: '36–42 km' },
+].map((z) => {
+  const drop = calculateAirportTransferFare({
+    vehicleKey: 'Innova Hycross',
+    destText: z.destText,
+    passengerKm: z.km as any,
+    includeAirportParking: false,
+    tariffConfig,
+  });
+  const pickup = calculateAirportTransferFare({
+    vehicleKey: 'Innova Hycross',
+    destText: z.destText,
+    passengerKm: z.km as any,
+    includeAirportParking: true,
+    tariffConfig,
+  });
+  return {
+    ...z,
+    dropFare: drop.totalFare,
+    pickupFare: pickup.totalFare,
+    parkingFee: pickup.airportParking || 115,
+  };
+});
+
+// Popular Outstation Routes from Chennai in Innova Hycross (100% computed from SSOT)
+const outstationRoutes = [
+  { label: 'Chennai → Mahabalipuram & ECR', query: 'Mahabalipuram', days: 1, note: '1-Day • Tolls & Bata Inc.' },
+  { label: 'Chennai → Kanchipuram Temples', query: 'Kanchipuram', days: 1, note: '1-Day • Tolls & Bata Inc.' },
+  { label: 'Chennai → Vellore Golden Temple', query: 'Vellore', days: 1, note: '1-Day • Tolls & Bata Inc.' },
+  { label: 'Chennai → Tirupati Balaji', query: 'Tirupati', days: 1, note: '1-Day • AP Permit, Tolls & Bata Inc.' },
+  { label: 'Chennai → Pondicherry & Auroville', query: 'Pondicherry', days: 1, note: '1-Day • PY Permit, Tolls & Bata Inc.' },
+  { label: 'Chennai → Thiruvannamalai', query: 'Thiruvannamalai', days: 1, note: '1-Day • Tolls & Bata Inc.' },
+  { label: 'Chennai → Yelagiri Hills', query: 'Yelagiri', days: 2, note: '2 Days • Hill Charge, Est. Tolls & Bata Inc.' },
+  { label: 'Chennai → Kumbakonam Navagraha', query: 'Navagraha', days: 2, note: '2 Days • Est. Tolls & Bata Inc.' },
+  { label: 'Chennai → Yercaud Hills', query: 'Yercaud', days: 2, note: '2 Days • Hill Charge, Est. Tolls & Bata Inc.' },
+  { label: 'Chennai → Bangalore', query: 'Bangalore', days: 2, note: '2 Days • KA Permit, Est. Tolls & Bata Inc.' },
+  { label: 'Chennai → Madurai', query: 'Madurai', days: 2, note: '2 Days • Est. Tolls & Bata Inc.' },
+  { label: 'Chennai → Kodaikanal', query: 'Kodaikanal', days: 3, note: '3 Days • Hill Charge, Est. Tolls & Bata Inc.' },
+  { label: 'Chennai → Ooty', query: 'Ooty', days: 3, note: '3 Days • Hill Charge, Est. Tolls & Bata Inc.' },
+  { label: 'Chennai → Munnar', query: 'Munnar', days: 3, note: '3 Days • KL Permit, Hill Charge & Bata Inc.' },
+]
+  .map((r) => {
+    const est = computeOutstationRoundTripEstimate({
+      destinationText: r.query,
+      vehicleKey: 'hycross',
+      days: r.days,
+      tariffConfig,
+    });
+    if (!est) return null;
+    return {
+      ...r,
+      billedKm: est.billedKm,
+      totalFare: est.totalFare,
+      estimatedToll: est.estimatedToll,
+      statePermit: est.statePermit,
+      hillCharge: est.hillCharge,
+    };
+  })
+  .filter((x): x is NonNullable<typeof x> => Boolean(x));
+
+// Innova Hycross vs Innova Crysta vs Toyota Innova Comparison Matrix
+const comparisonRows = [
+  {
+    feature: 'Seating & Cabin Layout',
+    hycross: '6 Passengers (2nd-Row VIP Captain Seats)',
+    crysta: '7 Passengers (Captain / Bench)',
+    innova: '7 Passengers (Standard 3-Row)',
+  },
+  {
+    feature: 'Luggage Capacity',
+    hycross: '5 Large Suitcases + Handbags',
+    crysta: '5 Large Suitcases + Handbags',
+    innova: '4 Large Suitcases + Handbags',
+  },
+  {
+    feature: 'Chassis & Ride Quality',
+    hycross: 'TNGA-C Monocoque Hybrid — Ultra-smooth, car-like ride with minimal body roll',
+    crysta: 'Body-on-Frame Diesel — Plush executive ride, strong hill torque',
+    innova: 'Body-on-Frame Diesel — Proven rugged highway comfort',
+  },
+  {
+    feature: 'Cabin Noise & AC',
+    hycross: 'Whisper-quiet hybrid drive • Dual-zone auto AC + rear roof vents',
+    crysta: 'Quiet insulated diesel cabin • Multi-zone auto climate control',
+    innova: 'Dual AC with roof louvers across all 3 rows',
+  },
+  {
+    feature: 'Outstation Round Trip',
+    hycross: `₹${hycrossRtRate}/km (Min ${hycrossMinKm} km/day)`,
+    crysta: `₹${crystaCfg.round_trip_rate}/km (Min ${crystaCfg.min_km_per_day} km/day)`,
+    innova: `₹${innovaCfg.round_trip_rate}/km (Min ${innovaCfg.min_km_per_day} km/day)`,
+  },
+  {
+    feature: 'Outstation One-Way Drop',
+    hycross: `₹${hycrossOwRate}/km (Min ${hycrossMinDropKm} km)`,
+    crysta: `₹${crystaCfg.one_way_rate}/km (Min ${crystaCfg.min_drop_km} km)`,
+    innova: `₹${innovaCfg.one_way_rate}/km (Min ${innovaCfg.min_drop_km} km)`,
+  },
+  {
+    feature: 'Driver Bata (Outstation)',
+    hycross: `${fmtInr(hycrossBata)} / calendar day`,
+    crysta: `${fmtInr(crystaCfg.driver_bata)} / calendar day`,
+    innova: `${fmtInr(innovaCfg.driver_bata)} / calendar day`,
+  },
+  {
+    feature: 'Local 4h / 8h / 12h',
+    hycross: `${fmtInr(hycrossCfg.local_4hr_pkg)} / ${fmtInr(hycrossCfg.local_8hr_pkg)} / ${fmtInr(hycrossCfg.local_12hr_pkg)}`,
+    crysta: `${fmtInr(crystaCfg.local_4hr_pkg)} / ${fmtInr(crystaCfg.local_8hr_pkg)} / ${fmtInr(crystaCfg.local_12hr_pkg)}`,
+    innova: `${fmtInr(innovaCfg.local_4hr_pkg)} / ${fmtInr(innovaCfg.local_8hr_pkg)} / ${fmtInr(innovaCfg.local_12hr_pkg)}`,
+  },
+  {
+    feature: 'Airport Transfer (MAA)',
+    hycross: `From ${fmtInr(hycrossAirportBase)}`,
+    crysta: `From ${fmtInr(crystaAirportBase)}`,
+    innova: `From ${fmtInr(innovaAirportBase)}`,
+  },
+  {
+    feature: 'Best Choice For',
+    hycross: 'CXO airport pickups, VIP weddings, elders & fatigue-free highway luxury',
+    crysta: '7-member families, corporate visits & steep hill drives (Ooty/Kodaikanal)',
+    innova: 'Budget-friendly 7-seater family pilgrimages & long multi-day tours',
+  },
+];
+
+// 4-Card Use Case Grid (Static 4-card micro-grid per RULES.md §6)
+const useCases = [
+  {
+    icon: 'plane',
+    title: 'CXO & NRI Airport Pickups (MAA)',
+    desc: `Direct terminal pickups from T1, T2 & T4 starting at ${fmtInr(hycrossAirportBase)} (+ ₹115 official AAI MLCP receipt on pickups). Quiet hybrid cabin lets guests take calls on the way to OMR, Guindy or ITC Grand Chola.`,
+  },
+  {
+    icon: 'building',
+    title: 'Corporate Delegations & Roadshows',
+    desc: `Flexible 4h/40km (${fmtInr(hycrossCfg.local_4hr_pkg)}), 8h/80km (${fmtInr(hycrossCfg.local_8hr_pkg)}) and 12h/120km (${fmtInr(hycrossCfg.local_12hr_pkg)}) packages with uniformed yellow-board chauffeur and 5% GST invoice.`,
+  },
+  {
+    icon: 'sparkles',
+    title: 'VIP Weddings & Family Convoy',
+    desc: 'Pearl-white flagship presence with plush 2nd-row captain chairs and easy step-in height for senior family members. Pairs seamlessly with our vintage bridal cars or Tempo Travellers.',
+  },
+  {
+    icon: 'compass',
+    title: 'Long South India Family Tours',
+    desc: 'Monocoque TNGA-C suspension reduces highway bounce and motion sickness on 300–1,000 km family drives to Tirupati, Pondicherry, Bangalore, Coorg, Ooty and Munnar.',
+  },
+];
+
+const inclusionsList = [
+  'Commercial yellow-board Toyota Innova Hycross AC (6+1 VIP Captain Seats)',
+  'Experienced, police-verified chauffeur with highway & city familiarity',
+  'Fuel included across all local hourly, airport & outstation per-km trips',
+  'Driver allowance (bata) included in local hourly & Chennai airport transfers',
+  '1-day fixed tour estimates include highway FASTag tolls & applicable state permits',
+  'Proper 5% GST tax invoice available on request for corporate & wedding bookings',
+];
+
+const exclusionsList = [
+  'Toll plaza FASTag slips & interstate permits on open per-km outstation trips (billed at actuals)',
+  'Venue, temple, hotel or mall parking slips (paid at actual printed receipt)',
+  'Airport MLCP parking on MAA arrival pickups (₹115 official AAI receipt; ₹0 on airport drops)',
+  'Outstation driver bata (₹800 per calendar day, Midnight to Midnight)',
+  'Hill / ghat driving surcharge (₹600 flat per trip) on Ooty, Kodaikanal, Yercaud, Yelagiri & Munnar',
+  'Self-drive is not offered — all Innova Hycross rentals are 100% chauffeur-driven',
+];
+
+const faqs = [
+  {
+    q: 'What is the Toyota Innova Hycross rental rate per km in Chennai?',
+    a: `Kalidass Travels charges ₹${hycrossRtRate}/km for Outstation Round Trips (minimum ${hycrossMinKm} km per calendar day + ${fmtInr(hycrossBata)}/day driver bata = ${fmtInr(hycrossDay1Min)}/day minimum) and ₹${hycrossOwRate}/km for One-Way Drops (minimum ${hycrossMinDropKm} km + ${fmtInr(hycrossBata)} bata). Local Chennai hourly packages are ${fmtInr(hycrossCfg.local_4hr_pkg)} (4h/40km), ${fmtInr(hycrossCfg.local_5hr_pkg)} (5h/50km), ${fmtInr(hycrossCfg.local_8hr_pkg)} (8h/80km), ${fmtInr(hycrossCfg.local_10hr_pkg)} (10h/100km), and ${fmtInr(hycrossCfg.local_12hr_pkg)} (12h/120km), with extra usage at ₹${hycrossCfg.extra_km_rate}/km and ₹${hycrossCfg.extra_hr_rate}/hr.`,
+  },
+  {
+    q: 'How is Innova Hycross different from Innova Crysta for rental?',
+    a: `The Innova Hycross is built on a modern TNGA-C monocoque hybrid platform rather than the body-on-frame diesel chassis of the Innova Crysta. This gives the Hycross noticeably softer, car-like ride comfort, less lateral body roll, and a whisper-quiet cabin in city traffic. The Hycross is configured as a 6+1 VIP Captain Seat MPV (₹${hycrossRtRate}/km RT, ${fmtInr(hycrossBata)} bata), while the Innova Crysta carries up to 7 passengers (₹${crystaCfg.round_trip_rate}/km RT, ${fmtInr(crystaCfg.driver_bata)} bata).`,
+  },
+  {
+    q: 'How many passengers and suitcases fit comfortably in the Innova Hycross?',
+    a: 'Our commercial Innova Hycross is configured as 6+1 (6 passengers + 1 chauffeur) with plush 2nd-row captain seats and a flat-floor rear luggage area. It comfortably fits 4 to 6 passengers with up to 5 large suitcases plus cabin handbags. For 7 passengers with heavy luggage, we recommend our 7+1 Innova Crysta or 12-Seater Tempo Traveller.',
+  },
+  {
+    q: 'Is Toyota Innova Hycross available for one-way outstation drops from Chennai?',
+    a: `Yes. Because the Innova Hycross is a 6+1 passenger car (within the ≤7-seater eligibility rule), both Outstation Round Trips (₹${hycrossRtRate}/km) and One-Way Drops (₹${hycrossOwRate}/km, minimum ${hycrossMinDropKm} km + ${fmtInr(hycrossBata)} driver bata) are available from Chennai to Bangalore, Pondicherry, Vellore, Trichy, Coimbatore, and Madurai.`,
+  },
+  {
+    q: 'How much does an Innova Hycross Chennai Airport (MAA) pickup or drop cost?',
+    a: `Chennai Airport (MAA) transfers in a Toyota Innova Hycross start at ${fmtInr(hycrossAirportBase)} for drops up to 15 km (₹0 airport parking) and ${fmtInr(hycrossAirportBase + 115)} for arrival pickups (includes the ₹115 official AAI MLCP parking pass-through). Beyond 15 km, extra distance is billed at ₹${hycrossAirportExtraKm}/km with zero night or rain surge.`,
+  },
+  {
+    q: 'Can I rent the Innova Hycross for self-drive without a driver in Chennai?',
+    a: 'No. All Kalidass Travels vehicles, including our Toyota Innova Hycross, are strictly 100% chauffeur-driven commercial yellow-board rentals with verified professional drivers and full commercial insurance.',
+  },
+  {
+    q: 'What is the booking advance, cancellation, and payment policy?',
+    a: 'A ₹500 booking advance via official UPI (saravn.appu@okhdfcbank — Saravanan K) locks your Innova Hycross and chauffeur. The ₹500 is 100% deducted from your final bill and is 100% refundable if cancelled 6+ hours before pickup. Direct UPI and Cash carry 0% extra fee. You can also pay via Razorpay online link using Credit/Debit Card & Card EMI (~2.5% gateway fee at actuals) or Pay Later (Amazon Pay Later, Simpl, LazyPay) & Bajaj Finserv Cardless EMI (~3.5% gateway fee at actuals).',
+  },
+  {
+    q: 'Are GST invoices provided for corporate Innova Hycross bookings?',
+    a: 'Yes. We issue compliant 5% GST tax invoices (GSTIN: 33COVPM0531D1Z4) with itemized trip sheets, odometer logs, and FASTag/parking receipts for corporate IT teams, hotels, and executive delegations.',
+  },
+];
+
+// Unified Schema.org Graph Nodes (Merged by Layout.astro into a single @graph)
+const serviceSchema = {
+  '@type': 'Service',
+  '@id': `${canonicalURL}#service`,
+  mainEntityOfPage: { '@id': `${canonicalURL}#webpage` },
+  name: 'Toyota Innova Hycross Rental in Chennai (6+1 Hybrid VIP Captain Seats)',
+  serviceType: 'Toyota Innova Hycross Car Rental, VIP Airport Taxi, Executive Chauffeur Cab, Outstation Hybrid MPV Rental',
+  description,
+  url: canonicalURL,
+  image: `https://kalidasstravels.in${heroImage}`,
+  provider: { '@id': 'https://kalidasstravels.in/#localbusiness' },
+  areaServed: [
+    { '@type': 'City', name: 'Chennai' },
+    { '@type': 'Airport', name: 'Chennai International Airport (MAA)', iataCode: 'MAA' },
+    { '@type': 'AdministrativeArea', name: 'Tamil Nadu' },
+    { '@type': 'AdministrativeArea', name: 'Puducherry' },
+    { '@type': 'AdministrativeArea', name: 'Andhra Pradesh' },
+    { '@type': 'AdministrativeArea', name: 'Karnataka' },
+    { '@type': 'AdministrativeArea', name: 'Kerala' },
+  ],
+  hasOfferCatalog: {
+    '@type': 'OfferCatalog',
+    '@id': `${canonicalURL}#catalog`,
+    name: 'Toyota Innova Hycross Chennai Rental Tariff Catalog (2026)',
+    itemListElement: [
+      {
+        '@type': 'Offer',
+        name: 'Toyota Innova Hycross Outstation Round Trip (₹24/km)',
+        description: `Chauffeur-driven Toyota Innova Hycross 6+1 Hybrid VIP Captain Seats at ₹${hycrossRtRate}/km (min ${hycrossMinKm} km/day + ${fmtInr(hycrossBata)}/day bata).`,
+        price: String(hycrossDay1Min),
+        priceCurrency: 'INR',
+        priceValidUntil: '2027-12-31',
+        availability: 'https://schema.org/InStock',
+        url: `${canonicalURL}#hycross-tariff`,
+        seller: { '@id': 'https://kalidasstravels.in/#localbusiness' },
+        priceSpecification: {
+          '@type': 'UnitPriceSpecification',
+          price: String(hycrossRtRate),
+          priceCurrency: 'INR',
+          unitCode: 'KMT',
+          unitText: 'KM',
+        },
+        itemOffered: {
+          '@type': 'Car',
+          name: 'Toyota Innova Hycross (6+1 Hybrid VIP Captain Seats)',
+          brand: { '@type': 'Brand', name: 'Toyota' },
+          model: 'Innova Hycross',
+          bodyType: 'MPV',
+          seatingCapacity: 6,
+          image: `https://kalidasstravels.in${heroImage}`,
+        },
+      },
+      {
+        '@type': 'Offer',
+        name: 'Toyota Innova Hycross Outstation One-Way Drop (₹27/km)',
+        description: `One-way outstation drop in Toyota Innova Hycross at ₹${hycrossOwRate}/km (min ${hycrossMinDropKm} km + ${fmtInr(hycrossBata)} bata).`,
+        price: String(hycrossOwMin),
+        priceCurrency: 'INR',
+        priceValidUntil: '2027-12-31',
+        availability: 'https://schema.org/InStock',
+        url: `${canonicalURL}#hycross-tariff`,
+        seller: { '@id': 'https://kalidasstravels.in/#localbusiness' },
+      },
+      {
+        '@type': 'Offer',
+        name: 'Toyota Innova Hycross Chennai Local 4 Hrs / 40 Km Package',
+        description: `4 hours / 40 km chauffeur-driven Innova Hycross in Chennai. Extra ₹${hycrossCfg.extra_km_rate}/km, ₹${hycrossCfg.extra_hr_rate}/hr.`,
+        price: String(hycrossCfg.local_4hr_pkg),
+        priceCurrency: 'INR',
+        priceValidUntil: '2027-12-31',
+        availability: 'https://schema.org/InStock',
+        url: `${canonicalURL}#local-airport-rates`,
+        seller: { '@id': 'https://kalidasstravels.in/#localbusiness' },
+      },
+      {
+        '@type': 'Offer',
+        name: 'Toyota Innova Hycross Chennai Local 8 Hrs / 80 Km Package',
+        description: `8 hours / 80 km chauffeur-driven Innova Hycross in Chennai. Extra ₹${hycrossCfg.extra_km_rate}/km, ₹${hycrossCfg.extra_hr_rate}/hr.`,
+        price: String(hycrossCfg.local_8hr_pkg),
+        priceCurrency: 'INR',
+        priceValidUntil: '2027-12-31',
+        availability: 'https://schema.org/InStock',
+        url: `${canonicalURL}#local-airport-rates`,
+        seller: { '@id': 'https://kalidasstravels.in/#localbusiness' },
+      },
+      {
+        '@type': 'Offer',
+        name: 'Toyota Innova Hycross Chennai Local 12 Hrs / 120 Km Package',
+        description: `12 hours / 120 km chauffeur-driven Innova Hycross in Chennai. Extra ₹${hycrossCfg.extra_km_rate}/km, ₹${hycrossCfg.extra_hr_rate}/hr.`,
+        price: String(hycrossCfg.local_12hr_pkg),
+        priceCurrency: 'INR',
+        priceValidUntil: '2027-12-31',
+        availability: 'https://schema.org/InStock',
+        url: `${canonicalURL}#local-airport-rates`,
+        seller: { '@id': 'https://kalidasstravels.in/#localbusiness' },
+      },
+      {
+        '@type': 'Offer',
+        name: 'Toyota Innova Hycross Chennai Airport (MAA) Transfer',
+        description: `Fixed point-to-point Chennai Airport transfer in Toyota Innova Hycross starting at ${fmtInr(hycrossAirportBase)} (up to 15 km; +₹115 official AAI MLCP parking on arrival pickups).`,
+        price: String(hycrossAirportBase),
+        priceCurrency: 'INR',
+        priceValidUntil: '2027-12-31',
+        availability: 'https://schema.org/InStock',
+        url: `${canonicalURL}#local-airport-rates`,
+        seller: { '@id': 'https://kalidasstravels.in/#localbusiness' },
+      },
+    ],
+  },
+};
+
+const productSchema = {
+  '@type': 'Product',
+  '@id': `${canonicalURL}#product`,
+  name: 'Toyota Innova Hycross Rental Chennai (Chauffeur-Driven 6+1 VIP)',
+  description,
+  image: `https://kalidasstravels.in${heroImage}`,
+  brand: { '@type': 'Brand', name: 'Toyota' },
+  offers: {
+    '@type': 'AggregateOffer',
+    priceCurrency: 'INR',
+    lowPrice: String(hycrossAirportBase),
+    highPrice: String(outstationRoutes[outstationRoutes.length - 1]?.totalFare || 34622),
+    offerCount: String(tariffRows.length),
+    availability: 'https://schema.org/InStock',
+    seller: { '@id': 'https://kalidasstravels.in/#localbusiness' },
+  },
+  aggregateRating: {
+    '@type': 'AggregateRating',
+    ratingValue: '4.8',
+    reviewCount: '22',
+    bestRating: '5',
+    worstRating: '1',
+  },
+};
+
+const datasetSchema = {
+  '@type': 'Dataset',
+  '@id': `${canonicalURL}#dataset`,
+  name: 'Toyota Innova Hycross Rental Tariff & South India Outstation Fares from Chennai (2026)',
+  description: `Verified 2026 tariff dataset for chauffeur-driven Toyota Innova Hycross (6+1 Hybrid Captain Seats) in Chennai covering outstation per-km rates (₹${hycrossRtRate}/km RT, ₹${hycrossOwRate}/km OW), local 4h–12h packages, Chennai Airport (MAA) zone transfers, and Innova Hycross vs Crysta comparison.`,
+  url: canonicalURL,
+  temporalCoverage: '2026',
+  spatialCoverage: { '@type': 'Place', name: 'Chennai, Tamil Nadu, India' },
+  creator: { '@id': 'https://kalidasstravels.in/#localbusiness' },
+  variableMeasured: [
+    'Outstation Round Trip Rate (INR/km)',
+    'Outstation One-Way Drop Rate (INR/km)',
+    'Driver Bata (INR/day)',
+    'Local Hourly Package Fare (INR)',
+    'Chennai Airport Transfer Fare (INR)',
+  ],
+};
+
+const faqSchema = {
+  '@type': 'FAQPage',
+  '@id': `${canonicalURL}#faq`,
+  isPartOf: { '@id': `${canonicalURL}#webpage` },
+  mainEntity: faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+
+const breadcrumbSchema = {
+  '@type': 'BreadcrumbList',
+  '@id': `${canonicalURL}#breadcrumb`,
+  isPartOf: { '@id': `${canonicalURL}#webpage` },
+  itemListElement: breadcrumbItems.map((b, idx) => ({
+    '@type': 'ListItem',
+    position: idx + 1,
+    name: b.name,
+    item: b.item.startsWith('http') ? b.item : `https://kalidasstravels.in${b.item}`,
+  })),
+};
+
+const quickNavItems = [
+  { href: '#hycross-hero', label: 'Instant Quote' },
+  { href: '#hycross-tariff', label: 'Rate Card' },
+  { href: '#local-airport-rates', label: 'Local & Airport' },
+  { href: '#outstation-routes', label: 'Outstation Routes' },
+  { href: '#hycross-vs-crysta', label: 'Hycross vs Crysta' },
+  { href: '#cabin-specs', label: 'Cabin & Rules' },
+  { href: '#faqs', label: 'FAQs' },
+];
+---
+
+<Layout
+  title={title}
+  description={description}
+  keywords={keywords}
+  url={canonicalURL}
+  image={heroImage}
+  ogImage="/og/innova-hycross-rental-chennai.jpg"
+  preloadHero={{ href: heroImage }}
+  schema={[serviceSchema, productSchema, datasetSchema, faqSchema, breadcrumbSchema]}
+  whatsappMsg="Hi Kalidass Travels, I would like to book the Toyota Innova Hycross (6+1 Hybrid VIP) in Chennai."
+>
+  <main id="main-content" class="bg-m3-surface text-m3-on-surface font-sans">
+    <!-- SECTION 1: CENTERED-HEADER 50/50 HERO + LIVE BOOKING ENGINE -->
+    <section
+      id="hycross-hero"
+      class="relative overflow-x-clip bg-gradient-to-b from-[#041E49] via-[#062456] to-[#0B2D66] pt-2 pb-5 sm:pb-7 lg:pt-3 lg:pb-8 border-b border-white/10"
+    >
+      <div class="relative z-10 max-w-6xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div class="w-full -mt-0.5 mb-2 sm:mb-3">
+          <Breadcrumbs items={breadcrumbItems} variant="dark" skipSchema={true} />
+        </div>
+
+        <!-- Single Centered Top Header -->
+        <header class="text-center max-w-4xl mx-auto mb-4 sm:mb-5 lg:mb-6">
+          <div class="mb-2 sm:mb-2.5 flex justify-center">
+            <GoogleRatingBadge variant="dark" />
+          </div>
+          <h1
+            data-speakable="true"
+            class="text-xl sm:text-3xl lg:text-[34px] font-extrabold font-heading tracking-tight leading-tight text-white [text-wrap:balance]"
+          >
+            Toyota Innova Hycross Rental in Chennai
+          </h1>
+          <p
+            data-speakable="true"
+            class="text-xs sm:text-sm lg:text-base text-blue-100/90 mt-1.5 sm:mt-2 font-sans leading-relaxed max-w-3xl mx-auto"
+          >
+            Chauffeur-driven 6+1 Hybrid VIP captain-seat AC cab for airport transfers, local hourly packages &amp; South India outstation tours.
+          </p>
+        </header>
+
+        <!-- 50/50 Desktop Split: Sticky Vehicle Showcase Card (Left) + Live Booking Engine (Right) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 lg:items-start">
+          <!-- Left Column: Crisp Hycross Photo Stage + 3 Non-Repeating Plain-English Highlights -->
+          <div class="lg:col-span-6 flex flex-col lg:sticky lg:top-20">
+            <div class="flex flex-row lg:flex-col rounded-2xl lg:rounded-3xl overflow-hidden border border-white/15 bg-white/10 lg:bg-white/5 shadow-m3-1 lg:shadow-m3-3">
+              <!-- Vehicle Photo Stage (Exact LCP Preload Match) -->
+              <div class="relative w-36 sm:w-48 lg:w-full min-h-[112px] lg:aspect-[16/10] shrink-0 bg-gradient-to-b from-white via-slate-50 to-slate-100 flex items-center justify-center p-2.5 sm:p-4 lg:p-7">
+                <img
+                  src={heroImage}
+                  alt="Toyota Innova Hycross 6+1 Hybrid VIP captain-seat AC cab for rent in Chennai"
+                  width="688"
+                  height="383"
+                  fetchpriority="high"
+                  decoding="async"
+                  class="w-full h-auto max-h-full object-contain drop-shadow-md select-none"
+                />
+              </div>
+
+              <!-- 3-Column Non-Repeating Spec Strip -->
+              <div class="flex-1 lg:flex-none flex flex-col justify-center gap-1.5 px-3.5 py-2.5 lg:grid lg:grid-cols-3 lg:gap-0 lg:divide-x lg:divide-white/15 lg:bg-[#031636]/95 lg:border-t lg:border-white/15 lg:px-2 lg:py-3.5 lg:text-center">
+                <div class="lg:px-2">
+                  <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                    ₹{hycrossRtRate}/km RT • ₹{hycrossOwRate}/km OW
+                  </div>
+                  <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
+                    Min {hycrossMinKm} km/day • {fmtInr(hycrossBata)} Bata
+                  </div>
+                </div>
+                <div class="lg:px-2">
+                  <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                    6 Passengers • 5 Bags
+                  </div>
+                  <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
+                    2nd-Row Captain Seats
+                  </div>
+                </div>
+                <div class="lg:px-2">
+                  <div class="text-xs sm:text-sm font-extrabold font-heading text-white leading-tight">
+                    ₹500 UPI Advance
+                  </div>
+                  <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
+                    100% Adjusted in Bill
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Live Interactive Booking Engine (Pre-selected to Innova Hycross) -->
+          <div id="booking-section" class="lg:col-span-6 scroll-mt-28 flex flex-col">
+            <BookingEngine
+              client:load
+              initialTab="outstation"
+              allowedTabs={['outstation', 'local', 'airport']}
+              initialVehicle="Innova Hycross"
+              customVehicles={hycrossFirstFleet as any}
+              serviceSlug="innova-hycross-rental-chennai"
+              serviceTitle="Toyota Innova Hycross Rental in Chennai"
+              variant="card"
+              showHeader={false}
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STICKY SECTION QUICK-NAV -->
+    <nav
+      data-quick-nav
+      aria-label="Innova Hycross Quick Navigation"
+      class="sticky top-14 sm:top-16 z-30 bg-m3-surface-container-lowest/95 backdrop-blur-md border-b border-m3-outline-variant/80 shadow-2xs"
+    >
+      <div
+        data-quick-nav-container
+        class="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+      >
+        {quickNavItems.map((item, idx) => (
+          <a
+            href={item.href}
+            class={`shrink-0 inline-flex items-center px-3 py-1.5 rounded-m3-full text-xs sm:text-[13px] border transition-colors whitespace-nowrap ${
+              idx === 0
+                ? 'bg-m3-secondary-container text-m3-on-secondary-container font-semibold border-m3-outline'
+                : 'bg-m3-surface text-m3-on-surface-variant font-medium border-m3-outline-variant hover:bg-m3-surface-container-high hover:text-m3-on-surface'
+            }`}
+          >
+            {item.label}
+          </a>
+        ))}
+      </div>
+    </nav>
+
+    <div class="py-10 sm:py-14 space-y-12 sm:space-y-14">
+      <!-- SECTION 2: AEO / GEO DIRECT ANSWER & MASTER HYCROSS RATE CARD -->
+      <section id="hycross-tariff" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 scroll-mt-32">
+        <div class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-xl p-5 sm:p-6 shadow-m3-1 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-xl sm:text-2xl font-extrabold font-heading text-m3-on-surface">
+              Toyota Innova Hycross Tariff in Chennai (2026 Official Rates)
+            </h2>
+            <span class="text-xs font-semibold text-m3-on-surface-variant font-sans">
+              Updated <time datetime="2026-12-26">Dec 2026</time> • Zero Peak or Rain Surge
+            </span>
+          </div>
+
+          <p data-speakable="true" class="text-sm text-m3-on-surface-variant leading-relaxed font-sans">
+            Renting a chauffeur-driven Toyota Innova Hycross (6+1 Hybrid VIP Captain Seats) from Kalidass Travels in Chennai costs
+            <strong class="text-m3-on-surface">₹{hycrossRtRate}/km for Outstation Round Trips</strong> (min {hycrossMinKm} km/day + {fmtInr(hycrossBata)}/day driver bata = {fmtInr(hycrossDay1Min)}/day minimum),
+            <strong class="text-m3-on-surface">₹{hycrossOwRate}/km for Outstation One-Way Drops</strong> (min {hycrossMinDropKm} km + {fmtInr(hycrossBata)} bata),
+            <strong class="text-m3-on-surface">{fmtInr(hycrossCfg.local_4hr_pkg)} (4h/40km) / {fmtInr(hycrossCfg.local_8hr_pkg)} (8h/80km) / {fmtInr(hycrossCfg.local_12hr_pkg)} (12h/120km)</strong> for Chennai local city rentals, and
+            <strong class="text-m3-on-surface">from {fmtInr(hycrossAirportBase)}</strong> for Chennai Airport (MAA) transfers. Every booking locks with a ₹500 UPI advance (100% deducted from final bill).
+          </p>
+
+          <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+            <div class="rounded-m3-lg bg-m3-surface p-3 border border-m3-outline-variant/70">
+              <dt class="text-[11px] font-bold uppercase text-m3-on-surface-variant">Outstation RT / OW</dt>
+              <dd class="text-sm font-extrabold text-m3-on-surface font-heading mt-0.5 tabular-nums">₹{hycrossRtRate}/km • ₹{hycrossOwRate}/km</dd>
+            </div>
+            <div class="rounded-m3-lg bg-m3-surface p-3 border border-m3-outline-variant/70">
+              <dt class="text-[11px] font-bold uppercase text-m3-on-surface-variant">Local 4h / 8h / 12h</dt>
+              <dd class="text-sm font-extrabold text-m3-on-surface font-heading mt-0.5 tabular-nums">{fmtInr(hycrossCfg.local_4hr_pkg)} / {fmtInr(hycrossCfg.local_8hr_pkg)} / {fmtInr(hycrossCfg.local_12hr_pkg)}</dd>
+            </div>
+            <div class="rounded-m3-lg bg-m3-surface p-3 border border-m3-outline-variant/70">
+              <dt class="text-[11px] font-bold uppercase text-m3-on-surface-variant">Chennai Airport (MAA)</dt>
+              <dd class="text-sm font-extrabold text-m3-on-surface font-heading mt-0.5 tabular-nums">From {fmtInr(hycrossAirportBase)} (15 km)</dd>
+            </div>
+            <div class="rounded-m3-lg bg-m3-surface p-3 border border-m3-outline-variant/70">
+              <dt class="text-[11px] font-bold uppercase text-m3-on-surface-variant">Capacity &amp; Advance</dt>
+              <dd class="text-sm font-extrabold text-m3-on-surface font-heading mt-0.5">6 Passengers • ₹500 UPI</dd>
+            </div>
+          </dl>
+        </div>
+
+        <!-- Master Rate Card Table (Sticky Headers & Fixed First Column per RULES.md §23) -->
+        <div class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-xl shadow-m3-1">
+          <div
+            role="region"
+            aria-label="Toyota Innova Hycross Complete Rate Card in Chennai"
+            tabindex="0"
+            class="overflow-x-auto kt-table-clip-xl rounded-m3-xl focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2"
+          >
+            <table class="kt-table w-full text-left text-xs sm:text-sm font-sans">
+              <caption class="sr-only">Kalidass Transparent Tariff for Toyota Innova Hycross (6+1 Hybrid VIP) in Chennai</caption>
+              <thead>
+                <tr class="text-m3-on-surface">
+                  <th scope="col" class="kt-sticky-corner bg-m3-surface-container-high px-3.5 py-3 font-bold border-b border-m3-outline-variant border-r border-m3-outline-variant/60 xl:border-r-0 rounded-tl-m3-xl min-w-[165px] max-w-[220px]">Rental Package</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant whitespace-nowrap">Tariff</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant min-w-[180px]">Included Limit</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant min-w-[155px]">Extra Charges</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant whitespace-nowrap">Advance</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3.5 py-3 font-bold border-b border-m3-outline-variant rounded-tr-m3-xl min-w-[175px]">Best For</th>
+                </tr>
+              </thead>
+              <tbody>
+                {tariffRows.map((row, idx) => {
+                  const isLast = idx === tariffRows.length - 1;
+                  const rowBorder = isLast ? '' : 'border-b border-m3-outline-variant/60';
+                  return (
+                    <tr class="group bg-m3-surface-container-lowest hover:bg-m3-surface transition-colors">
+                      <th scope="row" class={`kt-sticky-col bg-m3-surface-container-lowest group-hover:bg-m3-surface px-3.5 py-3 font-bold text-m3-on-surface text-left align-middle leading-snug min-w-[165px] max-w-[220px] border-r border-m3-outline-variant/50 xl:border-r-0 transition-colors ${rowBorder} ${isLast ? 'rounded-bl-m3-xl' : ''}`}>{row.mode}</th>
+                      <td class={`px-3 py-3 font-extrabold font-mono text-m3-on-surface whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>{row.baseFare}</td>
+                      <td class={`px-3 py-3 text-m3-on-surface-variant leading-snug min-w-[180px] align-middle ${rowBorder}`}>{row.included}</td>
+                      <td class={`px-3 py-3 text-m3-on-surface-variant leading-snug min-w-[155px] align-middle ${rowBorder}`}>{row.extra}</td>
+                      <td class={`px-3 py-3 font-semibold text-m3-on-surface whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>{row.advance}</td>
+                      <td class={`px-3.5 py-3 text-m3-on-surface-variant leading-snug min-w-[175px] align-middle ${rowBorder} ${isLast ? 'rounded-br-m3-xl' : ''}`}>{row.bestFor}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant xl:hidden -mt-3">
+          <span>👉 Swipe horizontally to view full rate card</span>
+        </div>
+      </section>
+
+      <!-- SECTION 3: LOCAL HOURLY PACKAGES & CHENNAI AIRPORT (MAA) HYCROSS FARES -->
+      <section id="local-airport-rates" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 scroll-mt-32">
+        <div class="space-y-4">
+          <div class="text-center sm:text-left">
+            <h2 class="text-xl sm:text-2xl font-extrabold font-heading text-m3-on-surface">
+              Chennai Local Hourly &amp; Airport (MAA) Hycross Packages
+            </h2>
+            <p class="text-sm text-m3-on-surface-variant mt-1 font-sans">
+              Fuel &amp; driver included. Pick a local package to load it directly into the quote calculator, or check fixed airport zone fares below.
+            </p>
+          </div>
+
+          <!-- 3 Interactive Local Hourly Package Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {localPackageCards.map((pkg) => (
+              <div class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-xl p-5 shadow-m3-1 flex flex-col justify-between gap-4">
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-bold text-m3-primary">
+                      <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>{pkg.label}</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-m3-full bg-m3-secondary-container text-m3-on-secondary-container text-[11px] font-bold">
+                      {pkg.tag}
+                    </span>
+                  </div>
+                  <div class="text-2xl font-extrabold font-heading text-m3-on-surface tabular-nums">
+                    {fmtInr(pkg.price)}
+                  </div>
+                  <div class="text-xs font-semibold text-m3-on-surface-variant mt-0.5">
+                    6 Passengers • 5 Bags • Extra ₹{hycrossCfg.extra_km_rate}/km • ₹{hycrossCfg.extra_hr_rate}/hr
+                  </div>
+                  <p class="text-xs text-m3-on-surface-variant mt-2.5 leading-relaxed">
+                    {pkg.note}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-hycross-local-pkg={pkg.key}
+                  class="w-full inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-m3-full bg-blue-50 text-blue-900 border border-blue-300 hover:bg-blue-100 text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+                >
+                  <Car className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Select {pkg.label} in Calculator</span>
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <!-- Chennai Airport (MAA) Zone-Wise Hycross Fares Table -->
+        <div class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-xl p-5 sm:p-6 shadow-m3-1 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold font-heading text-m3-on-surface">
+                Chennai Airport (MAA) Toyota Innova Hycross Transfers
+              </h3>
+              <p class="text-xs sm:text-sm text-m3-on-surface-variant mt-1">
+                Point-to-point fixed fare with zero night surge. Airport drops carry ₹0 parking; arrival pickups include ₹115 official AAI MLCP parking receipt.
+              </p>
+            </div>
+          </div>
+
+          <div
+            role="region"
+            aria-label="Chennai Airport Innova Hycross Zone Fares"
+            tabindex="0"
+            class="overflow-x-auto kt-table-clip-lg rounded-m3-lg border border-m3-outline-variant/70 focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2"
+          >
+            <table class="kt-table w-full text-left text-xs sm:text-sm font-sans">
+              <caption class="sr-only">Chennai Airport (MAA) Pickup and Drop Fares in Toyota Innova Hycross by City Zone</caption>
+              <thead>
+                <tr class="text-m3-on-surface">
+                  <th scope="col" class="kt-sticky-corner bg-m3-surface-container-high px-3.5 py-3 font-bold border-b border-m3-outline-variant border-r border-m3-outline-variant/60 lg:border-r-0 rounded-tl-m3-lg min-w-[200px]">Chennai Zone / Corridor</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant whitespace-nowrap">Approx. Distance</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant whitespace-nowrap">Airport Drop (₹0 Parking)</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3.5 py-3 font-bold border-b border-m3-outline-variant rounded-tr-m3-lg whitespace-nowrap">Airport Pickup (incl. ₹115 MLCP)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {airportZones.map((z, idx) => {
+                  const isLast = idx === airportZones.length - 1;
+                  const rowBorder = isLast ? '' : 'border-b border-m3-outline-variant/60';
+                  return (
+                    <tr class="group bg-m3-surface-container-lowest hover:bg-m3-surface transition-colors">
+                      <th scope="row" class={`kt-sticky-col bg-m3-surface-container-lowest group-hover:bg-m3-surface px-3.5 py-3 font-semibold text-m3-on-surface text-left leading-snug border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors ${rowBorder} ${isLast ? 'rounded-bl-m3-lg' : ''}`}>{z.label}</th>
+                      <td class={`px-3 py-3 text-m3-on-surface-variant whitespace-nowrap tabular-nums ${rowBorder}`}>{z.range}</td>
+                      <td class={`px-3 py-3 font-extrabold font-mono text-m3-on-surface whitespace-nowrap tabular-nums ${rowBorder}`}>{fmtInr(z.dropFare)}</td>
+                      <td class={`px-3.5 py-3 font-extrabold font-mono text-m3-on-surface whitespace-nowrap tabular-nums ${rowBorder} ${isLast ? 'rounded-br-m3-lg' : ''}`}>{fmtInr(z.pickupFare)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant lg:hidden">
+            <span>👉 Swipe horizontally to compare airport drop &amp; pickup fares</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: POPULAR OUTSTATION ROUTES FROM CHENNAI IN INNOVA HYCROSS -->
+      <section id="outstation-routes" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 scroll-mt-32">
+        <div class="text-center sm:text-left">
+          <h2 class="text-xl sm:text-2xl font-extrabold font-heading text-m3-on-surface">
+            Popular Outstation Routes from Chennai in Innova Hycross
+          </h2>
+          <p class="text-sm text-m3-on-surface-variant mt-1 font-sans">
+            Round-trip estimates calculated at ₹{hycrossRtRate}/km + {fmtInr(hycrossBata)}/day driver bata + verified highway FASTag tolls &amp; state permits (+ Parking as per actual).
+          </p>
+        </div>
+
+        <div class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-xl shadow-m3-1">
+          <div
+            role="region"
+            aria-label="Popular Outstation Routes in Toyota Innova Hycross from Chennai"
+            tabindex="0"
+            class="overflow-x-auto kt-table-clip-xl rounded-m3-xl focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2"
+          >
+            <table class="kt-table w-full text-left text-xs sm:text-sm font-sans">
+              <caption class="sr-only">Estimated Round-Trip Fares for Toyota Innova Hycross from Chennai to Top South India Destinations</caption>
+              <thead>
+                <tr class="text-m3-on-surface">
+                  <th scope="col" class="kt-sticky-corner bg-m3-surface-container-high px-3.5 py-3 font-bold border-b border-m3-outline-variant border-r border-m3-outline-variant/60 xl:border-r-0 rounded-tl-m3-xl min-w-[180px]">Outstation Route</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant whitespace-nowrap">Duration</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant whitespace-nowrap">Included Km</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant whitespace-nowrap">Est. Hycross Total</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant min-w-[190px]">Included In Estimate</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3.5 py-3 font-bold border-b border-m3-outline-variant rounded-tr-m3-xl whitespace-nowrap text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {outstationRoutes.map((r, idx) => {
+                  const isLast = idx === outstationRoutes.length - 1;
+                  const rowBorder = isLast ? '' : 'border-b border-m3-outline-variant/60';
+                  return (
+                    <tr class="group bg-m3-surface-container-lowest hover:bg-m3-surface transition-colors">
+                      <th scope="row" class={`kt-sticky-col bg-m3-surface-container-lowest group-hover:bg-m3-surface px-3.5 py-3 font-bold text-m3-on-surface text-left align-middle leading-snug border-r border-m3-outline-variant/50 xl:border-r-0 transition-colors ${rowBorder} ${isLast ? 'rounded-bl-m3-xl' : ''}`}>{r.label}</th>
+                      <td class={`px-3 py-3 text-m3-on-surface-variant whitespace-nowrap align-middle ${rowBorder}`}>{r.days === 1 ? '1 Day' : `${r.days} Days`}</td>
+                      <td class={`px-3 py-3 text-m3-on-surface-variant whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>{r.billedKm.toLocaleString('en-IN')} km</td>
+                      <td class={`px-3 py-3 font-extrabold font-mono text-m3-on-surface whitespace-nowrap tabular-nums align-middle ${rowBorder}`}>{fmtInr(r.totalFare)}</td>
+                      <td class={`px-3 py-3 text-m3-on-surface-variant leading-snug align-middle ${rowBorder}`}>{r.note}</td>
+                      <td class={`px-3.5 py-2.5 text-right whitespace-nowrap align-middle ${rowBorder} ${isLast ? 'rounded-br-m3-xl' : ''}`}>
+                        <button
+                          type="button"
+                          data-hycross-route={r.query}
+                          data-hycross-days={r.days}
+                          class="inline-flex items-center justify-center px-3 py-1.5 rounded-m3-full bg-blue-50 text-blue-900 border border-blue-300 hover:bg-blue-100 text-xs font-bold transition-colors cursor-pointer"
+                        >
+                          Check Quote
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant xl:hidden -mt-3">
+          <span>👉 Swipe horizontally to view all outstation Hycross routes</span>
+        </div>
+        <p class="text-xs text-m3-on-surface-variant font-sans">
+          * Extra usage beyond included km is billed at ₹{hycrossRtRate}/km based on physical odometer readings. Parking is paid as per actual printed slips.
+        </p>
+      </section>
+
+      <!-- SECTION 5: INNOVA HYCROSS VS INNOVA CRYSTA VS TOYOTA INNOVA -->
+      <section id="hycross-vs-crysta" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 scroll-mt-32">
+        <div class="text-center sm:text-left">
+          <h2 class="text-xl sm:text-2xl font-extrabold font-heading text-m3-on-surface">
+            Innova Hycross vs. Innova Crysta vs. Toyota Innova
+          </h2>
+          <p class="text-sm text-m3-on-surface-variant mt-1 font-sans">
+            Side-by-side comparison to pick the right Toyota MPV for your group size, luggage, and comfort preference.
+          </p>
+        </div>
+
+        <div class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-xl shadow-m3-1">
+          <div
+            role="region"
+            aria-label="Innova Hycross vs Innova Crysta vs Toyota Innova Comparison"
+            tabindex="0"
+            class="overflow-x-auto kt-table-clip-lg rounded-m3-xl focus-visible:outline-2 focus-visible:outline-m3-primary focus-visible:outline-offset-2"
+          >
+            <table class="kt-table w-full text-left text-xs sm:text-sm font-sans">
+              <caption class="sr-only">Comparison of Toyota Innova Hycross, Innova Crysta, and Toyota Innova Rental Specifications and Rates in Chennai</caption>
+              <thead>
+                <tr class="text-m3-on-surface">
+                  <th scope="col" class="kt-sticky-corner bg-m3-surface-container-high px-3.5 py-3 font-bold border-b border-m3-outline-variant border-r border-m3-outline-variant/60 lg:border-r-0 rounded-tl-m3-xl min-w-[150px]">Specification</th>
+                  <th scope="col" class="kt-sticky-th bg-blue-50 text-blue-950 px-3.5 py-3 font-extrabold border-b border-blue-200 min-w-[210px]">Toyota Innova Hycross (6+1)</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3.5 py-3 font-bold border-b border-m3-outline-variant min-w-[195px]">Innova Crysta (7+1)</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3.5 py-3 font-bold border-b border-m3-outline-variant rounded-tr-m3-xl min-w-[185px]">Toyota Innova (7+1)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {comparisonRows.map((row, idx) => {
+                  const isLast = idx === comparisonRows.length - 1;
+                  const rowBorder = isLast ? '' : 'border-b border-m3-outline-variant/60';
+                  return (
+                    <tr class="group bg-m3-surface-container-lowest hover:bg-m3-surface transition-colors">
+                      <th scope="row" class={`kt-sticky-col bg-m3-surface-container-lowest group-hover:bg-m3-surface px-3.5 py-3 font-bold text-m3-on-surface text-left align-middle leading-snug border-r border-m3-outline-variant/50 lg:border-r-0 transition-colors ${rowBorder} ${isLast ? 'rounded-bl-m3-xl' : ''}`}>{row.feature}</th>
+                      <td class={`px-3.5 py-3 font-semibold text-m3-on-surface bg-blue-50/35 align-middle leading-snug ${rowBorder}`}>{row.hycross}</td>
+                      <td class={`px-3.5 py-3 text-m3-on-surface-variant align-middle leading-snug ${rowBorder}`}>{row.crysta}</td>
+                      <td class={`px-3.5 py-3 text-m3-on-surface-variant align-middle leading-snug ${rowBorder} ${isLast ? 'rounded-br-m3-xl' : ''}`}>{row.innova}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant lg:hidden -mt-3">
+          <span>👉 Swipe horizontally to compare all vehicle specifications</span>
+        </div>
+      </section>
+
+      <!-- SECTION 6: CABIN HIGHLIGHTS, USE CASES & INCLUSIONS / EXCLUSIONS -->
+      <section id="cabin-specs" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 scroll-mt-32">
+        <div class="text-center sm:text-left">
+          <h2 class="text-xl sm:text-2xl font-extrabold font-heading text-m3-on-surface">
+            Why Book the Toyota Innova Hycross in Chennai?
+          </h2>
+          <p class="text-sm text-m3-on-surface-variant mt-1 font-sans">
+            Built for travelers who want quieter rides, easier senior boarding, and flagship executive comfort.
+          </p>
+        </div>
+
+        <!-- Static 4-Card Grid (RULES.md §6) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+          {useCases.map((u) => (
+            <div class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-xl p-5 shadow-m3-1">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded-m3-lg bg-m3-primary-container text-m3-on-primary-container mb-3.5">
+                {u.icon === 'plane' && <Plane className="w-5 h-5" aria-hidden="true" />}
+                {u.icon === 'building' && <Building2 className="w-5 h-5" aria-hidden="true" />}
+                {u.icon === 'sparkles' && <Sparkles className="w-5 h-5" aria-hidden="true" />}
+                {u.icon === 'compass' && <Compass className="w-5 h-5" aria-hidden="true" />}
+              </span>
+              <h3 class="text-base font-bold font-heading text-m3-on-surface">{u.title}</h3>
+              <p class="text-xs sm:text-sm text-m3-on-surface-variant mt-2 leading-relaxed font-sans">{u.desc}</p>
+            </div>
+          ))}
+        </div>
+
+        <!-- Cabin Quick Specs Strip -->
+        <div class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-xl p-5 sm:p-6 shadow-m3-1 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs sm:text-sm">
+          <div class="flex items-start gap-3">
+            <Users className="w-5 h-5 text-m3-primary shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <div class="font-bold font-heading text-m3-on-surface">6 Passengers + 1 Chauffeur</div>
+              <p class="text-m3-on-surface-variant mt-0.5 leading-relaxed">Plush 2nd-row VIP captain seats with extended legroom and easy third-row access.</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-3">
+            <Luggage className="w-5 h-5 text-m3-primary shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <div class="font-bold font-heading text-m3-on-surface">5 Large Suitcases + Handbags</div>
+              <p class="text-m3-on-surface-variant mt-0.5 leading-relaxed">Flat-floor rear luggage bay fits airport check-in trolleys cleanly inside the cabin.</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-3">
+            <Wind className="w-5 h-5 text-m3-primary shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <div class="font-bold font-heading text-m3-on-surface">Dual-Zone Auto AC + Rear Vents</div>
+              <p class="text-m3-on-surface-variant mt-0.5 leading-relaxed">Dedicated ceiling AC vents keep all three rows cool through Chennai summers.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Visible Inclusions & Exclusions (Always in Static HTML for Customers & LLMs) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+          <div class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-xl p-5 sm:p-6 shadow-m3-1">
+            <h3 class="text-base font-extrabold font-heading text-m3-on-surface flex items-center gap-2 mb-3">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" aria-hidden="true" />
+              <span>Included In Booking</span>
+            </h3>
+            <ul class="space-y-2 text-xs sm:text-sm text-m3-on-surface-variant">
+              {inclusionsList.map((item) => (
+                <li class="flex items-start gap-2 leading-relaxed">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-xl p-5 sm:p-6 shadow-m3-1">
+            <h3 class="text-base font-extrabold font-heading text-m3-on-surface flex items-center gap-2 mb-3">
+              <XCircle className="w-5 h-5 text-amber-700 shrink-0" aria-hidden="true" />
+              <span>Extra / Not Included</span>
+            </h3>
+            <ul class="space-y-2 text-xs sm:text-sm text-m3-on-surface-variant">
+              {exclusionsList.map((item) => (
+                <li class="flex items-start gap-2 leading-relaxed">
+                  <XCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <!-- Compact Payment, Advance & GST Trust Strip + WhatsApp CTA -->
+        <div class="bg-m3-surface-container-lowest border border-m3-outline-variant rounded-m3-xl p-5 sm:p-6 shadow-m3-1 space-y-5">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs sm:text-sm text-m3-on-surface-variant font-sans">
+            <div class="flex items-start gap-3">
+              <ShieldCheck className="w-5 h-5 text-m3-primary shrink-0 mt-0.5" aria-hidden="true" />
+              <div>
+                <div class="font-bold font-heading text-m3-on-surface text-sm">₹500 Advance Locks Cab</div>
+                <p class="mt-1 leading-relaxed">Paid via Official UPI (saravn.appu@okhdfcbank); 100% deducted from final bill &amp; refundable 6+ hrs prior.</p>
+              </div>
+            </div>
+            <div class="flex items-start gap-3">
+              <CreditCard className="w-5 h-5 text-m3-primary shrink-0 mt-0.5" aria-hidden="true" />
+              <div>
+                <div class="font-bold font-heading text-m3-on-surface text-sm">UPI, Cash, Card EMI &amp; Pay Later</div>
+                <p class="mt-1 leading-relaxed">0% fee on Direct UPI / Cash; ~2.5% Card &amp; Card EMI, ~3.5% Pay Later / Bajaj Finserv via Razorpay link.</p>
+              </div>
+            </div>
+            <div class="flex items-start gap-3">
+              <Receipt className="w-5 h-5 text-m3-primary shrink-0 mt-0.5" aria-hidden="true" />
+              <div>
+                <div class="font-bold font-heading text-m3-on-surface text-sm">5% GST Tax Invoice Available</div>
+                <p class="mt-1 leading-relaxed">GSTIN 33COVPM0531D1Z4. Itemized digital invoice with FASTag &amp; parking slips for corporate reimbursement.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-m3-outline-variant/60 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="text-xs sm:text-sm text-m3-on-surface-variant text-center sm:text-left">
+              Need multi-day custom itinerary or corporate monthly Hycross hire? Dispatch Desk replies in minutes on <strong class="text-m3-on-surface">{WHATSAPP_CONFIG.formattedPhone}</strong>.
+            </div>
+            <WhatsAppButton
+              variant="filled"
+              href={buildWhatsAppUrl('Hi Kalidass Travels Dispatch Desk, I would like a Toyota Innova Hycross (6+1 Hybrid VIP) quote in Chennai.')}
+              text="Book Hycross on WhatsApp"
+              className="shrink-0"
+            />
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- SECTION 7: VERIFIED GOOGLE MAPS CUSTOMER REVIEWS -->
+    <Reviews />
+
+    <!-- SECTION 8: FREQUENTLY ASKED QUESTIONS -->
+    <div id="faqs" class="bg-m3-surface py-10 sm:py-14 scroll-mt-28">
+      <section class="max-w-4xl mx-auto px-4 sm:px-6">
+        <h2 class="text-xl sm:text-2xl font-extrabold font-heading text-m3-on-surface mb-5 text-center">
+          Toyota Innova Hycross Rental FAQs
+        </h2>
+        <FAQAccordion items={faqs} />
+      </section>
+    </div>
+  </main>
+</Layout>
+
+<script>
+  import { initStickyQuickNav } from '../../lib/stickyQuickNav';
+
+  initStickyQuickNav();
+
+  // Wire local package cards -> hero BookingEngine
+  document.querySelectorAll<HTMLButtonElement>('[data-hycross-local-pkg]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const pkg = btn.getAttribute('data-hycross-local-pkg');
+      if (!pkg) return;
+      window.dispatchEvent(
+        new CustomEvent('select-quote-package', {
+          detail: { tab: 'local', package: pkg, vehicle: 'Innova Hycross' },
+        })
+      );
+      document.getElementById('booking-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
+  // Wire outstation route buttons -> hero BookingEngine (Innova Hycross round trip)
+  document.querySelectorAll<HTMLButtonElement>('[data-hycross-route]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const destination = btn.getAttribute('data-hycross-route');
+      const days = Number(btn.getAttribute('data-hycross-days') || '1');
+      if (!destination) return;
+      window.dispatchEvent(
+        new CustomEvent('select-quote-package', {
+          detail: { destination, days, tab: 'round', vehicle: 'Innova Hycross' },
+        })
+      );
+      document.getElementById('booking-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+</script>

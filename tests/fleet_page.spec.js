@@ -5,26 +5,28 @@ test.describe('Fleet Page (/fleet/) Comprehensive Audit', () => {
     await page.goto('/fleet/');
   });
 
-  test('Page metadata, breadcrumbs, and trust pills render correctly', async ({ page }) => {
-    await expect(page).toHaveTitle(/Commercial Taxi & Van Fleet in Chennai \| Sedans, Tempo Travellers & Urbania \| Kalidass Travels/);
-    
+  test('Page metadata, breadcrumbs, and clean header render without pill clutter', async ({ page }) => {
+    await expect(page).toHaveTitle(/Chennai Cab & Van Fleet \| Kalidass Travels/);
+
     // Breadcrumbs
     const breadcrumbs = page.locator('nav[aria-label="Breadcrumb"]');
     await expect(breadcrumbs).toBeVisible();
     await expect(breadcrumbs).toContainText('Fleet');
 
-    // Header and trust pills
+    // Clean header with single yellow-plate mention in subtitle (no card top pills)
     const h1 = page.locator('#fleet-page-header h1');
     await expect(h1).toContainText('Our Commercial Fleet');
-    await expect(page.locator('text=100% Commercial Yellow-Plate AITP Fleet')).toBeVisible();
-    await expect(page.locator('text=Chilled Commercial AC Guaranteed')).toBeVisible();
+    await expect(page.locator('#fleet-page-header p')).toContainText('100% commercial yellow-plate');
+    await expect(page.locator('.fleet-card', { hasText: 'Yellow Plate' })).toHaveCount(0);
+    await expect(page.locator('text=Instant Capacity & Tariff Comparison')).toHaveCount(0);
+    await expect(page.locator('text=Common Fleet Questions')).toHaveCount(0);
   });
 
-  test('All 11 vehicles are rendered including Tempo Travellers (12S, 14S, 17S, 20S, 26S) and Force Urbania', async ({ page }) => {
+  test('All 18 vehicles are rendered including Tempo Travellers, Force Urbania, and Wedding cars', async ({ page }) => {
     const cards = page.locator('.fleet-card');
-    await expect(cards).toHaveCount(11);
+    await expect(cards).toHaveCount(18);
 
-    // Verify key recent models
+    // Verify key models
     await expect(page.locator('#tempo-12')).toContainText('12-Seater Luxury Force Tempo');
     await expect(page.locator('#tempo-12')).toContainText('₹24');
     await expect(page.locator('#tempo-12')).toContainText('3–4 Medium Trolleys');
@@ -47,24 +49,32 @@ test.describe('Fleet Page (/fleet/) Comprehensive Audit', () => {
     await expect(page.locator('#urbania')).toContainText('₹38');
     await expect(page.locator('#urbania')).toContainText('6–8 Executive Hard Trolleys');
 
+    // Verify card WhatsApp CTA spans full width
+    await expect(page.locator('#dzire a[data-inline-whatsapp-cta="true"]')).toHaveClass(/\bw-full\b/);
+
     // Verify obsolete vehicles are NOT present
     await expect(page.locator('text=Mahindra Bolero')).toHaveCount(0);
     await expect(page.locator('text=Tata Sumo')).toHaveCount(0);
   });
 
-  test('Category filter tabs filter vehicle cards correctly', async ({ page }) => {
-    // 1. Filter by Sedans
+  test('Category filter tabs (5 clean underline tabs) filter vehicle cards correctly', async ({ page }) => {
+    const filterButtons = page.locator('[data-fleet-filter]');
+    await expect(filterButtons).toHaveCount(5);
+
+    // 1. Filter by Sedans (2)
     const sedanTab = page.locator('button[data-fleet-filter="sedan"]');
     await sedanTab.click();
+    await expect(sedanTab).toHaveAttribute('aria-pressed', 'true');
 
     await expect(page.locator('#dzire')).toBeVisible();
     await expect(page.locator('#etios')).toBeVisible();
     await expect(page.locator('#tempo-12')).not.toBeVisible();
     await expect(page.locator('#urbania')).not.toBeVisible();
 
-    // 2. Filter by Tempo Travellers & Coaches
+    // 2. Filter by Tempo & Urbania (6 — includes merged Force Urbania VIP)
     const tempoTab = page.locator('button[data-fleet-filter="tempo"]');
     await tempoTab.click();
+    await expect(tempoTab).toHaveAttribute('aria-pressed', 'true');
 
     await expect(page.locator('#dzire')).not.toBeVisible();
     await expect(page.locator('#tempo-12')).toBeVisible();
@@ -72,30 +82,28 @@ test.describe('Fleet Page (/fleet/) Comprehensive Audit', () => {
     await expect(page.locator('#tempo-17')).toBeVisible();
     await expect(page.locator('#tempo-20')).toBeVisible();
     await expect(page.locator('#tempo-26')).toBeVisible();
+    await expect(page.locator('#urbania')).toBeVisible();
+
+    // 3. Filter by Wedding & Vintage (5)
+    const vintageTab = page.locator('button[data-fleet-filter="vintage"]');
+    await vintageTab.click();
+    await expect(page.locator('#vintage-convertible')).toBeVisible();
     await expect(page.locator('#urbania')).not.toBeVisible();
 
-    // 3. Filter by Force Urbania VIP
-    const luxuryTab = page.locator('button[data-fleet-filter="luxury"]');
-    await luxuryTab.click();
-
-    await expect(page.locator('#urbania')).toBeVisible();
-    await expect(page.locator('#tempo-12')).not.toBeVisible();
-    await expect(page.locator('#dzire')).not.toBeVisible();
-
-    // 4. Reset to All Vehicles
+    // 4. Reset to All Vehicles (18)
     const allTab = page.locator('button[data-fleet-filter="all"]');
     await allTab.click();
 
     const visibleCards = page.locator('.fleet-card:visible');
-    await expect(visibleCards).toHaveCount(11);
+    await expect(visibleCards).toHaveCount(18);
   });
 
-  test('Comparison matrix table displays all 11 vehicles with correct rates', async ({ page }) => {
+  test('Comparison matrix table displays all 18 vehicles with correct rates', async ({ page }) => {
     const table = page.locator('table');
     await expect(table).toBeVisible();
 
     const rows = table.locator('tbody tr');
-    await expect(rows).toHaveCount(11);
+    await expect(rows).toHaveCount(18);
 
     await expect(table).toContainText('12-Seater Luxury Force Tempo');
     await expect(table).toContainText('17-Seater Executive Force Tempo (4020 WB)');
@@ -122,7 +130,7 @@ test.describe('Fleet Page (/fleet/) Comprehensive Audit', () => {
         for (const item of graph) {
           if (item['@type'] === 'ItemList' && item['@id'] && item['@id'].includes('fleet')) {
             hasFleetItemList = true;
-            expect(item.itemListElement.length).toBe(11);
+            expect(item.itemListElement.length).toBe(18);
           }
           if (item['@type'] === 'FAQPage') {
             hasFAQ = true;

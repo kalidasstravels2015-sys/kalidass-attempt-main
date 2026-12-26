@@ -4,7 +4,7 @@ import BookingEngine from './BookingEngine.jsx';
 /**
  * LocalRentalBookingEngine
  * Dedicated engine card for Chennai Local City Packages.
- * Unified with the Savaari standard BookingEngine.
+ * Uses the unified 2-step BookingEngine (zero pre-selection on Step 1, priced vehicles on Step 2).
  */
 export default function LocalRentalBookingEngine({
   showHeader = true,

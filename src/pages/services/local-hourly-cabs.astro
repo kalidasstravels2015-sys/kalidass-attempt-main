@@ -584,6 +584,7 @@ const breadcrumbsSchema = {
                 client:idle 
                 initialTab="local" 
                 allowedTabs={['local']} 
+                title="Book Local Hourly Cab"
                 variant="card" 
                 showHeader={false}
               />
@@ -804,7 +805,6 @@ const breadcrumbsSchema = {
                         <a
                           href={`#fare-calculator`}
                           data-vehicle-select={item.vehicleKey}
-                          data-pkg-select="local_4hr_pkg"
                           class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-m3-primary hover:bg-m3-primary/90 text-white font-semibold text-xs shadow-xs transition-all active:scale-95"
                         >
                           <span>Book</span>
@@ -866,8 +866,7 @@ const breadcrumbsSchema = {
                 actionHref="#fare-calculator"
                 actionClass="local-select-vehicle-btn"
                 dataAttributes={{
-                  'data-vehicle-key': vehicle.vehicleKey,
-                  'data-pkg-key': vehicle.pkg4hrKey
+                  'data-vehicle-key': vehicle.vehicleKey
                 }}
               />
             ))}

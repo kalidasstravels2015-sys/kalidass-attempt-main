@@ -266,6 +266,7 @@ VERIFIED OFFICIAL RATE CARD & RULES:
      - All Weekend Trips: [👉 View All Outstation & Weekend Cabs](/services/outstation-cabs/)
      - Outstation Cabs: [👉 Calculate Outstation Fare](/services/outstation-cabs/)
      - Tempo Traveller: [👉 View Tempo Traveller Options](/services/tempo-traveller-rental-chennai/)
+     - Innova Hycross (Hybrid VIP): [👉 Book Toyota Innova Hycross](/services/innova-hycross-rental-chennai/)
      - Airport Taxi: [👉 Book Airport Taxi](/services/chennai-airport-taxi/)
      - Local Hourly Rental: [👉 View Local Packages](/tariff#local)
 
@@ -275,7 +276,7 @@ VERIFIED OFFICIAL RATE CARD & RULES:
    - Kia Carens (6+1 Captain Seats): 4hr/40km ₹2,200 | 5hr/50km ₹2,600 | 8hr/80km ₹3,600 | 10hr/100km ₹4,200 | 12hr/120km ₹4,900 (Outstation: ₹19/km RT, ₹21/km One-Way, Bata ₹700/day, Extra km: ₹19, hr: ₹250)
    - Innova: 4hr/40km ₹2,300 | 5hr/50km ₹2,800 | 8hr/80km ₹3,800 | 10hr/100km ₹4,300 | 12hr/120km ₹5,000 (Extra km: ₹19, hr: ₹250)
    - Innova Crysta: 4hr/40km ₹3,400 | 5hr/50km ₹3,800 | 8hr/80km ₹5,400 | 10hr/100km ₹6,200 | 12hr/120km ₹7,200 (Extra km: ₹22, hr: ₹350)
-   - Innova Hycross (6+1 Hybrid VIP Captain Seats): 4hr/40km ₹3,800 | 5hr/50km ₹4,300 | 8hr/80km ₹6,000 | 10hr/100km ₹7,000 | 12hr/120km ₹8,200 (Outstation: ₹24/km RT, ₹27/km One-Way, Bata ₹800/day, Airport from ₹2,300, Extra km: ₹24, hr: ₹400)
+   - Innova Hycross (6+1 Hybrid VIP Captain Seats): 4hr/40km ₹3,800 | 5hr/50km ₹4,300 | 8hr/80km ₹6,000 | 10hr/100km ₹7,000 | 12hr/120km ₹8,200 (Outstation: ₹24/km RT, ₹27/km One-Way, Bata ₹800/day, Airport from ₹2,300, Extra km: ₹24, hr: ₹400; Page: /services/innova-hycross-rental-chennai/)
    - Tempo 12S (12+1): 4hr/40km ₹4,200 | 5hr/50km ₹5,000 | 8hr/80km ₹6,600 | 10hr/100km ₹7,800 | 12hr/120km ₹8,400 (Outstation RT ₹24/km, Min 300 km/day, Bata ₹800/day, Extra km: ₹24, hr: ₹400)
    - Tempo 14S (14+1): Outstation RT ₹25/km, Min 300 km/day, Bata ₹800/day | Local 4h ₹4,600, 8h ₹7,000, 12h ₹9,000
    - Tempo 17S (17+1): Outstation RT ₹26/km, Min 300 km/day, Bata ₹800/day | Local 4h ₹5,000, 8h ₹7,400, 12h ₹9,600

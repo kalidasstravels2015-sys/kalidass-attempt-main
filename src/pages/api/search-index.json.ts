@@ -143,6 +143,16 @@ export const GET: APIRoute = async () => {
       keywords: 'tempo traveller tt coach minibus group family tour 12 seater 14 seater 17 seater',
     },
     {
+      id: 'tool-hycross',
+      type: 'tool',
+      title: 'Toyota Innova Hycross Rental Chennai (6+1 Hybrid VIP)',
+      subtitle: 'Captain-seat hybrid AC MPV for airport transfers, local 4h/8h/12h & outstation from ₹24/km',
+      category: 'Flagship Hybrid MPV',
+      badge: '₹24/km RT',
+      url: '/services/innova-hycross-rental-chennai/',
+      keywords: 'innova hycross toyota hycross hybrid mpv captain seats vip suv executive car rental chennai airport outstation local',
+    },
+    {
       id: 'tool-temple-hub',
       type: 'tool',
       title: 'South India Temple Tour Packages',

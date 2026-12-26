@@ -166,7 +166,7 @@ VERIFIED RATE CARD:
    - Kia Carens (6+1 Captain Seats): Round trip ₹19/km | One-way drop ₹21/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹700/day)
    - Toyota Innova: Round trip ₹20/km | One-way drop ₹22/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹700/day)
    - Innova Crysta: Round trip ₹22/km | One-way drop ₹25/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹700/day)
-   - Innova Hycross (6+1 Hybrid VIP Captain Seats): Round trip ₹24/km | One-way drop ₹27/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹800/day, Airport from ₹2,300)
+   - Innova Hycross (6+1 Hybrid VIP Captain Seats): Round trip ₹24/km | One-way drop ₹27/km (Min drop 130 km, Round trip 250 km/day, Driver Bata ₹800/day, Airport from ₹2,300; Page: https://kalidasstravels.in/services/innova-hycross-rental-chennai/)
    - Tempo Traveller (12S - 12+1): Round trip ₹24/km ONLY (Round Trip Only, no One-Way Drop; Min 300 km/day, Driver Bata ₹800/day, ₹1,000 advance)
    - Tempo Traveller (14S - 14+1): Round trip ₹25/km ONLY (Round Trip Only; Min 300 km/day, Driver Bata ₹800/day, ₹1,000 advance)
    - Tempo Traveller (17S - 17+1): Round trip ₹26/km ONLY (Round Trip Only; Min 300 km/day, Driver Bata ₹800/day, ₹1,000 advance)
