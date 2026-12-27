@@ -1,10 +1,37 @@
 // src/components/admin/MobileDispatchCopilot.jsx
-// 24/7 Mobile Cloud AI Dispatch Co-Pilot for Kalidass Travels
-// Equipped with Google Gemini 3.8 Multi-Photo & PDF Document Vision & Live Google Search Grounding
+// 24/7 Mobile Cloud Agentic Operations & Vision Co-Pilot for Kalidass Travels
+// Powered by Gemini Tool-Calling Agent (Google Routes v2 IN_FASTAG, 4-State NHAI Tolls, Parivahan Permits, Master Tariff SSOT, Live Dispatch & Web Search)
 
 import React, { useState, useRef, useEffect } from 'react';
-import { ClipboardPaste } from 'lucide-react';
+import {
+  ClipboardPaste,
+  ShieldCheck,
+  ChevronDown,
+  AlertTriangle,
+  ExternalLink,
+} from 'lucide-react';
 import { cleanWhatsAppText } from '../../utils/cleanWhatsAppText';
+
+const COPILOT_STORAGE_KEY = 'kt_admin_copilot_thread_v2';
+
+const TOOL_LABELS = {
+  compute_route_and_tolls: 'Google Routes + NHAI Tolls',
+  calculate_verified_quote: 'Verified Quote Core',
+  check_state_permit: 'Parivahan Permits',
+  lookup_tariff_and_packages: 'Master Tariff SSOT',
+  lookup_dispatch_data: 'Live Dispatch DB',
+  web_search: 'Live Web Search',
+};
+
+const MODEL_LABELS = {
+  'gemini-4-neon': 'Gemini 4 Neon',
+  'gemini-3.8-flash': 'Gemini 3.8 Flash',
+  'gemini-3.5-flash': 'Gemini 3.5 Flash',
+  'gemini-2.5-pro': 'Gemini 2.5 Pro',
+  'gemini-2.5-flash': 'Gemini 2.5 Flash',
+  google_routes_pricing_core: 'Google Routes Core',
+  local_fallback: 'Offline Rate Card',
+};
 
 // Starter prompt cards inspired by the official AI Fare Assistant
 const STARTER_PROMPTS = [
@@ -47,12 +74,12 @@ const STARTER_PROMPTS = [
 ];
 
 const QUICK_CHIPS = [
-  { label: '🚐 Guindy ⇄ Kona Falls (14S Tempo)', prompt: 'guindy to kona falls in 14 seater tempo, one day one pickup in guindy at 6 am and return to guindy at 10 pm' },
-  { label: '📷 Analyze Attachments', prompt: 'Please read all attached photos and PDF tickets, extract all trip details and calculate the verified quote.' },
-  { label: '📄 Read PDF Ticket', prompt: 'Extract PNR, station/terminal, scheduled arrival time, and prepare chauffeur pickup duty slip.' },
-  { label: '🌐 Live Darshan Timings', prompt: 'Search Google live for today Tirupati Balaji darshan token rules and timings' },
-  { label: '🚗 Ertiga 6+1 Rate', prompt: 'What is the per km rate and daily minimum for Maruti Ertiga 6+1 AC?' },
-  { label: '⛰️ Tirupati 1-Day Package', prompt: 'Chennai to Tirupati 1-day package rates for Sedan and Ertiga with tolls included' }
+  { label: 'Recheck Toll & Permit', prompt: 'Recheck toll and permit leg by leg for this itinerary' },
+  { label: 'Guindy ⇄ Kona Falls (14S Tempo)', prompt: 'guindy to kona falls in 14 seater tempo, one day one pickup in guindy at 6 am and return to guindy at 10 pm' },
+  { label: 'Analyze Attachments', prompt: 'Please read all attached photos and PDF tickets, extract all trip details and calculate the verified quote.' },
+  { label: 'Read PDF Ticket', prompt: 'Extract PNR, station/terminal, scheduled arrival time, and prepare chauffeur pickup duty slip.' },
+  { label: 'Live Darshan Timings', prompt: 'Search Google live for today Tirupati Balaji darshan token rules and timings' },
+  { label: 'Ertiga 6+1 Rate', prompt: 'What is the per km rate and daily minimum for Maruti Ertiga 6+1 AC?' }
 ];
 
 export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) {
@@ -72,6 +99,36 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
   const inputRef = useRef(null);
   const fileInputRef = useRef(null);
   const dragCounterRef = useRef(0);
+  const hydratedRef = useRef(false);
+
+  // Restore saved chat thread + structured route/toll/permit audits after mobile app switches
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const saved = window.localStorage?.getItem(COPILOT_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setMessages(parsed.slice(-30));
+        }
+      }
+    } catch (_) {}
+    hydratedRef.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!hydratedRef.current || typeof window === 'undefined') return;
+    try {
+      // Strip heavy base64 strings from stored attachments so localStorage stays lightweight
+      const compact = messages.slice(-30).map((m) => ({
+        ...m,
+        attachments: Array.isArray(m.attachments)
+          ? m.attachments.map(({ id, name, size, mimeType, isPdf }) => ({ id, name, size, mimeType, isPdf }))
+          : undefined,
+      }));
+      window.localStorage?.setItem(COPILOT_STORAGE_KEY, JSON.stringify(compact));
+    } catch (_) {}
+  }, [messages]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -273,6 +330,7 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
     if ((!query && filesToSend.length === 0) || loading) return;
 
     setInput('');
+    if (inputRef.current) inputRef.current.style.height = 'auto';
     setAttachments([]);
 
     const userMsg = {
@@ -284,6 +342,7 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
     };
 
     const priorHistory = messages.map((m) => ({ role: m.role, content: m.content }));
+    const lastAudit = [...messages].reverse().find((m) => m.role === 'assistant' && m.audit)?.audit || null;
     const newHistory = [...messages, userMsg];
     setMessages(newHistory);
     setLoading(true);
@@ -302,6 +361,7 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
         body: JSON.stringify({
           message: query,
           history: priorHistory,
+          lastAudit,
           files: payloadFiles,
           // backwards compatibility for single image
           image: payloadFiles.length === 1 ? payloadFiles[0] : undefined
@@ -311,6 +371,9 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
       let replyText = '';
       let groundingData = null;
       let usedModel = '';
+      let usedModelLabel = '';
+      let toolsUsed = [];
+      let auditData = null;
       let bookingMeta = null;
 
       if (res.ok) {
@@ -319,6 +382,9 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
           replyText = data.reply;
           groundingData = data.grounding || null;
           usedModel = data.model || '';
+          usedModelLabel = data.modelLabel || MODEL_LABELS[usedModel] || usedModel || '';
+          toolsUsed = Array.isArray(data.toolsUsed) ? data.toolsUsed : [];
+          auditData = data.audit || null;
           bookingMeta = data.bookingMeta || null;
         }
       } else {
@@ -356,7 +422,11 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
 
       let cleanReply = replyText;
       try {
-        cleanReply = cleanWhatsAppText(replyText);
+        cleanReply = cleanWhatsAppText(
+          String(replyText)
+            .replace(/[ \t]*\[\d+(?:[.,]\s*\d+)*\]/g, '')
+            .replace(/[ \t]*\[\d+(?:[.,]\s*\d*)*$/gm, '')
+        );
       } catch (e) {
         console.warn('cleanWhatsAppText error:', e);
       }
@@ -370,6 +440,9 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
           bookingMeta,
           grounding: groundingData,
           model: usedModel,
+          modelLabel: usedModelLabel,
+          toolsUsed,
+          audit: auditData,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         }
       ]);
@@ -441,8 +514,21 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
   const handleNewChat = () => {
     setMessages([]);
     setInput('');
+    if (inputRef.current) inputRef.current.style.height = 'auto';
     setAttachments([]);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage?.removeItem(COPILOT_STORAGE_KEY);
+      } catch (_) {}
+    }
   };
+
+  // Active model badge reflects the real model that responded (never hardcoded fake badge)
+  const latestAssistantMsg = [...messages].reverse().find((m) => m.role === 'assistant');
+  const activeModelBadge =
+    latestAssistantMsg?.modelLabel ||
+    MODEL_LABELS[latestAssistantMsg?.model] ||
+    'Agentic Co-Pilot • Tools';
 
   // Parse structured Option 1, Option 2, and Booking Meta from assistant response
   const parseStructuredQuoteResponse = (text, savedMeta = null) => {
@@ -717,19 +803,19 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
               <h2 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white tracking-tight">
                 AI Operations & Vision Co-Pilot
               </h2>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                Gemini 3.8 Flash
+                {activeModelBadge}
               </span>
-              <span className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
-                📷 Multi-Photo & PDF
+              <span className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/20">
+                Google Routes + NHAI
               </span>
-              <span className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
-                🌐 Live Search
+              <span className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-purple-500/10 text-purple-700 dark:text-purple-400 border border-purple-500/20">
+                Parivahan + Vision
               </span>
             </div>
             <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate flex items-center gap-1">
-              <span>PDF Tickets • Multi-Screenshot Vision • Live Google Grounding</span>
+              <span>Tool-Calling Agent • Google Routes IN_FASTAG • NHAI Tolls • Permits</span>
             </div>
           </div>
         </div>
@@ -808,7 +894,7 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
               Kalidass AI Operations & Vision Co-Pilot
             </h3>
             <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mb-6 leading-relaxed">
-              Powered by Google Gemini 3.8 Flash. Upload multiple customer WhatsApp screenshots, IRCTC / airline PDF tickets, or ask live questions with real-time Google search grounding.
+              Tool-calling dispatch agent powered by Gemini + live Google Routes API (IN_FASTAG), 4-state NHAI toll plazas, Parivahan state permits, Master Tariff SSOT, and multi-photo/PDF vision.
             </p>
 
             {/* Quick Multi-Upload Feature Highlight Card */}
@@ -932,19 +1018,124 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
                         <div className="space-y-1 min-w-0 break-words [overflow-wrap:anywhere]">
                           {renderMessageContent(m.content, m.id, m.bookingMeta)}
 
-                          {/* Live Google Search Grounding Badge */}
-                          {m.grounding?.webQueries?.length > 0 && (
-                            <div className="mt-2.5 pt-2 border-t border-slate-200/60 dark:border-white/10">
-                              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-500/10 dark:bg-blue-400/10 border border-blue-500/20 text-[10px] font-semibold text-blue-600 dark:text-blue-400">
-                                <span>🌐 Google Search Grounded:</span>
-                                <span className="italic truncate max-w-xs">{m.grounding.webQueries.slice(0, 2).join(' • ')}</span>
+                          {/* Expandable Native <details> Route, Toll & Permit Audit Panel (Operator Verification Only — Excluded From WhatsApp Copy) */}
+                          {m.audit && (m.audit.route || m.audit.tolls || m.audit.permits || (m.audit.warnings?.length > 0)) && (
+                            <details className="mt-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-[11px] group">
+                              <summary className="list-none cursor-pointer px-3 py-2 flex items-center justify-between gap-2 font-semibold text-slate-700 dark:text-slate-200 select-none">
+                                <span className="flex items-center gap-1.5 min-w-0">
+                                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                  <span className="truncate">
+                                    Verified Audit
+                                    {m.audit.route?.actualKm ? ` • ${m.audit.route.actualKm} km actual` : ''}
+                                    {m.audit.tolls?.plazaCount ? ` • ${m.audit.tolls.plazaCount} plazas (₹${m.audit.tolls.exactToll})` : ''}
+                                    {m.audit.permits?.totalPermit ? ` • Permit ₹${Number(m.audit.permits.totalPermit).toLocaleString('en-IN')}` : ''}
+                                  </span>
+                                </span>
+                                <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform group-open:rotate-180" />
+                              </summary>
+                              <div className="px-3 pb-3 pt-2 border-t border-slate-200/70 dark:border-white/10 space-y-2.5 text-slate-600 dark:text-slate-300">
+                                {/* Route Summary + Google Maps link */}
+                                {m.audit.route && (
+                                  <div className="space-y-1">
+                                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                                      <span className="font-bold text-slate-800 dark:text-slate-100">
+                                        Google Routes: {m.audit.route.actualKm} km actual
+                                        {m.audit.route.billedKm ? ` / ${Number(m.audit.route.billedKm).toLocaleString('en-IN')} km billed` : ''}
+                                      </span>
+                                      {m.audit.route.googleMapsUrl && (
+                                        <a
+                                          href={m.audit.route.googleMapsUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline font-semibold"
+                                        >
+                                          <span>Open Maps</span>
+                                          <ExternalLink className="w-3 h-3" />
+                                        </a>
+                                      )}
+                                    </div>
+                                    {/* Leg-by-leg breakdown */}
+                                    {Array.isArray(m.audit.route.legs) && m.audit.route.legs.length > 0 && (
+                                      <div className="space-y-1 pl-1">
+                                        {m.audit.route.legs.map((leg) => (
+                                          <div key={leg.legNumber} className="leading-snug">
+                                            <span className="font-semibold text-slate-800 dark:text-slate-200">
+                                              Leg {leg.legNumber}: {leg.from} → {leg.to} ({leg.km} km)
+                                            </span>
+                                            {leg.plazas?.length > 0 ? (
+                                              <span className="text-slate-500 dark:text-slate-400">
+                                                {' — '}
+                                                {leg.plazas.map((p) => `${p.name} ₹${p.applied}`).join(' + ')}
+                                                {` = ₹${leg.legToll}`}
+                                              </span>
+                                            ) : (
+                                              <span className="text-slate-400"> — No toll plaza</span>
+                                            )}
+                                          </div>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+
+                                {/* Permit Breakdown */}
+                                {m.audit.permits?.items?.length > 0 && (
+                                  <div className="space-y-0.5">
+                                    <div className="font-bold text-slate-800 dark:text-slate-100">
+                                      Parivahan State Permits (₹{Number(m.audit.permits.totalPermit || 0).toLocaleString('en-IN')})
+                                    </div>
+                                    {m.audit.permits.items.map((p, idx) => (
+                                      <div key={`${p.stateCode}-${idx}`} className="pl-1">
+                                        {p.stateName || p.stateCode} ({p.taxMode}): {p.billedDaysOrSlabs} × ₹{p.unitRate} = ₹{Number(p.totalPermit || 0).toLocaleString('en-IN')}
+                                        {p.verified === true ? ' (Parivahan verified)' : ''}
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+
+                                {/* Operator Warnings */}
+                                {Array.isArray(m.audit.warnings) && m.audit.warnings.length > 0 && (
+                                  <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-800 dark:text-amber-300 space-y-1">
+                                    {m.audit.warnings.map((w, idx) => (
+                                      <div key={idx} className="flex items-start gap-1.5">
+                                        <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                                        <span>{w}</span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
                               </div>
+                            </details>
+                          )}
+
+                          {/* Model & Tools Verification Strip */}
+                          {(m.modelLabel || m.model || (m.toolsUsed?.length > 0) || m.grounding?.webQueries?.length > 0) && (
+                            <div className="mt-2.5 pt-2 border-t border-slate-200/60 dark:border-white/10 flex flex-wrap items-center gap-1.5">
+                              {(m.modelLabel || m.model) && (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+                                  {m.modelLabel || MODEL_LABELS[m.model] || m.model}
+                                </span>
+                              )}
+                              {Array.isArray(m.toolsUsed) && m.toolsUsed.map((t) => (
+                                <span
+                                  key={t}
+                                  className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400"
+                                >
+                                  {TOOL_LABELS[t] || t}
+                                </span>
+                              ))}
+                              {m.grounding?.webQueries?.length > 0 && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-[10px] font-semibold text-blue-700 dark:text-blue-400">
+                                  <span>Web:</span>
+                                  <span className="italic truncate max-w-[180px]">{m.grounding.webQueries.slice(0, 2).join(' • ')}</span>
+                                </span>
+                              )}
                             </div>
                           )}
 
                           {/* Action Buttons under every Assistant Message */}
-                          <div className="pt-3 mt-3 border-t border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex items-center gap-2">
+                          <div className="pt-3 mt-2.5 border-t border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                               {/* Open in WhatsApp */}
                               <button
                                 type="button"
@@ -963,7 +1154,7 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
                                 type="button"
                                 onClick={() => handleCopy(m.id, m.content)}
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all cursor-pointer active:scale-95"
-                                title="Copy clean plain text without any markdown or hashtags"
+                                title="Copy clean plain text without any markdown or audit box"
                               >
                                 {copiedId === m.id ? (
                                   <>
@@ -982,6 +1173,18 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
                                   </>
                                 )}
                               </button>
+
+                              {/* Push Verified Quote Straight to Dispatch Desk */}
+                              {m.bookingMeta && (
+                                <button
+                                  type="button"
+                                  onClick={() => handlePushOptionToDispatch(m.content, 1, m.bookingMeta)}
+                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-blue-50 hover:bg-blue-100 dark:bg-blue-500/15 dark:hover:bg-blue-500/25 text-blue-800 dark:text-blue-300 text-xs font-bold transition-all cursor-pointer active:scale-95"
+                                  title="Pre-fill this verified quote into New Booking / Dispatch Desk"
+                                >
+                                  <span>+ Push to Dispatch</span>
+                                </button>
+                              )}
                             </div>
 
                             <span className="text-[10px] text-slate-400">{m.timestamp}</span>
@@ -1003,7 +1206,7 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
                   <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-bounce"></span>
                   <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-bounce [animation-delay:0.2s]"></span>
                   <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-bounce [animation-delay:0.4s]"></span>
-                  <span>Gemini 3.8 analyzing {attachments.length > 0 ? `${attachments.length} attachment(s) & ` : ''}query with live search...</span>
+                  <span>Running Google Routes, NHAI tolls &amp; permit checks{attachments.length > 0 ? ` on ${attachments.length} attachment(s)` : ''}...</span>
                 </div>
               </div>
             )}
@@ -1154,7 +1357,7 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
             e.preventDefault();
             handleSend();
           }}
-          className="relative flex items-center bg-slate-100 dark:bg-[#1E1F20] rounded-full border border-slate-200 dark:border-white/10 focus-within:border-blue-500/80 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all p-1.5 shadow-2xs"
+          className="relative flex items-end bg-slate-100 dark:bg-[#1E1F20] rounded-3xl border border-slate-200 dark:border-white/10 focus-within:border-blue-500/80 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all p-1.5 shadow-2xs"
         >
           {/* Photo / PDF Attachment Button */}
           <label
@@ -1204,21 +1407,31 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
             </svg>
           </button>
 
-          {/* Text Input */}
-          <input
+          {/* Multi-Line Text Input (preserves line breaks when pasting WhatsApp itineraries) */}
+          <textarea
             ref={inputRef}
-            type="text"
+            rows={1}
             id="copilot-chat-input"
             name="prompt"
             aria-label="Ask anything, paste notes, or attach photos and PDFs"
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={(e) => {
+              setInput(e.target.value);
+              e.target.style.height = 'auto';
+              e.target.style.height = `${Math.min(e.target.scrollHeight, 112)}px`;
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSend();
+              }
+            }}
             placeholder={
               attachments.length > 0
                 ? `Ask about these ${attachments.length} attachment(s) or leave blank to quote...`
-                : 'Ask anything, paste notes, or attach photos/PDFs...'
+                : 'Ask anything, paste itinerary, or attach photos/PDFs...'
             }
-            className="flex-1 bg-transparent px-3 py-1.5 text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none min-w-0"
+            className="flex-1 bg-transparent px-3 py-1.5 text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none min-w-0 resize-none max-h-28 leading-snug"
             disabled={loading}
           />
 

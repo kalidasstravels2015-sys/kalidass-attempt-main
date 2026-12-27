@@ -18,7 +18,16 @@ export default function AdminQuoteDispatchBar({
   const [sentNotice, setSentNotice] = useState(false);
 
   useEffect(() => {
-    setIsAdmin(isAdminSessionActive());
+    const syncAdmin = () => setIsAdmin(isAdminSessionActive());
+    syncAdmin();
+    window.addEventListener('storage', syncAdmin);
+    window.addEventListener('focus', syncAdmin);
+    document.addEventListener('visibilitychange', syncAdmin);
+    return () => {
+      window.removeEventListener('storage', syncAdmin);
+      window.removeEventListener('focus', syncAdmin);
+      document.removeEventListener('visibilitychange', syncAdmin);
+    };
   }, []);
 
   if (!isAdmin || !messageText) return null;

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  isAdminSessionActive,
   parseDriverPasteText,
   parseContactPasteText,
   extractMapsPinFromText,
@@ -146,4 +147,45 @@ test('Broker allotment link & sanitized payload NEVER expose customer fare, adva
   assert.equal(wa.includes('Vincent'), false);
   assert.equal(wa.includes('Innova Crysta'), true);
   assert.equal(wa.includes(url), true);
+});
+
+test('isAdminSessionActive matches CleanOperationsDesk real unlock storage (kt_admin_pin_verified_until only)', () => {
+  const prevWindow = globalThis.window;
+  try {
+    const makeStorage = (initial = {}) => {
+      const map = new Map(Object.entries(initial));
+      return {
+        getItem: (k) => (map.has(k) ? map.get(k) : null),
+        setItem: (k, v) => map.set(k, String(v)),
+        removeItem: (k) => map.delete(k)
+      };
+    };
+
+    // Public visitor: empty storage
+    globalThis.window = { localStorage: makeStorage(), sessionStorage: makeStorage() };
+    assert.equal(isAdminSessionActive(), false);
+
+    // Real CleanOperationsDesk unlock: ONLY kt_admin_pin_verified_until in localStorage
+    globalThis.window = {
+      localStorage: makeStorage({ kt_admin_pin_verified_until: String(Date.now() + 86400000) }),
+      sessionStorage: makeStorage()
+    };
+    assert.equal(isAdminSessionActive(), true);
+
+    // Expired localStorage unlock
+    globalThis.window = {
+      localStorage: makeStorage({ kt_admin_pin_verified_until: String(Date.now() - 60000) }),
+      sessionStorage: makeStorage()
+    };
+    assert.equal(isAdminSessionActive(), false);
+
+    // Active sessionStorage unlock (same tab)
+    globalThis.window = {
+      localStorage: makeStorage(),
+      sessionStorage: makeStorage({ kt_admin_pin_verified: 'true' })
+    };
+    assert.equal(isAdminSessionActive(), true);
+  } finally {
+    globalThis.window = prevWindow;
+  }
 });

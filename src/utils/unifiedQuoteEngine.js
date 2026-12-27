@@ -459,11 +459,19 @@ export function parseInquiryTextLocally(rawText = '') {
       ? 'airport'
       : 'outstation';
 
-  // 8. Dates & Time
+  // 8. Dates & Time (support "1–7 February 2027", "12 & 13 Dec", "11 Nov to 18 Nov 2026", "15 Dec 2026")
   let travelDates = '';
-  const dateRangeMatch = text.match(/(\d{1,2}(?:st|nd|rd|th)?\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*(?:\s*(?:to|-|–)\s*\d{1,2}(?:st|nd|rd|th)?\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)?[a-z]*)?)/i);
-  if (dateRangeMatch) {
-    travelDates = dateRangeMatch[1].trim();
+  const MONTH_RE = '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
+  const sameMonthRangeMatch = text.match(
+    new RegExp(`\\b(\\d{1,2}(?:st|nd|rd|th)?\\s*(?:to|and|&|-|–|—)\\s*\\d{1,2}(?:st|nd|rd|th)?\\s+${MONTH_RE}(?:\\s+20\\d{2})?)\\b`, 'i')
+  );
+  const fullDateRangeMatch = text.match(
+    new RegExp(`\\b(\\d{1,2}(?:st|nd|rd|th)?\\s+${MONTH_RE}(?:\\s+20\\d{2})?(?:\\s*(?:to|and|&|-|–|—)\\s*\\d{1,2}(?:st|nd|rd|th)?\\s*${MONTH_RE}?(?:\\s+20\\d{2})?)?)\\b`, 'i')
+  );
+  if (sameMonthRangeMatch) {
+    travelDates = sameMonthRangeMatch[1].trim();
+  } else if (fullDateRangeMatch) {
+    travelDates = fullDateRangeMatch[1].trim();
   }
   let pickupTime = '';
   const timeMatch = text.match(/\b(\d{1,2}(?::\d{2})?\s*(?:AM|PM))\b/i);

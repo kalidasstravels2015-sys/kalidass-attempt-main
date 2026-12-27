@@ -29,16 +29,20 @@ const PIN_REMEMBER_UNTIL_KEY = 'kt_admin_pin_verified_until';
 
 /**
  * Returns true ONLY in the browser when the admin has an active unlocked /admin session.
+ * Matches CleanOperationsDesk.jsx unlock storage (localStorage kt_admin_pin_verified_until + sessionStorage kt_admin_pin_verified).
  * Public website visitors always get false (zero UI footprint).
  */
 export function isAdminSessionActive() {
-  if (typeof window === 'undefined' || !window.localStorage) return false;
+  if (typeof window === 'undefined') return false;
   try {
-    const remembered = window.localStorage.getItem(PIN_KEY) === 'true';
-    if (!remembered) return false;
-    const until = Number(window.localStorage.getItem(PIN_REMEMBER_UNTIL_KEY) || 0);
-    if (until > 0 && Date.now() > until) return false;
-    return true;
+    const until = Number(window.localStorage?.getItem(PIN_REMEMBER_UNTIL_KEY) || 0);
+    if (until > Date.now()) return true;
+    if (window.sessionStorage?.getItem(PIN_KEY) === 'true') return true;
+    if (window.localStorage?.getItem(PIN_KEY) === 'true') {
+      if (until > 0 && Date.now() > until) return false;
+      return true;
+    }
+    return false;
   } catch (_) {
     return false;
   }

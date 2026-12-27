@@ -117,19 +117,27 @@ export function resolveVehicle(vehicleInput = '', paxCount = null, tariff = base
   };
 }
 
-function getPermitEstimate(crossesStates = [], category = 'sedan', days = 1, stops = [], tariff = baseTariff) {
+function getPermitEstimate(crossesStates = [], category = 'sedan', days = 1, stops = [], tariff = baseTariff, pyDays = 0) {
   const stopList = Array.isArray(stops) ? stops : [];
   const pyVisitDays = stopList.filter((s) => detectDestinationStateCode(s, tariff) === 'PY').length;
   const mp = getMultiStatePermitBreakdown(crossesStates, category, days, tariff, {
     totalStops: stopList.length,
     pyVisitDays,
+    pyDaysOverride: Number(pyDays) || 0,
   });
   return {
     total: mp.totalPermit || 0,
     breakdown: (mp.items || []).map((it) => ({
       state: it.stateCode,
+      stateCode: it.stateCode,
       stateName: it.stateName,
       amount: it.statePermit,
+      unitRate: it.unitRate,
+      multiplier: it.multiplier,
+      taxMode: it.taxMode,
+      validityDays: it.validityDays,
+      verified: it.breakdown?.verified ?? null,
+      authority: it.authority || '',
       proratedNote: it.proratedNote || '',
     })),
   };
@@ -230,6 +238,7 @@ export function calculateQuoteFromDistance({
   gst = false,
   discount = 0,
   localHours = 0,
+  pyDays = 0,
   tariff = baseTariff,
 } = {}) {
   const policies = getPolicies(tariff);
@@ -304,8 +313,9 @@ export function calculateQuoteFromDistance({
       ? { isHillRoute, hillDestination }
       : detectHillFromText(allTexts);
 
-  const hillCharge = hillInfo.isHillRoute ? 1500 : 0;
-  const permitInfo = getPermitEstimate(states, v.category, safeDays, cleanStops, tariff);
+  const hillRates = tariff?.hill_charges?.rates || baseTariff?.hill_charges?.rates || {};
+  const hillCharge = hillInfo.isHillRoute ? Number(hillRates[v.category] ?? (v.isLargeVehicle ? 1500 : 500)) : 0;
+  const permitInfo = getPermitEstimate(states, v.category, safeDays, cleanStops, tariff, pyDays);
   const cleanLegs = Array.isArray(legs) ? legs : [];
   const tollResult = cleanLegs.length > 0
     ? calculateMultiStopToll({ legs: cleanLegs, vehicleNameOrId: v.key, days: safeDays })
@@ -392,6 +402,7 @@ export async function computeLiveGoogleQuote({
   discount = 0,
   overrideKm = 0,
   localHours = 0,
+  pyDays = 0,
   apiKey = '',
   env = null,
   tariff = baseTariff,
@@ -424,6 +435,7 @@ export async function computeLiveGoogleQuote({
       tripType,
       gst,
       discount,
+      pyDays,
       routeSource: 'manual_override',
       tariff,
     });
@@ -454,6 +466,7 @@ export async function computeLiveGoogleQuote({
     routeSource: 'google_routes',
     gst,
     discount,
+    pyDays,
     tariff,
   });
 }
@@ -471,6 +484,7 @@ const STATE_SHORT_CODES = {
   karnataka: 'KA',
   kerala: 'KL',
   puducherry: 'PY',
+  'puducherry (ut)': 'PY',
   pondicherry: 'PY',
   'tamil nadu': 'TN',
   telangana: 'TS',
@@ -541,8 +555,11 @@ export function formatCleanWhatsAppQuote(q, { customerName = '', travelDates = '
       lines.push(`Tolls (${q.plazaCount} ${plazaWord}): ${rs(q.estimatedToll)} (approx)`);
     }
     if (q.permitTotal > 0) {
-      const permitNames = (q.permitBreakdown || []).map((p) => shortStateCode(p.stateCode || p.stateName)).join('/');
-      lines.push(`Permit (${permitNames}): ${rs(q.permitTotal)} (approx)`);
+      const permitParts = (q.permitBreakdown || []).map((p) => {
+        const code = shortStateCode(p.stateCode || p.state || p.stateName);
+        return p.taxMode === 'DAYS' && Number(p.multiplier) > 1 ? `${code}, ${p.multiplier}d` : code;
+      });
+      lines.push(`Permit (${permitParts.join('/')}): ${rs(q.permitTotal)} (approx)`);
     }
     if (q.hillCharge > 0) {
       lines.push(`Hill Charge: ${rs(q.hillCharge)}`);
@@ -589,6 +606,34 @@ export function formatCleanWhatsAppQuote(q, { customerName = '', travelDates = '
   lines.push(`Call: ${q.policies.helpline}`);
 
   return lines.join('\n');
+}
+
+function estimatePyDaysFromText(text = '', totalDays = 1) {
+  const raw = String(text || '');
+  if (!/\b(puducherry|pondicherry|pondy|auroville|karaikal)\b/i.test(raw)) return 0;
+  // Match day-by-day entries like "5 February: Vellore - Puducherry" or "Day 5: ..." or "5-7 Feb: Puducherry"
+  const monthPattern = '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
+  const entryRe = new RegExp(
+    `(?:(?:Day\\s*\\d+(?:\\s*[-–—to&]+\\s*\\d+)?)|(?:\\d{1,2}(?:\\s*[-–—to&]+\\s*\\d{1,2})?\\s+${monthPattern}))\\s*[:\\-–—]?\\s*([\\s\\S]*?)(?=(?:(?:Day\\s*\\d+)|(?:\\d{1,2}(?:\\s*[-–—to&]+\\s*\\d{1,2})?\\s+${monthPattern})|Duration\\b|Car\\s+required\\b|Thank\\s+you\\b|$))`,
+    'gi'
+  );
+  let pyDaysCount = 0;
+  let match;
+  while ((match = entryRe.exec(raw)) !== null) {
+    const header = match[0].slice(0, match[0].length - (match[1]?.length || 0));
+    const body = match[1] || '';
+    if (/\b(puducherry|pondicherry|pondy|auroville|karaikal)\b/i.test(body)) {
+      const rangeM = header.match(/(\d{1,2})\s*(?:-|–|—|to)\s*(\d{1,2})/i);
+      if (rangeM) {
+        const span = Math.max(1, parseInt(rangeM[2], 10) - parseInt(rangeM[1], 10) + 1);
+        pyDaysCount += Math.min(span, Math.max(1, Number(totalDays) || 1));
+      } else {
+        pyDaysCount += 1;
+      }
+    }
+  }
+  const safeMax = Math.max(1, Number(totalDays) || 1);
+  return pyDaysCount > 0 ? Math.min(pyDaysCount, safeMax) : 0;
 }
 
 function hasExplicitVehicleMention(text = '') {
@@ -720,6 +765,7 @@ Return ONLY valid JSON with these exact keys:
   "localHours": number (0 unless Chennai local hourly package like 4/5/8/10/12 hrs),
   "gst": boolean,
   "discount": number,
+  "pyDays": number (0 if not visiting Puducherry/Pondicherry; otherwise exact count of calendar days spent in Puducherry/Pondicherry/Auroville including entry and exit days),
   "travelDates": string,
   "pickupTime": string
 }
@@ -821,11 +867,12 @@ ${text}`;
   const localHours = Number(localParsed.localPackageHours) || 0;
   const isQuoteRequest = Boolean(localParsed.isQuoteRequest || stops.length > 0 || localHours > 0);
 
+  const safeDays = Math.max(1, Number(localParsed.days) || 1);
   return {
     isQuoteRequest,
     origin,
     stops,
-    days: Math.max(1, Number(localParsed.days) || 1),
+    days: safeDays,
     vehicle: v.key,
     vehicleMentioned: hasExplicitVehicleMention(text),
     paxCount: localParsed.paxCount || null,
@@ -833,6 +880,7 @@ ${text}`;
     localHours,
     gst: Boolean(localParsed.needGst),
     discount,
+    pyDays: estimatePyDaysFromText(text, safeDays),
     travelDates: localParsed.travelDates || '',
     pickupTime: localParsed.pickupTime || '',
   };
@@ -986,6 +1034,7 @@ export async function generateValidatedQuote({
     paxCount: intent.paxCount,
     tripType: intent.tripType || 'round',
     localHours: intent.localHours || 0,
+    pyDays: Number(intent.pyDays) || estimatePyDaysFromText(message, intent.days || 1),
     gst: Boolean(intent.gst),
     discount: Number(intent.discount) || 0,
     apiKey: googleRoutesApiKey,

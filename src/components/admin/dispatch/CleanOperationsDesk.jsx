@@ -2424,19 +2424,21 @@ export default function CleanOperationsDesk() {
             <span>New manual booking</span>
           </button>
 
-          {recentQuotes.length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                setShowFabMenu(false);
-                setShowQuickBookModal(true);
-              }}
-              className="min-h-[52px] px-5 rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-outline-variant)] shadow-lg flex items-center gap-3 text-sm font-semibold active:scale-95 transition"
-            >
-              <Receipt className="w-5 h-5 text-[var(--md-sys-color-primary)]" />
-              <span>Book recent quote ({recentQuotes.length})</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => {
+              setShowFabMenu(false);
+              setShowQuickBookModal(true);
+            }}
+            className="min-h-[52px] px-5 rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-outline-variant)] shadow-lg flex items-center gap-3 text-sm font-semibold active:scale-95 transition"
+          >
+            <Receipt className="w-5 h-5 text-[var(--md-sys-color-primary)]" />
+            <span>
+              {recentQuotes.length > 0
+                ? `Book recent quote (${recentQuotes.length})`
+                : 'Recent quotes vault'}
+            </span>
+          </button>
 
           <button
             type="button"

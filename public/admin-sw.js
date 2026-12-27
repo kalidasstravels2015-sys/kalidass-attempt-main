@@ -1,7 +1,7 @@
 // KT Ops (/admin/) Lightweight App-Shell Service Worker
 // Cache-first for immutable Astro JS/CSS/font bundles; network-first for /admin/ HTML; network-only for /api/*
 
-const CACHE_NAME = 'kt-ops-shell-v2';
+const CACHE_NAME = 'kt-ops-shell-v3';
 const APP_SHELL_URLS = [
   '/admin/',
   '/admin-manifest.webmanifest',
