@@ -33,7 +33,7 @@ import {
 import WhatsAppIcon from './react/WhatsAppIcon.jsx';
 import GeminiIcon from './react/GeminiIcon.jsx';
 import { buildWhatsAppUrl, buildWhatsAppShareUrl, stripWhatsAppIcons, WHATSAPP_CONFIG } from '../utils/whatsapp';
-import { isAdminSessionActive, recordQuoteToVault } from '../utils/fastDispatchHelpers.js';
+import { recordQuoteToVault } from '../utils/fastDispatchHelpers.js';
 import tariffConfig from '../data/tariff_config.json';
 import { peekNextQuotationId, getNextQuotationId, getFormattedDateCode, formatWhatsAppRefId } from '../utils/sequenceGenerator';
 import { loadGoogleMaps } from '../lib/googleMapsLoader';
@@ -632,27 +632,13 @@ export default function BookingEngine({
   onAdminQuoteSaved = null
 }) {
   const [mounted, setMounted] = useState(false);
-  const [isAdminDispatch, setIsAdminDispatch] = useState(Boolean(adminDispatchMode));
+  const isAdminDispatch = Boolean(adminDispatchMode);
   const [adminCopied, setAdminCopied] = useState(false);
   const [adminSentFlash, setAdminSentFlash] = useState(false);
 
   useEffect(() => {
     setMounted(true);
-    if (adminDispatchMode) {
-      setIsAdminDispatch(true);
-      return;
-    }
-    const syncAdmin = () => setIsAdminDispatch(isAdminSessionActive());
-    syncAdmin();
-    window.addEventListener('storage', syncAdmin);
-    window.addEventListener('focus', syncAdmin);
-    document.addEventListener('visibilitychange', syncAdmin);
-    return () => {
-      window.removeEventListener('storage', syncAdmin);
-      window.removeEventListener('focus', syncAdmin);
-      document.removeEventListener('visibilitychange', syncAdmin);
-    };
-  }, [adminDispatchMode]);
+  }, []);
 
   // 1. Detect if this is a dedicated Tempo Traveller context
   const isTempoOnly = useMemo(() => {
