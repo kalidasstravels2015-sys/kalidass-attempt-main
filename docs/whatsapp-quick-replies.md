@@ -172,23 +172,15 @@ Helpline: +91 89395 39211
 
 ## 4. Chennai Airport (MAA) Pickup Instructions
 
-### `/t1pickup` — T1 Domestic (IndiGo, Akasa, SpiceJet)
+### `/airportpickup` — All Terminals (T1 Domestic, T2 International & T4 Domestic)
 ```text
-*CHENNAI AIRPORT T1 PICKUP*
+*CHENNAI AIRPORT (MAA) PICKUP*
+
+Note: The arrival terminal lane & cab pick-up plaza are for app taxis (Ola, Uber, Rapido) only — our cab parks inside AAI MLCP parking.
 
 1. Call/WhatsApp your driver after collecting bags.
-2. Walk straight out to the T1 Cab Pick-Up Plaza (opposite Gate A2, ~30m from exit; no MLCP shuttle needed).
-
-Parking: Actual AAI FASTag receipt only (Cars/SUVs ₹220 est. for 1–2 hr pickup; ₹0 on drop).
-Helpline: +91 89395 39211
-```
-
-### `/t2t4pickup` — T2 International & T4 Domestic (Air India)
-```text
-*CHENNAI AIRPORT T2 / T4 PICKUP*
-
-1. Call/WhatsApp your driver after collecting bags.
-2. Meet him right outside your T2/T4 arrival exit — he helps with luggage and takes the free airport shuttle with you to West MLCP cab parking.
+2. He meets & greets you right outside your T1 / T2 / T4 arrival exit gate and helps with your luggage.
+3. Board the free airport shuttle together straight to your cab in MLCP parking & depart immediately.
 
 Parking: Actual AAI FASTag receipt only (Cars/SUVs ₹220 est. for 1–2 hr pickup; ₹0 on drop).
 Helpline: +91 89395 39211

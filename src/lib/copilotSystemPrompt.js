@@ -171,9 +171,9 @@ D. CHENNAI AIRPORT (MAA) & OFFICIAL AAI AIRPORT PARKING / FASTAG:
 • Official AAI Airport Parking / FASTag (Pickup only; ₹0 on Drop; zero markup, zero GST, actual receipt):
   Commercial Cars/SUVs/MUVs (AAI MLCP + ₹${commercialEntryFee} commercial pickup entry): default est. ₹${mlcpCommercial.upto_2hr || 220} (≤30m ₹${mlcpCommercial.upto_30m || 135} | 30m–1h ₹${mlcpCommercial.upto_1hr || 160} | 1–2h ₹${mlcpCommercial.upto_2hr || 220} | 2–3h ₹${mlcpCommercial.upto_3hr || 275})
   Tempo (<16S): ₹${mlcp.tempo_under_16?.upto_1hr || 345} | Coach (>16S/Urbania): ₹${mlcp.coach_over_16?.upto_1hr || 695}
-• Arrival Pickup SOP:
-  - T1 Domestic (IndiGo, Akasa, SpiceJet): Call/WhatsApp driver after bags — walk straight out to T1 Cab Pick-Up Plaza (opposite Gate A2, ~30m, no shuttle needed).
-  - T4 Domestic (Air India) & T2 International: Call/WhatsApp driver after bags — meets you at exit, helps with luggage + free shuttle to West MLCP cab parking.`;
+• Arrival Pickup SOP (All Terminals — T1 Domestic, T2 International & T4 Domestic):
+  - Arrival terminal lanes & pick-up plazas are strictly for app taxis (Ola, Uber, Rapido) — NOT private pre-booked cabs.
+  - All Kalidass cabs park in AAI MLCP parking. Call/WhatsApp driver after bags — driver meets & greets guest at T1/T2/T4 arrival exit gate, helps with luggage, takes the free airport shuttle together to MLCP parking, and dispatches immediately.`;
 }
 
 export function buildCopilotSystemPrompt(tariff = tariffConfig, { todayRef = '' } = {}) {

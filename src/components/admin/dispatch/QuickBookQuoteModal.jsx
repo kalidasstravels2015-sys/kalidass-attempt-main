@@ -269,8 +269,8 @@ export default function QuickBookQuoteModal({
             {quotes.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-[var(--md-sys-color-outline-variant)] p-5 text-center space-y-3">
                 <p className="text-sm text-[var(--md-sys-color-on-surface-variant)]">
-                  No recent website quotes saved yet. Tap <strong>Send to Customer</strong> or{' '}
-                  <strong>Copy &amp; Save</strong> on any website calculator and quotes appear here automatically.
+                  No recent quotes saved yet. Send or copy a quote from <strong>Fast Quote Desk</strong> in Admin and it
+                  will appear here automatically, or paste a WhatsApp quote below.
                 </p>
                 <button
                   type="button"

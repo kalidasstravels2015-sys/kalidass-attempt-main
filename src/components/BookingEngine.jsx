@@ -30,9 +30,7 @@ import {
 } from 'lucide-react';
 import WhatsAppIcon from './react/WhatsAppIcon.jsx';
 import GeminiIcon from './react/GeminiIcon.jsx';
-import AdminQuoteDispatchBar from './AdminQuoteDispatchBar.jsx';
 import { buildWhatsAppUrl, WHATSAPP_CONFIG } from '../utils/whatsapp';
-import { isAdminSessionActive, recordQuoteToVault } from '../utils/fastDispatchHelpers.js';
 import tariffConfig from '../data/tariff_config.json';
 import { peekNextQuotationId, getNextQuotationId, getFormattedDateCode, formatWhatsAppRefId } from '../utils/sequenceGenerator';
 import { loadGoogleMaps } from '../lib/googleMapsLoader';
@@ -3138,97 +3136,6 @@ export default function BookingEngine({
     } catch (_) {}
   };
 
-  const buildVaultQuotePayload = (usedQuoteId, rawMsg) => {
-    const extractIsoDate = (dtStr) => {
-      if (!dtStr) return '';
-      const m = String(dtStr).match(/^(\d{4}-\d{2}-\d{2})/);
-      return m ? m[1] : '';
-    };
-    const extractTime12h = (dtStr) => {
-      if (!dtStr) return '06:00 AM';
-      const m = String(dtStr).match(/T(\d{2}):(\d{2})/);
-      if (!m) return '06:00 AM';
-      const h24 = parseInt(m[1], 10);
-      const mins = m[2];
-      const ampm = h24 >= 12 ? 'PM' : 'AM';
-      const h12 = h24 % 12 || 12;
-      return `${String(h12).padStart(2, '0')}:${mins} ${ampm}`;
-    };
-
-    const isLocal = activeTab === 'local';
-    const isAirport = activeTab === 'airport';
-    const isRound =
-      !isLocal &&
-      !isAirport &&
-      (outstationTripType === 'round' || !isVehicleEligibleForOneWay(selectedVehicle.key, selectedVehicle));
-
-    const tripCategory = isLocal
-      ? 'Local Package'
-      : isAirport
-      ? 'Airport Transfer'
-      : isRound
-      ? 'Outstation Round Trip'
-      : 'Outstation One-Way Drop';
-
-    const pickupLoc = isAirport
-      ? airportDirection === 'pickup'
-        ? activeAirportTerminal?.label || 'Chennai Airport (MAA)'
-        : (airportDropAddress || '').trim() || 'Chennai'
-      : (outstationPickup || '').trim() || 'Chennai';
-
-    const dropLoc = isLocal
-      ? ''
-      : isAirport
-      ? airportDirection === 'pickup'
-        ? (airportDropAddress || '').trim()
-        : activeAirportTerminal?.label || 'Chennai Airport (MAA)'
-      : (outstationDrop || '').trim() || String(currentBreakdown.routeSummary || '').trim();
-
-    const isTollVerified = Boolean(currentBreakdown.tollResult?.verified && currentBreakdown.includedToll > 0);
-    const tollPolicy = isLocal
-      ? 'Extra at Actuals'
-      : isAirport
-      ? isTollVerified || !currentBreakdown.ratePerKm
-        ? 'All-Inclusive'
-        : 'Extra at Actuals'
-      : isTollVerified
-      ? 'Toll Included, Parking Extra'
-      : 'Extra at Actuals';
-
-    const pkgHours = isLocal ? Number(currentBreakdown.packageHours || 8) : 0;
-    const billedKm = Math.round(Number(currentBreakdown.billedKm || currentBreakdown.minPackageKm || 0));
-
-    return {
-      quoteRef: formatWhatsAppRefId(usedQuoteId || quoteRefId).replace(/^#/, ''),
-      tripCategory,
-      pickupDate: extractIsoDate(pickupDateTime),
-      returnDate: isRound ? extractIsoDate(returnDateTime) : '',
-      pickupTime: extractTime12h(pickupDateTime),
-      pickupLocation: pickupLoc,
-      dropLocation: dropLoc,
-      routeSummary: currentBreakdown.routeSummary || (isLocal ? `Local ${pkgHours}h / ${billedKm} km` : [pickupLoc, dropLoc].filter(Boolean).join(' → ')),
-      vehicle: selectedVehicle?.name || selectedVehicle?.fullName || '',
-      agreedRate: Math.round(Number(currentBreakdown.totalFare || 0)),
-      suggestedAdvance: Math.round(Number(currentBreakdown.advance || 500)),
-      includedHrs: pkgHours,
-      includedKm: billedKm,
-      packageLabel: isLocal ? `${pkgHours} Hr / ${billedKm} km` : '',
-      extraKmRate: Number(currentBreakdown.extraKmRate || currentBreakdown.ratePerKm || 0),
-      extraHrRate: isLocal ? Number(currentBreakdown.extraHrRate || 150) : 0,
-      tollPolicy,
-      driverBata: Math.round(Number(currentBreakdown.driverBata || 0)),
-      statePermit: Math.round(Number(currentBreakdown.statePermit || 0)),
-      hillCharge: Math.round(Number(currentBreakdown.hillCharge || 0)),
-      gstApplicable: Boolean(needGst && currentBreakdown.gstAmount > 0),
-      gstAmount: Math.round(Number(currentBreakdown.gstAmount || 0)),
-      companyGstin: needGst ? (companyGstin || '').trim() : '',
-      flightNumber: isAirport ? (flightNumber || '').trim().toUpperCase() : '',
-      terminal: isAirport ? activeAirportTerminal?.label || '' : '',
-      rawText: rawMsg || '',
-      source: 'website_admin'
-    };
-  };
-
   const advanceQuoteSequence = () => {
     if (typeof fetch === 'function') {
       fetch('/api/next-quote-id', {
@@ -3257,25 +3164,9 @@ export default function BookingEngine({
     }
   };
 
-  const handleAdminDispatchQuote = (channel = 'whatsapp_picker') => {
-    const usedQuoteId = quoteRefId;
-    const rawMsg = getWhatsAppMessage(usedQuoteId);
-    recordQuoteToVault(buildVaultQuotePayload(usedQuoteId, rawMsg));
-    advanceQuoteSequence();
-    logCalculationEvent(
-      selectedVehicle?.fullName || selectedVehicle?.name || 'Cab',
-      currentBreakdown.totalFare,
-      usedQuoteId,
-      channel === 'clipboard' ? 'Admin Copied' : 'Admin Sent to Customer'
-    );
-  };
-
   // Dispatches booking intent to server & Google Sheets in the background while native <a> opens WhatsApp immediately
   const handleWhatsAppBookClick = (_e, vehicleName, fare) => {
     const usedQuoteId = quoteRefId;
-    if (isAdminSessionActive()) {
-      recordQuoteToVault(buildVaultQuotePayload(usedQuoteId, getWhatsAppMessage(usedQuoteId)));
-    }
     advanceQuoteSequence();
 
     logCalculationEvent(vehicleName, fare, usedQuoteId, 'WhatsApp Sent');
@@ -5022,7 +4913,7 @@ Balance: *${balanceAmount}${balSuffix}*`;
                       <span className="font-semibold text-slate-900 dark:text-white">Pickup:</span> {activeAirportTerminal.pickupCue}
                     </>
                   ) : (
-                    <span>No flight number? Tap your arrival terminal above so your driver waits at the right pickup point.</span>
+                    <span>Cab parks in MLCP (arrival plaza is for app taxis like Ola/Uber/Rapido only). Tap your terminal — driver meets &amp; greets you at the arrival exit gate and escorts you via free airport shuttle to MLCP.</span>
                   )}
                 </p>
               </div>
@@ -5278,7 +5169,7 @@ Balance: *${balanceAmount}${balSuffix}*`;
                       <span className="font-semibold text-slate-900 dark:text-white">{activeAirportTerminal.fullLabel}:</span> {activeAirportTerminal.pickupCue}
                     </>
                   ) : (
-                    <span>No flight number entered — choose your arrival terminal so your driver waits at the right pickup point.</span>
+                    <span>Cab parks in MLCP (arrival plaza is for app taxis only) — choose your arrival terminal so your driver meets you at the arrival exit gate &amp; escorts you via free shuttle to MLCP.</span>
                   )}
                 </p>
               </div>
@@ -5769,12 +5660,6 @@ Balance: *${balanceAmount}${balSuffix}*`;
                   <span>{activeTab === 'local' ? `Confirm ${selectedVehicle.name} on WhatsApp` : 'Confirm on WhatsApp'}</span>
                 </a>
 
-                <AdminQuoteDispatchBar
-                  quoteRef={formatWhatsAppRefId(quoteRefId)}
-                  messageText={waMessageText}
-                  onDispatchQuote={handleAdminDispatchQuote}
-                />
-
                 {callFallbackLink}
               </div>
                 </>
@@ -6169,12 +6054,6 @@ Balance: *${balanceAmount}${balSuffix}*`;
                   <WhatsAppIcon variant="white" className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
                   <span>Confirm on WhatsApp</span>
                 </a>
-
-                <AdminQuoteDispatchBar
-                  quoteRef={formatWhatsAppRefId(quoteRefId)}
-                  messageText={waMessageText}
-                  onDispatchQuote={handleAdminDispatchQuote}
-                />
 
                 {callFallbackLink}
               </div>

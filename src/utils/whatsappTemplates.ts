@@ -296,11 +296,9 @@ export function buildAdvancePaymentRequestMessage(params: {
   terminal?: string;
 } = {}): string {
   const adv = params.advanceAmount || 500;
-  const isT2Intl = /t2|intl|international/i.test(params.terminal || '');
+  const terminalLabel = params.terminal ? `${params.terminal} Arrival Exit Gate` : 'your Arrival Exit Gate';
   const airportLine = params.flightNumber
-    ? isT2Intl
-      ? `\n\nPickup (${params.flightNumber}): Our driver will meet you at T2 Arrival Gate, help with your luggage, and take the free airport shuttle with you to the cab in MLCP parking.`
-      : `\n\nPickup (${params.flightNumber}): Our driver will meet you at ${params.terminal || 'the Airport'} Arrival Gate and help with your luggage.`
+    ? `\n\nPickup (${params.flightNumber}): Cab parks in MLCP (arrival plaza is for app taxis only). Our driver will meet and greet you at ${terminalLabel}, help with your luggage, and take the free airport shuttle with you to MLCP parking for dispatch.`
     : '';
   return `Vehicle is available.
 
