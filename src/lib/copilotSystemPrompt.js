@@ -96,7 +96,10 @@ export function buildMasterTariffBlock(tariff = tariffConfig) {
   const hillRates = tariff?.hill_charges?.rates || {};
   const hillLine = `Flat per trip on ghat/hill routes (Ooty, Kodaikanal, Yercaud, Yelagiri, Munnar, Coorg, Kolli Hills, Valparai, etc.): Sedan ₹${hillRates.sedan || 400} | Ertiga/Carens ₹${hillRates.suv || 500} | Innova/Crysta ₹${hillRates.muv || 600} | 12S/14S Tempo ₹${hillRates.tempo || 1000} | 17S+/Urbania ₹${hillRates.coach || 1500}. AC is paused during steep uphill ghat climbs.`;
 
-  const mlcp = tariff?.airport_tariffs?.mlcp_parking?.slabs || {};
+  const mlcpCfg = tariff?.airport_tariffs?.mlcp_parking || {};
+  const mlcp = mlcpCfg.slabs || {};
+  const mlcpCommercial = mlcp.commercial_car_total || {};
+  const commercialEntryFee = mlcpCfg.commercial_entry_fee || 45;
   const airportSlabs = tariff?.airport_tariffs?.city_vehicle_slabs || {};
   const airportBaseLine = [
     `Swift Dzire/Etios ₹${airportSlabs['Swift Dzire']?.base_fare || 950}`,
@@ -121,10 +124,10 @@ ${permitLines}
 C. HILL / GHAT SURCHARGE:
 ${hillLine}
 
-D. CHENNAI AIRPORT (MAA) & AAI MLCP PARKING:
-• Base city transfer (40 km garage loop): ${airportBaseLine}
-• Official AAI MLCP Parking (pass-through at actual receipt, zero markup, no GST):
-  Cars: ≤30m ₹${mlcp.car?.upto_30m || 90} | 30m–1h ₹${mlcp.car?.upto_1hr || 115} | 1–2h ₹${mlcp.car?.upto_2hr || 175}
+D. CHENNAI AIRPORT (MAA) & AAI AIRPORT PARKING / FASTAG:
+• Base city transfer (up to 15 km point-to-point): ${airportBaseLine}
+• Official AAI Airport Parking / FASTag (Pickup only; ₹0 on Drop; zero markup, settled at actual receipt, no GST):
+  Commercial Cars/SUVs/MUVs (AAI MLCP + ₹${commercialEntryFee} commercial pickup entry): default est. ₹${mlcpCommercial.upto_2hr || 220} (≤30m ₹${mlcpCommercial.upto_30m || 135} | 30m–1h ₹${mlcpCommercial.upto_1hr || 160} | 1–2h ₹${mlcpCommercial.upto_2hr || 220} | 2–3h ₹${mlcpCommercial.upto_3hr || 275})
   Tempo (<16S): ₹${mlcp.tempo_under_16?.upto_1hr || 345} | Coach (>16S/Urbania): ₹${mlcp.coach_over_16?.upto_1hr || 695}
 • Arrival Pickup SOP:
   - T1 Domestic (IndiGo, Akasa, SpiceJet): Call/WhatsApp driver after bags — walk straight out to T1 Cab Pick-Up Plaza (opposite Gate A2, ~30m, no shuttle needed).

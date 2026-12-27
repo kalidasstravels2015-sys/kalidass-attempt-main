@@ -12,10 +12,10 @@ Hi [Name],
 
 Kalidass Travels (Medavakkam, GSTIN: 33COVPM0531D1Z4) provides fixed-rate Chennai Airport (MAA) pickups and monthly corporate cabs for offices in Guindy, OMR and SIPCOT Siruseri.
 
-Airport all-in fares (incl. ₹115 AAI MLCP parking):
-Guindy: Sedan ₹1,065 | Crysta ₹2,115
-OMR Sholinganallur: Sedan ₹1,115 | Crysta ₹2,215
-Siruseri SIPCOT: Sedan ₹1,415 | Crysta ₹2,665
+Airport pickup fares (incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals; ₹0 parking on drops):
+Guindy: Sedan ₹1,170 | Crysta ₹2,220
+OMR Sholinganallur: Sedan ₹1,320 | Crysta ₹2,470
+Siruseri SIPCOT: Sedan ₹1,620 | Crysta ₹2,920
 
 Driver details are sent before flight takeoff, zero flight-delay waiting fee, and 5% GST invoice for every trip or monthly consolidated bill.
 
@@ -34,9 +34,9 @@ Hi [Name],
 
 We run 24/7 Chennai Airport (MAA) executive and expat pickups for plants in Sriperumbudur and Oragadam SIPCOT.
 
-Fixed all-in fares (incl. ₹115 AAI MLCP parking):
-Oragadam SIPCOT: Sedan ₹1,865 | Innova ₹2,965 | Crysta ₹3,365
-Sriperumbudur: Sedan ₹1,915 | Innova ₹3,065 | Crysta ₹3,465
+Fixed pickup fares (incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals; ₹0 parking on drops):
+Oragadam SIPCOT: Sedan ₹1,820 | Innova ₹2,820 | Crysta ₹3,220
+Sriperumbudur: Sedan ₹1,770 | Innova ₹2,770 | Crysta ₹3,120
 
 Included:
 - English-speaking uniformed chauffeur with T2 International name placard
@@ -57,9 +57,9 @@ Hi [Name],
 
 Kalidass Travels (AITP licensed, 4.8★ Google rated, 10 mins from MAA) provides 24/7 airport pickups and outstation cabs for hotel guests in [Area].
 
-Fixed guest pickup rates (incl. ₹115 AAI MLCP parking):
-Guindy / Velachery: Sedan ₹1,065 | Ertiga ₹1,515 | Crysta ₹2,115
-OMR: Sedan ₹1,115 | Ertiga ₹1,565 | Crysta ₹2,215
+Fixed guest pickup rates (incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals; ₹0 parking on drops):
+Guindy / Velachery: Sedan ₹1,170 | Ertiga ₹1,620 | Crysta ₹2,220
+OMR (Sholinganallur): Sedan ₹1,320 | Ertiga ₹1,820 | Crysta ₹2,470
 
 Clean AC fleet, T1/T2 meet-and-greet with guest name board, zero cancellations, and 5% GST bill.
 

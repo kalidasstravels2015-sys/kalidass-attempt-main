@@ -1,6 +1,6 @@
 # Meta Business AI & WhatsApp Business — Verified Copy-Paste Sync Kit
 
-> 100% verified against `src/data/tariff_config.json`, `src/utils/airportTransferFare.js`, `src/utils/outstationFareHelper.js`, `public/llms.txt`, Google Maps, and `RULES.md` (2026-12-19).
+> 100% verified against `src/data/tariff_config.json`, `src/utils/airportTransferFare.js`, `src/utils/outstationFareHelper.js`, `public/llms.txt`, Google Maps, and `RULES.md` (2026-12-27).
 > Covers **Meta Business Suite AI (WhatsApp Business AI, Instagram DM AI, Facebook Messenger AI)**, **Knowledge Base PDFs (`docs/whatsapp-meta-ai-kb/`)**, **Meta Commerce Manager / WhatsApp Catalog (`meta-product-catalog.csv`)**, and **Meta AI Crawlers (`robots.txt` / `ai.txt`)**.
 
 ---
@@ -22,7 +22,7 @@
 - **Full Description (Facebook Page About / WhatsApp Business Description — 255 chars):**
 
 ```text
-AITP-certified 24/7 cab, Tempo Traveller & chauffeur service in Medavakkam, Chennai (Est. 2021 • 4.8★ Google Rated). Airport (MAA) transfers from ₹1,065 all-in, outstation cabs from ₹14/km, 12–26S Tempo Travellers & Urbania, temple tours & acting drivers.
+AITP-certified 24/7 cab, Tempo Traveller & chauffeur service in Medavakkam, Chennai (Est. 2021 • 4.8★ Google Rated). Airport (MAA) transfers from ₹950 (₹1,170 pickup incl. AAI FASTag est.), outstation cabs from ₹14/km, 12–26S Tempo Travellers & Urbania, temple tours & acting drivers.
 ```
 
 ---
@@ -65,12 +65,12 @@ Hill / Ghat Surcharge (one-time per trip for Ooty, Kodaikanal, Yercaud, Yelagiri
 - 26S Mini Bus: ₹7,200 | ₹8,400 | ₹10,800 | ₹12,600 | ₹14,400 (Extra: ₹36/km, ₹600/hr)
 - Force Urbania: ₹6,000 | ₹7,200 | ₹11,400 | ₹13,200 | ₹15,600 (Extra: ₹38/km, ₹600/hr)
 
-3. Chennai Airport (MAA) All-Inclusive Transfers (Includes Official AAI MLCP Parking: ₹115 Car / ₹345 12S–14S Tempo / ₹695 17S+ Coach):
-- South Chennai (Medavakkam, Velachery, Tambaram): Sedan ₹1,065 | Ertiga ₹1,515 | Innova ₹1,865 | Crysta ₹2,115 | 12S Tempo ₹3,145
-- OMR (Sholinganallur): Sedan ₹1,115 | Ertiga ₹1,565 | Innova ₹1,915 | Crysta ₹2,215 | 12S Tempo ₹3,245
-- Central Chennai (T. Nagar, Adyar, Egmore): Sedan ₹1,215 | Ertiga ₹1,665 | Innova ₹2,065 | Crysta ₹2,365 | 12S Tempo ₹3,395
-- Porur: Sedan ₹1,215 | Ertiga ₹1,665 | Innova ₹2,065 | Crysta ₹2,315 | 12S Tempo ₹3,345
-- Anna Nagar: Sedan ₹1,415 | Ertiga ₹1,915 | Innova ₹2,365 | Crysta ₹2,665 | 12S Tempo ₹3,695
+3. Chennai Airport (MAA) Transfers (Pickup includes AAI Airport Parking / FASTag est., settled at actuals: ₹220 Car/SUV [₹175 MLCP 1–2h + ₹45 commercial entry] / ₹345 12S–14S Tempo / ₹695 17S+ Coach; ₹0 parking on Airport Drops):
+- South Chennai (Guindy, Velachery, Tambaram ≤15 km): Sedan ₹1,170 | Ertiga ₹1,620 | Innova ₹1,970 | Crysta ₹2,220 | 12S Tempo ₹3,145
+- Medavakkam (16 km): Sedan ₹1,220 | Ertiga ₹1,670 | Innova ₹2,020 | Crysta ₹2,270 | 12S Tempo ₹3,195
+- Central Chennai (T. Nagar, Adyar) & Porur: Sedan ₹1,170 | Ertiga ₹1,620 | Innova ₹1,970 | Crysta ₹2,220 | 12S Tempo ₹3,145
+- OMR (Sholinganallur): Sedan ₹1,320 | Ertiga ₹1,820 | Innova ₹2,220 | Crysta ₹2,470 | 12S Tempo ₹3,445
+- Anna Nagar: Sedan ₹1,320 | Ertiga ₹1,770 | Innova ₹2,170 | Crysta ₹2,420 | 12S Tempo ₹3,395
 - Chauffeur details shared before flight takeoff; zero delay waiting penalty on tracked flight arrivals.
 
 4. Critical Booking & Payment Rules:
@@ -88,7 +88,7 @@ Hill / Ghat Surcharge (one-time per trip for Ooty, Kodaikanal, Yercaud, Yelagiri
 Configure these 4 Icebreakers in **Meta Business Suite → Messaging → Automations → Frequently Asked Questions**:
 
 1. **Get Airport / Outstation Cab Quote**
-   - Reply: `"Welcome to Kalidass Travels, Chennai! Please share your Pickup Location, Drop Location, Date & Time, and Passenger Count for an instant all-inclusive quote (Airport from ₹1,065 all-in | Outstation from ₹14/km)."`
+   - Reply: `"Welcome to Kalidass Travels, Chennai! Please share your Pickup Location, Drop Location, Date & Time, and Passenger Count for an instant transparent quote (Airport drop from ₹950 / pickup from ₹1,170 incl. AAI FASTag est. | Outstation from ₹14/km)."`
 2. **Tempo Traveller & Group Tour Rates**
    - Reply: `"We offer 12S, 14S, 17S, 20S AC Tempo Travellers (from ₹24/km), Force Urbania VIP (₹38/km) & 26S Mini Bus (₹36/km) for Round Trips. Share your destination, dates & group size for an exact itemized quote!"`
 3. **1-Day Temple Tour Packages (Tolls Included)**

@@ -23,9 +23,9 @@ export const CHENNAI_AIRPORT_CITY_RADIUS_KM = 45;
 export const OFFICIAL_MAA_MLCP_URL = 'https://chennaiinternationalairport.com/mlcp';
 
 export const DEFAULT_MLCP_PARKING_BY_CATEGORY = {
-  sedan: 115,
-  suv: 115,
-  muv: 115,
+  sedan: 220,
+  suv: 220,
+  muv: 220,
   tempo: 345,
   coach: 695,
 };
@@ -61,18 +61,19 @@ const INTERNATIONAL_ONLY_AIRLINES = new Set([
 const DOMESTIC_ONLY_AIRLINES = new Set(['QP', 'SG', '9I', 'S5', 'I5']);
 
 /**
- * Resolves official AAI Chennai Airport (MAA) MLCP 1-hr default parking pass-through.
+ * Resolves official AAI Chennai Airport (MAA) Airport Parking / FASTag default pass-through.
  * Source: https://chennaiinternationalairport.com/mlcp
- * Cars (30m–1h): ₹115 | Tempo <16S: ₹345 | Coach >16S: ₹695
+ * Commercial Cars/SUVs/MUVs (1–2h MLCP ₹175 + ₹45 commercial pickup entry): ₹220 | Tempo <16S: ₹345 | Coach >16S: ₹695
+ * Settled strictly at actual AAI / FASTag receipt (Pickup only; ₹0 on Drop).
  */
 export function getOfficialAirportParking(vehicleKey = 'Swift Dzire', tariffConfig = baseTariffConfig) {
   const category = getAirportVehicleCategory(vehicleKey);
   const mlcpCfg = tariffConfig?.airport_tariffs?.mlcp_parking || baseTariffConfig.airport_tariffs?.mlcp_parking || {};
-  const amount = Number(mlcpCfg?.estimated_by_category?.[category]) || DEFAULT_MLCP_PARKING_BY_CATEGORY[category] || 115;
+  const amount = Number(mlcpCfg?.estimated_by_category?.[category]) || DEFAULT_MLCP_PARKING_BY_CATEGORY[category] || 220;
   return {
     amount,
     category,
-    slabLabel: mlcpCfg?.defaultSlabLabel || '1 hr MLCP',
+    slabLabel: mlcpCfg?.defaultSlabLabel || 'FASTag / MLCP est.',
     sourceUrl: mlcpCfg?.sourceUrl || OFFICIAL_MAA_MLCP_URL,
     authority: mlcpCfg?.authority || 'Airports Authority of India (AAI) — Chennai International Airport (MAA)',
   };

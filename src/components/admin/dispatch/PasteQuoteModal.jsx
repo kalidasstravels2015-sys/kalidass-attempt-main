@@ -24,6 +24,7 @@ import { ALL_STANDARDIZED_MODELS } from '../../../data/chennaiFleetStandards.js'
 
 export default function PasteQuoteModal({
   isOpen,
+  initialText = '',
   onClose,
   onSaveTrip,
   savedContacts,
@@ -109,11 +110,14 @@ export default function PasteQuoteModal({
     setDuplicateConfirmed(false);
   };
 
-  // Reset form every time modal opens so previous customer data never leaks
+  // Reset form every time modal opens so previous customer data never leaks; auto-parse initialText if passed
   useEffect(() => {
     if (!isOpen) return;
     resetAllFields();
-  }, [isOpen]);
+    if (initialText && String(initialText).trim()) {
+      applyParsedText(String(initialText));
+    }
+  }, [isOpen, initialText]);
 
   // Escape key closes modal
   useEffect(() => {

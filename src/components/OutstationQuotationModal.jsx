@@ -1418,12 +1418,24 @@ Please save my quote & confirm live cab availability.` + omMapsBlock;
                   variant="filled"
                   size="md"
                   data-direct-whatsapp="true"
+                  data-ads-tracked="true"
                   className="flex-1 px-4 py-3 min-h-[46px] text-xs sm:text-sm font-bold shadow-m3-1 justify-center active:scale-[0.99]"
                   text="Book Now"
                 />
 
                 <a
                   href="tel:+918939539211"
+                  data-ads-tracked="true"
+                  onClick={() => {
+                    if (typeof window !== 'undefined' && typeof window.reportGoogleAdsConversion === 'function') {
+                      window.reportGoogleAdsConversion('call', {
+                        value: Number(finalEstimate || 1.0),
+                        fare: Number(finalEstimate || 1.0),
+                        quoteId: bookingId,
+                        event_label: `Outstation Modal Call - ${vehicle?.name || 'Cab'}`
+                      });
+                    }
+                  }}
                   className="inline-flex items-center justify-center gap-1.5 px-4 py-3 min-h-[46px] bg-white hover:bg-m3-surface-container active:scale-[0.99] text-m3-on-surface font-semibold text-xs sm:text-sm rounded-m3-full border border-m3-outline-variant shadow-2xs transition-colors shrink-0 cursor-pointer"
                   aria-label="Call +91 89395 39211"
                 >

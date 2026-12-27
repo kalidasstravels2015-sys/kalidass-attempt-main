@@ -31,6 +31,8 @@ import {
   calculateQuoteFromDistance,
   formatCleanWhatsAppQuote,
 } from '../../lib/pricingCore.js';
+import { recordQuoteToVault } from '../../utils/fastDispatchHelpers.js';
+import { parseWhatsAppBookingText, getTodayIsoIST } from '../../utils/adminBookingHelper.js';
 
 const POPULAR_DESTINATIONS = [
   { name: 'Puducherry / Pondy', km: 151, short: 'Pondy' },
@@ -425,8 +427,38 @@ export default function FastQuoteDesk() {
     setTimeout(() => setAdjustMessage(null), 3000);
   };
 
+  const saveCurrentQuoteToVault = () => {
+    const parsed = parseWhatsAppBookingText(editableBill || '')?.parsed || {};
+    recordQuoteToVault({
+      quoteRef: parsed.quoteRef || `FQ-${Date.now().toString().slice(-6)}`,
+      tripCategory:
+        tripType === 'One-Way Drop'
+          ? 'Outstation One-Way Drop'
+          : tripType === 'Local Package'
+          ? 'Local Package'
+          : parsed.tripCategory || 'Outstation Round Trip',
+      pickupDate: parsed.pickupDate || getTodayIsoIST(),
+      returnDate: parsed.returnDate || '',
+      pickupTime: parsed.pickupTime || pickupTime || '06:00 AM',
+      pickupLocation: parsed.pickupLocation || pickup || 'Chennai',
+      dropLocation: parsed.dropLocation || destination || '',
+      routeSummary: [pickup || 'Chennai', destination].filter(Boolean).join(' → '),
+      vehicle: parsed.vehicle || vehicleKey || 'Sedan',
+      agreedRate: Number(parsed.agreedRate) || 0,
+      suggestedAdvance: Number(parsed.suggestedAdvance) || 500,
+      includedKm: Number(parsed.includedKm) || 0,
+      extraKmRate: Number(parsed.extraKmRate) || 0,
+      tollPolicy: parsed.tollPolicy || 'Extra at Actuals',
+      customerName: customerName && customerName !== 'Guest' ? customerName : parsed.customerName || '',
+      phone: customerPhone || parsed.phone || '',
+      rawText: editableBill,
+      source: 'fast_quote_desk'
+    });
+  };
+
   // Open WhatsApp with message pre-filled
   const handleOpenWhatsApp = () => {
+    saveCurrentQuoteToVault();
     const cleanPhone = customerPhone.replace(/[^0-9]/g, '').slice(-10);
     const encoded = encodeURIComponent(editableBill);
     if (cleanPhone.length === 10) {
@@ -438,6 +470,7 @@ export default function FastQuoteDesk() {
 
   // Copy to clipboard
   const handleCopy = () => {
+    saveCurrentQuoteToVault();
     navigator.clipboard.writeText(editableBill);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);

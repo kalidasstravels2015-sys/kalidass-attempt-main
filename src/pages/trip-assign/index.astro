@@ -1,0 +1,43 @@
+---
+// Vendor / Fleet Partner Car Allotment Page — Kalidass Travels Chennai (Strictly No-Index)
+import BrokerAssignTrip from '../../components/trip/BrokerAssignTrip.jsx';
+
+const title = 'Kalidass Travels — Submit Car & Driver Details';
+---
+
+<!doctype html>
+<html lang="en" class="h-full bg-slate-100 text-slate-900 antialiased">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="theme-color" content="#0F172A" />
+    <link rel="icon" type="image/png" href="/images/favicon.png" />
+    <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
+
+    <style is:global>
+      :root {
+        color-scheme: light;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        font-style: normal;
+        font-weight: 400 800;
+        font-display: swap;
+        src: url('/fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+      }
+      body {
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      }
+      input:focus-visible,
+      button:focus-visible {
+        outline: 3px solid #0b57d0;
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body class="min-h-full bg-slate-100 text-slate-900 flex flex-col">
+    <BrokerAssignTrip client:load />
+  </body>
+</html>

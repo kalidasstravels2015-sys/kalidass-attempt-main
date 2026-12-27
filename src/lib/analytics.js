@@ -8,11 +8,11 @@ const GOOGLE_ADS_ID = import.meta.env.PUBLIC_GOOGLE_ADS_ID || 'AW-18463679349';
 export const GOOGLE_ADS_CONFIG = {
     adsId: GOOGLE_ADS_ID,
     conversionLabels: {
-        call: import.meta.env.PUBLIC_ADS_CONVERSION_LABEL_CALL || '',
-        whatsapp: import.meta.env.PUBLIC_ADS_CONVERSION_LABEL_WHATSAPP || '',
+        call: import.meta.env.PUBLIC_ADS_CONVERSION_LABEL_CALL || 'egLSCMqUt8sdEPXGleRE',
+        whatsapp: import.meta.env.PUBLIC_ADS_CONVERSION_LABEL_WHATSAPP || 'ie1RCLuwv8sdEPXGleRE',
         quote: import.meta.env.PUBLIC_ADS_CONVERSION_LABEL_QUOTE || '',
-        booking: import.meta.env.PUBLIC_ADS_CONVERSION_LABEL_BOOKING || '',
-        qualified_booking: import.meta.env.PUBLIC_ADS_CONVERSION_LABEL_BOOKING || import.meta.env.PUBLIC_ADS_CONVERSION_LABEL_WHATSAPP || ''
+        booking: import.meta.env.PUBLIC_ADS_CONVERSION_LABEL_BOOKING || 'ie1RCLuwv8sdEPXGleRE',
+        qualified_booking: import.meta.env.PUBLIC_ADS_CONVERSION_LABEL_BOOKING || import.meta.env.PUBLIC_ADS_CONVERSION_LABEL_WHATSAPP || 'ie1RCLuwv8sdEPXGleRE'
     }
 };
 
@@ -20,7 +20,9 @@ export const initAnalytics = () => {
     if (typeof window === 'undefined') return;
 
     const search = window.location.search || '';
-    const isGoogleAuditOrAd = search.includes('gclid') || search.includes('gtm_debug') || search.includes('_gl') || (typeof document !== 'undefined' && document.referrer && document.referrer.includes('tagassistant.google.com'));
+    const savedAttr = typeof window.getKtAttribution === 'function' ? window.getKtAttribution() : {};
+    const hasPersistedAdClick = Boolean(savedAttr && (savedAttr.gclid || savedAttr.gbraid || savedAttr.wbraid));
+    const isGoogleAuditOrAd = hasPersistedAdClick || search.includes('gclid') || search.includes('gbraid') || search.includes('wbraid') || search.includes('gtm_debug') || search.includes('_gl') || (typeof document !== 'undefined' && document.referrer && document.referrer.includes('tagassistant.google.com'));
 
     // Never load GA on localhost, dev server, or during automated Lighthouse audits (unless Google Ads Tag Assistant)
     if (
@@ -177,6 +179,7 @@ export const trackEvent = (eventName, params = {}) => {
 
             reportAdsConversion({
                 ...params,
+                quoteId: params.quoteId || params.quote_id,
                 value: params.fare || params.value || 1.0,
                 currency: 'INR',
                 event_category: isQualified ? 'Qualified Lead' : 'Lead',

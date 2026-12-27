@@ -189,14 +189,14 @@ export function buildBookingRateSummarySchema({
     );
   }
 
-  // 5b. Official AAI Chennai Airport MLCP Parking Pass-Through (Zero Markup)
+  // 5b. Official AAI Chennai Airport Parking / FASTag Pass-Through (Zero Markup)
   if (isAirport && breakdown.airportParking > 0) {
     specs.push(
       buildPriceSpec({
-        name: `Est. Airport Parking (AAI ${breakdown.airportParkingLabel || '1 hr MLCP'})`,
+        name: `AAI Airport Parking / FASTag (est., settled at actuals)`,
         price: breakdown.airportParking,
         description:
-          'Official Airports Authority of India (AAI) Chennai Airport MLCP parking pass-through (zero markup, settled strictly at actual printed receipt).',
+          'Official Airports Authority of India (AAI) Chennai Airport MLCP & commercial pickup entry FASTag pass-through (zero markup, settled strictly at actual receipt; ₹0 on Airport Drop).',
         url: breakdown.airportParkingSourceUrl || 'https://chennaiinternationalairport.com/mlcp',
       })
     );

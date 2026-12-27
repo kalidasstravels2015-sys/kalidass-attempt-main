@@ -179,7 +179,7 @@ Helpline: +91 89395 39211
 1. Call/WhatsApp your driver after collecting bags.
 2. Walk straight out to the T1 Cab Pick-Up Plaza (opposite Gate A2, ~30m from exit; no MLCP shuttle needed).
 
-Parking: Exact AAI receipt only (Cars ₹115 for 1 hr).
+Parking: Actual AAI FASTag receipt only (Cars/SUVs ₹220 est. for 1–2 hr pickup; ₹0 on drop).
 Helpline: +91 89395 39211
 ```
 
@@ -190,7 +190,7 @@ Helpline: +91 89395 39211
 1. Call/WhatsApp your driver after collecting bags.
 2. Meet him right outside your T2/T4 arrival exit — he helps with luggage and takes the free airport shuttle with you to West MLCP cab parking.
 
-Parking: Exact AAI receipt only (Cars ₹115 for 1 hr).
+Parking: Actual AAI FASTag receipt only (Cars/SUVs ₹220 est. for 1–2 hr pickup; ₹0 on drop).
 Helpline: +91 89395 39211
 ```
 

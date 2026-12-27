@@ -31,11 +31,24 @@ import {
   Sun,
   Moon,
   Monitor,
-  Check
+  Check,
+  MapPin,
+  Receipt
 } from 'lucide-react';
 import TripCard from './TripCard.jsx';
 import { DEFAULT_TURNAROUND_BUFFER_MINS, getVehicleTripsForDate, getVehicleMatchKey } from '../../../utils/vehicleCalendarHelper.js';
 import { getStandardAdvanceForVehicle } from '../../../utils/tripSchema.js';
+import { buildWhatsAppShareUrl } from '../../../utils/whatsapp';
+import {
+  loadLocalQuoteVault,
+  saveLocalQuoteVault,
+  loadDismissedQuoteKeys,
+  mergeQuoteVaults,
+  dismissQuoteFromVault,
+  extractMapsPinFromText,
+  buildBrokerAssignUrl,
+  buildBrokerAssignLinkWA
+} from '../../../utils/fastDispatchHelpers.js';
 
 // Lazy-loaded heavy tabs & modals (cuts initial mobile JS payload dramatically)
 const ContactPickerControl = lazy(() => import('../ContactPickerControl.jsx'));
@@ -44,6 +57,7 @@ const FastQuoteDesk = lazy(() => import('../FastQuoteDesk.jsx'));
 const DirectBookingIntakeForm = lazy(() => import('../DirectBookingIntakeForm.jsx'));
 const FleetDirectoryDesk = lazy(() => import('../FleetDirectoryDesk.jsx'));
 const PasteQuoteModal = lazy(() => import('./PasteQuoteModal.jsx'));
+const QuickBookQuoteModal = lazy(() => import('./QuickBookQuoteModal.jsx'));
 const AssignDriverModal = lazy(() => import('./AssignDriverModal.jsx'));
 const EditTripModal = lazy(() => import('./EditTripModal.jsx'));
 const CompleteTripModal = lazy(() => import('./CompleteTripModal.jsx'));
@@ -255,6 +269,13 @@ export default function CleanOperationsDesk() {
   });
 
   const [importedContacts, setImportedContacts] = useState(() => loadImportedContacts());
+  const [recentQuotes, setRecentQuotes] = useState(() => loadLocalQuoteVault());
+  const [showQuickBookModal, setShowQuickBookModal] = useState(false);
+  const [pasteInitialText, setPasteInitialText] = useState('');
+  const [pendingMapPin, setPendingMapPin] = useState(null);
+  const [pinDialogTrip, setPinDialogTrip] = useState(null);
+  const [pinDialogInput, setPinDialogInput] = useState('');
+  const lastIgnoredPinRef = useRef('');
 
   const [showPasteModal, setShowPasteModal] = useState(false);
   const [showQuickReplies, setShowQuickReplies] = useState(false);
@@ -367,6 +388,15 @@ export default function CleanOperationsDesk() {
           return Array.from(byId.values());
         });
       }
+      if (data && Array.isArray(data.recentQuotes)) {
+        const mergedQuotes = mergeQuoteVaults(
+          data.recentQuotes,
+          loadLocalQuoteVault(),
+          loadDismissedQuoteKeys()
+        );
+        setRecentQuotes(mergedQuotes);
+        saveLocalQuoteVault(mergedQuotes);
+      }
       if (data && data.settings && typeof data.settings.officeQrUrl === 'string') {
         const remoteQr = data.settings.officeQrUrl;
         setOfficeQrUrl(remoteQr);
@@ -405,6 +435,61 @@ export default function CleanOperationsDesk() {
       clearInterval(bgTimer);
       window.removeEventListener('online', handleOnline);
       document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [isUnlocked]);
+
+  // Refresh local quote vault & quietly check clipboard for a Google Maps pin when returning to /admin
+  useEffect(() => {
+    if (!isUnlocked) return;
+
+    const refreshLocalVaultAndPin = async () => {
+      setRecentQuotes(loadLocalQuoteVault());
+      try {
+        if (navigator.permissions?.query) {
+          const perm = await navigator.permissions.query({ name: 'clipboard-read' });
+          if (perm.state !== 'granted') return;
+        } else {
+          return;
+        }
+        const clip = await navigator.clipboard.readText();
+        const { mapUrl, cleanAddress, hasMap } = extractMapsPinFromText(clip);
+        if (hasMap && mapUrl && mapUrl !== lastIgnoredPinRef.current) {
+          setPendingMapPin({ mapUrl, cleanAddress });
+        }
+      } catch (_) {}
+    };
+
+    // Handle Android PWA Share Target (?shared_title=...&shared_text=...&shared_url=...)
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const sharedUrl = params.get('shared_url') || '';
+      const sharedText = params.get('shared_text') || '';
+      const sharedTitle = params.get('shared_title') || '';
+      const combined = [sharedTitle, sharedText, sharedUrl].filter(Boolean).join('\n').trim();
+      if (combined) {
+        const pin = extractMapsPinFromText(combined);
+        if (pin.hasMap) {
+          setPendingMapPin({ mapUrl: pin.mapUrl, cleanAddress: pin.cleanAddress });
+          setActiveTab('dispatch');
+        } else {
+          setPasteInitialText(combined);
+          setShowPasteModal(true);
+          setActiveTab('dispatch');
+        }
+        // Clean query params from URL without reloading
+        const cleanUrl = `${window.location.pathname}${window.location.hash || ''}`;
+        window.history.replaceState({}, '', cleanUrl);
+      }
+    } catch (_) {}
+
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refreshLocalVaultAndPin();
+    };
+    window.addEventListener('focus', refreshLocalVaultAndPin);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('focus', refreshLocalVaultAndPin);
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, [isUnlocked]);
 
@@ -714,6 +799,86 @@ export default function CleanOperationsDesk() {
         : 'Close link opened (offline — will sync when online)',
       synced ? 'success' : 'error'
     );
+  };
+
+  const handleRequestBrokerCar = async (trip) => {
+    const token = trip.assignToken || generateCloseToken();
+    const nowIso = new Date().toISOString();
+    const updatedTrip = {
+      ...trip,
+      assignToken: token,
+      updatedAt: nowIso
+    };
+    const key = normalizeIdKey(updatedTrip.id);
+    setTrips((prev) => {
+      const next = prev.map((t) => (normalizeIdKey(t.id) === key ? updatedTrip : t));
+      saveJsonArray(LOCAL_TRIPS_KEY, next);
+      return next;
+    });
+    const synced = await postWithOutbox(googleSheetUrl, buildSheetTripPayload(updatedTrip));
+    const assignUrl = buildBrokerAssignUrl(updatedTrip.id, token);
+    const waText = buildBrokerAssignLinkWA(updatedTrip, assignUrl);
+    window.open(buildWhatsAppShareUrl(waText), '_blank', 'noopener,noreferrer');
+    showToast(
+      synced
+        ? 'Vendor car allotment link opened in WhatsApp!'
+        : 'Vendor link opened (offline — will sync when online)',
+      synced ? 'success' : 'error'
+    );
+  };
+
+  const handleAttachMapPinToTrip = (trip, mapUrl, cleanAddress = '') => {
+    if (!trip || !mapUrl) return;
+    const existingLoc = String(trip.pickupLocation || '').trim();
+    const shouldReplaceLoc = Boolean(cleanAddress && (!existingLoc || existingLoc.toLowerCase() === 'chennai'));
+    saveTrip({
+      ...trip,
+      pickupMapUrl: mapUrl,
+      ...(shouldReplaceLoc ? { pickupLocation: cleanAddress } : {})
+    });
+    lastIgnoredPinRef.current = mapUrl;
+    setPendingMapPin(null);
+    setPinDialogTrip(null);
+    setPinDialogInput('');
+    showToast(`Pickup map pin attached to ${trip.customerName || `#${trip.id}`}!`);
+  };
+
+  const handleAttachMapPinFromCard = async (trip) => {
+    try {
+      const clip = await navigator.clipboard.readText();
+      const { mapUrl, cleanAddress, hasMap } = extractMapsPinFromText(clip);
+      if (hasMap && mapUrl) {
+        handleAttachMapPinToTrip(trip, mapUrl, cleanAddress);
+        return;
+      }
+    } catch (_) {}
+    setPinDialogInput(trip.pickupMapUrl || '');
+    setPinDialogTrip(trip);
+  };
+
+  const handleBookVaultQuote = (draftTrip, quoteRef, assignAfter = false) => {
+    saveTrip(draftTrip);
+    if (quoteRef) {
+      dismissQuoteFromVault(quoteRef, googleSheetUrl);
+      setRecentQuotes((prev) =>
+        prev.filter((q) => String(q.quoteRef || '').trim().toLowerCase() !== String(quoteRef).trim().toLowerCase())
+      );
+    }
+    setShowQuickBookModal(false);
+    if (assignAfter) {
+      setAssigningTrip(draftTrip);
+      showToast(`Confirmed #${draftTrip.id} — assign car & driver!`);
+    } else {
+      showToast(`Confirmed #${draftTrip.id}!`);
+    }
+  };
+
+  const handleDismissVaultQuote = (quoteRef) => {
+    dismissQuoteFromVault(quoteRef, googleSheetUrl);
+    setRecentQuotes((prev) =>
+      prev.filter((q) => String(q.quoteRef || '').trim().toLowerCase() !== String(quoteRef).trim().toLowerCase())
+    );
+    showToast('Quote removed from recent vault.');
   };
 
   const handleCopyCloseLink = async (trip) => {
@@ -1177,6 +1342,8 @@ export default function CleanOperationsDesk() {
       onSendQuoteReminder={handleSendQuoteReminder}
       onTogglePaid={handleTogglePaid}
       onSendReview={handleSendReview}
+      onAttachMapPin={handleAttachMapPinFromCard}
+      onRequestBrokerCar={handleRequestBrokerCar}
     />
   );
 
@@ -1384,6 +1551,56 @@ export default function CleanOperationsDesk() {
               </div>
             )}
 
+            {/* 1-Tap Google Maps Pin Attach Banner (appears automatically from Share Target or Clipboard) */}
+            {pendingMapPin && (
+              <div className="rounded-2xl border border-[var(--md-sys-color-primary)]/35 bg-[var(--md-sys-color-primary-container)]/50 p-3 space-y-2 animate-fadeIn">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <MapPin className="w-4 h-4 text-[var(--md-sys-color-primary)] shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-[var(--md-sys-color-on-surface)]">
+                        Google Maps pin ready — tap a trip to attach:
+                      </p>
+                      <p className="text-[11px] font-mono text-[var(--md-sys-color-on-surface-variant)] truncate">
+                        {pendingMapPin.mapUrl}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      lastIgnoredPinRef.current = pendingMapPin.mapUrl;
+                      setPendingMapPin(null);
+                    }}
+                    className="min-h-[36px] min-w-[36px] rounded-full hover:bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] flex items-center justify-center shrink-0"
+                    aria-label="Dismiss map pin"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                  {[
+                    ...(tripsBySegment.action || []),
+                    ...(tripsBySegment.assigned || []),
+                    ...(tripsBySegment.ontrip || [])
+                  ]
+                    .slice(0, 6)
+                    .map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() =>
+                        handleAttachMapPinToTrip(t, pendingMapPin.mapUrl, pendingMapPin.cleanAddress)
+                      }
+                      className="min-h-[38px] px-3 rounded-full bg-[var(--md-sys-color-surface-container-low)] hover:bg-[var(--md-sys-color-primary-container)] border border-[var(--md-sys-color-outline-variant)] text-xs font-semibold text-[var(--md-sys-color-on-surface)] whitespace-nowrap shrink-0 transition"
+                    >
+                      {t.customerName || `#${t.id}`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Material Design 3 Filter Chips (44dp+ fat-thumb height, leading checkmark, calm tonal state) */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
@@ -1409,6 +1626,19 @@ export default function CleanOperationsDesk() {
                     </button>
                   );
                 })}
+                {recentQuotes.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowQuickBookModal(true)}
+                    className="min-h-[44px] px-3.5 rounded-xl text-xs font-semibold whitespace-nowrap border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] flex items-center gap-1.5 transition"
+                  >
+                    <Receipt className="w-4 h-4 text-[var(--md-sys-color-primary)] shrink-0" />
+                    <span>Quotes</span>
+                    <span className="font-mono text-[11px] px-1.5 py-0.5 rounded-full bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">
+                      {recentQuotes.length}
+                    </span>
+                  </button>
+                )}
               </div>
               {tripsSegment === 'closed' && (
                 <button
@@ -2194,10 +2424,25 @@ export default function CleanOperationsDesk() {
             <span>New manual booking</span>
           </button>
 
+          {recentQuotes.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowFabMenu(false);
+                setShowQuickBookModal(true);
+              }}
+              className="min-h-[52px] px-5 rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-outline-variant)] shadow-lg flex items-center gap-3 text-sm font-semibold active:scale-95 transition"
+            >
+              <Receipt className="w-5 h-5 text-[var(--md-sys-color-primary)]" />
+              <span>Book recent quote ({recentQuotes.length})</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => {
               setShowFabMenu(false);
+              setPasteInitialText('');
               setShowPasteModal(true);
             }}
             className="min-h-[52px] px-5 rounded-full bg-[var(--md-sys-color-primary-container)] hover:brightness-105 text-[var(--md-sys-color-on-primary-container)] shadow-lg flex items-center gap-3 text-sm font-semibold active:scale-95 transition"
@@ -2268,10 +2513,31 @@ export default function CleanOperationsDesk() {
 
       {/* Lazy Modals (Only mounted & downloaded when opened) */}
       <Suspense fallback={null}>
+        {showQuickBookModal && (
+          <QuickBookQuoteModal
+            isOpen={showQuickBookModal}
+            quotes={recentQuotes}
+            savedContacts={savedContacts}
+            onImportedContactsChange={setImportedContacts}
+            onClose={() => setShowQuickBookModal(false)}
+            onBookQuote={handleBookVaultQuote}
+            onDismissQuote={handleDismissVaultQuote}
+            onOpenFullPaste={(rawText) => {
+              setPasteInitialText(rawText || '');
+              setShowPasteModal(true);
+            }}
+            showToast={showToast}
+          />
+        )}
+
         {showPasteModal && (
           <PasteQuoteModal
             isOpen={showPasteModal}
-            onClose={() => setShowPasteModal(false)}
+            initialText={pasteInitialText}
+            onClose={() => {
+              setShowPasteModal(false);
+              setPasteInitialText('');
+            }}
             onSaveTrip={(trip) => {
               saveTrip(trip);
               showToast(`Saved #${trip.id}!`);
@@ -2292,6 +2558,7 @@ export default function CleanOperationsDesk() {
             onAssign={handleAssignDriver}
             onSaveNewDriverAndAssign={handleSaveNewDriverAndAssign}
             onSaveNewDriverOnly={handleSaveNewDriverOnly}
+            onRequestBrokerCar={handleRequestBrokerCar}
             savedContacts={savedContacts}
             trips={trips}
             onImportedContactsChange={setImportedContacts}
@@ -2499,6 +2766,71 @@ export default function CleanOperationsDesk() {
                 className="flex-1 min-h-[48px] px-4 rounded-full bg-[var(--md-sys-color-primary-container)] hover:brightness-105 text-[var(--md-sys-color-on-primary-container)] font-semibold text-sm"
               >
                 Confirm &amp; assign
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* 1-Tap Pickup Map Pin Attach Dialog (Centered) */}
+      {pinDialogTrip && (
+        <div
+          data-hide-contact-dock="true"
+          className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4"
+          onClick={() => setPinDialogTrip(null)}
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const { mapUrl, cleanAddress, hasMap } = extractMapsPinFromText(pinDialogInput);
+              if (!hasMap || !mapUrl) {
+                showToast('Paste a valid Google Maps link (maps.app.goo.gl / google.com/maps).', 'error');
+                return;
+              }
+              handleAttachMapPinToTrip(pinDialogTrip, mapUrl, cleanAddress);
+            }}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-[var(--md-sys-color-surface-container-low)] border border-[var(--md-sys-color-outline-variant)] rounded-[28px] p-5 max-w-sm w-full space-y-3.5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="font-semibold text-base text-[var(--md-sys-color-on-surface)] truncate">
+                  Attach Pickup Map Pin
+                </h3>
+                <p className="text-xs text-[var(--md-sys-color-on-surface-variant)] truncate">
+                  {pinDialogTrip.customerName} · #{pinDialogTrip.id}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPinDialogTrip(null)}
+                className="min-h-[40px] min-w-[40px] rounded-full bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] flex items-center justify-center shrink-0"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <input
+              type="text"
+              autoFocus
+              value={pinDialogInput}
+              onChange={(e) => setPinDialogInput(e.target.value)}
+              placeholder="Long-press and paste Google Maps link..."
+              className="w-full min-h-[48px] px-3.5 rounded-xl bg-[var(--md-sys-color-surface-container)] border border-[var(--md-sys-color-outline-variant)] text-xs text-[var(--md-sys-color-on-surface)]"
+            />
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPinDialogTrip(null)}
+                className="min-h-[44px] px-4 rounded-full text-xs font-semibold text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="flex-1 min-h-[44px] px-4 rounded-full bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] text-xs font-semibold"
+              >
+                Attach Pin
               </button>
             </div>
           </form>

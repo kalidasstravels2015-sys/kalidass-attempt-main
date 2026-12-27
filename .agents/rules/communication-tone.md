@@ -135,9 +135,10 @@
       - **T1 Domestic (IndiGo, Akasa, SpiceJet):** `Pickup: Call/WhatsApp driver after bags — walk straight out to the T1 Cab Pick-Up Plaza (opposite Gate A2, ~30m from exit; no MLCP shuttle needed)`
       - **T4 Domestic (Air India) & T2 International:** `Pickup: Call/WhatsApp driver after bags — meets you at your T4/T2 exit, helps with luggage + free shuttle to West MLCP cab parking`
     - **Pickup Point Selection Without Flight Number (Mandatory UI & WhatsApp Parity):** Never hide the terminal / pickup point selector (`T1 Domestic`, `T4 Domestic`, `T2 Intl`) behind a flight number. Always keep it visible on both the Airport Booking Form and Fare Summary view so customers who skip **Flight Number (Optional)** can still select their arrival terminal, and include `Terminal:` + `Pickup Point:` in the generated WhatsApp quote.
-    - **Official AAI MLCP Parking Pass-Through (Zero Markup — Source: `chennaiinternationalairport.com/mlcp`)**:
-      - Never mark up airport parking or charge 5% GST on the AAI parking receipt.
-      - Default 1-hr MLCP estimate in Rate Summaries: **Cars (Sedan/Ertiga/Carens/Innova/Crysta) = ₹115** (≤30m: ₹90 | 30m–1h: ₹115 | 1–2h: ₹175), **Tempo <16 Seater (12S/14S) = ₹345**, **Coach >16 Seater (17S/20S/26S/Urbania) = ₹695** — always settled strictly at the exact printed AAI MLCP receipt.
+    - **Official AAI Airport Parking / FASTag Pass-Through (Zero Markup — Source: `chennaiinternationalairport.com/mlcp`)**:
+      - Never mark up airport parking or charge 5% GST on the AAI parking / FASTag receipt. Applies to **Airport Pickup only** (`₹0` on Airport Drop).
+      - Commercial yellow-board cars & SUVs (Sedan/Ertiga/Carens/Innova/Crysta/Hycross) incur the AAI MLCP time slab **+ ₹45 commercial vehicle pickup entry fee** (`≤30m: ₹135` | `30m–1h: ₹160` | `1–2h: ₹220` | `2–3h: ₹275`).
+      - Default estimate in Rate Summaries (`AAI Airport Parking / FASTag`): **Cars & SUVs (1–2h arrival pickup) = ₹220**, **Tempo <16 Seater (12S/14S) = ₹345**, **Coach >16 Seater (17S/20S/26S/Urbania) = ₹695** — always settled strictly at actuals per the AAI / FASTag receipt.
     - **3-Stage Handoff**:
       1. **Stage 1 (Advance Request):** Confirm payment terms, attach official QR scanner for advance, state the simple 1-line escorted pickup flow above, and ask passenger count, big suitcases, and an Indian backup number (if foreign phone).
       2. **Stage 2 (After Advance Received):** Send canonical `*KALIDASS TRAVELS — BOOKING CONFIRMED*` with flight number, landing time, pickup terminal, and exact drop address.

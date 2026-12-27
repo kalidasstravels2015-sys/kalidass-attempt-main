@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Link2,
   MoreVertical,
+  MapPin,
   X
 } from 'lucide-react';
 import {
@@ -35,7 +36,9 @@ export default function TripCard({
   onSendGuestInfo,
   onSendQuoteReminder,
   onTogglePaid,
-  onSendReview
+  onSendReview,
+  onAttachMapPin,
+  onRequestBrokerCar
 }) {
   const reactId = useId();
   const safeId = reactId.replace(/:/g, '');
@@ -418,6 +421,34 @@ export default function TripCard({
                 >
                   <ArrowLeftRight className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
                   <span>{hasDriver ? 'Swap car / driver' : 'Assign car & driver'}</span>
+                </button>
+              )}
+
+              {stage !== 'Quotation' && stage !== 'Completed' && onRequestBrokerCar && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    onRequestBrokerCar(trip);
+                  }}
+                  className={menuItemClass}
+                >
+                  <Link2 className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
+                  <span>Request car details (Vendor link)</span>
+                </button>
+              )}
+
+              {stage !== 'Completed' && onAttachMapPin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    onAttachMapPin(trip);
+                  }}
+                  className={menuItemClass}
+                >
+                  <MapPin className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
+                  <span>{trip.pickupMapUrl ? 'Update pickup map pin' : 'Paste pickup map pin'}</span>
                 </button>
               )}
 

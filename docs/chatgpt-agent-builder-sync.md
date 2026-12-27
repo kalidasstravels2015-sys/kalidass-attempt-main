@@ -1,6 +1,6 @@
 # ChatGPT Business Agent Builder — Verified Copy-Paste Blocks
 
-> 100% verified against `src/data/tariff_config.json`, `src/utils/airportTransferFare.js`, `src/utils/outstationFareHelper.js`, `public/llms.txt`, Google Maps, and `RULES.md` (2026-12-22).
+> 100% verified against `src/data/tariff_config.json`, `src/utils/airportTransferFare.js`, `src/utils/outstationFareHelper.js`, `public/llms.txt`, Google Maps, and `RULES.md` (2026-12-27).
 > Paste Block 0 into **Edit business details → About**, Block 1 into **Instructions**, Block 2 into **Business info**, connect the auto-synced hosted feed URL `https://kalidasstravels.in/chatgpt-product-catalog.csv` (or re-upload `chatgpt-product-catalog.csv`) under **Products**, then click **Publish changes**.
 
 ---
@@ -12,7 +12,7 @@
 - **More about your business (optional) — 271 chars (fits ~280–300 char limit):**
 
 ```text
-AITP-certified 24/7 cab, Tempo Traveller & chauffeur service in Medavakkam, Chennai (4.8★ Google Rated). Chennai Airport (MAA) transfers from ₹1,065 all-in, outstation cabs from ₹14/km, 12–26S Tempo Travellers & Urbania (from ₹24/km), 1-Day temple tours & acting drivers.
+AITP-certified 24/7 cab, Tempo Traveller & chauffeur service in Medavakkam, Chennai (4.8★ Google Rated). Chennai Airport (MAA) transfers from ₹950 (₹1,170 pickup incl. ₹220 AAI FASTag est.), outstation cabs from ₹14/km, 12–26S Tempo Travellers & Urbania (from ₹24/km), 1-Day temple tours & acting drivers.
 ```
 
 ---
@@ -53,17 +53,17 @@ Hill / Ghat Surcharge (one-time per trip for Ooty, Kodaikanal, Yercaud, Yelagiri
 - 26S Mini Bus: ₹7,200 | ₹8,400 | ₹10,800 | ₹12,600 | ₹14,400 (Extra: ₹36/km, ₹600/hr)
 - Force Urbania: ₹6,000 | ₹7,200 | ₹11,400 | ₹13,200 | ₹15,600 (Extra: ₹38/km, ₹600/hr)
 
-3. Chennai Airport (MAA) All-Inclusive Transfers (Includes Official AAI MLCP Parking: ₹115 Car / ₹345 12S–14S Tempo / ₹695 17S+ Coach):
-- South Chennai (Medavakkam, Velachery, Tambaram): Sedan ₹1,065 | Ertiga ₹1,515 | Innova ₹1,865 | Crysta ₹2,115 | 12S Tempo ₹3,145
-- OMR (Sholinganallur): Sedan ₹1,115 | Ertiga ₹1,565 | Innova ₹1,915 | Crysta ₹2,215 | 12S Tempo ₹3,245
-- Central Chennai (T. Nagar, Adyar, Egmore): Sedan ₹1,215 | Ertiga ₹1,665 | Innova ₹2,065 | Crysta ₹2,365 | 12S Tempo ₹3,395
-- Porur: Sedan ₹1,215 | Ertiga ₹1,665 | Innova ₹2,065 | Crysta ₹2,315 | 12S Tempo ₹3,345
-- Anna Nagar: Sedan ₹1,415 | Ertiga ₹1,915 | Innova ₹2,365 | Crysta ₹2,665 | 12S Tempo ₹3,695
-- Direct MAA Highway Transfers (incl. base + bata + NHAI FASTag tolls + state permit + AAI MLCP parking):
-  • Mahabalipuram: Sedan ₹2,510 | Ertiga ₹3,100 | Innova ₹3,490 | Crysta ₹3,750 | 12S ₹8,600 | 17S ₹9,550
-  • Vellore CMC: Sedan ₹4,914 | Ertiga ₹6,002 | Innova ₹6,890 | Crysta ₹7,482 | 12S ₹8,725 | 17S ₹9,675
-  • Pondicherry: Sedan ₹6,024 | Ertiga ₹7,652 | Innova ₹8,760 | Crysta ₹9,432 | 12S ₹10,774 | 17S ₹13,366
-  • Tirupati Balaji: Sedan ₹5,174 | Ertiga ₹6,712 | Innova ₹8,620 | Crysta ₹9,192 | 12S ₹11,740 | 17S ₹13,890
+3. Chennai Airport (MAA) Transfers (Pickup includes AAI Airport Parking / FASTag est., settled at actuals: ₹220 Car/SUV [₹175 MLCP 1–2h + ₹45 commercial entry] / ₹345 12S–14S Tempo / ₹695 17S+ Coach; ₹0 parking on Airport Drops):
+- South Chennai (Guindy, Velachery, Tambaram ≤15 km): Sedan ₹1,170 | Ertiga ₹1,620 | Innova ₹1,970 | Crysta ₹2,220 | 12S Tempo ₹3,145
+- Medavakkam (16 km): Sedan ₹1,220 | Ertiga ₹1,670 | Innova ₹2,020 | Crysta ₹2,270 | 12S Tempo ₹3,195
+- Central Chennai (T. Nagar, Adyar) & Porur: Sedan ₹1,170 | Ertiga ₹1,620 | Innova ₹1,970 | Crysta ₹2,220 | 12S Tempo ₹3,145
+- OMR (Sholinganallur): Sedan ₹1,320 | Ertiga ₹1,820 | Innova ₹2,220 | Crysta ₹2,470 | 12S Tempo ₹3,445
+- Anna Nagar: Sedan ₹1,320 | Ertiga ₹1,770 | Innova ₹2,170 | Crysta ₹2,420 | 12S Tempo ₹3,395
+- Direct MAA Highway Transfers (incl. base + bata + NHAI FASTag tolls + state permit + AAI Airport Parking / FASTag est.):
+  • Mahabalipuram: Sedan ₹2,615 | Ertiga ₹3,205 | Innova ₹3,595 | Crysta ₹3,855 | 12S ₹8,420 | 17S ₹9,650
+  • Vellore CMC: Sedan ₹4,785 | Ertiga ₹5,825 | Innova ₹6,665 | Crysta ₹7,225 | 12S ₹8,490 | 17S ₹9,775
+  • Pondicherry: Sedan ₹5,905 | Ertiga ₹7,485 | Innova ₹8,545 | Crysta ₹9,185 | 12S ₹10,180 | 17S ₹13,050
+  • Tirupati Balaji: Sedan ₹5,015 | Ertiga ₹6,505 | Innova ₹8,365 | Crysta ₹8,905 | 12S ₹11,590 | 17S ₹13,930
 
 4. Acting Drivers (Personal Cars):
 - City Duty: 4h ₹750 | 8h ₹1,200 | 12h ₹1,650 (Extra: ₹120/hr; +₹150 night allowance 10 PM–5 AM)
@@ -103,7 +103,7 @@ Website: https://kalidasstravels.in/ | Live Quote API: https://kalidasstravels.i
 ### Official Destination Directory
 
 Core Service Hubs:
-- Chennai Airport Taxi (MAA): https://kalidasstravels.in/services/chennai-airport-taxi/ (from ₹950 base / ₹1,065 all-in with ₹115 AAI MLCP parking)
+- Chennai Airport Taxi (MAA): https://kalidasstravels.in/services/chennai-airport-taxi/ (from ₹950 base on drops / ₹1,170 pickup incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals)
 - Outstation Cabs from Chennai: https://kalidasstravels.in/services/outstation-cabs/ (from ₹14/km)
 - Local Hourly Car Rentals: https://kalidasstravels.in/services/local-hourly-cabs/ (4h/40km from ₹1,600)
 - Tempo Traveller & Force Urbania Rental: https://kalidasstravels.in/services/tempo-traveller-rental-chennai/ (12S–26S from ₹24/km, Round Trip only)

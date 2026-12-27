@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "2026.5",
-    "lastUpdated": "2026-12-08",
+    "lastUpdated": "2026-12-27",
     "authority": "Kalidass Travels Master Tariff & Parivahan Statutory Checkpost Schedule",
     "parivahanPortal": "https://checkpost.parivahan.gov.in/"
   },
@@ -778,17 +778,19 @@
     "mlcp_parking": {
       "authority": "Airports Authority of India (AAI) — Chennai International Airport (MAA)",
       "sourceUrl": "https://chennaiinternationalairport.com/mlcp",
-      "policy": "Zero-markup pass-through billed strictly at official printed AAI MLCP receipt (Pickup only; ₹0 on Drop)",
-      "defaultSlabLabel": "1 hr MLCP",
+      "policy": "Zero-markup pass-through billed strictly at actual AAI Airport Parking / FASTag receipt (Pickup only; ₹0 on Drop). Commercial yellow-board cars incur AAI MLCP parking slab + ₹45 commercial pickup entry fee (1–2 hr arrival pickup: ₹175 MLCP + ₹45 commercial entry = ₹220).",
+      "defaultSlabLabel": "FASTag / MLCP est.",
+      "commercial_entry_fee": 45,
       "slabs": {
         "car": { "upto_30m": 90, "upto_1hr": 115, "upto_2hr": 175, "upto_3hr": 230 },
+        "commercial_car_total": { "upto_30m": 135, "upto_1hr": 160, "upto_2hr": 220, "upto_3hr": 275 },
         "tempo_under_16": { "upto_30m": 345, "upto_1hr": 345, "upto_2hr": 345, "upto_3hr": 435 },
         "coach_over_16": { "upto_30m": 695, "upto_1hr": 695, "upto_2hr": 695, "upto_3hr": 865 }
       },
       "estimated_by_category": {
-        "sedan": 115,
-        "suv": 115,
-        "muv": 115,
+        "sedan": 220,
+        "suv": 220,
+        "muv": 220,
         "tempo": 345,
         "coach": 695
       }

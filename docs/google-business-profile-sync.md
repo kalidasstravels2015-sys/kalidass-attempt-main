@@ -35,7 +35,7 @@
 ## 2. Business Description (Copy-Paste — 730 / 750 chars)
 
 ```text
-Kalidass Travels is an AITP-certified 24/7 taxi, Tempo Traveller & chauffeur service in United Colony, BHEL Nagar, Medavakkam, Chennai - 600100 (Est. 2021 | 25,000+ trips | 4.8★ Google Rated | GSTIN: 33COVPM0531D1Z4). We offer Chennai Airport (MAA) pickups from ₹1,065 all-in (incl. ₹115 AAI MLCP parking, zero delay charges), outstation cabs from ₹14/km (Sedan, Ertiga, Carens, Innova, Crysta), 12–26S Tempo Travellers & Force Urbania (Round Trip from ₹24/km), all-inclusive 1-Day temple tours (Tirupati, Pondicherry, Mahabalipuram, Thiruvannamalai, Kanchipuram) with Satvik chauffeurs, local rentals (from ₹1,600) & acting drivers (from ₹750). Refundable advance: ₹500 cars / ₹1,000 Tempo. UPI, Cash, EMI & Pay Later accepted.
+Kalidass Travels is an AITP-certified 24/7 taxi, Tempo Traveller & chauffeur service in United Colony, BHEL Nagar, Medavakkam, Chennai - 600100 (Est. 2021 | 25,000+ trips | 4.8★ Google Rated | GSTIN: 33COVPM0531D1Z4). We offer Chennai Airport (MAA) pickups from ₹1,170 (incl. ₹220 est. AAI Parking/FASTag; drops from ₹950, ₹0 parking), outstation cabs from ₹14/km (Sedan, Ertiga, Carens, Innova, Crysta), 12–26S Tempo Travellers & Force Urbania (Round Trip from ₹24/km), all-inclusive 1-Day temple tours (Tirupati, Pondicherry, Mahabalipuram, Thiruvannamalai, Kanchipuram) with Satvik chauffeurs, local rentals (from ₹1,600) & acting drivers (from ₹750). Refundable advance: ₹500 cars / ₹1,000 Tempo. UPI, Cash, EMI & Pay Later accepted.
 ```
 
 ---
@@ -86,7 +86,7 @@ Upload these 3 M3 Executive Midnight Charcoal & Onyx official tariff sheets in o
 
 | Service / Product | Price | URL | Short Description |
 |---|---|---|---|
-| Chennai Airport (MAA) Taxi Transfer | **₹1,065** (from) | `https://kalidasstravels.in/services/chennai-airport-taxi/` | Fixed all-in MAA airport pickup/drop (incl. ₹115 official AAI MLCP parking). Chauffeur details sent before flight takeoff; zero flight-delay waiting charges. |
+| Chennai Airport (MAA) Taxi Transfer | **₹1,170** (pickup) / **₹950** (drop) | `https://kalidasstravels.in/services/chennai-airport-taxi/` | Fixed MAA airport pickup (incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals) & drop (₹0 parking). Chauffeur details sent before flight takeoff; zero flight-delay waiting charges. |
 | Outstation Cab Rental Chennai (Sedan) | **₹14/km** | `https://kalidasstravels.in/services/outstation-cabs/` | Transparent per-km outstation cabs: Sedan ₹14/km, Ertiga ₹17/km, Carens ₹19/km, Innova ₹20/km, Crysta ₹22/km (min 250 km/day RT + driver bata). |
 | 12-Seater Tempo Traveller Rental | **₹24/km** | `https://kalidasstravels.in/services/tempo-traveller-rental-chennai/` | 12S–26S AC Force Tempo Travellers & Force Urbania VIP (Round Trip only, min 300 km/day, ₹800–₹1,100/day bata, ₹1,000 refundable advance). |
 | Acting Driver in Chennai (4 Hrs) | **₹750** | `https://kalidasstravels.in/services/acting-drivers/` | Background-verified chauffeur for your personal manual/automatic car: 4h ₹750, 8h ₹1,200, 12h ₹1,650; outstation from ₹1,700/day. |

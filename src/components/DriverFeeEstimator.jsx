@@ -1859,13 +1859,23 @@ export default function DriverFeeEstimator({
                     variant="filled"
                     size="md"
                     data-direct-whatsapp="true"
+                    data-ads-tracked="true"
                     className="w-full sm:flex-1 px-5 py-3.5 min-h-[46px] text-sm font-bold shadow-m3-1 justify-center active:scale-[0.99]"
                     text="Book on WhatsApp"
                   />
 
                   <a
                     href="tel:+918939539211"
+                    data-ads-tracked="true"
                     onClick={() => {
+                      if (typeof window !== 'undefined' && typeof window.reportGoogleAdsConversion === 'function') {
+                        window.reportGoogleAdsConversion('call', {
+                          value: Number(result.total || 1.0),
+                          fare: Number(result.total || 1.0),
+                          quoteId: quoteRefId,
+                          event_label: `Acting Driver Estimator Call - ${vehicle.label}`
+                        });
+                      }
                       markQuoteConverted(quoteRefId, {
                         quoteId: quoteRefId,
                         sourcePage: '/services/acting-drivers/',

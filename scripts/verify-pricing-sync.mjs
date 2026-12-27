@@ -367,9 +367,9 @@ for (const feedFile of ['chatgpt-product-catalog.csv', 'meta-product-catalog.csv
 
 const metaChecks = [
   { file: 'public/robots.txt', mustInclude: ['Meta-WebIndexer', 'Meta-ExternalAgent', 'Meta-ExternalFetcher', 'FacebookBot', 'facebookexternalhit'] },
-  { file: 'docs/meta-ai-business-sync.md', mustInclude: ['Kia Carens', '₹1,065', 'saravn.appu@okhdfcbank', '33COVPM0531D1Z4', 'meta-product-catalog.csv'], mustExclude: ['Established 2015', '₹650'] },
+  { file: 'docs/meta-ai-business-sync.md', mustInclude: ['Kia Carens', '₹1,170', 'saravn.appu@okhdfcbank', '33COVPM0531D1Z4', 'meta-product-catalog.csv'], mustExclude: ['Established 2015', '₹650'] },
   { file: 'docs/whatsapp-meta-ai-kb/01_Company_Profile_and_Services.txt', mustInclude: ['Established: 2021', 'Medavakkam, Chennai - 600100', '33COVPM0531D1Z4', 'Bada Dost', 'Kerala'], mustExclude: ['Established 2015'] },
-  { file: 'docs/whatsapp-meta-ai-kb/02_Master_Tariff_and_Rate_Card.txt', mustInclude: ['Kia Carens', 'Round Trip ONLY', '₹1,065', 'Bada Dost', 'Vintage'], mustExclude: ['₹26/km | 300 km', '₹42/km', '₹650'] },
+  { file: 'docs/whatsapp-meta-ai-kb/02_Master_Tariff_and_Rate_Card.txt', mustInclude: ['Kia Carens', 'Round Trip ONLY', '₹1,170', 'Bada Dost', 'Vintage'], mustExclude: ['₹26/km | 300 km', '₹42/km', '₹650'] },
   { file: 'docs/whatsapp-meta-ai-kb/03_Booking_Advance_and_Payment_Rules.txt', mustInclude: ['saravn.appu@okhdfcbank', 'Razorpay', '6+ hours', '33COVPM0531D1Z4'] },
 ];
 for (const chk of metaChecks) {

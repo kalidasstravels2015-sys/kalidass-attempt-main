@@ -211,7 +211,7 @@ const tariffRows = [
   {
     mode: 'Chennai Airport (MAA) Transfer',
     baseFare: `From ${fmtInr(hycrossAirportBase)}`,
-    included: `Up to 15 km • Drop: ₹0 parking • Pickup: +₹115 AAI MLCP`,
+    included: `Up to 15 km • Drop: ₹0 parking • Pickup: +₹220 est. AAI Parking / FASTag`,
     extra: `₹${hycrossAirportExtraKm}/extra km beyond 15 km`,
     advance: '₹500 UPI',
     bestFor: 'T1, T2 & T4 VIP arrival pickups & doorstep airport drops',
@@ -270,7 +270,7 @@ const airportZones = [
     ...z,
     dropFare: drop.totalFare,
     pickupFare: pickup.totalFare,
-    parkingFee: pickup.airportParking || 115,
+    parkingFee: pickup.airportParking || 220,
   };
 });
 
@@ -379,7 +379,7 @@ const useCases = [
   {
     icon: 'plane',
     title: 'CXO & NRI Airport Pickups (MAA)',
-    desc: `Direct terminal pickups from T1, T2 & T4 starting at ${fmtInr(hycrossAirportBase)} (+ ₹115 official AAI MLCP receipt on pickups). Quiet hybrid cabin lets guests take calls on the way to OMR, Guindy or ITC Grand Chola.`,
+    desc: `Direct terminal pickups from T1, T2 & T4 starting at ${fmtInr(hycrossAirportBase)} (+ ₹220 est. AAI Airport Parking / FASTag on pickups, settled at actuals). Quiet hybrid cabin lets guests take calls on the way to OMR, Guindy or ITC Grand Chola.`,
   },
   {
     icon: 'building',
@@ -410,7 +410,7 @@ const inclusionsList = [
 const exclusionsList = [
   'Toll plaza FASTag slips & interstate permits on open per-km outstation trips (billed at actuals)',
   'Venue, temple, hotel or mall parking slips (paid at actual printed receipt)',
-  'Airport MLCP parking on MAA arrival pickups (₹115 official AAI receipt; ₹0 on airport drops)',
+  'AAI Airport Parking / FASTag on MAA arrival pickups (₹220 est., settled at actuals; ₹0 on airport drops)',
   'Outstation driver bata (₹800 per calendar day, Midnight to Midnight)',
   'Hill / ghat driving surcharge (₹600 flat per trip) on Ooty, Kodaikanal, Yercaud, Yelagiri & Munnar',
   'Self-drive is not offered — all Innova Hycross rentals are 100% chauffeur-driven',
@@ -435,7 +435,7 @@ const faqs = [
   },
   {
     q: 'How much does an Innova Hycross Chennai Airport (MAA) pickup or drop cost?',
-    a: `Chennai Airport (MAA) transfers in a Toyota Innova Hycross start at ${fmtInr(hycrossAirportBase)} for drops up to 15 km (₹0 airport parking) and ${fmtInr(hycrossAirportBase + 115)} for arrival pickups (includes the ₹115 official AAI MLCP parking pass-through). Beyond 15 km, extra distance is billed at ₹${hycrossAirportExtraKm}/km with zero night or rain surge.`,
+    a: `Chennai Airport (MAA) transfers in a Toyota Innova Hycross start at ${fmtInr(hycrossAirportBase)} for drops up to 15 km (₹0 airport parking) and ${fmtInr(hycrossAirportBase + 220)} for arrival pickups (includes the ₹220 est. AAI Airport Parking / FASTag pass-through, settled at actuals). Beyond 15 km, extra distance is billed at ₹${hycrossAirportExtraKm}/km with zero night or rain surge.`,
   },
   {
     q: 'Can I rent the Innova Hycross for self-drive without a driver in Chennai?',
@@ -550,7 +550,7 @@ const serviceSchema = {
       {
         '@type': 'Offer',
         name: 'Toyota Innova Hycross Chennai Airport (MAA) Transfer',
-        description: `Fixed point-to-point Chennai Airport transfer in Toyota Innova Hycross starting at ${fmtInr(hycrossAirportBase)} (up to 15 km; +₹115 official AAI MLCP parking on arrival pickups).`,
+        description: `Fixed point-to-point Chennai Airport transfer in Toyota Innova Hycross starting at ${fmtInr(hycrossAirportBase)} (up to 15 km; +₹220 est. AAI Airport Parking / FASTag on arrival pickups, settled at actuals).`,
         price: String(hycrossAirportBase),
         priceCurrency: 'INR',
         priceValidUntil: '2027-12-31',
@@ -913,7 +913,7 @@ const quickNavItems = [
                 Chennai Airport (MAA) Toyota Innova Hycross Transfers
               </h3>
               <p class="text-xs sm:text-sm text-m3-on-surface-variant mt-1">
-                Point-to-point fixed fare with zero night surge. Airport drops carry ₹0 parking; arrival pickups include ₹115 official AAI MLCP parking receipt.
+                Point-to-point fixed fare with zero night surge. Airport drops carry ₹0 parking; arrival pickups include ₹220 est. AAI Airport Parking / FASTag (settled at actuals).
               </p>
             </div>
           </div>
@@ -931,7 +931,7 @@ const quickNavItems = [
                   <th scope="col" class="kt-sticky-corner bg-m3-surface-container-high px-3.5 py-3 font-bold border-b border-m3-outline-variant border-r border-m3-outline-variant/60 lg:border-r-0 rounded-tl-m3-lg min-w-[200px]">Chennai Zone / Corridor</th>
                   <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant whitespace-nowrap">Approx. Distance</th>
                   <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3 py-3 font-bold border-b border-m3-outline-variant whitespace-nowrap">Airport Drop (₹0 Parking)</th>
-                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3.5 py-3 font-bold border-b border-m3-outline-variant rounded-tr-m3-lg whitespace-nowrap">Airport Pickup (incl. ₹115 MLCP)</th>
+                  <th scope="col" class="kt-sticky-th bg-m3-surface-container-high px-3.5 py-3 font-bold border-b border-m3-outline-variant rounded-tr-m3-lg whitespace-nowrap">Airport Pickup (incl. ₹220 est. AAI)</th>
                 </tr>
               </thead>
               <tbody>

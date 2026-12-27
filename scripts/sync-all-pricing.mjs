@@ -231,8 +231,8 @@ for (const s of serviceDetails) {
       if (/fare|cost|rate|charge/i.test(item.q || '')) {
         const syncedAns =
           s.slug === 'medavakkam-taxi-service'
-            ? `Our fixed airport transfer fare is ${fmt(sedanFare)} for an AC Sedan (Dzire / Etios), ${fmt(ertigaFare)} for a Maruti Ertiga SUV, ${fmt(innovaFare)} for a Toyota Innova, ${fmt(crystaFare)} for an Innova Crysta, and ${fmt(tempoFare)} for a 12-seater Tempo Traveller with zero surge pricing. Airport parking & tolls are extra at actuals.`
-            : `Our fixed airport transfer fare is ${fmt(sedanFare)} for an AC Sedan (Swift Dzire / Etios), ${fmt(ertigaFare)} for a Maruti Ertiga SUV, ${fmt(innovaFare)} for a Toyota Innova, ${fmt(crystaFare)} for an Innova Crysta, and ${fmt(tempoFare)} for a 12-seater Tempo Traveller. All fares are fixed with zero surge pricing; airport parking & tolls are extra at actuals.`;
+            ? `Our fixed airport arrival pickup fare is ${fmt(sedanFare)} for an AC Sedan (Dzire / Etios), ${fmt(ertigaFare)} for a Maruti Ertiga SUV, ${fmt(innovaFare)} for a Toyota Innova, ${fmt(crystaFare)} for an Innova Crysta, and ${fmt(tempoFare)} for a 12-seater Tempo Traveller with zero surge pricing (includes ₹220 est. AAI Airport Parking / FASTag for cars/SUVs and ₹345 for 12S Tempo, settled strictly at actual receipt; airport drops carry ₹0 parking).`
+            : `Our fixed airport arrival pickup fare is ${fmt(sedanFare)} for an AC Sedan (Swift Dzire / Etios), ${fmt(ertigaFare)} for a Maruti Ertiga SUV, ${fmt(innovaFare)} for a Toyota Innova, ${fmt(crystaFare)} for an Innova Crysta, and ${fmt(tempoFare)} for a 12-seater Tempo Traveller with zero surge pricing (includes ₹220 est. AAI Airport Parking / FASTag for cars/SUVs and ₹345 for 12S Tempo, settled strictly at actual receipt; airport drops carry ₹0 parking).`;
         item.a = syncedAns;
         if ('answer' in item) item.answer = syncedAns;
       }
@@ -550,9 +550,9 @@ if (fs.existsSync(csvPath)) {
         vName === 'Maruti Ertiga' ? 17 : 14;
       fields[2] = fields[2].replace(/₹\d+\/km Outstation/i, `₹${rtRate}/km Outstation`);
       fields[3] = fields[3]
-        .replace(/Fixed Medavakkam to Chennai Airport Fare ₹[\d,]+/i, `Fixed Medavakkam to Chennai Airport Fare ${fmt(res.totalFare)} (incl. official AAI MLCP parking)`)
+        .replace(/Fixed Medavakkam to Chennai Airport Fare ₹[\d,]+(?:\s*\([^)]*\))?/i, `Fixed Medavakkam to Chennai Airport Fare ${fmt(res.totalFare)} (incl. AAI Airport Parking / FASTag est., settled at actuals)`)
         .replace(/Outstation Round Trip ₹\d+\/km/i, `Outstation Round Trip ₹${rtRate}/km`)
-        .replace(/Airport drops from ₹[\d,]+/i, `Airport transfers from ${fmt(sedanRes.totalFare)} (incl. ₹115 AAI MLCP parking)`);
+        .replace(/Airport (?:drops|transfers) from ₹[\d,]+(?:\s*\([^)]*\))?/i, `Airport transfers from ${fmt(sedanRes.totalFare)} (incl. ₹220 est. AAI Airport Parking / FASTag; ₹0 parking on drops)`);
       fields[7] = `${res.totalFare}.00 INR`;
       airportCatalogUpdated++;
       return serializeCsvLine(fields);
@@ -578,8 +578,8 @@ if (fs.existsSync(csvPath)) {
           tariffConfig,
         });
         fields[3] = fields[3]
-          .replace(/Flat Fare: ₹[\d,]+/i, `All-Inclusive Fare: ${fmt(res.totalFare)}`)
-          .replace(/includes fuel & chauffeur, zero surge pricing, live flight tracking/i, `includes fuel, chauffeur, official AAI MLCP parking (${fmt(res.airportParking || 115)}), zero surge pricing & flight arrival monitoring`);
+          .replace(/(?:Flat|All-Inclusive) Fare: ₹[\d,]+/i, `All-Inclusive Fare: ${fmt(res.totalFare)}`)
+          .replace(/includes fuel & chauffeur, zero surge pricing, live flight tracking|includes fuel, chauffeur, official AAI MLCP parking \([^)]+\), zero surge pricing & flight arrival monitoring|includes fuel, chauffeur, AAI Airport Parking \/ FASTag \([^)]+\), zero surge pricing & flight arrival monitoring/i, `includes fuel, chauffeur, AAI Airport Parking / FASTag (${fmt(res.airportParking || 220)} est., settled at actuals), zero surge pricing & flight arrival monitoring`);
         fields[7] = `${res.totalFare}.00 INR`;
         airportCatalogUpdated++;
       }
@@ -626,7 +626,7 @@ if (fs.existsSync(csvPath)) {
           tariffConfig,
         });
         fields[3] = fields[3]
-          .replace(/Fixed (?:One-Way )?Drop Fare: ₹[\d,]+/i, `All-Inclusive Airport Transfer Fare: ${fmt(res.totalFare)} (incl. official AAI MLCP parking)`)
+          .replace(/(?:Fixed (?:One-Way )?Drop|All-Inclusive Airport Transfer) Fare: ₹[\d,]+(?:\s*\([^)]*\))?/i, `All-Inclusive Airport Transfer Fare: ${fmt(res.totalFare)} (incl. AAI Airport Parking / FASTag est., settled at actuals)`)
           .replace(/Flat Fare: ₹[\d,]+/i, `All-Inclusive Airport Transfer Fare: ${fmt(res.totalFare)}`);
         fields[7] = `${res.totalFare}.00 INR`;
         airportCatalogUpdated++;
@@ -756,18 +756,18 @@ if (fs.existsSync(llmsFullPath)) {
   const airportFullSlugMap = {
     'medavakkam-taxi-service': () => {
       const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'medavakkam', tariffConfig }).totalFare);
-      return `Airport transfer from ${f('Swift Dzire')} (Sedan) / ${f('Maruti Ertiga')} (Ertiga) incl. ₹115 official AAI MLCP parking | Outstation from ₹14/km (Sedan) / ₹17/km (Ertiga) / ₹22/km (Crysta) / ₹24/km (Tempo).`;
+      return `Airport transfer from ${f('Swift Dzire')} (Sedan) / ${f('Maruti Ertiga')} (Ertiga) incl. ₹220 est. AAI Airport Parking / FASTag (settled at actuals; ₹0 on drops) | Outstation from ₹14/km (Sedan) / ₹17/km (Ertiga) / ₹22/km (Crysta) / ₹24/km (Tempo).`;
     },
-    'velachery-airport-taxi': () => `${airportHubFareLine('velachery')} (all-inclusive with ₹115 official AAI MLCP parking; zero surge pricing).`,
-    'tambaram-airport-taxi': () => `${airportHubFareLine('tambaram')} (all-inclusive with ₹115 official AAI MLCP parking; zero surge pricing).`,
-    't-nagar-airport-taxi': () => `${airportHubFareLine('t. nagar')} (all-inclusive with ₹115 official AAI MLCP parking; zero surge pricing).`,
-    'anna-nagar-airport-taxi': () => `${airportHubFareLine('anna nagar')} (all-inclusive with ₹115 official AAI MLCP parking; zero surge pricing).`,
-    'sholinganallur-airport-taxi': () => `${airportHubFareLine('sholinganallur')} (all-inclusive with ₹115 official AAI MLCP parking; zero surge pricing).`,
-    'porur-airport-taxi': () => `${airportHubFareLine('porur')} (all-inclusive with ₹115 official AAI MLCP parking; zero surge pricing).`,
-    'guindy-airport-taxi': () => `${airportHubFareLine('guindy')} (all-inclusive with ₹115 official AAI MLCP parking; zero surge pricing).`,
-    'adyar-airport-taxi': () => `${airportHubFareLine('adyar')} (all-inclusive with ₹115 official AAI MLCP parking; zero surge pricing).`,
-    'siruseri-sipcot-airport-taxi': () => `${airportHubFareLine('siruseri')} (all-inclusive with ₹115 official AAI MLCP parking; zero surge pricing).`,
-    'sriperumbudur-oragadam-airport-taxi': () => `${airportHubFareLine('sriperumbudur')} (all-inclusive with ₹115 official AAI MLCP parking; zero surge pricing).`,
+    'velachery-airport-taxi': () => `${airportHubFareLine('velachery')} (incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals; ₹0 parking on drops; zero surge pricing).`,
+    'tambaram-airport-taxi': () => `${airportHubFareLine('tambaram')} (incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals; ₹0 parking on drops; zero surge pricing).`,
+    't-nagar-airport-taxi': () => `${airportHubFareLine('t. nagar')} (incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals; ₹0 parking on drops; zero surge pricing).`,
+    'anna-nagar-airport-taxi': () => `${airportHubFareLine('anna nagar')} (incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals; ₹0 parking on drops; zero surge pricing).`,
+    'sholinganallur-airport-taxi': () => `${airportHubFareLine('sholinganallur')} (incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals; ₹0 parking on drops; zero surge pricing).`,
+    'porur-airport-taxi': () => `${airportHubFareLine('porur')} (incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals; ₹0 parking on drops; zero surge pricing).`,
+    'guindy-airport-taxi': () => `${airportHubFareLine('guindy')} (incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals; ₹0 parking on drops; zero surge pricing).`,
+    'adyar-airport-taxi': () => `${airportHubFareLine('adyar')} (incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals; ₹0 parking on drops; zero surge pricing).`,
+    'siruseri-sipcot-airport-taxi': () => `${airportHubFareLine('siruseri')} (incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals; ₹0 parking on drops; zero surge pricing).`,
+    'sriperumbudur-oragadam-airport-taxi': () => `${airportHubFareLine('sriperumbudur')} (incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals; ₹0 parking on drops; zero surge pricing).`,
   };
   const fullLines = txt.split(/\r?\n/);
   let activeAirportSlug = null;
@@ -796,51 +796,51 @@ for (const rel of ['public/llms.txt', 'public/.well-known/llms.txt']) {
   const airportSummaryMap = {
     'chennai-airport-taxi': () => {
       const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'medavakkam', tariffConfig }).totalFare);
-      return `24/7 airport arrival pickups & doorstep drops from ₹950 base (${f('Swift Dzire')} Sedan, ${f('Maruti Ertiga')} Ertiga, ${f('Innova')} Innova, ${f('Innova Crysta')} Crysta, ${f('Tempo Traveller')} Tempo all-in incl. official AAI MLCP parking) with zero delay waiting penalty and zero surge.`;
+      return `24/7 airport arrival pickups & doorstep drops from ₹950 base (${f('Swift Dzire')} Sedan, ${f('Maruti Ertiga')} Ertiga, ${f('Innova')} Innova, ${f('Innova Crysta')} Crysta, ${f('Tempo Traveller')} Tempo est. pickup incl. ₹220 AAI Airport Parking / FASTag, settled at actuals; ₹0 parking on drops) with zero delay waiting penalty and zero surge.`;
     },
     'velachery-airport-taxi': () => {
       const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'velachery', tariffConfig }).totalFare);
-      return `24/7 rapid 10–15 min pickup from Velachery with fixed all-inclusive fares (incl. ₹115 AAI MLCP parking): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}. Zero peak surge.`;
+      return `24/7 rapid 10–15 min pickup from Velachery with fixed fares (incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals; ₹0 on drops): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}. Zero peak surge.`;
     },
     'tambaram-airport-taxi': () => {
       const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'tambaram', tariffConfig }).totalFare);
-      return `24/7 airport transfers along GST Road (incl. ₹115 AAI MLCP parking): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}. Zero surge pricing.`;
+      return `24/7 airport transfers along GST Road (incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals; ₹0 on drops): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}. Zero surge pricing.`;
     },
     'medavakkam-taxi-service': () => {
       const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'medavakkam', tariffConfig }).totalFare);
-      return `24/7 doorstep cab dispatch in 5–10 minutes from Kalidass Travels HQ covering airport transfers (${f('Swift Dzire')} Sedan incl. ₹115 AAI MLCP parking), outstation cabs (₹14/km), and local rentals.`;
+      return `24/7 doorstep cab dispatch in 5–10 minutes from Kalidass Travels HQ covering airport transfers (${f('Swift Dzire')} Sedan incl. ₹220 est. AAI Airport Parking / FASTag; ₹0 on drops), outstation cabs (₹14/km), and local rentals.`;
     },
     't-nagar-airport-taxi': () => {
       const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 't. nagar', tariffConfig }).totalFare);
-      return `24/7 airport transfers via Mount Road & Kathipara (incl. ₹115 AAI MLCP parking): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
+      return `24/7 airport transfers via Mount Road & Kathipara (incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals; ₹0 on drops): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
     },
     'anna-nagar-airport-taxi': () => {
       const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'anna nagar', tariffConfig }).totalFare);
-      return `24/7 airport transfers via Inner Ring Road / Koyambedu bypass (incl. ₹115 AAI MLCP parking): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
+      return `24/7 airport transfers via Inner Ring Road / Koyambedu bypass (incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals; ₹0 on drops): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
     },
     'sholinganallur-airport-taxi': () => {
       const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'sholinganallur', tariffConfig }).totalFare);
-      return `24/7 airport transfers via 200 Feet Radial Road (incl. ₹115 AAI MLCP parking): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
+      return `24/7 airport transfers via 200 Feet Radial Road (incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals; ₹0 on drops): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
     },
     'porur-airport-taxi': () => {
       const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'porur', tariffConfig }).totalFare);
-      return `24/7 airport transfers via Chennai Bypass & Kundrathur Main Rd (incl. ₹115 AAI MLCP parking): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
+      return `24/7 airport transfers via Chennai Bypass & Kundrathur Main Rd (incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals; ₹0 on drops): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
     },
     'guindy-airport-taxi': () => {
       const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'guindy', tariffConfig }).totalFare);
-      return `24/7 corporate & hotel airport transfers for Guindy, ITC Grand Chola, Hilton & Olympia Tech Park (incl. ₹115 AAI MLCP parking): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
+      return `24/7 corporate & hotel airport transfers for Guindy, ITC Grand Chola, Hilton & Olympia Tech Park (incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals; ₹0 on drops): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
     },
     'adyar-airport-taxi': () => {
       const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'adyar', tariffConfig }).totalFare);
-      return `24/7 airport transfers for Adyar, Besant Nagar, IIT Madras & Thiruvanmiyur (incl. ₹115 AAI MLCP parking): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
+      return `24/7 airport transfers for Adyar, Besant Nagar, IIT Madras & Thiruvanmiyur (incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals; ₹0 on drops): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
     },
     'siruseri-sipcot-airport-taxi': () => {
       const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'siruseri', tariffConfig }).totalFare);
-      return `24/7 OMR IT corporate airport transfers for SIPCOT Siruseri, Navalur & Kelambakkam (incl. ₹115 AAI MLCP parking): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
+      return `24/7 OMR IT corporate airport transfers for SIPCOT Siruseri, Navalur & Kelambakkam (incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals; ₹0 on drops): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
     },
     'sriperumbudur-oragadam-airport-taxi': () => {
       const f = (v) => fmt(calculateAirportTransferFare({ vehicleKey: v, destText: 'sriperumbudur', tariffConfig }).totalFare);
-      return `24/7 industrial & expat executive airport transfers for Sriperumbudur, Oragadam SIPCOT, Hyundai & Foxconn (incl. ₹115 AAI MLCP parking): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
+      return `24/7 industrial & expat executive airport transfers for Sriperumbudur, Oragadam SIPCOT, Hyundai & Foxconn (incl. ₹220 est. AAI Airport Parking / FASTag, settled at actuals; ₹0 on drops): Sedan ${f('Swift Dzire')}, Ertiga SUV ${f('Maruti Ertiga')}, Innova ${f('Innova')}.`;
     },
   };
   for (let i = 0; i < llmsLines.length; i++) {

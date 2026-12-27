@@ -8,9 +8,12 @@ import {
   Search,
   ArrowLeft,
   Fuel,
-  Edit3
+  Edit3,
+  ClipboardPaste,
+  Link2
 } from 'lucide-react';
 import ContactPickerControl from '../ContactPickerControl.jsx';
+import { parseDriverPasteText } from '../../../utils/fastDispatchHelpers.js';
 import {
   ALL_STANDARDIZED_MODELS,
   formatIndianPlateNumber,
@@ -47,6 +50,7 @@ export default function AssignDriverModal({
   onAssign,
   onSaveNewDriverAndAssign,
   onSaveNewDriverOnly,
+  onRequestBrokerCar,
   savedContacts,
   onImportedContactsChange,
   showToast
@@ -73,6 +77,7 @@ export default function AssignDriverModal({
   const [newPhone, setNewPhone] = useState('');
   const [newVehicle, setNewVehicle] = useState('');
   const [newPlate, setNewPlate] = useState('');
+  const [smartPasteRaw, setSmartPasteRaw] = useState('');
 
   // Open/close native <dialog> via showModal() for top-layer rendering, Esc/back-gesture dismiss & scroll containment
   useEffect(() => {
@@ -153,6 +158,7 @@ export default function AssignDriverModal({
     setNewPhone('');
     setNewVehicle(trip.vehicle || 'Swift Dzire');
     setNewPlate('');
+    setSmartPasteRaw('');
     if (trip.tripCategory === TRIP_CATEGORY.ACTING_DRIVER) {
       setAssignMode('acting');
     } else if (companyCars.length > 0) {
@@ -271,17 +277,59 @@ export default function AssignDriverModal({
     onClose?.();
   };
 
+  const parsedBrokerPaste = useMemo(() => parseDriverPasteText(smartPasteRaw), [smartPasteRaw]);
+
+  const handleClipboardSmartPaste = async () => {
+    try {
+      const clip = await navigator.clipboard.readText();
+      if (!clip || !clip.trim()) {
+        showToast?.('Clipboard is empty.', 'error');
+        return;
+      }
+      setSmartPasteRaw(clip.trim());
+    } catch (_) {
+      showToast?.('Long-press the box and tap Paste.', 'error');
+    }
+  };
+
+  const handleSmartPasteAssign = (saveToFleet = true) => {
+    const p = parsedBrokerPaste;
+    if (!p.driverName && !p.phone && !p.plate) {
+      showToast?.('Paste car plate, driver name, or mobile number first.', 'error');
+      return;
+    }
+    const finalName = p.driverName || (p.plate ? `Driver (${p.plate})` : 'Driver');
+    const finalPhone = p.phone || '';
+    const finalPlate = p.plate || '';
+    const finalVehicle = p.vehicle || trip.vehicle || 'Swift Dzire';
+
+    if (saveToFleet && finalPhone.length >= 10 && onSaveNewDriverAndAssign) {
+      onSaveNewDriverAndAssign({
+        name: finalName,
+        phone: finalPhone,
+        vehicle: finalVehicle,
+        plate: finalPlate,
+        driverType: 'owner',
+        officeFuelAdvance: Number(officeFuelAdvance) || 0
+      });
+      return;
+    }
+
+    onAssign({
+      driverName: finalName,
+      driverPhone: finalPhone,
+      vehicleNumber: finalPlate,
+      officeFuelAdvance: Number(officeFuelAdvance) || 0
+    });
+  };
+
   const handlePasteDriverText = (txt) => {
     if (!txt.trim()) return;
-    const phoneMatch = txt.match(/(?:\+?91[\s-]?)?([6-9]\d{9})/);
-    const plateMatch = txt.match(/\b([A-Z]{2}\s*\d{1,2}\s*[A-Z]{1,3}\s*\d{3,4})\b/i);
-    if (phoneMatch) setNewPhone(phoneMatch[1]);
-    if (plateMatch) setNewPlate(formatIndianPlateNumber(plateMatch[1]));
-    let namePart = txt;
-    if (phoneMatch) namePart = namePart.replace(phoneMatch[0], '');
-    if (plateMatch) namePart = namePart.replace(plateMatch[0], '');
-    namePart = namePart.replace(/[-:|,]+/g, ' ').trim();
-    if (namePart) setNewName(namePart);
+    const p = parseDriverPasteText(txt);
+    if (p.phone) setNewPhone(p.phone);
+    if (p.plate) setNewPlate(p.plate);
+    if (p.vehicle) setNewVehicle(p.vehicle);
+    if (p.driverName) setNewName(p.driverName);
   };
 
   const buildQuickAddPayload = () => {
@@ -611,6 +659,86 @@ export default function AssignDriverModal({
 
       {/* SINGLE FULL-HEIGHT SCROLLABLE BODY (NO NESTED SCROLLBOXES!) */}
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 sm:px-5 space-y-3 bg-slate-50/70 dark:bg-[#242628]/70">
+        {/* 0ms 1-Box Smart Driver Paste Strip (Always 1 tap away for outside/broker cars!) */}
+        {activeSubView === 'list' && (
+          <div className="bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-2xl p-3 space-y-2">
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={smartPasteRaw}
+                onChange={(e) => setSmartPasteRaw(e.target.value)}
+                placeholder="Paste broker text: TN09DQ7988 Manikandan 9840998877 Crysta"
+                aria-label="Paste driver details in one line"
+                className="flex-1 min-w-0 min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043] text-xs text-slate-900 dark:text-[#E3E3E3] focus:outline-none focus:border-blue-500"
+              />
+              <button
+                type="button"
+                onClick={handleClipboardSmartPaste}
+                className="min-h-[40px] px-3 rounded-xl bg-blue-50 dark:bg-[#0842A0]/35 hover:bg-blue-100 text-blue-800 dark:text-[#D3E3FD] border border-blue-200 dark:border-[#A8C7FA]/40 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+              >
+                <ClipboardPaste className="w-3.5 h-3.5" />
+                <span>Paste</span>
+              </button>
+              {smartPasteRaw && (
+                <button
+                  type="button"
+                  onClick={() => setSmartPasteRaw('')}
+                  className="min-h-[40px] min-w-[36px] rounded-xl bg-slate-100 dark:bg-[#282A2C] text-slate-500 flex items-center justify-center shrink-0"
+                  aria-label="Clear pasted driver text"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {parsedBrokerPaste.hasAny && (
+              <div className="space-y-2 pt-0.5">
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  {parsedBrokerPaste.plate && (
+                    <span className="font-mono font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#282A2C] text-slate-900 dark:text-[#E3E3E3] border border-slate-300 dark:border-[#4A4E52]">
+                      {parsedBrokerPaste.plate}
+                    </span>
+                  )}
+                  {parsedBrokerPaste.driverName && (
+                    <span className="font-semibold px-2 py-0.5 rounded-md bg-blue-50 dark:bg-[#0842A0]/35 text-blue-900 dark:text-[#D3E3FD]">
+                      {parsedBrokerPaste.driverName}
+                    </span>
+                  )}
+                  {parsedBrokerPaste.phone && (
+                    <span className="font-mono font-semibold px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200">
+                      {parsedBrokerPaste.phone}
+                    </span>
+                  )}
+                  {parsedBrokerPaste.vehicle && (
+                    <span className="font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5]">
+                      {parsedBrokerPaste.vehicle}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleSmartPasteAssign(true)}
+                    className="flex-1 min-h-[40px] px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-[#A8C7FA] dark:text-[#062E6F] text-white text-xs font-bold transition"
+                  >
+                    {parsedBrokerPaste.phone ? 'Save to Fleet & Assign' : 'Assign Now'}
+                  </button>
+                  {parsedBrokerPaste.phone && (
+                    <button
+                      type="button"
+                      onClick={() => handleSmartPasteAssign(false)}
+                      className="min-h-[40px] px-3 rounded-xl bg-slate-100 dark:bg-[#282A2C] hover:bg-slate-200 text-slate-800 dark:text-[#E3E3E3] text-xs font-semibold transition"
+                    >
+                      Once Only
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* MAIN LIST VIEW */}
         {activeSubView === 'list' && assignMode === 'company' && (
           <>
@@ -1147,7 +1275,7 @@ export default function AssignDriverModal({
 
         {/* Compact Secondary Utility Row (Always 1 tap away) */}
         {activeSubView === 'list' && (
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className={`grid ${onRequestBrokerCar ? 'grid-cols-4' : 'grid-cols-3'} gap-1.5`}>
             <button
               type="button"
               onClick={() => {
@@ -1156,11 +1284,22 @@ export default function AssignDriverModal({
                 );
                 setActiveSubView('quickAdd');
               }}
-              className="min-h-[38px] px-2 py-1.5 rounded-xl text-[11px] font-bold border bg-slate-50 dark:bg-[#242628] hover:bg-slate-100 dark:hover:bg-[#303235] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043] flex items-center justify-center gap-1"
+              className="min-h-[38px] px-1.5 py-1.5 rounded-xl text-[11px] font-bold border bg-slate-50 dark:bg-[#242628] hover:bg-slate-100 dark:hover:bg-[#303235] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043] flex items-center justify-center gap-1"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">Add New</span>
+              <span className="truncate">New</span>
             </button>
+            {onRequestBrokerCar && (
+              <button
+                type="button"
+                onClick={() => onRequestBrokerCar(trip)}
+                className="min-h-[38px] px-1.5 py-1.5 rounded-xl text-[11px] font-bold border bg-blue-50 dark:bg-[#0842A0]/35 hover:bg-blue-100 text-blue-800 dark:text-[#D3E3FD] border-blue-200 dark:border-[#A8C7FA]/40 flex items-center justify-center gap-1"
+                title="Send 10-second car allotment link to vendor/broker on WhatsApp"
+              >
+                <Link2 className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Vendor</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -1172,7 +1311,7 @@ export default function AssignDriverModal({
                   return next;
                 });
               }}
-              className={`min-h-[38px] px-2 py-1.5 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1 ${
+              className={`min-h-[38px] px-1.5 py-1.5 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1 ${
                 showFuelAdv || Number(officeFuelAdvance) > 0
                   ? 'bg-amber-50 dark:bg-amber-950/45 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700/60'
                   : 'bg-slate-50 dark:bg-[#242628] hover:bg-slate-100 dark:hover:bg-[#303235] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043]'
@@ -1180,13 +1319,13 @@ export default function AssignDriverModal({
             >
               <Fuel className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">
-                {Number(officeFuelAdvance) > 0 ? `Fuel ₹${officeFuelAdvance}` : 'Fuel Adv'}
+                {Number(officeFuelAdvance) > 0 ? `₹${officeFuelAdvance}` : 'Fuel'}
               </span>
             </button>
             <button
               type="button"
               onClick={() => setActiveSubView('manual')}
-              className="min-h-[38px] px-2 py-1.5 rounded-xl text-[11px] font-bold border bg-slate-50 dark:bg-[#242628] hover:bg-slate-100 dark:hover:bg-[#303235] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043] flex items-center justify-center gap-1"
+              className="min-h-[38px] px-1.5 py-1.5 rounded-xl text-[11px] font-bold border bg-slate-50 dark:bg-[#242628] hover:bg-slate-100 dark:hover:bg-[#303235] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043] flex items-center justify-center gap-1"
             >
               <Edit3 className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">Manual</span>

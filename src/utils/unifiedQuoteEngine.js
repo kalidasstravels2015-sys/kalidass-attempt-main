@@ -1379,13 +1379,13 @@ export function formatWhatsAppQuote(quoteOrList, options = {}) {
     if (q.airportParking > 0 || (q.needGst && q.gstAmount > 0)) {
       lines.push(`Cab Fare: ${fmt(q.kmCost)}`);
       if (q.airportParking > 0) {
-        lines.push(`Airport Parking: ${fmt(q.airportParking)}`);
+        lines.push(`AAI Parking / FASTag: ${fmt(q.airportParking)}`);
       }
       if (q.needGst && q.gstAmount > 0) lines.push(`GST (5%): ${fmt(q.gstAmount)}`);
     }
     lines.push(`*Total Fare: ${fmt(q.totalFare)}*`);
     if (q.airportParking > 0) {
-      lines.push('Parking: Actual AAI slip');
+      lines.push('Parking: Actual AAI FASTag slip');
     } else if (extraLabel) {
       lines.push(`${extraLabel}: Actuals`);
     }

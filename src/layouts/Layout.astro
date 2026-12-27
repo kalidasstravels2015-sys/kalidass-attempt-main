@@ -327,7 +327,7 @@ const localBusinessSchema = {
       {
         "@type": "Offer",
         name: "Chennai Airport Taxi Transfers",
-        description: "24/7 Chennai International Airport (MAA) arrival pickups & doorstep drops from ₹950 base (₹1,065 all-in with ₹115 official AAI MLCP parking for South Chennai). Zero surge pricing, flight delay monitoring, and driver details sent via WhatsApp before takeoff.",
+        description: "24/7 Chennai International Airport (MAA) arrival pickups & doorstep drops from ₹950 base (₹1,170 all-in with ₹220 est. AAI Airport Parking / FASTag for South Chennai; ₹0 parking on drops). Zero surge pricing, flight delay monitoring, and driver details sent via WhatsApp before takeoff.",
         price: "950",
         priceCurrency: "INR",
         priceSpecification: {
@@ -1748,7 +1748,8 @@ const unifiedSchemaGraph = {
         } catch (_) {}
       };
 
-      // 2. High-value conversion reporting engine
+      // 2. High-value conversion reporting engine (with 2.5s channel dedup guard)
+      var ktLastConvByChannel = {};
       window.reportGoogleAdsConversion = function (type, params) {
         if (typeof window.loadThirdParties === 'function') {
           window.loadThirdParties();
@@ -1758,16 +1759,37 @@ const unifiedSchemaGraph = {
         var labels = window.GOOGLE_ADS_LABELS || {};
         var label = labels[type] || (type === 'qualified_booking' ? (labels.booking || labels.whatsapp || '') : '');
         var numericValue = Number(params.value || params.fare || 1.0);
+        if (!isFinite(numericValue) || numericValue <= 0) numericValue = 1.0;
+
+        // Prevent a bubbling fallback ₹1 listener from double-firing behind a real-fare BookingEngine event
+        var channel = type === 'call' ? 'call' : 'lead';
+        var nowTs = Date.now();
+        var prev = ktLastConvByChannel[channel];
+        if (prev && (nowTs - prev.ts) < 2500 && !(numericValue > 1 && prev.value <= 1)) {
+          if (typeof params.event_callback === 'function') {
+            params.event_callback();
+          }
+          return;
+        }
+        ktLastConvByChannel[channel] = { ts: nowTs, value: numericValue };
 
         // Standard Google Ads conversion event with send_to (official format + beacon for mobile tel:/wa.me survival)
         if (label && typeof gtag === 'function') {
-          gtag('event', 'conversion', {
+          var convPayload = {
             'send_to': adsId + '/' + label,
             'value': numericValue,
             'currency': 'INR',
-            'transport_type': 'beacon',
-            'transaction_id': params.quoteId || params.transaction_id || undefined
-          });
+            'transport_type': 'beacon'
+          };
+          var txId = params.quoteId || params.quote_id || params.transaction_id;
+          if (txId) convPayload.transaction_id = String(txId);
+          if (typeof params.event_callback === 'function') {
+            convPayload.event_callback = params.event_callback;
+            convPayload.event_timeout = params.event_timeout || 1500;
+          }
+          gtag('event', 'conversion', convPayload);
+        } else if (typeof params.event_callback === 'function') {
+          params.event_callback();
         }
 
         // Backward-compatible custom event for existing GA4 imports / custom triggers
@@ -1822,8 +1844,8 @@ const unifiedSchemaGraph = {
         var link = e.target && e.target.closest ? e.target.closest('a') : null;
         if (!link) return;
 
-        // 4b. If the click is inside a dedicated booking engine, let the engine handle its own verified conversion with the calculated fare
-        if (link.closest('#booking') || link.closest('[data-booking-engine]')) {
+        // 4b. If the click is already handled by a dedicated booking engine or self-tracked CTA, skip global fallback
+        if (link.closest('[data-ads-tracked="true"]') || link.closest('#booking') || link.closest('[data-booking-engine]')) {
           return;
         }
 
@@ -1913,8 +1935,10 @@ const unifiedSchemaGraph = {
       (function () {
         var search = (window.location && window.location.search) || '';
         var userAgent = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+        var savedAttr = typeof window.getKtAttribution === 'function' ? window.getKtAttribution() : {};
+        var hasPersistedAdClick = Boolean(savedAttr && (savedAttr.gclid || savedAttr.gbraid || savedAttr.wbraid));
         var isGoogleInspection = /Google-InspectionTool|AdsBot-Google|Mediapartners-Google/i.test(userAgent);
-        var isGoogleAuditOrAd = search.includes('gclid') || search.includes('gbraid') || search.includes('wbraid') || search.includes('gtm_debug') || search.includes('_gl') || (document.referrer && document.referrer.includes('tagassistant.google.com')) || isGoogleInspection;
+        var isGoogleAuditOrAd = hasPersistedAdClick || search.includes('gclid') || search.includes('gbraid') || search.includes('wbraid') || search.includes('gtm_debug') || search.includes('_gl') || (document.referrer && document.referrer.includes('tagassistant.google.com')) || isGoogleInspection;
         var isAutomatedBot = typeof navigator !== 'undefined' && (
           navigator.webdriver ||
           /bot|crawler|spider|lighthouse|inspect|headless/i.test(userAgent) ||

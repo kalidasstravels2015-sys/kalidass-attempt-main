@@ -56,6 +56,7 @@ export default defineConfig({
         !page.includes('/ops') &&
         !page.includes('/trip') &&
         !page.includes('/trip-close') &&
+        !page.includes('/trip-assign') &&
         !page.includes('/copilot') &&
         !page.includes('/attach-cab') &&
         !page.includes('/driver-join') &&
@@ -218,6 +219,41 @@ export default defineConfig({
               }
               if (req.method === 'GET') {
                 handleRouteDistance();
+                return;
+              }
+            }
+
+            if (url === '/api/broker-assign' || url === '/api/broker-assign/') {
+              const handleBrokerAssign = async (rawBody = '') => {
+                try {
+                  const mod = await server.ssrLoadModule('/functions/api/broker-assign.js');
+                  const fullUrl = `http://localhost${req.url || '/api/broker-assign'}`;
+                  const webReq = new Request(fullUrl, {
+                    method: req.method,
+                    headers: { 'Content-Type': 'application/json' },
+                    ...(req.method === 'POST' ? { body: rawBody } : {})
+                  });
+                  const webRes =
+                    req.method === 'POST'
+                      ? await mod.onRequestPost({ request: webReq, env: process.env })
+                      : await mod.onRequestGet({ request: webReq, env: process.env });
+                  res.statusCode = webRes.status;
+                  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                  res.end(await webRes.text());
+                } catch (err) {
+                  res.statusCode = 500;
+                  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                  res.end(JSON.stringify({ ok: false, error: err?.message || 'Broker assign dev error' }));
+                }
+              };
+              if (req.method === 'POST') {
+                let rawBody = '';
+                req.on('data', (chunk) => { rawBody += chunk; });
+                req.on('end', () => handleBrokerAssign(rawBody));
+                return;
+              }
+              if (req.method === 'GET') {
+                handleBrokerAssign();
                 return;
               }
             }
