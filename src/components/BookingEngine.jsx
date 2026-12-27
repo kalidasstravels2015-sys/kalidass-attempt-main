@@ -26,11 +26,14 @@ import {
   Sparkles,
   LocateFixed,
   Loader2,
-  X
+  X,
+  Send,
+  Copy
 } from 'lucide-react';
 import WhatsAppIcon from './react/WhatsAppIcon.jsx';
 import GeminiIcon from './react/GeminiIcon.jsx';
-import { buildWhatsAppUrl, WHATSAPP_CONFIG } from '../utils/whatsapp';
+import { buildWhatsAppUrl, buildWhatsAppShareUrl, stripWhatsAppIcons, WHATSAPP_CONFIG } from '../utils/whatsapp';
+import { isAdminSessionActive, recordQuoteToVault } from '../utils/fastDispatchHelpers.js';
 import tariffConfig from '../data/tariff_config.json';
 import { peekNextQuotationId, getNextQuotationId, getFormattedDateCode, formatWhatsAppRefId } from '../utils/sequenceGenerator';
 import { loadGoogleMaps } from '../lib/googleMapsLoader';
@@ -623,12 +626,33 @@ export default function BookingEngine({
   hideDestination = false,
   ctaText = '',
   engineId = 'fare-calculator',
-  initialLocalPackage = ''
+  initialLocalPackage = '',
+  adminDispatchMode = false,
+  onAdminBookNow = null,
+  onAdminQuoteSaved = null
 }) {
   const [mounted, setMounted] = useState(false);
+  const [isAdminDispatch, setIsAdminDispatch] = useState(Boolean(adminDispatchMode));
+  const [adminCopied, setAdminCopied] = useState(false);
+  const [adminSentFlash, setAdminSentFlash] = useState(false);
+
   useEffect(() => {
     setMounted(true);
-  }, []);
+    if (adminDispatchMode) {
+      setIsAdminDispatch(true);
+      return;
+    }
+    const syncAdmin = () => setIsAdminDispatch(isAdminSessionActive());
+    syncAdmin();
+    window.addEventListener('storage', syncAdmin);
+    window.addEventListener('focus', syncAdmin);
+    document.addEventListener('visibilitychange', syncAdmin);
+    return () => {
+      window.removeEventListener('storage', syncAdmin);
+      window.removeEventListener('focus', syncAdmin);
+      document.removeEventListener('visibilitychange', syncAdmin);
+    };
+  }, [adminDispatchMode]);
 
   // 1. Detect if this is a dedicated Tempo Traveller context
   const isTempoOnly = useMemo(() => {
@@ -3164,9 +3188,158 @@ export default function BookingEngine({
     }
   };
 
+  const buildVaultQuotePayload = (usedQuoteId, rawMsg) => {
+    const extractIsoDate = (dtStr) => {
+      if (!dtStr) return '';
+      const m = String(dtStr).match(/^(\d{4}-\d{2}-\d{2})/);
+      return m ? m[1] : '';
+    };
+    const extractTime12h = (dtStr) => {
+      if (!dtStr) return '06:00 AM';
+      const m = String(dtStr).match(/T(\d{2}):(\d{2})/);
+      if (!m) return '06:00 AM';
+      const h24 = parseInt(m[1], 10);
+      const mins = m[2];
+      const ampm = h24 >= 12 ? 'PM' : 'AM';
+      const h12 = h24 % 12 || 12;
+      return `${String(h12).padStart(2, '0')}:${mins} ${ampm}`;
+    };
+
+    const isLocal = activeTab === 'local';
+    const isAirport = activeTab === 'airport';
+    const isRound =
+      !isLocal &&
+      !isAirport &&
+      (outstationTripType === 'round' || !isVehicleEligibleForOneWay(selectedVehicle.key, selectedVehicle));
+
+    const tripCategory = isLocal
+      ? 'Local Package'
+      : isAirport
+      ? 'Airport Transfer'
+      : isRound
+      ? 'Outstation Round Trip'
+      : 'Outstation One-Way Drop';
+
+    const isFromAirport = airportDirection === 'from_airport';
+    const pickupLoc = isAirport
+      ? isFromAirport
+        ? activeAirportTerminal?.label || 'Chennai Airport (MAA)'
+        : (airportDropAddress || '').trim() || 'Chennai'
+      : (outstationPickup || '').trim() || 'Chennai';
+
+    const dropLoc = isLocal
+      ? ''
+      : isAirport
+      ? isFromAirport
+        ? (airportDropAddress || '').trim()
+        : activeAirportTerminal?.label || 'Chennai Airport (MAA)'
+      : (outstationDrop || '').trim() || String(currentBreakdown.routeSummary || '').trim();
+
+    const isTollVerified = Boolean(currentBreakdown.tollResult?.verified && currentBreakdown.includedToll > 0);
+    const tollPolicy = isLocal
+      ? 'Extra at Actuals'
+      : isAirport
+      ? isTollVerified || !currentBreakdown.ratePerKm
+        ? 'All-Inclusive'
+        : 'Extra at Actuals'
+      : isTollVerified
+      ? 'Toll Included, Parking Extra'
+      : 'Extra at Actuals';
+
+    const pkgHours = isLocal ? Number(currentBreakdown.packageHours || 8) : 0;
+    const billedKm = Math.round(Number(currentBreakdown.billedKm || currentBreakdown.minPackageKm || 0));
+
+    return {
+      quoteRef: formatWhatsAppRefId(usedQuoteId || quoteRefId).replace(/^#/, ''),
+      tripCategory,
+      pickupDate: extractIsoDate(pickupDateTime),
+      returnDate: isRound ? extractIsoDate(returnDateTime) : '',
+      pickupTime: extractTime12h(pickupDateTime),
+      pickupLocation: pickupLoc,
+      dropLocation: dropLoc,
+      routeSummary:
+        currentBreakdown.routeSummary ||
+        (isLocal ? `Local ${pkgHours}h / ${billedKm} km` : [pickupLoc, dropLoc].filter(Boolean).join(' → ')),
+      vehicle: selectedVehicle?.name || selectedVehicle?.fullName || '',
+      agreedRate: Math.round(Number(currentBreakdown.totalFare || 0)),
+      suggestedAdvance: Math.round(Number(currentBreakdown.advance || 500)),
+      includedHrs: pkgHours,
+      includedKm: billedKm,
+      packageLabel: isLocal ? `${pkgHours} Hr / ${billedKm} km` : '',
+      extraKmRate: Number(currentBreakdown.extraKmRate || currentBreakdown.ratePerKm || 0),
+      extraHrRate: isLocal ? Number(currentBreakdown.extraHrRate || 150) : 0,
+      tollPolicy,
+      driverBata: Math.round(Number(currentBreakdown.driverBata || 0)),
+      statePermit: Math.round(Number(currentBreakdown.statePermit || 0)),
+      hillCharge: Math.round(Number(currentBreakdown.hillCharge || 0)),
+      gstApplicable: Boolean(needGst && currentBreakdown.gstAmount > 0),
+      gstAmount: Math.round(Number(currentBreakdown.gstAmount || 0)),
+      companyGstin: needGst ? (companyGstin || '').trim() : '',
+      flightNumber: isAirport ? (flightNumber || '').trim().toUpperCase() : '',
+      terminal: isAirport ? activeAirportTerminal?.label || '' : '',
+      rawText: rawMsg || '',
+      source: adminDispatchMode ? 'admin_quote_engine' : 'website_admin'
+    };
+  };
+
+  const handleAdminSendToCustomer = () => {
+    const usedQuoteId = quoteRefId;
+    const rawMsg = getWhatsAppMessage(usedQuoteId);
+    const saved = recordQuoteToVault(buildVaultQuotePayload(usedQuoteId, rawMsg));
+    onAdminQuoteSaved?.(saved);
+    advanceQuoteSequence();
+    logCalculationEvent(
+      selectedVehicle?.fullName || selectedVehicle?.name || 'Cab',
+      currentBreakdown.totalFare,
+      usedQuoteId,
+      'Admin Sent to Customer'
+    );
+    setAdminSentFlash(true);
+    setTimeout(() => setAdminSentFlash(false), 2200);
+  };
+
+  const handleAdminCopyAndSave = async () => {
+    const usedQuoteId = quoteRefId;
+    const rawMsg = getWhatsAppMessage(usedQuoteId);
+    const cleanText = stripWhatsAppIcons(rawMsg);
+    try {
+      await navigator.clipboard.writeText(cleanText);
+    } catch (_) {
+      const ta = document.createElement('textarea');
+      ta.value = cleanText;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+      } catch (e) {}
+      document.body.removeChild(ta);
+    }
+    const saved = recordQuoteToVault(buildVaultQuotePayload(usedQuoteId, rawMsg));
+    onAdminQuoteSaved?.(saved);
+    advanceQuoteSequence();
+    setAdminCopied(true);
+    setTimeout(() => setAdminCopied(false), 2200);
+  };
+
+  const handleAdminBookDirect = () => {
+    const usedQuoteId = quoteRefId;
+    const rawMsg = getWhatsAppMessage(usedQuoteId);
+    const payload = buildVaultQuotePayload(usedQuoteId, rawMsg);
+    const saved = recordQuoteToVault(payload);
+    onAdminQuoteSaved?.(saved);
+    advanceQuoteSequence();
+    onAdminBookNow?.(saved || payload);
+  };
+
   // Dispatches booking intent to server & Google Sheets in the background while native <a> opens WhatsApp immediately
   const handleWhatsAppBookClick = (_e, vehicleName, fare) => {
     const usedQuoteId = quoteRefId;
+    if (isAdminDispatch) {
+      const saved = recordQuoteToVault(buildVaultQuotePayload(usedQuoteId, getWhatsAppMessage(usedQuoteId)));
+      onAdminQuoteSaved?.(saved);
+    }
     advanceQuoteSequence();
 
     logCalculationEvent(vehicleName, fare, usedQuoteId, 'WhatsApp Sent');
@@ -3677,6 +3850,75 @@ Balance: *${balanceAmount}${balSuffix}*`;
 
   const waMessageText = getWhatsAppMessage();
   const waHref = buildWhatsAppUrl(waMessageText);
+  const adminShareHref = buildWhatsAppShareUrl(waMessageText);
+
+  const renderPrimaryCtaBlock = (localLabel = null) => {
+    if (isAdminDispatch) {
+      return (
+        <div className="pt-0.5 space-y-2">
+          <a
+            href={adminShareHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={handleAdminSendToCustomer}
+            className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-m3-full bg-[#25D366] hover:bg-[#20bd5a] active:bg-[#1da851] text-white font-bold text-sm shadow-m3-1 hover:shadow-m3-2 transition-all active:scale-[0.98] cursor-pointer border border-[#20bd5a]/30"
+          >
+            <Send className="w-4 h-4 shrink-0" />
+            <span>
+              {adminSentFlash
+                ? `Saved #${formatWhatsAppRefId(quoteRefId).replace(/^#/, '')} · Opening WhatsApp`
+                : 'Send to Customer (WA)'}
+            </span>
+          </a>
+
+          <div className={`grid ${onAdminBookNow ? 'grid-cols-2' : 'grid-cols-1'} gap-2`}>
+            <button
+              type="button"
+              onClick={handleAdminCopyAndSave}
+              className="min-h-[44px] px-4 rounded-m3-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-600 font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer"
+            >
+              {adminCopied ? (
+                <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              ) : (
+                <Copy className="w-4 h-4 shrink-0" />
+              )}
+              <span>{adminCopied ? 'Copied & Saved' : 'Copy & Save'}</span>
+            </button>
+
+            {onAdminBookNow && (
+              <button
+                type="button"
+                onClick={handleAdminBookDirect}
+                className="min-h-[44px] px-4 rounded-m3-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer shadow-xs"
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>Book Now</span>
+              </button>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="pt-0.5 space-y-1.5">
+        <a
+          href={waHref}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+          data-direct-whatsapp="true"
+          data-ads-tracked="true"
+          onClick={(e) => handleWhatsAppBookClick(e, selectedVehicle.fullName, currentBreakdown.totalFare)}
+          className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-m3-full bg-[#25D366] hover:bg-[#20bd5a] active:bg-[#1da851] text-white font-bold text-sm shadow-m3-1 hover:shadow-m3-2 hover:-translate-y-0.5 transition-all active:scale-[0.98] cursor-pointer border border-[#20bd5a]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#25D366]"
+        >
+          <WhatsAppIcon variant="white" className="w-5 h-5 shrink-0" />
+          <span>{localLabel || 'Confirm on WhatsApp'}</span>
+        </a>
+
+        {!adminDispatchMode && callFallbackLink}
+      </div>
+    );
+  };
 
   const renderReceiptTermsRows = ({ showExtraUsage = false, isLocalPkg = false } = {}) => {
     const advanceAmt = Number(currentBreakdown.advance || 0);
@@ -3788,7 +4030,95 @@ Balance: *${balanceAmount}${balSuffix}*`;
 
           {/* 1. M3 Segmented Button */}
           {shouldRenderTabs && (
-            activeTab !== 'airport' ? (
+            adminDispatchMode ? (
+              <div className="space-y-2.5">
+                <div
+                  className="grid grid-cols-3 w-full rounded-m3-full border border-slate-300 dark:border-m3-outline divide-x divide-slate-300 dark:divide-m3-outline overflow-hidden bg-slate-50 dark:bg-m3-surface min-h-[42px] select-none"
+                  role="tablist"
+                  aria-label="Trip Category"
+                >
+                  {[
+                    { id: 'outstation', label: 'Outstation' },
+                    { id: 'airport', label: 'Airport' },
+                    { id: 'local', label: 'Local' }
+                  ].map((tab) => {
+                    const selected = activeTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        onClick={() => {
+                          setActiveTab(tab.id);
+                          if (validationError) setValidationError('');
+                        }}
+                        className={`py-2 px-2 text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400 ${
+                          selected
+                            ? 'bg-blue-600 text-white font-semibold shadow-xs'
+                            : 'bg-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white font-medium'
+                        }`}
+                      >
+                        <span>{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {activeTab === 'airport' && (
+                  <div
+                    role="radiogroup"
+                    aria-label="Airport transfer direction"
+                    className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100/90 dark:bg-slate-800/70 border border-m3-outline-variant/60 rounded-m3-full"
+                  >
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={airportDirection === 'from_airport'}
+                      onClick={() => {
+                        setAirportDirection('from_airport');
+                        setResolvedAirportDistance({ resolved: false, oneWayKm: null, totalGarageLoopKm: null, plazas: [], verified: false, source: 'none' });
+                        setValidationError('');
+                      }}
+                      className={`min-h-[38px] px-3 py-1.5 rounded-m3-full text-xs sm:text-sm transition-all cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                        airportDirection === 'from_airport'
+                          ? 'bg-blue-50 dark:bg-blue-950/70 text-blue-900 dark:text-blue-100 border border-blue-400 dark:border-blue-500 font-semibold shadow-xs'
+                          : 'bg-transparent text-slate-600 dark:text-slate-300 border border-transparent hover:text-slate-900 dark:hover:text-white font-medium'
+                      }`}
+                    >
+                      {airportDirection === 'from_airport' ? (
+                        <Check className="w-3.5 h-3.5 text-blue-700 dark:text-blue-300 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <Plane className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      )}
+                      <span>From Airport (Pickup)</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={airportDirection === 'to_airport'}
+                      onClick={() => {
+                        setAirportDirection('to_airport');
+                        setResolvedAirportDistance({ resolved: false, oneWayKm: null, totalGarageLoopKm: null, plazas: [], verified: false, source: 'none' });
+                        setValidationError('');
+                      }}
+                      className={`min-h-[38px] px-3 py-1.5 rounded-m3-full text-xs sm:text-sm transition-all cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                        airportDirection === 'to_airport'
+                          ? 'bg-blue-50 dark:bg-blue-950/70 text-blue-900 dark:text-blue-100 border border-blue-400 dark:border-blue-500 font-semibold shadow-xs'
+                          : 'bg-transparent text-slate-600 dark:text-slate-300 border border-transparent hover:text-slate-900 dark:hover:text-white font-medium'
+                      }`}
+                    >
+                      {airportDirection === 'to_airport' ? (
+                        <Check className="w-3.5 h-3.5 text-blue-700 dark:text-blue-300 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <Plane className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      )}
+                      <span>To Airport (Drop)</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : activeTab !== 'airport' ? (
               <div 
                 className="grid grid-cols-2 w-full rounded-m3-full border border-slate-300 dark:border-m3-outline divide-x divide-slate-300 dark:divide-m3-outline overflow-hidden bg-slate-50 dark:bg-m3-surface min-h-[40px] select-none"
                 role="tablist"
@@ -4959,26 +5289,30 @@ Balance: *${balanceAmount}${balSuffix}*`;
                   : (ctaText || (activeTab === 'local' ? 'View Cabs & Fares' : (effectiveLockDestination ? 'Check Fare & Book Cab' : 'View Instant Fare & Book')))}
               </span>
             </button>
-            <p className="text-xs text-m3-on-surface-variant dark:text-slate-400">
-              {activeTab === 'local'
-                ? 'Zero surge pricing • Compare all AC cabs & hourly fares'
-                : 'No phone number required to check fare • Instant online quote'}
-            </p>
-            <div className="pt-1 flex items-center justify-center">
-              <button
-                type="button"
-                onClick={() => {
-                  if (typeof window !== 'undefined' && typeof window.openAiFareModal === 'function') {
-                    window.openAiFareModal();
-                  }
-                }}
-                className="inline-flex items-center gap-2 min-h-[38px] px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800/90 hover:bg-blue-50/40 dark:hover:bg-slate-800 border border-blue-200/70 dark:border-slate-700 hover:border-blue-300 dark:hover:border-blue-600 ring-1 ring-blue-500/10 shadow-sm hover:shadow active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
-                aria-label="Ask Gemini AI for custom routes, multi-stop trips, or fare estimates"
-              >
-                <GeminiIcon className="w-4 h-4 shrink-0" ariaHidden={true} />
-                <span>Ask AI</span>
-              </button>
-            </div>
+            {!adminDispatchMode && (
+              <>
+                <p className="text-xs text-m3-on-surface-variant dark:text-slate-400">
+                  {activeTab === 'local'
+                    ? 'Zero surge pricing • Compare all AC cabs & hourly fares'
+                    : 'No phone number required to check fare • Instant online quote'}
+                </p>
+                <div className="pt-1 flex items-center justify-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (typeof window !== 'undefined' && typeof window.openAiFareModal === 'function') {
+                        window.openAiFareModal();
+                      }
+                    }}
+                    className="inline-flex items-center gap-2 min-h-[38px] px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800/90 hover:bg-blue-50/40 dark:hover:bg-slate-800 border border-blue-200/70 dark:border-slate-700 hover:border-blue-300 dark:hover:border-blue-600 ring-1 ring-blue-500/10 shadow-sm hover:shadow active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+                    aria-label="Ask Gemini AI for custom routes, multi-stop trips, or fare estimates"
+                  >
+                    <GeminiIcon className="w-4 h-4 shrink-0" ariaHidden={true} />
+                    <span>Ask AI</span>
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -5646,22 +5980,7 @@ Balance: *${balanceAmount}${balSuffix}*`;
               </div>
 
               {/* Primary Action CTA + Single Clean Secondary Link */}
-              <div className="pt-0.5 space-y-1.5">
-                <a
-                  href={waHref}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow"
-                  data-direct-whatsapp="true"
-                  data-ads-tracked="true"
-                  onClick={(e) => handleWhatsAppBookClick(e, selectedVehicle.fullName, currentBreakdown.totalFare)}
-                  className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-m3-full bg-[#25D366] hover:bg-[#20bd5a] active:bg-[#1da851] text-white font-bold text-sm shadow-m3-1 hover:shadow-m3-2 hover:-translate-y-0.5 transition-all active:scale-[0.98] cursor-pointer border border-[#20bd5a]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#25D366]"
-                >
-                  <WhatsAppIcon variant="white" className="w-5 h-5 shrink-0" />
-                  <span>{activeTab === 'local' ? `Confirm ${selectedVehicle.name} on WhatsApp` : 'Confirm on WhatsApp'}</span>
-                </a>
-
-                {callFallbackLink}
-              </div>
+              {renderPrimaryCtaBlock(activeTab === 'local' ? `Confirm ${selectedVehicle.name} on WhatsApp` : 'Confirm on WhatsApp')}
                 </>
               )}
             </>
@@ -6041,22 +6360,7 @@ Balance: *${balanceAmount}${balSuffix}*`;
               </div>
 
               {/* STEP 3: Primary Action CTA + Single Clean Secondary Link */}
-              <div className="pt-0.5 space-y-1.5">
-                <a
-                  href={waHref}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow"
-                  data-direct-whatsapp="true"
-                  data-ads-tracked="true"
-                  onClick={(e) => handleWhatsAppBookClick(e, selectedVehicle.fullName, currentBreakdown.totalFare)}
-                  className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-m3-full bg-[#25D366] hover:bg-[#20bd5a] active:bg-[#1da851] text-white font-bold text-xs sm:text-sm shadow-m3-1 hover:shadow-m3-2 hover:-translate-y-0.5 transition-all active:scale-[0.98] cursor-pointer border border-[#20bd5a]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#25D366]"
-                >
-                  <WhatsAppIcon variant="white" className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-                  <span>Confirm on WhatsApp</span>
-                </a>
-
-                {callFallbackLink}
-              </div>
+              {renderPrimaryCtaBlock('Confirm on WhatsApp')}
             </>
           )}
         </div>

@@ -20,7 +20,9 @@ import {
   normalizeManifestStatus,
   isOverdueWithoutDriver,
   getCleanNotes,
-  formatTripRouteDisplay
+  formatTripRouteDisplay,
+  getTodayIsoIST,
+  toIsoDate
 } from '../../../utils/adminBookingHelper.js';
 import { computeTripClosingMath } from './dispatchStore.js';
 
@@ -129,6 +131,20 @@ export default function TripCard({
       };
     }
     if (stage === 'On Trip') {
+      const endIso = toIsoDate(trip.returnDate) || toIsoDate(trip.pickupDate);
+      const todayIso = getTodayIsoIST(0);
+      if (endIso && endIso < todayIso) {
+        return {
+          label: 'Close overdue',
+          cls: 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]'
+        };
+      }
+      if (endIso && endIso === todayIso) {
+        return {
+          label: 'Closing today',
+          cls: 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
+        };
+      }
       return {
         label: 'On trip',
         cls: 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)]'

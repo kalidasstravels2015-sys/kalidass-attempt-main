@@ -351,6 +351,37 @@ const title = "Kalidass Travels — Operations Hub & Dispatch Console";
         overscroll-behavior: contain;
       }
 
+      /* Custom formatted overlay for datetime-local inputs in embedded BookingEngine */
+      input[type="datetime-local"].kt-datetime-input {
+        color: transparent !important;
+        -webkit-text-fill-color: transparent !important;
+        caret-color: transparent !important;
+        background: transparent !important;
+      }
+      input[type="datetime-local"].kt-datetime-input::-webkit-datetime-edit,
+      input[type="datetime-local"].kt-datetime-input::-webkit-datetime-edit-fields-wrapper,
+      input[type="datetime-local"].kt-datetime-input::-webkit-datetime-edit-text,
+      input[type="datetime-local"].kt-datetime-input::-webkit-datetime-edit-month-field,
+      input[type="datetime-local"].kt-datetime-input::-webkit-datetime-edit-day-field,
+      input[type="datetime-local"].kt-datetime-input::-webkit-datetime-edit-year-field,
+      input[type="datetime-local"].kt-datetime-input::-webkit-datetime-edit-hour-field,
+      input[type="datetime-local"].kt-datetime-input::-webkit-datetime-edit-minute-field,
+      input[type="datetime-local"].kt-datetime-input::-webkit-datetime-edit-ampm-field {
+        color: transparent !important;
+        -webkit-text-fill-color: transparent !important;
+        background: transparent !important;
+      }
+      input[type="datetime-local"].kt-datetime-input::-webkit-calendar-picker-indicator {
+        opacity: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        position: absolute !important;
+        inset: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        cursor: pointer !important;
+      }
+
       /* Google Places Autocomplete - High z-index to overlay cleanly over admin modals */
       .pac-container {
         z-index: 99999 !important;

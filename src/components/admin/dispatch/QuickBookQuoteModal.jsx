@@ -30,6 +30,7 @@ import {
 
 export default function QuickBookQuoteModal({
   isOpen,
+  initialQuote = null,
   quotes = [],
   savedContacts = [],
   onImportedContactsChange,
@@ -57,14 +58,18 @@ export default function QuickBookQuoteModal({
           dlg.showModal();
         } catch (_) {}
       }
-      setSelectedQuote(null);
-      setErrorMsg('');
+      if (initialQuote) {
+        selectForBooking(initialQuote);
+      } else {
+        setSelectedQuote(null);
+        setErrorMsg('');
+      }
     } else if (dlg.open) {
       try {
         dlg.close();
       } catch (_) {}
     }
-  }, [isOpen]);
+  }, [isOpen, initialQuote]);
 
   // Safari fallback for closedby="any" light-dismiss
   useEffect(() => {

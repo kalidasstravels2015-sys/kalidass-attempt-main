@@ -12,6 +12,8 @@ import {
   QUOTE_VAULT_TTL_MS
 } from '../src/utils/fastDispatchHelpers.js';
 import { sanitizeTripForBroker } from '../functions/api/broker-assign.js';
+import { cleanCustomerDisplayName, buildEnhancedDriverDutySlipWA } from '../src/utils/adminBookingHelper.js';
+import { groupTripsByOperationsColumn } from '../src/components/admin/dispatch/dispatchStore.js';
 
 test('parseDriverPasteText parses compact single-line broker WhatsApp message', () => {
   const res = parseDriverPasteText('TN09DQ7988 Manikandan 9840998877 Crysta');
@@ -188,4 +190,56 @@ test('isAdminSessionActive matches CleanOperationsDesk real unlock storage (kt_a
   } finally {
     globalThis.window = prevWindow;
   }
+});
+
+test('cleanCustomerDisplayName strips Android contact underscores and trailing Cus/Cust tags in Duty Slips', () => {
+  assert.equal(cleanCustomerDisplayName('Krishna_Bhattaru Cus'), 'Krishna Bhattaru');
+  assert.equal(cleanCustomerDisplayName('Suresh_Kumar cust.'), 'Suresh Kumar');
+  assert.equal(cleanCustomerDisplayName('Mr Vincent Manoj'), 'Mr Vincent Manoj');
+
+  const slip = buildEnhancedDriverDutySlipWA({
+    id: 'KT/13DEC/06',
+    customerName: 'Krishna_Bhattaru Cus',
+    phone: '+17316142463',
+    pickupDate: '2026-12-15',
+    pickupTime: '04:00 AM',
+    pickupLocation: 'Chennai Airport',
+    dropLocation: 'Vellore',
+    vehicle: 'Maruti Ertiga',
+    vehicleNumber: 'TN 85 W 4093',
+    driverName: 'Moorthy',
+    agreedRate: 6886,
+    advance: 500
+  });
+  assert.equal(slip.includes('Name: Krishna Bhattaru'), true);
+  assert.equal(slip.includes('Krishna_Bhattaru Cus'), false);
+});
+
+test('groupTripsByOperationsColumn separates daily Closing trips (overdue + ending today) from multi-day On Trip', () => {
+  const trips = [
+    { id: 'T-OVERDUE', manifestStatus: 'On Trip', pickupDate: '2026-12-24', returnDate: '2026-12-26', pickupTime: '06:00 AM' },
+    { id: 'T-TODAY-1D', manifestStatus: 'On Trip', pickupDate: '2026-12-27', returnDate: '', pickupTime: '07:00 AM' },
+    { id: 'T-TODAY-MD', manifestStatus: 'On Trip', pickupDate: '2026-12-25', returnDate: '2026-12-27', pickupTime: '06:00 AM' },
+    { id: 'T-RUNNING', manifestStatus: 'On Trip', pickupDate: '2026-12-26', returnDate: '2026-12-29', pickupTime: '06:00 AM' },
+    { id: 'T-TOMORROW', manifestStatus: 'On Trip', pickupDate: '2026-12-26', returnDate: '2026-12-28', pickupTime: '06:00 AM' }
+  ];
+
+  const todayGrouped = groupTripsByOperationsColumn(trips, { closingDateIso: '2026-12-27' });
+  assert.deepEqual(
+    todayGrouped.closing.map((t) => t.id),
+    ['T-OVERDUE', 'T-TODAY-MD', 'T-TODAY-1D']
+  );
+  assert.deepEqual(
+    todayGrouped.ontrip.map((t) => t.id),
+    ['T-RUNNING', 'T-TOMORROW']
+  );
+
+  const tomorrowGrouped = groupTripsByOperationsColumn(trips, {
+    closingDateIso: '2026-12-28',
+    exactClosingOnly: true
+  });
+  assert.deepEqual(
+    tomorrowGrouped.closing.map((t) => t.id),
+    ['T-TOMORROW']
+  );
 });

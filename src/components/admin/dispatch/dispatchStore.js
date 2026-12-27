@@ -415,17 +415,36 @@ export function buildSheetTripPayload(trip) {
 }
 
 /**
- * Partition filtered dispatch trips into the 4 operational columns/pills:
+ * Resolve a trip's expected closing ISO date (YYYY-MM-DD):
+ * uses `returnDate` if present (multi-day), otherwise falls back to `pickupDate` (1-day / drop).
+ */
+export function getTripClosingDateIso(trip) {
+  if (!trip) return '';
+  return toIsoDate(trip.returnDate) || toIsoDate(trip.pickupDate) || '';
+}
+
+/**
+ * Partition filtered dispatch trips into the operational columns/pills:
  * 1. action   — Pending quotations + Confirmed trips still needing a car/driver
  * 2. assigned — Confirmed trips with car/driver assigned, waiting for pickup
- * 3. ontrip   — Live trips currently running (auto-moved at IST pickup time or started manually)
- * 4. closed   — Completed trips awaiting driver settlement / bill & review
+ * 3. ontrip   — Live multi-day trips still running past the target closing date
+ * 4. closing  — Daily Trip Closing: On Trip journeys ending on/before `closingDateIso`
+ *               (includes overdue unclosed trips from earlier days so none slip through)
+ * 5. closed   — Completed trips awaiting driver settlement / bill & review
+ *
+ * When `closingDateIso` is omitted, `closing` stays empty and all `On Trip` journeys
+ * stay in `ontrip` for backward compatibility.
  */
-export function groupTripsByOperationsColumn(trips = [], { hideClosed = false } = {}) {
+export function groupTripsByOperationsColumn(
+  trips = [],
+  { hideClosed = false, closingDateIso = '', exactClosingOnly = false } = {}
+) {
   const action = [];
   const assigned = [];
   const ontrip = [];
+  const closing = [];
   const closed = [];
+  const targetClose = toIsoDate(closingDateIso);
 
   for (const t of trips) {
     if (!t) continue;
@@ -436,7 +455,15 @@ export function groupTripsByOperationsColumn(trips = [], { hideClosed = false } 
       if (hideClosed && settled && t.reviewSent) continue;
       closed.push(t);
     } else if (s === 'On Trip') {
-      ontrip.push(t);
+      const endIso = getTripClosingDateIso(t);
+      const isDueForClosing =
+        Boolean(targetClose && endIso) &&
+        (exactClosingOnly ? endIso === targetClose : endIso <= targetClose);
+      if (isDueForClosing) {
+        closing.push(t);
+      } else {
+        ontrip.push(t);
+      }
     } else if (s === 'Quotation' || (s === 'Confirmed' && !hasCar)) {
       action.push(t);
     } else {
@@ -447,6 +474,12 @@ export function groupTripsByOperationsColumn(trips = [], { hideClosed = false } 
   action.sort(compareTripsByUpcomingNext);
   assigned.sort(compareTripsByUpcomingNext);
   ontrip.sort(compareTripsByUpcomingNext);
+  closing.sort((a, b) => {
+    const aEnd = getTripClosingDateIso(a);
+    const bEnd = getTripClosingDateIso(b);
+    if (aEnd !== bEnd) return aEnd.localeCompare(bEnd);
+    return compareTripsByUpcomingNext(a, b);
+  });
   closed.sort((a, b) => {
     const aClosed = (a.driverSettledOffline || a.commissionSettled) && a.reviewSent ? 1 : 0;
     const bClosed = (b.driverSettledOffline || b.commissionSettled) && b.reviewSent ? 1 : 0;
@@ -454,5 +487,5 @@ export function groupTripsByOperationsColumn(trips = [], { hideClosed = false } 
     return getTripSortTimestampIST(b) - getTripSortTimestampIST(a);
   });
 
-  return { action, assigned, ontrip, closed };
+  return { action, assigned, ontrip, closing, closed };
 }

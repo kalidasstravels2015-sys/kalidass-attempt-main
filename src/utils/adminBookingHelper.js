@@ -1667,6 +1667,19 @@ export function buildCustomerBookingSummaryWA(trip, math = null) {
   return buildCustomerConfirmationWA(trip, math);
 }
 
+/**
+ * Cleans Android contact naming tags before showing customer names on Driver Duty Slips / WhatsApp confirmations.
+ * Example: "Krishna_Bhattaru Cus" -> "Krishna Bhattaru"
+ */
+export function cleanCustomerDisplayName(rawName = '') {
+  const s = String(rawName || '')
+    .replace(/_/g, ' ')
+    .replace(/\s+(?:cus|cust|customer|client|lead|guest)\b\.?$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return s || String(rawName || '').trim() || 'Customer';
+}
+
 export function buildEnhancedDriverDutySlipWA(trip, math = null) {
   const unifiedId = normalizeUnifiedTripId(trip.id || trip.quoteRef) || trip.id;
   const schedLine = buildTripScheduleLine(trip);
@@ -1674,6 +1687,8 @@ export function buildEnhancedDriverDutySlipWA(trip, math = null) {
   const { pickupText, mapUrl } = splitPickupAndMap(trip.pickupLocation, trip.pickupMapUrl);
   const isLocal = isLocalPackageTrip(trip);
   const localPkg = formatLocalPackageLabel(trip);
+  const cleanCustomerName = cleanCustomerDisplayName(trip.customerName);
+  const cleanGuestName = trip.guestName ? cleanCustomerDisplayName(trip.guestName) : '';
 
   const lines = [
     `*KALIDASS TRAVELS — DUTY SLIP*`,
@@ -1696,12 +1711,12 @@ export function buildEnhancedDriverDutySlipWA(trip, math = null) {
     ...(trip.driverName ? [`Driver: ${trip.driverName}`] : []),
     ``,
     `*GUEST*`,
-    `Name: ${trip.customerName}`,
+    `Name: ${cleanCustomerName}`,
   ];
 
   if (trip.phone) lines.push(`Phone: ${formatPhoneForDisplay(trip.phone)}`);
-  if (trip.guestName && trip.guestName !== trip.customerName) {
-    lines.push(`Passenger: ${trip.guestName}`);
+  if (cleanGuestName && cleanGuestName !== cleanCustomerName) {
+    lines.push(`Passenger: ${cleanGuestName}`);
     if (trip.guestPhone) lines.push(`Phone: ${formatPhoneForDisplay(trip.guestPhone)}`);
   } else if (trip.guestPhone) {
     lines.push(`Alt Phone: ${formatPhoneForDisplay(trip.guestPhone)}`);
@@ -1754,7 +1769,7 @@ export function buildEnhancedDriverDutySlipWA(trip, math = null) {
       : '';
   const hasWhatsappCue = noteLines.some((n) => /whatsapp/i.test(n));
   if (foreignPhone && !hasWhatsappCue) {
-    const guestDisplay = (trip.guestName || trip.customerName || 'GUEST').toUpperCase();
+    const guestDisplay = (cleanGuestName || cleanCustomerName || 'GUEST').toUpperCase();
     noteLines.push(`Foreign no: WhatsApp only`);
     if (trip.flightNumber || trip.terminal) {
       noteLines.push(`Name board: ${guestDisplay}`);

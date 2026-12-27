@@ -53,7 +53,7 @@ import {
 // Lazy-loaded heavy tabs & modals (cuts initial mobile JS payload dramatically)
 const ContactPickerControl = lazy(() => import('../ContactPickerControl.jsx'));
 const MobileDispatchCopilot = lazy(() => import('../MobileDispatchCopilot.jsx'));
-const FastQuoteDesk = lazy(() => import('../FastQuoteDesk.jsx'));
+const BookingEngine = lazy(() => import('../../BookingEngine.jsx'));
 const DirectBookingIntakeForm = lazy(() => import('../DirectBookingIntakeForm.jsx'));
 const FleetDirectoryDesk = lazy(() => import('../FleetDirectoryDesk.jsx'));
 const PasteQuoteModal = lazy(() => import('./PasteQuoteModal.jsx'));
@@ -114,6 +114,7 @@ import {
   postWithOutbox,
   flushOutbox,
   buildSheetTripPayload,
+  getTripClosingDateIso,
   groupTripsByOperationsColumn
 } from './dispatchStore.js';
 import {
@@ -271,6 +272,8 @@ export default function CleanOperationsDesk() {
   const [importedContacts, setImportedContacts] = useState(() => loadImportedContacts());
   const [recentQuotes, setRecentQuotes] = useState(() => loadLocalQuoteVault());
   const [showQuickBookModal, setShowQuickBookModal] = useState(false);
+  const [quickBookInitialQuote, setQuickBookInitialQuote] = useState(null);
+  const [quoteFleetMode, setQuoteFleetMode] = useState('cars'); // 'cars' | 'tempo'
   const [pasteInitialText, setPasteInitialText] = useState('');
   const [pendingMapPin, setPendingMapPin] = useState(null);
   const [pinDialogTrip, setPinDialogTrip] = useState(null);
@@ -590,7 +593,13 @@ export default function CleanOperationsDesk() {
     const q = searchQuery.trim().toLowerCase();
 
     return trips.filter((t) => {
-      if (dateFilter === 'today' && !isTripActiveOnDate(t, todayIso)) return false;
+      if (dateFilter === 'today') {
+        const endIso = getTripClosingDateIso(t);
+        const isOverdueClose =
+          normalizeManifestStatus(t.manifestStatus) === 'On Trip' &&
+          Boolean(endIso && endIso <= todayIso);
+        if (!isTripActiveOnDate(t, todayIso) && !isOverdueClose) return false;
+      }
       if (dateFilter === 'tomorrow' && !isTripActiveOnDate(t, tomorrowIso)) return false;
       if (
         dateFilter === 'needs_cab' &&
@@ -1247,18 +1256,26 @@ export default function CleanOperationsDesk() {
   }
 
   const todayIso = getTodayIsoIST(0);
+  const tomorrowIso = getTodayIsoIST(1);
+  const closingTargetIso = dateFilter === 'tomorrow' ? tomorrowIso : todayIso;
 
-  // Clean 4-segment grouping for fast industrial Trips execution:
-  // Action (Quotes + Needs car) | Assigned (Ready for pickup) | On Trip (Auto-moved at pickup) | Closed (Settlement)
+  // Clean 5-segment grouping for fast industrial Trips execution:
+  // Action (Quotes + Needs car) | Assigned (Ready for pickup) | On Trip (Multi-day live) | Closing (Due today/overdue) | Closed (Settlement)
   const tripsBySegment = useMemo(
-    () => groupTripsByOperationsColumn(filteredTrips, { hideClosed }),
-    [filteredTrips, hideClosed]
+    () =>
+      groupTripsByOperationsColumn(filteredTrips, {
+        hideClosed,
+        closingDateIso: closingTargetIso,
+        exactClosingOnly: dateFilter === 'tomorrow'
+      }),
+    [filteredTrips, hideClosed, closingTargetIso, dateFilter]
   );
 
   const segmentDefs = [
     { id: 'action', label: 'Action', count: tripsBySegment.action.length },
     { id: 'assigned', label: 'Assigned', count: tripsBySegment.assigned.length },
     { id: 'ontrip', label: 'On Trip', count: tripsBySegment.ontrip.length },
+    { id: 'closing', label: 'Closing', count: tripsBySegment.closing.length },
     { id: 'closed', label: 'Closed', count: tripsBySegment.closed.length }
   ];
 
@@ -1302,7 +1319,7 @@ export default function CleanOperationsDesk() {
     }
   })();
 
-  const isSubScreen = activeTab === 'quotes' || activeTab === 'copilot' || activeTab === 'new-booking';
+  const isSubScreen = activeTab === 'copilot' || activeTab === 'new-booking';
   const pendingOutboxCount = loadJsonArray(SYNC_OUTBOX_KEY).length;
 
   const renderTripCard = (trip) => (
@@ -1467,6 +1484,7 @@ export default function CleanOperationsDesk() {
         <div className="hidden md:flex max-w-[1440px] mx-auto mt-1.5 gap-1.5 pb-0.5">
           {[
             { id: 'dispatch', label: 'Trips', icon: LayoutGrid, badge: tripsBySegment.action.length },
+            { id: 'quotes', label: 'Quote', icon: Calculator, badge: recentQuotes.length },
             { id: 'calendar', label: 'Calendar', icon: CalendarDays, badge: needsCabCount },
             { id: 'drivers', label: `Fleet (${drivers.length})`, icon: Users, badge: 0 },
             { id: 'settings', label: 'Tools', icon: Settings, badge: 0 }
@@ -1582,7 +1600,8 @@ export default function CleanOperationsDesk() {
                   {[
                     ...(tripsBySegment.action || []),
                     ...(tripsBySegment.assigned || []),
-                    ...(tripsBySegment.ontrip || [])
+                    ...(tripsBySegment.ontrip || []),
+                    ...(tripsBySegment.closing || [])
                   ]
                     .slice(0, 6)
                     .map((t) => (
@@ -1655,7 +1674,7 @@ export default function CleanOperationsDesk() {
               )}
             </div>
 
-            {/* Mobile Material Design 3 Connected 4-Pill Segmented Bar (48dp fat-thumb, accessible tablist) */}
+            {/* Mobile Material Design 3 Connected 5-Pill Segmented Bar (48dp fat-thumb, accessible tablist) */}
             <div className="md:hidden sticky top-[65px] z-20 bg-[var(--md-sys-color-surface)]/95 backdrop-blur-xs py-1.5">
               <div
                 role="tablist"
@@ -1692,8 +1711,8 @@ export default function CleanOperationsDesk() {
               </div>
             </div>
 
-            {/* 4-Column Board on Desktop (xl), 2x2 on Tablet (md), Single Segment on Mobile */}
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
+            {/* 5-Column Board on Desktop (xl), 2-col on Tablet (md), Single Segment on Mobile */}
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3.5">
               {[
                 {
                   id: 'action',
@@ -1712,7 +1731,17 @@ export default function CleanOperationsDesk() {
                   title: 'On trip',
                   badge: 'Auto',
                   list: tripsBySegment.ontrip,
-                  empty: 'No trips on road. Assigned trips move here automatically at pickup time.'
+                  empty: 'No multi-day trips on road past today.'
+                },
+                {
+                  id: 'closing',
+                  title: dateFilter === 'tomorrow' ? 'Closing tomorrow' : 'Closing today',
+                  badge: 'Daily',
+                  list: tripsBySegment.closing,
+                  empty:
+                    dateFilter === 'tomorrow'
+                      ? 'No active trips scheduled to close tomorrow.'
+                      : 'All trips due for closing today are closed.'
                 },
                 {
                   id: 'closed',
@@ -2110,9 +2139,70 @@ export default function CleanOperationsDesk() {
         )}
 
         {activeTab === 'quotes' && (
-          <Suspense fallback={<LazyFallback label="Loading Rate & Quote Desk…" />}>
-            <FastQuoteDesk />
-          </Suspense>
+          <div className="max-w-xl mx-auto space-y-3">
+            {/* Compact Cars vs Tempo switcher + Recent Quotes shortcut */}
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[var(--md-sys-color-surface-container-high)] border border-[var(--md-sys-color-outline-variant)]">
+                <button
+                  type="button"
+                  onClick={() => setQuoteFleetMode('cars')}
+                  className={`min-h-[38px] px-3.5 rounded-full text-xs font-semibold transition ${
+                    quoteFleetMode === 'cars'
+                      ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] shadow-2xs'
+                      : 'text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-surface)]'
+                  }`}
+                >
+                  Cars (4–7S)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQuoteFleetMode('tempo')}
+                  className={`min-h-[38px] px-3.5 rounded-full text-xs font-semibold transition ${
+                    quoteFleetMode === 'tempo'
+                      ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] shadow-2xs'
+                      : 'text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-surface)]'
+                  }`}
+                >
+                  Tempo / Van (12–26S)
+                </button>
+              </div>
+
+              {recentQuotes.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuickBookInitialQuote(null);
+                    setShowQuickBookModal(true);
+                  }}
+                  className="min-h-[40px] px-3.5 rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] border border-[var(--md-sys-color-outline-variant)] text-xs font-semibold text-[var(--md-sys-color-on-surface)] inline-flex items-center gap-1.5"
+                >
+                  <Receipt className="w-3.5 h-3.5 text-[var(--md-sys-color-primary)]" />
+                  <span>Vault ({recentQuotes.length})</span>
+                </button>
+              )}
+            </div>
+
+            <Suspense fallback={<LazyFallback label="Loading Fare Calculator…" />}>
+              <BookingEngine
+                key={quoteFleetMode}
+                engineId={`admin-quote-${quoteFleetMode}`}
+                initialTab="outstation"
+                allowedTabs={['outstation', 'airport', 'local']}
+                fleetType={quoteFleetMode === 'tempo' ? 'tempo' : ''}
+                showHeader={false}
+                showTabs={true}
+                adminDispatchMode={true}
+                onAdminQuoteSaved={() => {
+                  setRecentQuotes(loadLocalQuoteVault());
+                }}
+                onAdminBookNow={(quote) => {
+                  setRecentQuotes(loadLocalQuoteVault());
+                  setQuickBookInitialQuote(quote || null);
+                  setShowQuickBookModal(true);
+                }}
+              />
+            </Suspense>
+          </div>
         )}
 
         {activeTab === 'new-booking' && (
@@ -2455,7 +2545,8 @@ export default function CleanOperationsDesk() {
         </div>
       )}
 
-      {/* Material Design 3 Standard 56dp FAB (Morphs + to × cleanly in place) */}
+      {/* Material Design 3 Standard 56dp FAB (Morphs + to × cleanly in place; hidden on Quote tab so CTA stays unobstructed) */}
+      {activeTab !== 'quotes' && (
       <button
         type="button"
         onClick={() => setShowFabMenu((v) => !v)}
@@ -2469,11 +2560,13 @@ export default function CleanOperationsDesk() {
       >
         {showFabMenu ? <X className="w-6 h-6" /> : <Plus className="w-6 h-6" />}
       </button>
+      )}
 
-      {/* Official Material Design 3 80dp Navigation Bar (64×32dp active pill, calm neutral counts) */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--md-sys-color-surface-container)] border-t border-[var(--md-sys-color-outline-variant)] grid grid-cols-3 pb-safe">
+      {/* Official Material Design 3 80dp Navigation Bar (4 primary tabs: Trips | Quote | Calendar | Fleet) */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--md-sys-color-surface-container)] border-t border-[var(--md-sys-color-outline-variant)] grid grid-cols-4 pb-safe">
         {[
           { id: 'dispatch', label: 'Trips', icon: LayoutGrid, badge: tripsBySegment.action.length },
+          { id: 'quotes', label: 'Quote', icon: Calculator, badge: recentQuotes.length },
           { id: 'calendar', label: 'Calendar', icon: CalendarDays, badge: needsCabCount },
           { id: 'drivers', label: 'Fleet', icon: Users, badge: 0 }
         ].map((nav) => {
@@ -2518,13 +2611,22 @@ export default function CleanOperationsDesk() {
         {showQuickBookModal && (
           <QuickBookQuoteModal
             isOpen={showQuickBookModal}
+            initialQuote={quickBookInitialQuote}
             quotes={recentQuotes}
             savedContacts={savedContacts}
             onImportedContactsChange={setImportedContacts}
-            onClose={() => setShowQuickBookModal(false)}
-            onBookQuote={handleBookVaultQuote}
+            onClose={() => {
+              setShowQuickBookModal(false);
+              setQuickBookInitialQuote(null);
+            }}
+            onBookQuote={(draftTrip, quoteRef, assignAfter) => {
+              setQuickBookInitialQuote(null);
+              handleBookVaultQuote(draftTrip, quoteRef, assignAfter);
+              setActiveTab('dispatch');
+            }}
             onDismissQuote={handleDismissVaultQuote}
             onOpenFullPaste={(rawText) => {
+              setQuickBookInitialQuote(null);
               setPasteInitialText(rawText || '');
               setShowPasteModal(true);
             }}
