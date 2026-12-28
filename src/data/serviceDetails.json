@@ -3067,7 +3067,7 @@
       "dressCode": "Clean, polite, verified chauffeur in professional attire with company ID.",
       "tips": [
         "Fixed Fare Advantage: Unlike app aggregators that charge ₹900–₹1,200 during morning or rainy surge hours, our fare remains fixed at ₹1,170.",
-        "Baggage Room: Traveling with more than 2 large international check-in suitcases? Book an Ertiga or Innova for ample boot space.",
+        "Bag Space Tip: Most Sedans have a CNG gas tank in the back (dicky), so big suitcases won't fit. Ask for a Petrol/Diesel Sedan (fits 2 big suitcases) or book an Ertiga / Innova for 3+ big suitcases.",
         "Terminal Arrival Pickups: Landing at MAA? Provide your flight number; our driver will track your landing and greet you at the arrival pickup zone.",
         "Zero Cancellation Fee: Flight delayed or rescheduled? Simply inform us via WhatsApp with zero cancellation penalties.",
         "Advance Midnight Booking: Flying out at 04:00 AM? Book before 10:00 PM for guaranteed driver allocation and driver details SMS."
@@ -3117,10 +3117,10 @@
         "answer": "You can book instantly via WhatsApp or call us at +91 89395 39211. Provide your pickup location, flight time, and passenger count for instant confirmation."
       },
       {
-        "q": "Can I fit 3 large suitcases in a Sedan?",
-        "a": "Sedans accommodate 2 large check-in bags comfortably. For 3 or more large international bags, we recommend booking a Maruti Ertiga or Toyota Innova.",
-        "question": "Can I fit 3 large suitcases in a Sedan?",
-        "answer": "Sedans accommodate 2 large check-in bags comfortably. For 3 or more large international bags, we recommend booking a Maruti Ertiga or Toyota Innova."
+        "q": "Can I fit 2 or 3 big suitcases in a Sedan?",
+        "a": "Most Sedans have a CNG gas tank in the back (dicky), which only fits 1 medium bag and 2 small bags. If you have 2 big suitcases, ask us for a Petrol/Diesel Sedan (no CNG tank) when booking. For 3 or more big suitcases, book a Maruti Ertiga or Toyota Innova (with optional roof carrier if 5–7 people are travelling).",
+        "question": "Can I fit 2 or 3 big suitcases in a Sedan?",
+        "answer": "Most Sedans have a CNG gas tank in the back (dicky), which only fits 1 medium bag and 2 small bags. If you have 2 big suitcases, ask us for a Petrol/Diesel Sedan (no CNG tank) when booking. For 3 or more big suitcases, book a Maruti Ertiga or Toyota Innova (with optional roof carrier if 5–7 people are travelling)."
       },
       {
         "q": "Do your drivers help with heavy luggage?",
@@ -3697,10 +3697,10 @@
         "answer": "We cover all of Anna Nagar including Anna Nagar East, West, West Extension, Shanthi Colony, Roundtana, Thirumangalam, Mogappair, and Shenoy Nagar."
       },
       {
-        "q": "Can I fit 3 large suitcases in a Sedan?",
-        "a": "Sedans accommodate 2 large check-in bags comfortably. For 3 or more large international bags, we recommend booking a Maruti Ertiga or Toyota Innova.",
-        "question": "Can I fit 3 large suitcases in a Sedan?",
-        "answer": "Sedans accommodate 2 large check-in bags comfortably. For 3 or more large international bags, we recommend booking a Maruti Ertiga or Toyota Innova."
+        "q": "Can I fit 2 or 3 big suitcases in a Sedan?",
+        "a": "Most Sedans have a CNG gas tank in the back (dicky), which only fits 1 medium bag and 2 small bags. If you have 2 big suitcases, ask us for a Petrol/Diesel Sedan (no CNG tank) when booking. For 3 or more big suitcases, book a Maruti Ertiga or Toyota Innova (with optional roof carrier if 5–7 people are travelling).",
+        "question": "Can I fit 2 or 3 big suitcases in a Sedan?",
+        "answer": "Most Sedans have a CNG gas tank in the back (dicky), which only fits 1 medium bag and 2 small bags. If you have 2 big suitcases, ask us for a Petrol/Diesel Sedan (no CNG tank) when booking. For 3 or more big suitcases, book a Maruti Ertiga or Toyota Innova (with optional roof carrier if 5–7 people are travelling)."
       },
       {
         "q": "How do I book an airport taxi from Anna Nagar?",

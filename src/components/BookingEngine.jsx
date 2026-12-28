@@ -38,6 +38,8 @@ import tariffConfig from '../data/tariff_config.json';
 import { peekNextQuotationId, getNextQuotationId, getFormattedDateCode, formatWhatsAppRefId } from '../utils/sequenceGenerator';
 import { loadGoogleMaps } from '../lib/googleMapsLoader';
 import LocationPicker from './LocationPicker';
+import LuggageFitHelper from './LuggageFitHelper';
+import { buildWhatsAppLuggageLines, evaluateVehicleLuggageFit, getLuggageCategory } from '../utils/luggageGuide';
 import { getFleetImageDimensions } from '../utils/vehicleMetadata';
 import { formatPickedPlaceName, formatRouteEndpoint, formatCompactStopName } from '../utils/placeFormatter';
 import {
@@ -979,6 +981,14 @@ export default function BookingEngine({
   }, [initialVehicle, prefill.vehicle, serviceSlug, isTempoOnly]);
 
   const [selectedVehicleKey, setSelectedVehicleKey] = useState(defaultVehicleKey);
+  const [luggagePassengers, setLuggagePassengers] = useState(2);
+  const [luggageBigBags, setLuggageBigBags] = useState(0);
+  const [luggageMediumBags, setLuggageMediumBags] = useState(0);
+  const [luggageSmallBags, setLuggageSmallBags] = useState(0);
+  const [luggageHasExtraItems, setLuggageHasExtraItems] = useState(false);
+  const [needNonCngSedan, setNeedNonCngSedan] = useState(false);
+  const [needRoofCarrier, setNeedRoofCarrier] = useState(false);
+  const [luggageCheckUsed, setLuggageCheckUsed] = useState(false);
 
   // 7. GST Invoice Preference
   const [needGst, setNeedGst] = useState(false);
@@ -1125,6 +1135,23 @@ export default function BookingEngine({
   const airportLocationInputRef = useRef(null);
   const returnInputRef = useRef(null);
   const vehicleScrollerRef = useRef(null);
+
+  // Keep the selected vehicle card visible in the horizontal carousel whenever selection changes
+  useEffect(() => {
+    const container = vehicleScrollerRef.current;
+    if (!container) return;
+    const selectedEl = container.querySelector('[data-selected-vehicle="true"]');
+    if (!selectedEl) return;
+    const prefersReduced =
+      typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const containerRect = container.getBoundingClientRect();
+    const elRect = selectedEl.getBoundingClientRect();
+    const targetLeft = Math.max(
+      0,
+      container.scrollLeft + (elRect.left - containerRect.left) - (container.clientWidth - elRect.width) / 2
+    );
+    container.scrollTo({ left: targetLeft, behavior: prefersReduced ? 'auto' : 'smooth' });
+  }, [selectedVehicleKey, activeTab, localVehicleSelected]);
   const [validationError, setValidationError] = useState('');
   const [locatingPickup, setLocatingPickup] = useState(false);
   const [guidedFocusField, setGuidedFocusField] = useState(null);
@@ -3384,6 +3411,19 @@ export default function BookingEngine({
       : '';
 
     const refLine = cleanRef ? `\nRef: ${String(cleanRef).replace(/^#/, '')}` : '';
+    const selectedLuggageCat = getLuggageCategory(selectedVehicle);
+    const luggageWaLines = buildWhatsAppLuggageLines({
+      enabled: luggageCheckUsed,
+      passengers: luggagePassengers,
+      bigBags: luggageBigBags,
+      mediumBags: luggageMediumBags,
+      smallBags: luggageSmallBags,
+      hasExtraItems: luggageHasExtraItems,
+      needNonCngSedan,
+      needRoofCarrier,
+      isSedan: selectedLuggageCat === 'sedan',
+      isSuvOrMuv: selectedLuggageCat === 'suv' || selectedLuggageCat === 'muv',
+    });
 
     if (isLocal) {
       const pkgHours = currentBreakdown.packageHours || 8;
@@ -3398,7 +3438,7 @@ export default function BookingEngine({
 *TRIP*
 Local: ${pkgHours}h / ${pkgKm} km
 Date: ${pickupTime}${cleanPickupText ? `\nLocation: ${cleanPickupText}` : ''}
-Cab: ${selectedVehicle.name} AC
+Cab: ${selectedVehicle.name} AC${luggageWaLines}
 
 *FARE DETAILS*
 ${localGstBlock}*Total Fare: ${fareFormatted}*
@@ -3465,7 +3505,7 @@ Balance: *${balanceAmount} + Toll & Parking*`;
 *TRIP*
 Route: ${routeText}
 Date: ${pickupTime}${flightLine}${pickupCueLine}
-Cab: ${selectedVehicle.name} AC
+Cab: ${selectedVehicle.name} AC${luggageWaLines}
 
 *FARE DETAILS*
 ${airportBreakdownBlock}*Total Fare: ${fareFormatted}*
@@ -3537,7 +3577,7 @@ Balance: *${balanceAmount}${airportBalanceSuffix}*`;
 Route: ${currentBreakdown.routeSummary || 'Outstation Trip'}
 ${tripModeStr}
 Date: ${formattedPickupDate || 'As requested'}${returnLine}${pickupLocationLines}
-Cab: ${selectedVehicle.name} AC
+Cab: ${selectedVehicle.name} AC${luggageWaLines}
 
 *FARE DETAILS*
 ${baseFareLines}
@@ -5600,6 +5640,11 @@ Balance: *${balanceAmount}${balSuffix}*`;
                         ? (isTempoOnly ? `Select Tempo / Van (${activeLocalPkg.shortLabel})` : `Select Vehicle (${activeLocalPkg.shortLabel})`)
                         : (isTempoOnly ? 'Select Tempo Traveller / Van:' : 'Select Vehicle:')}
                     </span>
+                    {(activeTab !== 'local' || localVehicleSelected) && selectedVehicle?.name && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-extrabold normal-case tracking-normal shrink-0">
+                        {selectedVehicle.name}
+                      </span>
+                    )}
                   </span>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="text-[10px] font-normal text-slate-400 hidden lg:inline whitespace-nowrap">
@@ -5653,12 +5698,32 @@ Balance: *${balanceAmount}${balSuffix}*`;
                     const localExtraKm = Number(vCfg.extra_km_rate || 15);
                     const localExtraHr = Number(vCfg.extra_hr_rate || 150);
                     const bagCount = item.bags ? `${item.bags} Bags` : (item.seats >= 12 ? '10 Bags' : '2 Bags');
+                    const itemFit = luggageCheckUsed
+                      ? evaluateVehicleLuggageFit({
+                          vehicle: item,
+                          passengers: luggagePassengers,
+                          bigBags: luggageBigBags,
+                          mediumBags: luggageMediumBags,
+                          smallBags: luggageSmallBags,
+                          hasExtraItems: luggageHasExtraItems,
+                          needNonCngSedan,
+                          needRoofCarrier,
+                        })
+                      : null;
+                    const itemFitPillClass = itemFit
+                      ? itemFit.status === 'comfortable'
+                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                        : itemFit.status === 'tight'
+                          ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300'
+                          : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+                      : '';
                     return (
                       <button
                         key={item.key}
                         type="button"
                         role="radio"
                         aria-checked={isSelected}
+                        data-selected-vehicle={isSelected ? 'true' : undefined}
                         onClick={() => {
                           setSelectedVehicleKey(item.key);
                           if (activeTab === 'local') {
@@ -5671,7 +5736,9 @@ Balance: *${balanceAmount}${balSuffix}*`;
                         className={`min-w-[162px] sm:min-w-[178px] p-3 sm:p-3.5 rounded-m3-md border shrink-0 transition-all cursor-pointer text-left snap-start active:scale-95 flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1 ${
                           isSelected
                             ? 'border-blue-600 bg-blue-50/90 dark:bg-blue-950/60 shadow-m3-0 ring-2 ring-blue-600/30'
-                            : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/50 bg-white dark:bg-m3-surface hover:border-blue-300 hover:bg-slate-50/80 dark:hover:bg-slate-800/60'
+                            : itemFit?.status === 'upgrade'
+                              ? 'border-m3-outline-variant/60 dark:border-m3-outline-variant/40 bg-slate-50/70 dark:bg-slate-900/40 opacity-60 hover:opacity-100'
+                              : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/50 bg-white dark:bg-m3-surface hover:border-blue-300 hover:bg-slate-50/80 dark:hover:bg-slate-800/60'
                         }`}
                       >
                         {/* Top Row: Name + Radio Indicator */}
@@ -5710,6 +5777,13 @@ Balance: *${balanceAmount}${balSuffix}*`;
                               ? `${item.seats} Seats • ${bagCount}`
                               : `${item.seats} Seats + ${bagCount}`}
                           </div>
+                          {itemFit && (
+                            <div className="mt-1">
+                              <span className={`inline-block px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${itemFitPillClass}`}>
+                                {itemFit.shortBadge || itemFit.badge}
+                              </span>
+                            </div>
+                          )}
                           {activeTab === 'local' && localCardFare > 0 && (
                             <div className="mt-1.5 pt-1.5 border-t border-slate-100 dark:border-slate-800">
                               <div className="text-base sm:text-lg font-black text-[#1A1C1E] dark:text-white font-heading tabular-nums leading-tight">
@@ -5730,6 +5804,39 @@ Balance: *${balanceAmount}${balSuffix}*`;
                 <div className="flex items-center justify-center gap-1.5 text-xs font-medium text-m3-on-surface-variant md:hidden mt-1.5">
                   <span>👉 Swipe horizontally to compare vehicles</span>
                 </div>
+
+                {(activeTab !== 'local' || localVehicleSelected) && (
+                  <LuggageFitHelper
+                    selectedVehicle={selectedVehicle}
+                    passengers={luggagePassengers}
+                    setPassengers={setLuggagePassengers}
+                    bigBags={luggageBigBags}
+                    setBigBags={setLuggageBigBags}
+                    mediumBags={luggageMediumBags}
+                    setMediumBags={setLuggageMediumBags}
+                    smallBags={luggageSmallBags}
+                    setSmallBags={setLuggageSmallBags}
+                    hasExtraItems={luggageHasExtraItems}
+                    setHasExtraItems={setLuggageHasExtraItems}
+                    needNonCngSedan={needNonCngSedan}
+                    setNeedNonCngSedan={setNeedNonCngSedan}
+                    needRoofCarrier={needRoofCarrier}
+                    setNeedRoofCarrier={setNeedRoofCarrier}
+                    luggageCheckUsed={luggageCheckUsed}
+                    setLuggageCheckUsed={setLuggageCheckUsed}
+                    availableVehicles={activeVehicleList}
+                    onSelectSuggestedVehicle={(nextKey) => {
+                      const matched = findVehicleMeta(nextKey);
+                      if (matched) {
+                        setSelectedVehicleKey(matched.key);
+                        if (activeTab === 'local') setLocalVehicleSelected(true);
+                        if (outstationTripType === 'oneway' && !isVehicleEligibleForOneWay(matched.key, matched)) {
+                          setOutstationTripType('round');
+                        }
+                      }
+                    }}
+                  />
+                )}
               </div>
 
               {activeTab === 'local' && !localVehicleSelected ? (
@@ -5978,9 +6085,14 @@ Balance: *${balanceAmount}${balSuffix}*`;
               {/* STEP 1: Compact Horizontal Vehicle Switcher on TOP */}
               <div>
                 <div className="flex items-center justify-between text-[11px] font-bold text-m3-on-surface-variant dark:text-gray-400 uppercase tracking-wider mb-2">
-                  <span className="flex items-center gap-1.5">
-                    {isTempoOnly ? <Users className="w-4 h-4 text-blue-600" /> : <Car className="w-4 h-4 text-blue-600" />}
-                    <span>{isTempoOnly ? 'Select Tempo Traveller / Van:' : 'Select Vehicle:'}</span>
+                  <span className="flex items-center gap-1.5 min-w-0">
+                    {isTempoOnly ? <Users className="w-4 h-4 text-blue-600 shrink-0" /> : <Car className="w-4 h-4 text-blue-600 shrink-0" />}
+                    <span className="truncate">{isTempoOnly ? 'Select Tempo Traveller / Van:' : 'Select Vehicle:'}</span>
+                    {selectedVehicle?.name && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-extrabold normal-case tracking-normal shrink-0">
+                        {selectedVehicle.name}
+                      </span>
+                    )}
                   </span>
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] font-normal text-slate-400 hidden sm:inline">
@@ -6037,10 +6149,30 @@ Balance: *${balanceAmount}${balSuffix}*`;
                       ? `Min ${itemMinDailyKm} km/day`
                       : (itemMinDropKm > 0 ? `Min ${Math.round(itemMinDropKm)} km` : 'Highway Transfer');
                     const itemBagsLabel = item.bags ? `${item.bags} Bags` : (item.seats >= 12 ? '10+ Bags' : '2 Bags');
+                    const itemFit = luggageCheckUsed
+                      ? evaluateVehicleLuggageFit({
+                          vehicle: item,
+                          passengers: luggagePassengers,
+                          bigBags: luggageBigBags,
+                          mediumBags: luggageMediumBags,
+                          smallBags: luggageSmallBags,
+                          hasExtraItems: luggageHasExtraItems,
+                          needNonCngSedan,
+                          needRoofCarrier,
+                        })
+                      : null;
+                    const itemFitPillClass = itemFit
+                      ? itemFit.status === 'comfortable'
+                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                        : itemFit.status === 'tight'
+                          ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300'
+                          : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+                      : '';
                     return (
                       <button
                         key={item.key}
                         type="button"
+                        data-selected-vehicle={isSelected ? 'true' : undefined}
                         onClick={() => {
                           setSelectedVehicleKey(item.key);
                           if (outstationTripType === 'oneway' && !isVehicleEligibleForOneWay(item.key, item)) {
@@ -6050,7 +6182,9 @@ Balance: *${balanceAmount}${balSuffix}*`;
                         className={`group relative flex items-center gap-2.5 sm:gap-3 px-3 py-2.5 rounded-m3-md border shrink-0 snap-start transition-all cursor-pointer min-h-[84px] sm:min-h-[96px] active:scale-95 ${
                           isSelected
                             ? 'border-blue-600 bg-blue-50/90 dark:bg-blue-950/60 shadow-m3-0 ring-1 ring-blue-600/30'
-                            : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/50 bg-white dark:bg-m3-surface hover:border-slate-300 hover:bg-slate-50'
+                            : itemFit?.status === 'upgrade'
+                              ? 'border-m3-outline-variant/60 dark:border-m3-outline-variant/40 bg-slate-50/70 dark:bg-slate-900/40 opacity-60 hover:opacity-100'
+                              : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/50 bg-white dark:bg-m3-surface hover:border-slate-300 hover:bg-slate-50'
                         }`}
                       >
                         <img
@@ -6071,6 +6205,13 @@ Balance: *${balanceAmount}${balSuffix}*`;
                           <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap">
                             {itemKmRuleLabel}
                           </div>
+                          {itemFit && (
+                            <div className="mt-0.5">
+                              <span className={`inline-block px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${itemFitPillClass}`}>
+                                {itemFit.shortBadge || itemFit.badge}
+                              </span>
+                            </div>
+                          )}
                         </div>
                         {isSelected && (
                           <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-blue-600 shrink-0" />
@@ -6079,6 +6220,36 @@ Balance: *${balanceAmount}${balSuffix}*`;
                     );
                   })}
                 </div>
+
+                <LuggageFitHelper
+                  selectedVehicle={selectedVehicle}
+                  passengers={luggagePassengers}
+                  setPassengers={setLuggagePassengers}
+                  bigBags={luggageBigBags}
+                  setBigBags={setLuggageBigBags}
+                  mediumBags={luggageMediumBags}
+                  setMediumBags={setLuggageMediumBags}
+                  smallBags={luggageSmallBags}
+                  setSmallBags={setLuggageSmallBags}
+                  hasExtraItems={luggageHasExtraItems}
+                  setHasExtraItems={setLuggageHasExtraItems}
+                  needNonCngSedan={needNonCngSedan}
+                  setNeedNonCngSedan={setNeedNonCngSedan}
+                  needRoofCarrier={needRoofCarrier}
+                  setNeedRoofCarrier={setNeedRoofCarrier}
+                  luggageCheckUsed={luggageCheckUsed}
+                  setLuggageCheckUsed={setLuggageCheckUsed}
+                  availableVehicles={activeVehicleList}
+                  onSelectSuggestedVehicle={(nextKey) => {
+                    const matched = findVehicleMeta(nextKey);
+                    if (matched) {
+                      setSelectedVehicleKey(matched.key);
+                      if (outstationTripType === 'oneway' && !isVehicleEligibleForOneWay(matched.key, matched)) {
+                        setOutstationTripType('round');
+                      }
+                    }
+                  }}
+                />
               </div>
 
               {/* STEP 2: Bill Receipt (Outstation multi-day / per-km math) */}

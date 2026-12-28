@@ -55,6 +55,17 @@ const isSedan = Boolean(
   name.toLowerCase().includes('dzire') ||
   name.toLowerCase().includes('sedan')
 );
+const lowerName = name.toLowerCase();
+const bagRealityParts = (isSedan
+  ? 'CNG boot: 1 med + 2 small | Petrol/Diesel (on request): 2 big suitcases'
+  : (lowerName.includes('ertiga') || lowerName.includes('carens') || lowerName.includes('xl6'))
+    ? '1–4 pax (seat folded): 4 big | 5–6 pax: 1 big (+ optional carrier)'
+    : (lowerName.includes('innova') || lowerName.includes('crysta') || lowerName.includes('hycross'))
+      ? '1–4 pax (seat folded): 5 big | 5–7 pax: 2–3 big (+ optional carrier)'
+      : (lowerName.includes('tempo') || lowerName.includes('urbania') || lowerName.includes('mini bus') || lowerName.includes('seater'))
+        ? 'Dedicated back luggage area + roof carrier included'
+        : ''
+).split(/\s*\|\s*/).filter(Boolean);
 ---
 
 <div
@@ -115,6 +126,18 @@ const isSedan = Boolean(
           <span>{baggage}</span>
         </span>
       </div>
+      {bagRealityParts.length > 0 && (
+        <p class="mt-1.5 text-[11px] leading-snug text-slate-600 bg-slate-50 border border-slate-200/80 rounded-lg px-2 py-1">
+          {bagRealityParts.map((part, idx) => (
+            <>
+              {idx > 0 && (
+                <span class="inline-block w-px h-3 bg-slate-300 mx-1.5 align-middle" aria-hidden="true" />
+              )}
+              {part}
+            </>
+          ))}
+        </p>
+      )}
 
       <!-- 4. Transparent Fare Display -->
       {price && (
