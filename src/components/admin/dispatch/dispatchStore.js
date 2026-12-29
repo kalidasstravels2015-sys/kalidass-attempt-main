@@ -153,23 +153,113 @@ export function buildDriverCloseUrl(tripId, closeToken, originOverride = '') {
  */
 export function computeTripClosingMath(trip, overrides = {}) {
   const baseFare = Math.max(0, Number(overrides.agreedRate ?? trip?.agreedRate ?? 0) || 0);
+
+  const startKm = Math.max(0, Number(overrides.startKm ?? trip?.startKm ?? 0) || 0);
+  const closeKm = Math.max(0, Number(overrides.closeKm ?? trip?.closeKm ?? 0) || 0);
+  const hasOdoOverride =
+    overrides.startKm !== undefined ||
+    overrides.closeKm !== undefined ||
+    overrides.totalKm !== undefined;
+  const actualKm =
+    closeKm > startKm
+      ? closeKm - startKm
+      : Math.max(0, Number(overrides.totalKm ?? trip?.totalKm ?? 0) || 0);
+
+  const includedKm = Math.max(0, Number(overrides.includedKm ?? trip?.includedKm ?? 0) || 0);
+  const extraKmRate = Math.max(0, Number(overrides.extraKmRate ?? trip?.extraKmRate ?? 0) || 0);
+  const includedHrs = Math.max(0, Number(overrides.includedHrs ?? trip?.includedHrs ?? 0) || 0);
+  const driverBata = Math.max(0, Number(overrides.driverBata ?? trip?.driverBata ?? 0) || 0);
+  const quotedPermit = Math.max(0, Number(trip?.statePermit ?? 0) || 0);
+
+  // Detect itemized outstation round trip (matches Quotation: Base = billableKm × rate + Driver Bata + Tolls + Permit)
+  const quotedKmBase = includedKm > 0 && extraKmRate > 0 ? includedKm * extraKmRate : 0;
+  const isItemizedOutstation =
+    includedHrs === 0 &&
+    quotedKmBase > 0 &&
+    driverBata > 0 &&
+    baseFare >= quotedKmBase + driverBata;
+
+  const tollPolicyStr = String(trip?.tollPolicy || '').toLowerCase();
+  const tollsIncludedInQuote =
+    isItemizedOutstation &&
+    (tollPolicyStr.includes('toll included') || tollPolicyStr.includes('all-inclusive'));
+  const quotedTolls = tollsIncludedInQuote
+    ? Math.max(0, baseFare - quotedKmBase - driverBata - quotedPermit)
+    : 0;
+
+  const billableKm =
+    isItemizedOutstation
+      ? actualKm > 0
+        ? Math.max(actualKm, includedKm)
+        : includedKm
+      : actualKm;
+  const kmBaseAmount = isItemizedOutstation ? billableKm * extraKmRate : baseFare;
+
+  const extraKm = actualKm > 0 && includedKm > 0 && actualKm > includedKm ? actualKm - includedKm : 0;
+  const extraKmCharge = isItemizedOutstation
+    ? 0
+    : overrides.extraKmCharge !== undefined
+      ? Math.max(0, Number(overrides.extraKmCharge) || 0)
+      : hasOdoOverride
+        ? extraKm * extraKmRate
+        : extraKm > 0 && extraKmRate > 0
+          ? extraKm * extraKmRate
+          : Math.max(0, Number(trip?.extraKmCharge ?? 0) || 0);
+
+  const actualHrs = Math.max(0, Number(overrides.actualHrs ?? trip?.actualHrs ?? 0) || 0);
+  const extraHrRate = Math.max(0, Number(overrides.extraHrRate ?? trip?.extraHrRate ?? 0) || 0);
+  const extraHrs = actualHrs > 0 && includedHrs > 0 && actualHrs > includedHrs ? actualHrs - includedHrs : 0;
+  const extraHrCharge =
+    overrides.extraHrCharge !== undefined
+      ? Math.max(0, Number(overrides.extraHrCharge) || 0)
+      : overrides.actualHrs !== undefined
+        ? extraHrs * extraHrRate
+        : extraHrs > 0 && extraHrRate > 0
+          ? extraHrs * extraHrRate
+          : Math.max(0, Number(trip?.extraHrCharge ?? 0) || 0);
+
+  const rawTollCharges =
+    overrides.tollCharges !== undefined
+      ? Math.max(0, Number(overrides.tollCharges) || 0)
+      : Math.max(0, Number(trip?.tollCharges ?? 0) || 0);
+  const rawPermitCharges =
+    overrides.permitCharges !== undefined
+      ? Math.max(0, Number(overrides.permitCharges) || 0)
+      : Math.max(0, Number(trip?.permitCharges ?? 0) || 0);
+
+  // On itemized outstation trips, actual tolls/permit replace quoted estimates (zero double-counting)
+  const tollCharges =
+    isItemizedOutstation && overrides.tollCharges === undefined && rawTollCharges === 0
+      ? quotedTolls
+      : rawTollCharges;
+  const permitCharges =
+    isItemizedOutstation && overrides.permitCharges === undefined && rawPermitCharges === 0
+      ? quotedPermit
+      : rawPermitCharges;
+
+  const parkingCharges = Math.max(0, Number(overrides.parkingCharges ?? trip?.parkingCharges ?? 0) || 0);
   const hasExplicitBreakdown =
     overrides.tollCharges !== undefined ||
+    overrides.permitCharges !== undefined ||
     overrides.parkingCharges !== undefined ||
     overrides.otherExtras !== undefined ||
     Number(trip?.tollCharges || 0) > 0 ||
+    Number(trip?.permitCharges || 0) > 0 ||
     Number(trip?.parkingCharges || 0) > 0 ||
-    Number(trip?.otherExtras || 0) > 0;
+    Number(trip?.otherExtras || 0) > 0 ||
+    extraKmCharge > 0 ||
+    extraHrCharge > 0;
 
-  const tollCharges = Math.max(0, Number(overrides.tollCharges ?? trip?.tollCharges ?? 0) || 0);
-  const parkingCharges = Math.max(0, Number(overrides.parkingCharges ?? trip?.parkingCharges ?? 0) || 0);
   const legacyExtras = Math.max(0, Number(overrides.extraCharges ?? trip?.extraCharges ?? 0) || 0);
   const otherExtras = hasExplicitBreakdown
     ? Math.max(0, Number(overrides.otherExtras ?? trip?.otherExtras ?? 0) || 0)
     : legacyExtras;
 
-  const totalExtras = tollCharges + parkingCharges + otherExtras;
-  const grossCustomerBill = baseFare + totalExtras;
+  const totalExtras =
+    tollCharges + permitCharges + parkingCharges + extraKmCharge + extraHrCharge + otherExtras;
+  const grossCustomerBill = isItemizedOutstation
+    ? kmBaseAmount + driverBata + tollCharges + permitCharges + parkingCharges + otherExtras
+    : baseFare + totalExtras;
   const bookingAdvance = Math.max(0, Number(overrides.advance ?? trip?.advance ?? 0) || 0);
   const customerFuelAdvance = Math.max(
     0,
@@ -192,7 +282,26 @@ export function computeTripClosingMath(trip, overrides = {}) {
 
   return {
     baseFare,
+    isItemizedOutstation,
+    billableKm,
+    kmBaseAmount,
+    driverBata,
+    quotedTolls,
+    quotedPermit,
+    startKm,
+    closeKm,
+    actualKm,
+    includedKm,
+    extraKm,
+    extraKmRate,
+    extraKmCharge,
+    includedHrs,
+    actualHrs,
+    extraHrs,
+    extraHrRate,
+    extraHrCharge,
     tollCharges,
+    permitCharges,
     parkingCharges,
     otherExtras,
     totalExtras,

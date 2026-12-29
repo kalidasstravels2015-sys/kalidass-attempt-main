@@ -126,6 +126,8 @@ import {
   buildCustomerConfirmationWA,
   buildEnhancedDriverDutySlipWA,
   buildDriverCloseLinkWA,
+  buildCustomerOdoCheckWA,
+  buildCustomerFinalBillWA,
   buildCustomerFinalBillAndReviewWA,
   buildFollowUpReminderWA,
   computeCustomerDiscount,
@@ -2688,8 +2690,23 @@ export default function CleanOperationsDesk() {
           <CompleteTripModal
             trip={completingTrip}
             onClose={() => setCompletingTrip(null)}
-            onSendCloseLink={handleSendCloseLink}
-            onCopyCloseLink={handleCopyCloseLink}
+            onCopySuccess={(msg) => showToast(msg)}
+            onSendOdoCheck={(t, closing) => {
+              if (!t.phone) {
+                showToast('Customer phone missing.', 'error');
+                return;
+              }
+              window.open(buildWhatsAppUrl(t.phone, buildCustomerOdoCheckWA(t, closing)), '_blank');
+              showToast(`ODO check opened for ${t.customerName}!`);
+            }}
+            onSendFinalBill={(t, math, closing) => {
+              if (!t.phone) {
+                showToast('Customer phone missing.', 'error');
+                return;
+              }
+              window.open(buildWhatsAppUrl(t.phone, buildCustomerFinalBillWA(t, math, closing)), '_blank');
+              showToast(`Final bill opened for ${t.customerName}!`);
+            }}
             onConfirmComplete={(completed) => {
               saveTrip(completed);
               setCompletingTrip(null);

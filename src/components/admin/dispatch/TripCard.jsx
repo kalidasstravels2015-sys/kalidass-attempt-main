@@ -131,6 +131,12 @@ export default function TripCard({
       };
     }
     if (stage === 'On Trip') {
+      if (trip.driverReadingSubmitted) {
+        return {
+          label: Number(trip.totalKm) > 0 ? `Reading: ${Number(trip.totalKm).toLocaleString('en-IN')} km` : 'Reading ready',
+          cls: 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
+        };
+      }
       const endIso = toIsoDate(trip.returnDate) || toIsoDate(trip.pickupDate);
       const todayIso = getTodayIsoIST(0);
       if (endIso && endIso < todayIso) {

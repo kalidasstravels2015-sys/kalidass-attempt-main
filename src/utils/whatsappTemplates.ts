@@ -179,6 +179,16 @@ export function buildDriverDutySlipMessage(params: {
     `Mode: UPI, Cash, Card, Pay Later & EMI`,
     `Card / EMI: Ask Dispatch for link`,
     ``,
+    `*TRIP CLOSE (REPLY FORMAT)*`,
+    `Send Start & Close ODO photo + slips`,
+    `St Km:`,
+    `Cl Km:`,
+    `St Time:`,
+    `Cl Time:`,
+    `Toll:`,
+    `Permit:`,
+    `Parking:`,
+    ``,
     `Dispatch: +91 89395 39211`,
   ];
 

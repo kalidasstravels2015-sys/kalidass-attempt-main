@@ -52,17 +52,13 @@ function clampAmount(val) {
   return Math.min(500000, n);
 }
 
-function sanitizeTripForDriver(row, officeQrUrl) {
+function sanitizeTripForDriver(row) {
   const payload = row?.data && typeof row.data === 'object' ? row.data : {};
   const meta = extractMetaFromNotes(payload.notes);
 
   const tollCharges = clampAmount(meta.tollCharges ?? payload.tollCharges ?? 0);
+  const permitCharges = clampAmount(meta.permitCharges ?? payload.permitCharges ?? 0);
   const parkingCharges = clampAmount(meta.parkingCharges ?? payload.parkingCharges ?? 0);
-  const legacyExtras = clampAmount(meta.extraCharges ?? payload.extraCharges ?? 0);
-  const hasBreakdown = tollCharges > 0 || parkingCharges > 0 || clampAmount(meta.otherExtras ?? payload.otherExtras ?? 0) > 0;
-  const otherExtras = hasBreakdown
-    ? clampAmount(meta.otherExtras ?? payload.otherExtras ?? 0)
-    : legacyExtras;
 
   const status = String(row.manifest_status || payload.manifestStatus || 'Confirmed').trim();
   const locked = Boolean(meta.driverCloseLocked || payload.driverCloseLocked || status.toLowerCase() === 'completed');
@@ -78,23 +74,19 @@ function sanitizeTripForDriver(row, officeQrUrl) {
     pickupLocation: payload.pickupLocation || '',
     dropLocation: payload.dropLocation || '',
     route: payload.route || '',
-    agreedRate: clampAmount(payload.agreedRate ?? 0),
-    advance: clampAmount(payload.advance ?? 0),
-    tollPolicy: String(meta.tollPolicy || payload.tollPolicy || ''),
+    startKm: Math.max(0, Math.min(9999999, Math.round(Number(meta.startKm ?? payload.startKm ?? 0) || 0))),
+    closeKm: Math.max(0, Math.min(9999999, Math.round(Number(meta.closeKm ?? payload.closeKm ?? 0) || 0))),
+    totalKm: clampAmount(meta.totalKm ?? payload.totalKm ?? 0),
+    startDateTime: String(meta.startDateTime ?? payload.startDateTime ?? ''),
+    closeDateTime: String(meta.closeDateTime ?? payload.closeDateTime ?? ''),
     tollCharges,
+    permitCharges,
     parkingCharges,
-    otherExtras,
-    extraCharges: tollCharges + parkingCharges + otherExtras,
     extraChargesNote: String(meta.extraChargesNote || payload.extraChargesNote || ''),
-    customerFuelAdvance: clampAmount(meta.customerFuelAdvance ?? payload.customerFuelAdvance ?? 0),
-    paymentCollector: (meta.paymentCollector || payload.paymentCollector) === 'Office' ? 'Office' : 'Driver',
-    finalCollected: clampAmount(meta.finalCollected ?? payload.finalCollected ?? 0),
     manifestStatus: status,
-    closedBy: String(meta.closedBy || payload.closedBy || ''),
-    driverCloseLocked: locked,
+    driverReadingSubmitted: Boolean(meta.driverReadingSubmitted || payload.driverReadingSubmitted),
     driverSubmittedAt: String(meta.driverSubmittedAt || payload.driverSubmittedAt || ''),
-    completedAt: String(meta.completedAt || payload.completedAt || ''),
-    officeQrUrl: officeQrUrl || ''
+    driverCloseLocked: locked
   };
 }
 
@@ -237,61 +229,59 @@ export async function onRequestPost({ request, env }) {
     );
   }
 
-  const tollCharges = clampAmount(body.tollCharges);
-  const parkingCharges = clampAmount(body.parkingCharges);
-  const otherExtras = clampAmount(body.otherExtras);
-  const customerFuelAdvance = clampAmount(body.customerFuelAdvance);
-  const extraChargesNote = String(body.extraChargesNote || '').trim().slice(0, 240);
-  const paymentCollector = body.paymentCollector === 'Office' ? 'Office' : 'Driver';
+  const startKm = Math.max(0, Math.min(9999999, Math.round(Number(body.startKm) || 0)));
+  const closeKm = Math.max(0, Math.min(9999999, Math.round(Number(body.closeKm) || 0)));
+  const totalKm = closeKm > startKm ? closeKm - startKm : 0;
+  const startDateTime = String(body.startDateTime || '').trim().slice(0, 60);
+  const closeDateTime = String(body.closeDateTime || '').trim().slice(0, 60);
 
-  const baseFare = clampAmount(payload.agreedRate ?? 0);
-  const bookingAdvance = clampAmount(payload.advance ?? 0);
-  const totalExtras = tollCharges + parkingCharges + otherExtras;
-  const grossCustomerBill = baseFare + totalExtras;
-  const finalCollected = Math.max(0, grossCustomerBill - bookingAdvance - customerFuelAdvance);
+  const tollCharges = clampAmount(body.tollCharges);
+  const permitCharges = clampAmount(body.permitCharges);
+  const parkingCharges = clampAmount(body.parkingCharges);
+  const extraChargesNote = String(body.extraChargesNote || '').trim().slice(0, 240);
   const nowIso = new Date().toISOString();
 
+  // Save driver's raw readings WITHOUT locking or closing the trip — Office verifies & bills.
+  const currentStatus = String(tripRow.manifest_status || payload.manifestStatus || 'On Trip').trim();
+
   const updatedMetaPatch = {
+    startKm,
+    closeKm,
+    totalKm,
+    startDateTime,
+    closeDateTime,
     tollCharges,
+    permitCharges,
     parkingCharges,
-    otherExtras,
-    extraCharges: totalExtras,
-    customerFuelAdvance,
     extraChargesNote,
-    paymentCollector,
-    finalCollected,
     closeToken: storedToken,
-    closedBy: 'driver',
-    driverSubmittedAt: nowIso,
-    driverCloseLocked: true,
-    completedAt: nowIso
+    driverReadingSubmitted: true,
+    driverSubmittedAt: nowIso
   };
 
   const updatedData = {
     ...payload,
     id: tripRow.id || payload.id,
-    manifestStatus: 'Completed',
+    manifestStatus: currentStatus,
+    startKm,
+    closeKm,
+    totalKm,
+    startDateTime,
+    closeDateTime,
     tollCharges,
+    permitCharges,
     parkingCharges,
-    otherExtras,
-    extraCharges: totalExtras,
-    customerFuelAdvance,
     extraChargesNote,
-    paymentCollector,
-    finalCollected,
-    balance: 0,
     closeToken: storedToken,
-    closedBy: 'driver',
+    driverReadingSubmitted: true,
     driverSubmittedAt: nowIso,
-    driverCloseLocked: true,
-    completedAt: nowIso,
     updatedAt: nowIso,
     notes: mergeNotesMeta(payload.notes, updatedMetaPatch)
   };
 
   const rowToUpsert = {
     id: tripRow.id,
-    manifest_status: 'Completed',
+    manifest_status: currentStatus,
     pickup_date: tripRow.pickup_date || updatedData.pickupDate || '',
     customer_name: tripRow.customer_name || updatedData.customerName || 'Customer',
     phone: tripRow.phone || updatedData.phone || '',

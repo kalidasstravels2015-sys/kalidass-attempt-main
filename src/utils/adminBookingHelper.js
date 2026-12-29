@@ -532,8 +532,18 @@ export function encodeTripForSheet(trip) {
   if (trip.tourKey) meta.tourKey = String(trip.tourKey).trim();
   if (Number(trip.extraCharges) > 0) meta.extraCharges = Number(trip.extraCharges);
   if (Number(trip.tollCharges) > 0) meta.tollCharges = Number(trip.tollCharges);
+  if (Number(trip.permitCharges) > 0) meta.permitCharges = Number(trip.permitCharges);
   if (Number(trip.parkingCharges) > 0) meta.parkingCharges = Number(trip.parkingCharges);
   if (Number(trip.otherExtras) > 0) meta.otherExtras = Number(trip.otherExtras);
+  if (Number(trip.startKm) > 0) meta.startKm = Number(trip.startKm);
+  if (Number(trip.closeKm) > 0) meta.closeKm = Number(trip.closeKm);
+  if (Number(trip.totalKm) > 0) meta.totalKm = Number(trip.totalKm);
+  if (trip.startDateTime) meta.startDateTime = String(trip.startDateTime).trim();
+  if (trip.closeDateTime) meta.closeDateTime = String(trip.closeDateTime).trim();
+  if (Number(trip.actualDays) > 0) meta.actualDays = Number(trip.actualDays);
+  if (Number(trip.actualHrs) > 0) meta.actualHrs = Number(trip.actualHrs);
+  if (Number(trip.extraKmCharge) > 0) meta.extraKmCharge = Number(trip.extraKmCharge);
+  if (Number(trip.extraHrCharge) > 0) meta.extraHrCharge = Number(trip.extraHrCharge);
   if (Number(trip.customerFuelAdvance) > 0) meta.customerFuelAdvance = Number(trip.customerFuelAdvance);
   if (Number(trip.officeFuelAdvance) > 0) meta.officeFuelAdvance = Number(trip.officeFuelAdvance);
   if (trip.extraChargesNote) meta.extraChargesNote = String(trip.extraChargesNote).trim();
@@ -543,6 +553,7 @@ export function encodeTripForSheet(trip) {
   if (trip.paymentCollector) meta.paymentCollector = String(trip.paymentCollector).trim();
   if (trip.closeToken) meta.closeToken = String(trip.closeToken).trim();
   if (trip.closedBy) meta.closedBy = String(trip.closedBy).trim();
+  if (trip.driverReadingSubmitted) meta.driverReadingSubmitted = true;
   if (trip.driverSubmittedAt) meta.driverSubmittedAt = String(trip.driverSubmittedAt);
   if (trip.driverCloseLocked) meta.driverCloseLocked = true;
   if (trip.driverSettledOffline || trip.commissionSettled) {
@@ -610,13 +621,22 @@ export function decodeTripFromSheet(row) {
   const agreed = Number(row.agreedRate) || 0;
   const adv = Number(row.advance) || 0;
   const tollCh = Number(meta.tollCharges ?? row.tollCharges ?? 0) || 0;
+  const permitCh = Number(meta.permitCharges ?? row.permitCharges ?? 0) || 0;
   const parkCh = Number(meta.parkingCharges ?? row.parkingCharges ?? 0) || 0;
-  const hasExplicitExtras = tollCh > 0 || parkCh > 0 || Number(meta.otherExtras ?? row.otherExtras ?? 0) > 0;
+  const extraKmCh = Number(meta.extraKmCharge ?? row.extraKmCharge ?? 0) || 0;
+  const extraHrCh = Number(meta.extraHrCharge ?? row.extraHrCharge ?? 0) || 0;
+  const hasExplicitExtras =
+    tollCh > 0 ||
+    permitCh > 0 ||
+    parkCh > 0 ||
+    extraKmCh > 0 ||
+    extraHrCh > 0 ||
+    Number(meta.otherExtras ?? row.otherExtras ?? 0) > 0;
   const otherEx = hasExplicitExtras
     ? Number(meta.otherExtras ?? row.otherExtras ?? 0) || 0
     : Number(meta.extraCharges ?? row.extraCharges ?? 0) || 0;
   const custFuelAdv = Number(meta.customerFuelAdvance ?? row.customerFuelAdvance ?? 0) || 0;
-  const grossBill = agreed + tollCh + parkCh + otherEx;
+  const grossBill = agreed + tollCh + permitCh + parkCh + extraKmCh + extraHrCh + otherEx;
   const computedBalance = status === 'Completed' ? 0 : Math.max(0, grossBill - adv - custFuelAdv);
 
   return {
@@ -659,8 +679,18 @@ export function decodeTripFromSheet(row) {
     commissionPct: '',
     extraCharges: Number(meta.extraCharges ?? row.extraCharges ?? 0) || 0,
     tollCharges: Number(meta.tollCharges ?? row.tollCharges ?? 0) || 0,
+    permitCharges: Number(meta.permitCharges ?? row.permitCharges ?? 0) || 0,
     parkingCharges: Number(meta.parkingCharges ?? row.parkingCharges ?? 0) || 0,
     otherExtras: Number(meta.otherExtras ?? row.otherExtras ?? 0) || 0,
+    startKm: Number(meta.startKm ?? row.startKm ?? 0) || 0,
+    closeKm: Number(meta.closeKm ?? row.closeKm ?? 0) || 0,
+    totalKm: Number(meta.totalKm ?? row.totalKm ?? 0) || 0,
+    startDateTime: String(meta.startDateTime ?? row.startDateTime ?? ''),
+    closeDateTime: String(meta.closeDateTime ?? row.closeDateTime ?? ''),
+    actualDays: Number(meta.actualDays ?? row.actualDays ?? 0) || 0,
+    actualHrs: Number(meta.actualHrs ?? row.actualHrs ?? 0) || 0,
+    extraKmCharge: Number(meta.extraKmCharge ?? row.extraKmCharge ?? 0) || 0,
+    extraHrCharge: Number(meta.extraHrCharge ?? row.extraHrCharge ?? 0) || 0,
     customerFuelAdvance: Number(meta.customerFuelAdvance ?? row.customerFuelAdvance ?? 0) || 0,
     officeFuelAdvance: Number(meta.officeFuelAdvance ?? row.officeFuelAdvance ?? 0) || 0,
     extraChargesNote: String(meta.extraChargesNote || row.extraChargesNote || ''),
@@ -668,6 +698,7 @@ export function decodeTripFromSheet(row) {
     paymentCollector: String(meta.paymentCollector || row.paymentCollector || 'Driver'),
     closeToken: String(meta.closeToken || row.closeToken || ''),
     closedBy: String(meta.closedBy || row.closedBy || ''),
+    driverReadingSubmitted: Boolean(meta.driverReadingSubmitted || row.driverReadingSubmitted),
     driverSubmittedAt: String(meta.driverSubmittedAt || row.driverSubmittedAt || ''),
     driverCloseLocked: Boolean(meta.driverCloseLocked || row.driverCloseLocked),
     driverSettledOffline: Boolean(
@@ -1748,7 +1779,24 @@ export function buildEnhancedDriverDutySlipWA(trip, math = null) {
     lines.push(``);
     lines.push(`*FARE DETAILS*`);
     if (Number(trip.agreedRate) > 0) {
-      if (Number(trip.discountAmount) > 0) {
+      const incKm = Number(trip.includedKm) || 0;
+      const kmRate = Number(trip.extraKmRate) || 0;
+      const bata = Number(trip.driverBata) || 0;
+      const permit = Number(trip.statePermit) || 0;
+      const kmBase = incKm > 0 && kmRate > 0 ? incKm * kmRate : 0;
+      const canItemize = !isLocal && kmBase > 0 && bata > 0 && Number(trip.agreedRate) >= kmBase + bata;
+
+      if (canItemize) {
+        const tp = String(trip.tollPolicy || '').toLowerCase();
+        const estTolls =
+          tp.includes('toll included') || tp.includes('all-inclusive')
+            ? Math.max(0, Number(trip.agreedRate) - kmBase - bata - permit)
+            : 0;
+        lines.push(`Base (${incKm} km × ₹${kmRate}): ₹${kmBase.toLocaleString('en-IN')}`);
+        lines.push(`Driver Bata: ₹${bata.toLocaleString('en-IN')}`);
+        if (estTolls > 0) lines.push(`Tolls: ₹${estTolls.toLocaleString('en-IN')}`);
+        if (permit > 0) lines.push(`Permit: ₹${permit.toLocaleString('en-IN')}`);
+      } else if (Number(trip.discountAmount) > 0) {
         const origFare =
           Number(trip.quotedFare) > Number(trip.agreedRate)
             ? Number(trip.quotedFare)
@@ -1757,8 +1805,15 @@ export function buildEnhancedDriverDutySlipWA(trip, math = null) {
         lines.push(`Offer: -₹${Number(trip.discountAmount).toLocaleString('en-IN')}`);
       }
       lines.push(`*Total Fare: ₹${Number(trip.agreedRate).toLocaleString('en-IN')}*`);
+      if (canItemize) {
+        lines.push(`Extra: ₹${kmRate}/km`);
+        lines.push(`Parking: Actual slip`);
+      } else {
+        lines.push(...termLines);
+      }
+    } else {
+      lines.push(...termLines);
     }
-    lines.push(...termLines);
   }
 
   const noteLines = formatStructuredNoteLines(trip.notes);
@@ -1788,7 +1843,245 @@ export function buildEnhancedDriverDutySlipWA(trip, math = null) {
     lines.push(`Advance: ₹${Number(trip.advance).toLocaleString('en-IN')}`);
   }
   lines.push(`Collect: *${formatAmountWithPolicy(bal, trip.tollPolicy, collector)}*`);
+  lines.push(``);
+  lines.push(`*TRIP CLOSE (REPLY FORMAT)*`);
+  lines.push(`Send Start & Close ODO photo + slips`);
+  lines.push(`St Km:`);
+  lines.push(`Cl Km:`);
+  lines.push(`St Time:`);
+  lines.push(`Cl Time:`);
+  lines.push(`Toll:`);
+  lines.push(`Permit:`);
+  lines.push(`Parking:`);
+  lines.push(``);
   lines.push(`Dispatch: +91 89395 39211`);
+
+  return lines.join('\n');
+}
+
+/**
+ * Parse raw driver WhatsApp closing messages (both standardized 5-line template and free-form text).
+ * Handles spaces/commas inside odometer digits (e.g. "St kms 377 299", "Cl kms : 378 331").
+ */
+export function parseDriverClosingText(rawText = '') {
+  const text = String(rawText || '').trim();
+  if (!text) return {};
+
+  const out = {};
+  const cleanNum = (s) => {
+    const digits = String(s || '').replace(/[^\d]/g, '');
+    return digits ? Number(digits) : 0;
+  };
+
+  // Start Odometer (same-line match only — never bleeds across newlines)
+  const stKmMatch = text.match(
+    /(?:^|\n|\r)[ \t]*(?:st(?:art)?|open(?:ing)?|op)[ \t]*(?:km|kms|odo|reading)?[ \t]*[:=\-]?[ \t]*(\d[\d ,]{2,8})(?=[ \t]*(?:km|kms)?[ \t]*(?:\r|\n|$))/im
+  );
+  if (stKmMatch) {
+    const val = cleanNum(stKmMatch[1]);
+    if (val >= 100 && val <= 9999999) out.startKm = val;
+  }
+
+  // Close Odometer (same-line match only)
+  const clKmMatch = text.match(
+    /(?:^|\n|\r)[ \t]*(?:cl(?:ose|osing)?|end(?:ing)?)[ \t]*(?:km|kms|odo|reading)?[ \t]*[:=\-]?[ \t]*(\d[\d ,]{2,8})(?=[ \t]*(?:km|kms)?[ \t]*(?:\r|\n|$))/im
+  );
+  if (clKmMatch) {
+    const val = cleanNum(clKmMatch[1]);
+    if (val >= 100 && val <= 9999999) out.closeKm = val;
+  }
+
+  // Total Km (computed or explicit)
+  if (out.startKm && out.closeKm && out.closeKm > out.startKm) {
+    out.totalKm = out.closeKm - out.startKm;
+  } else {
+    const totKmMatch = text.match(/(?:^|\n|\r)[ \t]*total[ \t]*(?:km|kms)?[ \t]*[:=\-]?[ \t]*(\d[\d,]{1,6})\b(?![ \t]*days?)/i);
+    if (totKmMatch) out.totalKm = cleanNum(totKmMatch[1]);
+  }
+
+  // Start Date & Time (e.g. "St Time: 26 Dec 05:30 AM" or "St 05:30 am 26.12. 26")
+  const stTimeMatch =
+    text.match(/(?:^|\n|\r)[ \t]*(?:st(?:art)?[ \t]*time|start[ \t]*dt)[ \t]*[:=\-][ \t]*([^\n\r]+)/i) ||
+    text.match(/(?:^|\n|\r)[ \t]*(?:st(?:art)?)[ \t]+(?:am|pm)?[ \t]*(\d{1,2}[:.]\d{2}[ \t]*(?:am|pm)[^\n\r]*)/i);
+  if (stTimeMatch) {
+    const val = stTimeMatch[1].trim().replace(/\s+/g, ' ');
+    if (val && !/^[-–—]$/.test(val)) out.startDateTime = val;
+  }
+
+  // Close Date & Time (e.g. "Cl Time: 28 Dec 05:30 PM" or "Cl pm 05:30pm 28.12.26")
+  const clTimeMatch =
+    text.match(/(?:^|\n|\r)[ \t]*(?:cl(?:ose|osing)?[ \t]*time|end[ \t]*time)[ \t]*[:=\-][ \t]*([^\n\r]+)/i) ||
+    text.match(/(?:^|\n|\r)[ \t]*(?:cl(?:ose|osing)?|end)[ \t]+(?:am|pm)?[ \t]*(\d{1,2}[:.]\d{2}[ \t]*(?:am|pm)[^\n\r]*)/i);
+  if (clTimeMatch) {
+    const val = clTimeMatch[1].trim().replace(/\s+/g, ' ');
+    if (val && !/^[-–—]$/.test(val)) out.closeDateTime = val;
+  }
+
+  // Total Days (e.g. "Total: 3 days")
+  const daysMatch = text.match(/(?:total[ \t]*[:=\-]?[ \t]*)?(\d{1,2})[ \t]*days?\b/i);
+  if (daysMatch) {
+    const d = Number(daysMatch[1]);
+    if (d >= 1 && d <= 31) out.actualDays = d;
+  }
+
+  // Total Hours (e.g. "10 hrs" or "10 hours")
+  const hrsMatch = text.match(/(?:total[ \t]*[:=\-]?[ \t]*)?(\d{1,2}(?:\.\d)?)[ \t]*(?:hrs?|hours?)\b/i);
+  if (hrsMatch) {
+    const h = Math.round(Number(hrsMatch[1]));
+    if (h >= 1 && h <= 48) out.actualHrs = h;
+  }
+
+  // Combined "Toll / Park / Permit: 1015 / 0 / 900" line or separate lines (same-line match only)
+  const comboMatch = text.match(/toll[ \t]*\/[ \t]*park(?:ing)?[ \t]*\/[ \t]*permit[ \t]*[:=\-][ \t]*([^\n\r]+)/i);
+  if (comboMatch) {
+    const parts = comboMatch[1].split(/[\/,|]+/).map((p) => cleanNum(p));
+    if (parts[0] > 0) out.tollCharges = parts[0];
+    if (parts[1] > 0) out.parkingCharges = parts[1];
+    if (parts[2] > 0) out.permitCharges = parts[2];
+  } else {
+    const tollMatch = text.match(/\btolls?\b(?:\s*\([^)]*\))?[ \t]*[:=\-]?[ \t]*₹?[ \t]*(\d[\d,]*)/i);
+    if (tollMatch) out.tollCharges = cleanNum(tollMatch[1]);
+
+    const parkMatch = text.match(/\bpark(?:ing)?\b[ \t]*[:=\-]?[ \t]*₹?[ \t]*(\d[\d,]*)/i);
+    if (parkMatch) out.parkingCharges = cleanNum(parkMatch[1]);
+
+    const permitMatch = text.match(/\bpermit\b(?:\s*\([^)]*\))?[ \t]*[:=\-]?[ \t]*₹?[ \t]*(\d[\d,]*)/i);
+    if (permitMatch) out.permitCharges = cleanNum(permitMatch[1]);
+  }
+
+  const fuelMatch = text.match(/\b(?:fuel|diesel|petrol)\b[^:\n\r]*[:=\-]?[ \t]*₹?[ \t]*(\d[\d,]*)/i);
+  if (fuelMatch) out.customerFuelAdvance = cleanNum(fuelMatch[1]);
+
+  return out;
+}
+
+/**
+ * Step 1 Customer WhatsApp Verification: Clean Start/Close ODO & Time check (≤ 35 chars/line).
+ */
+export function buildCustomerOdoCheckWA(trip, closing = {}) {
+  const unifiedId = normalizeUnifiedTripId(trip.id || trip.quoteRef) || trip.id;
+  const startKm = Number(closing.startKm ?? trip.startKm) || 0;
+  const closeKm = Number(closing.closeKm ?? trip.closeKm) || 0;
+  const totalKm =
+    closeKm > startKm ? closeKm - startKm : Number(closing.totalKm ?? trip.totalKm) || 0;
+  const startDt = String(closing.startDateTime ?? trip.startDateTime ?? '').trim();
+  const closeDt = String(closing.closeDateTime ?? trip.closeDateTime ?? '').trim();
+  const actualDays = Number(closing.actualDays ?? trip.actualDays ?? trip.days) || 0;
+  const actualHrs = Number(closing.actualHrs ?? trip.actualHrs) || 0;
+
+  const lines = [
+    `*KALIDASS TRAVELS — TRIP READING*`,
+    ...(unifiedId ? [`Ref: ${unifiedId}`] : []),
+    ``,
+    ...(startKm > 0 ? [`Start Km: ${startKm.toLocaleString('en-IN')}`] : []),
+    ...(closeKm > 0 ? [`Close Km: ${closeKm.toLocaleString('en-IN')}`] : []),
+    ...(totalKm > 0 ? [`*Total: ${totalKm.toLocaleString('en-IN')} km*`] : []),
+    ...(startDt ? [`Start: ${startDt}`] : []),
+    ...(closeDt ? [`Close: ${closeDt}`] : []),
+    ...(actualHrs > 0
+      ? [`Duration: ${actualHrs} Hrs`]
+      : actualDays > 0
+        ? [`Days: ${actualDays} ${actualDays === 1 ? 'Day' : 'Days'}`]
+        : []),
+    ``,
+    `Please confirm reading.`
+  ];
+  return lines.join('\n');
+}
+
+/**
+ * Step 2 Customer WhatsApp Final Bill — aligned to Quotation / Confirmed / Duty Slip structure:
+ * Header/Ref -> *TRIP* -> *FARE DETAILS* -> *PAYMENT* -> Call (≤ 35 chars/line).
+ */
+export function buildCustomerFinalBillWA(trip, math, closing = {}) {
+  const unifiedId = normalizeUnifiedTripId(trip.id || trip.quoteRef) || trip.id;
+  const routeText = getSanitizedRouteForMessage(trip);
+  const startKm = Number(closing.startKm ?? math.startKm ?? trip.startKm) || 0;
+  const closeKm = Number(closing.closeKm ?? math.closeKm ?? trip.closeKm) || 0;
+  const totalKm = Number(math.actualKm ?? closing.totalKm ?? trip.totalKm) || 0;
+  const startDt = String(closing.startDateTime ?? trip.startDateTime ?? '').trim();
+  const closeDt = String(closing.closeDateTime ?? trip.closeDateTime ?? '').trim();
+
+  const includedKm = Number(math.includedKm ?? trip.includedKm) || 0;
+  const extraKm = Number(math.extraKm) || 0;
+  const extraKmRate = Number(math.extraKmRate ?? trip.extraKmRate) || 0;
+  const extraKmCharge = Number(math.extraKmCharge) || 0;
+  const extraHrs = Number(math.extraHrs) || 0;
+  const extraHrRate = Number(math.extraHrRate ?? trip.extraHrRate) || 0;
+  const extraHrCharge = Number(math.extraHrCharge) || 0;
+
+  const cabLine = trip.vehicleNumber
+    ? `${trip.vehicle || 'Cab'} (${trip.vehicleNumber})`
+    : trip.vehicle || 'Cab';
+
+  const lines = [
+    `*KALIDASS TRAVELS — FINAL BILL*`,
+    ...(unifiedId ? [`Ref: ${unifiedId}`] : []),
+    ``,
+    `*TRIP*`,
+    ...(routeText ? [`Route: ${routeText}`] : []),
+    `Cab: ${cabLine}`,
+    ...(startKm > 0 ? [`Start Km: ${startKm.toLocaleString('en-IN')}`] : []),
+    ...(closeKm > 0 ? [`Close Km: ${closeKm.toLocaleString('en-IN')}`] : []),
+    ...(totalKm > 0 ? [`Total Run: ${totalKm.toLocaleString('en-IN')} km`] : []),
+    ...(startDt ? [`Start: ${startDt}`] : []),
+    ...(closeDt ? [`Close: ${closeDt}`] : []),
+    ``,
+    `*FARE DETAILS*`,
+    ...(math.isItemizedOutstation
+      ? [
+          `Base (${Number(math.billableKm || 0).toLocaleString('en-IN')} km × ₹${extraKmRate}): ₹${Number(math.kmBaseAmount || 0).toLocaleString('en-IN')}`,
+          `Driver Bata: ₹${Number(math.driverBata || 0).toLocaleString('en-IN')}`
+        ]
+      : [
+          includedKm > 0
+            ? `Base (${includedKm} km): ₹${Number(math.baseFare || 0).toLocaleString('en-IN')}`
+            : `Base Fare: ₹${Number(math.baseFare || 0).toLocaleString('en-IN')}`
+        ])
+  ];
+
+  if (!math.isItemizedOutstation && extraKmCharge > 0) {
+    lines.push(
+      `Extra (${extraKm} km × ₹${extraKmRate}): ₹${extraKmCharge.toLocaleString('en-IN')}`
+    );
+  }
+  if (extraHrCharge > 0) {
+    lines.push(
+      `Extra (${extraHrs} hr × ₹${extraHrRate}): ₹${extraHrCharge.toLocaleString('en-IN')}`
+    );
+  }
+  if (Number(math.tollCharges) > 0) {
+    lines.push(`Tolls: ₹${Number(math.tollCharges).toLocaleString('en-IN')}`);
+  }
+  if (Number(math.permitCharges) > 0) {
+    lines.push(`Permit: ₹${Number(math.permitCharges).toLocaleString('en-IN')}`);
+  }
+  if (Number(math.parkingCharges) > 0) {
+    lines.push(`Parking: ₹${Number(math.parkingCharges).toLocaleString('en-IN')}`);
+  }
+  if (Number(math.otherExtras) > 0) {
+    lines.push(`Other: ₹${Number(math.otherExtras).toLocaleString('en-IN')}`);
+  }
+  lines.push(`*Total Fare: ₹${Number(math.grossCustomerBill || 0).toLocaleString('en-IN')}*`);
+
+  lines.push(``);
+  lines.push(`*PAYMENT*`);
+  if (Number(math.bookingAdvance) > 0) {
+    lines.push(`Advance Paid: -₹${Number(math.bookingAdvance).toLocaleString('en-IN')}`);
+  }
+  if (Number(math.customerFuelAdvance) > 0) {
+    lines.push(`Fuel/Cash Paid: -₹${Number(math.customerFuelAdvance).toLocaleString('en-IN')}`);
+  }
+  if (closing.extraChargesNote || trip.extraChargesNote) {
+    lines.push(`Note: ${String(closing.extraChargesNote || trip.extraChargesNote).trim()}`);
+  }
+  if (Number(math.customerBalanceToCollect || 0) > 0) {
+    lines.push(`UPI: saravn.appu@okhdfcbank`);
+    lines.push(`Name: Saravanan K`);
+  }
+  lines.push(`Balance: *₹${Number(math.customerBalanceToCollect || 0).toLocaleString('en-IN')}*`);
+  lines.push(``);
+  lines.push(`Call: +91 89395 39211`);
 
   return lines.join('\n');
 }
@@ -1798,12 +2091,12 @@ export function buildDriverCloseLinkWA(trip, closeUrl) {
   const routeText = formatTripRouteDisplay(trip);
 
   const lines = [
-    `*KALIDASS TRAVELS — CLOSE TRIP LINK*`,
+    `*KALIDASS TRAVELS — SUBMIT READING*`,
     `Ref: ${unifiedId}`,
     `Guest: ${trip.customerName || 'Customer'}`,
     ...(routeText ? [isLocalPackageTrip(trip) ? routeText : `Route: ${routeText}`] : []),
     ``,
-    `Open this link after drop to enter Toll/Parking, collect customer balance, and close the trip:`,
+    `After drop, submit ODO & slips here:`,
     closeUrl,
     ``,
     `Dispatch: +91 89395 39211`
