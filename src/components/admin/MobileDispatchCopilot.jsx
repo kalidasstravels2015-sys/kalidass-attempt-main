@@ -977,7 +977,7 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className="relative w-full h-[calc(100dvh-136px)] sm:h-[calc(100dvh-152px)] min-h-[520px] flex flex-col bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)] rounded-2xl overflow-hidden border border-[var(--md-sys-color-outline-variant)]"
+      className="relative w-full flex-1 min-h-0 h-full flex flex-col bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)] rounded-none md:rounded-2xl overflow-hidden border-0 md:border md:border-[var(--md-sys-color-outline-variant)]"
     >
       {/* Drag-and-Drop Overlay */}
       {isDragging && (
@@ -1007,8 +1007,8 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
         onChange={handleFilesChange}
       />
 
-      {/* Compact M3 Session Toolbar (No duplicate title, badges, or helpline) */}
-      <header className="flex items-center justify-between gap-2 px-3 py-2 bg-[var(--md-sys-color-surface-container-low)] border-b border-[var(--md-sys-color-outline-variant)] shrink-0 z-20">
+      {/* Slim Native Session Bar */}
+      <header className="flex items-center justify-between gap-2 px-3 sm:px-5 py-2 bg-[var(--md-sys-color-surface)] border-b border-[var(--md-sys-color-outline-variant)]/60 shrink-0 z-20">
         <div className="flex items-center gap-2 min-w-0">
           {/* Multi-Thread History Switcher */}
           <div className="relative" ref={historyMenuRef}>
@@ -1016,17 +1016,17 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
               type="button"
               onClick={() => setHistoryOpen((o) => !o)}
               aria-expanded={historyOpen}
-              className="min-h-[34px] px-2.5 py-1 rounded-full bg-[var(--md-sys-color-surface-container)] hover:bg-[var(--md-sys-color-surface-container-high)] border border-[var(--md-sys-color-outline-variant)] text-xs font-semibold text-[var(--md-sys-color-on-surface)] inline-flex items-center gap-1.5 transition cursor-pointer max-w-[210px] sm:max-w-[280px]"
+              className="min-h-[36px] px-3 py-1 rounded-full bg-[var(--md-sys-color-surface-container-low)] hover:bg-[var(--md-sys-color-surface-container)] text-xs font-semibold text-[var(--md-sys-color-on-surface)] inline-flex items-center gap-1.5 transition cursor-pointer max-w-[220px] sm:max-w-[300px]"
               title="Switch recent Co-Pilot sessions"
             >
               <History className="w-3.5 h-3.5 text-[var(--md-sys-color-primary)] shrink-0" />
-              <span className="truncate">{activeThread?.title || 'New Dispatch Chat'}</span>
+              <span className="truncate">{activeThread?.title || 'New Chat'}</span>
               {savedSessionCount > 1 && (
                 <span className="px-1.5 py-0.2 rounded-full bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] text-[10px] font-bold shrink-0">
                   {savedSessionCount}
                 </span>
               )}
-              <ChevronDown className="w-3 h-3 text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
+              <ChevronDown className="w-3.5 h-3.5 text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
             </button>
 
             {historyOpen && (
@@ -1097,11 +1097,11 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
         <button
           type="button"
           onClick={handleNewChat}
-          className="min-h-[34px] px-3 py-1 rounded-full bg-[var(--md-sys-color-surface-container)] hover:bg-[var(--md-sys-color-surface-container-high)] border border-[var(--md-sys-color-outline-variant)] text-xs font-semibold text-[var(--md-sys-color-on-surface)] inline-flex items-center gap-1.5 transition cursor-pointer shrink-0"
+          className="min-h-[36px] px-3.5 py-1 rounded-full bg-[var(--md-sys-color-primary-container)]/75 hover:bg-[var(--md-sys-color-primary-container)] text-xs font-semibold text-[var(--md-sys-color-on-primary-container)] inline-flex items-center gap-1.5 transition cursor-pointer shrink-0"
           title="Start a new customer enquiry thread"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>New Chat</span>
+          <span>New</span>
         </button>
       </header>
 
@@ -1116,7 +1116,7 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
       )}
 
       {/* Main Scrollable Thread */}
-      <main className="flex-1 overflow-y-auto px-3 sm:px-5 py-4 space-y-4 scroll-smooth">
+      <main className="flex-1 min-h-0 overflow-y-auto px-3.5 sm:px-6 py-4 space-y-5 scroll-smooth">
         {messages.length === 0 ? (
           <div className="max-w-2xl mx-auto py-4 sm:py-8 flex flex-col items-center text-center">
             <div className="w-11 h-11 rounded-2xl bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] flex items-center justify-center mb-3">
@@ -1223,22 +1223,32 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
               return (
                 <div
                   key={m.id}
-                  className={`flex items-start gap-2.5 w-full ${isUser ? 'justify-end' : 'justify-start'}`}
+                  className={`flex flex-col w-full ${isUser ? 'items-end' : 'items-start'}`}
                 >
                   {!isUser && (
-                    <div className="w-7 h-7 rounded-full bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] flex items-center justify-center shrink-0 mt-0.5">
-                      <Sparkles className="w-3.5 h-3.5" />
+                    <div className="flex items-center gap-1.5 mb-1.5 px-0.5">
+                      <span className="w-5 h-5 rounded-full bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] flex items-center justify-center shrink-0">
+                        <Sparkles className="w-3 h-3" />
+                      </span>
+                      <span className="text-[11px] font-semibold text-[var(--md-sys-color-on-surface-variant)]">
+                        Co-Pilot
+                      </span>
+                      {m.timestamp && (
+                        <span className="text-[10px] text-[var(--md-sys-color-on-surface-variant)]/70">
+                          • {m.timestamp}
+                        </span>
+                      )}
                     </div>
                   )}
 
-                  <div className={`max-w-[92%] sm:max-w-[84%] ${isUser ? 'ml-auto' : 'flex-1 min-w-0'}`}>
+                  <div className={isUser ? 'max-w-[86%] sm:max-w-[75%]' : 'w-full min-w-0'}>
                     <div
-                      className={`p-3.5 rounded-2xl leading-normal ${
+                      className={`leading-relaxed ${
                         isUser
-                          ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] rounded-tr-xs font-medium text-xs sm:text-sm whitespace-pre-wrap'
+                          ? 'px-4 py-2.5 rounded-3xl rounded-br-md bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] font-medium text-[14px] whitespace-pre-wrap'
                           : m.isError
-                            ? 'bg-[var(--md-sys-color-error-container)]/40 text-[var(--md-sys-color-on-surface)] rounded-tl-xs border border-[var(--md-sys-color-error)]/40'
-                            : 'bg-[var(--md-sys-color-surface-container-low)] text-[var(--md-sys-color-on-surface)] rounded-tl-xs border border-[var(--md-sys-color-outline-variant)]'
+                            ? 'p-3.5 rounded-2xl bg-[var(--md-sys-color-error-container)]/35 text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-error)]/30'
+                            : 'p-3.5 sm:p-4 rounded-2xl bg-[var(--md-sys-color-surface-container-low)] text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-outline-variant)]/60'
                       }`}
                     >
                       {isUser ? (
@@ -1270,10 +1280,10 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
                           {m.content && <div>{m.content}</div>}
                         </div>
                       ) : m.isError ? (
-                        <div className="flex items-center justify-between gap-3 flex-wrap">
-                          <div className="flex items-center gap-2 text-xs font-medium">
-                            <AlertTriangle className="w-4 h-4 text-[var(--md-sys-color-error)] shrink-0" />
-                            <span>{m.content}</span>
+                        <div className="flex items-center justify-between gap-3 flex-wrap min-w-0 max-w-full">
+                          <div className="flex items-start gap-2 text-xs font-medium min-w-0 flex-1">
+                            <AlertTriangle className="w-4 h-4 text-[var(--md-sys-color-error)] shrink-0 mt-0.5" />
+                            <span className="min-w-0 break-words [overflow-wrap:anywhere]">{m.content}</span>
                           </div>
                           <button
                             type="button"
@@ -1556,11 +1566,16 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
 
             {/* Live SSE Tool-Step Progress Bubble */}
             {loading && (
-              <div className="flex items-start gap-2.5 w-full">
-                <div className="w-7 h-7 rounded-full bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] flex items-center justify-center shrink-0 mt-0.5">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <div className="flex flex-col items-start w-full">
+                <div className="flex items-center gap-1.5 mb-1.5 px-0.5">
+                  <span className="w-5 h-5 rounded-full bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] flex items-center justify-center shrink-0">
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  </span>
+                  <span className="text-[11px] font-semibold text-[var(--md-sys-color-on-surface-variant)]">
+                    Co-Pilot is working…
+                  </span>
                 </div>
-                <div className="bg-[var(--md-sys-color-surface-container-low)] border border-[var(--md-sys-color-outline-variant)] px-3.5 py-3 rounded-2xl rounded-tl-xs text-xs space-y-1.5 min-w-[240px] max-w-md">
+                <div className="w-full sm:w-auto sm:min-w-[260px] sm:max-w-md bg-[var(--md-sys-color-surface-container-low)] border border-[var(--md-sys-color-outline-variant)]/60 px-3.5 py-3 rounded-2xl text-xs space-y-1.5">
                   {progressSteps.map((step) => (
                     <div key={step.id} className="flex items-center gap-2">
                       {step.status === 'done' ? (
@@ -1591,11 +1606,12 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
         )}
       </main>
 
-      {/* Pinned M3 Bottom Composer */}
-      <footer className="px-3 py-2.5 sm:px-4 sm:py-3 bg-[var(--md-sys-color-surface-container-low)] border-t border-[var(--md-sys-color-outline-variant)] shrink-0">
+      {/* Pinned Gemini-Style 2-Row Bottom Composer */}
+      <footer className="px-3 sm:px-5 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[var(--md-sys-color-surface)] shrink-0">
+        <div className="max-w-3xl mx-auto">
         {/* Voice Listening Banner */}
         {isRecording && (
-          <div className="mb-2 px-3 py-1.5 rounded-xl bg-[var(--md-sys-color-error-container)]/50 border border-[var(--md-sys-color-error)]/40 flex items-center justify-between text-xs">
+          <div className="mb-2 px-3.5 py-2 rounded-2xl bg-[var(--md-sys-color-error-container)]/50 border border-[var(--md-sys-color-error)]/30 flex items-center justify-between text-xs">
             <span className="font-semibold text-[var(--md-sys-color-on-surface)]">
               Listening… speak trip route or enquiry
             </span>
@@ -1607,7 +1623,7 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
                   setIsRecording(false);
                   if (input.trim()) handleSend(input.trim());
                 }}
-                className="px-2.5 py-0.5 rounded-full bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] text-[11px] font-bold cursor-pointer"
+                className="min-h-[32px] px-3 rounded-full bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] text-xs font-bold cursor-pointer"
               >
                 Send
               </button>
@@ -1617,7 +1633,7 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
                   recognitionRef.current?.stop();
                   setIsRecording(false);
                 }}
-                className="px-2.5 py-0.5 rounded-full bg-[var(--md-sys-color-surface-container)] text-xs font-semibold cursor-pointer"
+                className="min-h-[32px] px-3 rounded-full bg-[var(--md-sys-color-surface-container)] text-xs font-semibold cursor-pointer"
               >
                 Cancel
               </button>
@@ -1627,23 +1643,23 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
 
         {/* Multi-Attachment Preview Strip */}
         {attachments.length > 0 && (
-          <div className="mb-2 p-2 rounded-xl bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)]">
+          <div className="mb-2 p-2.5 rounded-2xl bg-[var(--md-sys-color-surface-container-low)] border border-[var(--md-sys-color-outline-variant)]/70">
             <div className="flex items-center justify-between px-1 mb-1.5">
               <span className="text-[11px] font-bold text-[var(--md-sys-color-on-surface)]">
                 {attachments.length} file{attachments.length > 1 ? 's' : ''} attached
               </span>
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="text-[11px] font-bold text-[var(--md-sys-color-primary)] hover:underline cursor-pointer"
+                  className="text-xs font-bold text-[var(--md-sys-color-primary)] hover:underline cursor-pointer"
                 >
                   + Add
                 </button>
                 <button
                   type="button"
                   onClick={() => setAttachments([])}
-                  className="text-[11px] font-semibold text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-error)] cursor-pointer"
+                  className="text-xs font-semibold text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-error)] cursor-pointer"
                 >
                   Clear
                 </button>
@@ -1654,7 +1670,7 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
               {attachments.map((att) => (
                 <div
                   key={att.id}
-                  className="relative shrink-0 flex items-center gap-2 p-1.5 pr-6 rounded-xl bg-[var(--md-sys-color-surface-container-low)] border border-[var(--md-sys-color-outline-variant)] max-w-[180px]"
+                  className="relative shrink-0 flex items-center gap-2 p-1.5 pr-6 rounded-xl bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)]/70 max-w-[180px]"
                 >
                   {att.isPdf ? (
                     <div className="w-9 h-9 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
@@ -1678,7 +1694,7 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
                   <button
                     type="button"
                     onClick={() => handleRemoveAttachment(att.id)}
-                    className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-error)] hover:text-white flex items-center justify-center transition cursor-pointer"
+                    className="absolute top-1 right-1 w-5 h-5 rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-error)] hover:text-white flex items-center justify-center transition cursor-pointer"
                     aria-label="Remove file"
                   >
                     <X className="w-3 h-3" />
@@ -1697,115 +1713,121 @@ export default function MobileDispatchCopilot({ onPushToDispatch = null } = {}) 
               type="button"
               disabled={loading}
               onClick={() => handleSend(chip.prompt)}
-              className="px-2.5 py-1 rounded-full bg-[var(--md-sys-color-surface)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] text-[var(--md-sys-color-on-surface-variant)] text-[11px] font-semibold whitespace-nowrap transition shrink-0 cursor-pointer border border-[var(--md-sys-color-outline-variant)] disabled:opacity-50"
+              className="min-h-[34px] px-3 py-1 rounded-full bg-[var(--md-sys-color-surface-container)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] text-[var(--md-sys-color-on-surface-variant)] text-xs font-medium whitespace-nowrap transition shrink-0 cursor-pointer disabled:opacity-50"
             >
               {chip.label}
             </button>
           ))}
         </div>
 
-        {/* M3 Capsule Composer */}
+        {/* Modern 2-Row Composer Card (Full-width textarea on top, clean action bar below) */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
             handleSend();
           }}
-          className="flex items-end gap-1 bg-[var(--md-sys-color-surface)] rounded-3xl border border-[var(--md-sys-color-outline-variant)] focus-within:border-[var(--md-sys-color-primary)] focus-within:ring-2 focus-within:ring-[var(--md-sys-color-primary)]/20 transition p-1.5"
+          className="flex flex-col bg-[var(--md-sys-color-surface-container-high)] rounded-[24px] border border-[var(--md-sys-color-outline-variant)]/70 focus-within:border-[var(--md-sys-color-primary)] focus-within:ring-2 focus-within:ring-[var(--md-sys-color-primary)]/15 transition"
         >
-          <label
-            htmlFor="copilot-file-upload"
-            className={`w-9 h-9 rounded-full flex items-center justify-center transition cursor-pointer relative shrink-0 ${
-              attachments.length > 0
-                ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
-                : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container)]'
-            }`}
-            title="Attach photos or PDF tickets"
-          >
-            <Paperclip className="w-4 h-4" />
-            {attachments.length > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] text-[10px] font-bold flex items-center justify-center">
-                {attachments.length}
-              </span>
-            )}
-          </label>
-
-          <button
-            type="button"
-            onClick={handlePasteFromClipboard}
-            className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container)] transition cursor-pointer shrink-0"
-            title="Paste WhatsApp enquiry from clipboard"
-            aria-label="Paste from clipboard"
-          >
-            <ClipboardPaste className="w-4 h-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={toggleRecording}
-            className={`w-9 h-9 rounded-full flex items-center justify-center transition cursor-pointer shrink-0 ${
-              isRecording
-                ? 'bg-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-error)] animate-pulse'
-                : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container)]'
-            }`}
-            title="Voice dictation"
-            aria-label="Voice dictation"
-          >
-            <Mic className="w-4 h-4" />
-          </button>
-
           <textarea
             ref={inputRef}
             rows={1}
             id="copilot-chat-input"
             name="prompt"
-            aria-label="Ask anything, paste itinerary, or attach photos and PDFs"
+            aria-label="Ask Co-Pilot, paste WhatsApp enquiry, or attach photos and PDFs"
             value={input}
             onChange={(e) => {
               setInput(e.target.value);
               e.target.style.height = 'auto';
-              e.target.style.height = `${Math.min(e.target.scrollHeight, 128)}px`;
+              e.target.style.height = `${Math.min(e.target.scrollHeight, 144)}px`;
             }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
+                if (e.nativeEvent?.isComposing || e.keyCode === 229) return;
                 handleSend();
               }
             }}
             placeholder={
               attachments.length > 0
-                ? `Ask about ${attachments.length} attached file(s) or press Send to quote…`
-                : 'Paste WhatsApp enquiry, ask margin/tolls, or attach PDF/photo…'
+                ? `Ask about ${attachments.length} file(s) or tap Send…`
+                : 'Ask Co-Pilot or paste WhatsApp enquiry…'
             }
-            className="flex-1 bg-transparent px-2.5 py-2 text-xs sm:text-sm text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--md-sys-color-on-surface-variant)] focus:outline-none min-w-0 resize-none max-h-32 leading-snug"
+            className="w-full bg-transparent px-4 pt-3 pb-1.5 text-[15px] sm:text-sm text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--md-sys-color-on-surface-variant)]/80 focus:outline-none min-w-0 resize-none max-h-36 leading-snug [field-sizing:content]"
             disabled={loading}
           />
 
-          {loading ? (
-            <button
-              type="button"
-              onClick={handleStopRequest}
-              className="w-9 h-9 rounded-full bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)] hover:opacity-90 flex items-center justify-center transition cursor-pointer shrink-0"
-              title="Stop generation"
-              aria-label="Stop generation"
-            >
-              <Square className="w-3.5 h-3.5 fill-current" />
-            </button>
-          ) : (
-            <button
-              type="submit"
-              disabled={!input.trim() && attachments.length === 0}
-              className={`w-9 h-9 rounded-full flex items-center justify-center transition shrink-0 ${
-                input.trim() || attachments.length > 0
-                  ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] hover:opacity-90 cursor-pointer'
-                  : 'text-[var(--md-sys-color-on-surface-variant)]/40 cursor-not-allowed'
-              }`}
-              title="Send"
-              aria-label="Send"
-            >
-              <Send className="w-4 h-4" />
-            </button>
-          )}
+          <div className="flex items-center justify-between gap-2 px-2 pb-2 pt-0.5">
+            <div className="flex items-center gap-1">
+              <label
+                htmlFor="copilot-file-upload"
+                className={`w-10 h-10 rounded-full flex items-center justify-center transition cursor-pointer relative shrink-0 ${
+                  attachments.length > 0
+                    ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
+                    : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-highest)]'
+                }`}
+                title="Attach photos or PDF tickets"
+              >
+                <Paperclip className="w-[18px] h-[18px]" />
+                {attachments.length > 0 && (
+                  <span className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] text-[10px] font-bold flex items-center justify-center">
+                    {attachments.length}
+                  </span>
+                )}
+              </label>
+
+              <button
+                type="button"
+                onClick={handlePasteFromClipboard}
+                className="w-10 h-10 rounded-full flex items-center justify-center text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-highest)] transition cursor-pointer shrink-0"
+                title="Paste WhatsApp enquiry from clipboard"
+                aria-label="Paste from clipboard"
+              >
+                <ClipboardPaste className="w-[18px] h-[18px]" />
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleRecording}
+                className={`w-10 h-10 rounded-full flex items-center justify-center transition cursor-pointer shrink-0 ${
+                  isRecording
+                    ? 'bg-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-error)] animate-pulse'
+                    : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-highest)]'
+                }`}
+                title="Voice dictation"
+                aria-label="Voice dictation"
+              >
+                <Mic className="w-[18px] h-[18px]" />
+              </button>
+            </div>
+
+            {loading ? (
+              <button
+                type="button"
+                onClick={handleStopRequest}
+                className="w-10 h-10 rounded-full bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)] hover:opacity-90 flex items-center justify-center transition cursor-pointer shrink-0"
+                title="Stop generation"
+                aria-label="Stop generation"
+              >
+                <Square className="w-4 h-4 fill-current" />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={!input.trim() && attachments.length === 0}
+                className={`w-10 h-10 rounded-full flex items-center justify-center transition shrink-0 ${
+                  input.trim() || attachments.length > 0
+                    ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] hover:opacity-90 cursor-pointer shadow-xs'
+                    : 'bg-[var(--md-sys-color-surface-container)] text-[var(--md-sys-color-on-surface-variant)]/40 cursor-not-allowed'
+                }`}
+                title="Send"
+                aria-label="Send"
+              >
+                <Send className="w-[18px] h-[18px]" />
+              </button>
+            )}
+          </div>
         </form>
+        </div>
       </footer>
     </div>
   );

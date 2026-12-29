@@ -1,5 +1,6 @@
 name = "kalidass-attempt-main"
 pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
 
 [vars]
 # Add any environment variables here if needed

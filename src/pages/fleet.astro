@@ -668,6 +668,7 @@ const tariffAliasMap: Record<string, string> = {
   carens: "Kia Carens",
   innova: "Innova",
   crysta: "Innova Crysta",
+  hycross: "Innova Hycross",
   "tempo-12": "12-Seater Luxury Force Tempo",
   "tempo-14": "14-Seater Executive Force Tempo",
   "tempo-17": "17-Seater Executive Force Tempo",
@@ -682,7 +683,7 @@ const nightDrivingWindow = (tariffConfig.policies?.night_window || "10:00 PM to 
   .replace(/\s+to\s+/i, "–");
 
 function getLocalTariff(v: FleetVehicle) {
-  const key = tariffAliasMap[v.id];
+  const key = tariffAliasMap[v.id] || v.bookingSlug;
   const cfg = key ? tariffVehicles[key] : null;
   return {
     local5h: cfg?.local_5hr_pkg ?? 0,

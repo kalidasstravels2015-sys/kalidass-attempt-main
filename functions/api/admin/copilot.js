@@ -33,7 +33,7 @@ function buildPublicPayload(result) {
   };
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   try {
     let body = {};
     try {
@@ -71,41 +71,49 @@ export async function onRequestPost({ request, env }) {
 
     if (wantsStream) {
       const encoder = new TextEncoder();
-      const stream = new ReadableStream({
-        async start(controller) {
-          const send = (eventName, payload) => {
-            try {
-              controller.enqueue(encoder.encode(formatSseFrame(eventName, payload)));
-            } catch (_) {}
-          };
-          try {
-            const result = await runCopilotAgent({
-              message: promptText,
-              history,
-              attachments: allAttachments,
-              lastAudit,
-              quoteSeq,
-              env,
-              onProgress: (evt) => {
-                send(evt.type || 'status', evt);
-              },
-            });
-            if (!result.ok) {
-              send('error', { error: result.error || 'Copilot error', status: result.status || 500 });
-            } else {
-              send('final', buildPublicPayload(result));
-            }
-          } catch (err) {
-            send('error', { error: err?.message || 'Server error', status: 500 });
-          } finally {
-            try {
-              controller.close();
-            } catch (_) {}
-          }
-        },
-      });
+      const { readable, writable } = new TransformStream();
+      const writer = writable.getWriter();
 
-      return new Response(stream, {
+      const streamTask = (async () => {
+        let writeChain = Promise.resolve();
+        const send = (eventName, payload) => {
+          const chunk = encoder.encode(formatSseFrame(eventName, payload));
+          writeChain = writeChain
+            .then(() => writer.write(chunk))
+            .catch(() => {});
+        };
+        try {
+          const result = await runCopilotAgent({
+            message: promptText,
+            history,
+            attachments: allAttachments,
+            lastAudit,
+            quoteSeq,
+            env,
+            onProgress: (evt) => {
+              send(evt.type || 'status', evt);
+            },
+          });
+          if (!result.ok) {
+            send('error', { error: result.error || 'Copilot error', status: result.status || 500 });
+          } else {
+            send('final', buildPublicPayload(result));
+          }
+        } catch (err) {
+          send('error', { error: err?.message || 'Server error', status: 500 });
+        } finally {
+          try {
+            await writeChain;
+            await writer.close();
+          } catch (_) {}
+        }
+      })();
+
+      if (typeof waitUntil === 'function') {
+        waitUntil(streamTask);
+      }
+
+      return new Response(readable, {
         status: 200,
         headers: {
           'Content-Type': 'text/event-stream; charset=utf-8',

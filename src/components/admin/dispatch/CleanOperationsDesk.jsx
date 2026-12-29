@@ -1366,8 +1366,16 @@ export default function CleanOperationsDesk() {
     />
   );
 
+  const isCopilotFullscreen = activeTab === 'copilot';
+
   return (
-    <div className="min-h-[100dvh] bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)] pb-36 md:pb-8 transition-colors duration-150">
+    <div
+      className={
+        isCopilotFullscreen
+          ? 'h-[100dvh] overflow-hidden flex flex-col bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)] transition-colors duration-150'
+          : 'min-h-[100dvh] bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)] pb-36 md:pb-8 transition-colors duration-150'
+      }
+    >
       {/* M3 Snackbar Toast */}
       {toast && (
         <div
@@ -1519,7 +1527,13 @@ export default function CleanOperationsDesk() {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-[1440px] mx-auto p-3 sm:p-5 space-y-3">
+      <main
+        className={
+          isCopilotFullscreen
+            ? 'flex-1 min-h-0 w-full max-w-[1440px] mx-auto p-0 md:p-4 flex flex-col'
+            : 'max-w-[1440px] mx-auto p-3 sm:p-5 space-y-3'
+        }
+      >
         {activeTab === 'calendar' && (
           <Suspense fallback={<LazyFallback label="Loading Vehicle Calendar…" />}>
             <VehicleCalendarView
@@ -2547,8 +2561,8 @@ export default function CleanOperationsDesk() {
         </div>
       )}
 
-      {/* Material Design 3 Standard 56dp FAB (Morphs + to × cleanly in place; hidden on Quote tab so CTA stays unobstructed) */}
-      {activeTab !== 'quotes' && (
+      {/* Material Design 3 Standard 56dp FAB (Morphs + to × cleanly in place; hidden on Quote & Sub-Screens like AI Co-Pilot so composer/CTAs stay unobstructed) */}
+      {activeTab !== 'quotes' && !isSubScreen && (
       <button
         type="button"
         onClick={() => setShowFabMenu((v) => !v)}
@@ -2564,7 +2578,8 @@ export default function CleanOperationsDesk() {
       </button>
       )}
 
-      {/* Official Material Design 3 80dp Navigation Bar (4 primary tabs: Trips | Quote | Calendar | Fleet) */}
+      {/* Official Material Design 3 80dp Navigation Bar (4 primary tabs: Trips | Quote | Calendar | Fleet; hidden on full-screen AI Co-Pilot chat) */}
+      {!isCopilotFullscreen && (
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--md-sys-color-surface-container)] border-t border-[var(--md-sys-color-outline-variant)] grid grid-cols-4 pb-safe">
         {[
           { id: 'dispatch', label: 'Trips', icon: LayoutGrid, badge: tripsBySegment.action.length },
@@ -2607,6 +2622,7 @@ export default function CleanOperationsDesk() {
           );
         })}
       </nav>
+      )}
 
       {/* Lazy Modals (Only mounted & downloaded when opened) */}
       <Suspense fallback={null}>
