@@ -188,7 +188,7 @@ VERIFIED RATE CARD:
      * Tirupati Balaji Temple (135 km): Sedan ₹3,280 | Ertiga ₹4,035 | Innova ₹5,590 | Crysta ₹6,095
      * Mahabalipuram ECR (55 km) / Kanchipuram (75 km): Sedan ₹2,630 | Ertiga ₹3,020 | Innova ₹3,510 | Crysta ₹4,000
      * Tiruvannamalai (195 km): Sedan ₹3,765 | Ertiga ₹4,350 | Innova ₹5,035 | Crysta ₹5,720
-   - Operational Guarantee: 24/7 pickup, live flight radar tracking (zero waiting charges for flight delays), and driver allotted before takeoff from origin airport. ₹500 to lock cab (100% deducted from bill).
+   - Operational Guarantee: 24/7 pickup, arrival timing tracking (zero waiting charges for flight delays), and driver allotted before takeoff from origin airport. ₹500 to lock cab (100% deducted from bill).
 
 6. ACTING DRIVERS FOR PERSONAL CARS:
    - Chennai City Duty:
@@ -312,11 +312,11 @@ function deterministicFallback(userText, pageContext) {
       return base3 + ((days - 3) * extraPerDay);
     };
 
-    const sedanRate = calc(13200, 3500, 6000, 9500);
-    const ertigaRate = calc(15800, 4000, 7500, 11500);
-    const innovaRate = calc(17500, 4000, 8500, 12500);
-    const crystaRate = calc(22500, 6000, 10000, 16000);
-    const tempoRate = calc(27000, 7000, 12500, 19500);
+    const sedanRate = calc(12610, 4000, 4835, 8610);
+    const ertigaRate = calc(15940, 4950, 6325, 10990);
+    const innovaRate = calc(19240, 5700, 8185, 13540);
+    const crystaRate = calc(20740, 6200, 8725, 14540);
+    const tempoRate = calc(27490, 8000, 11395, 19490);
 
     const durText = days === 1 ? '1-Day' : `${days}-Day`;
     const incl = days === 1 
@@ -378,8 +378,8 @@ function deterministicFallback(userText, pageContext) {
         `• **Direct Highway Outstation Corridors (Sedan):**\n` +
         `  - Pondicherry: ₹3,466 | Vellore CMC: ₹2,840 | Tirupati: ₹3,280\n` +
         `  - Mahabalipuram / Kanchipuram: ₹2,630 | Tiruvannamalai: ₹3,765\n\n` +
-        `✈️ **Airport Guarantees:**\n` +
-        `• Live flight radar tracking with **zero waiting charges for delayed flights**.\n` +
+        `• **Airport Guarantees:**\n` +
+        `• Arrival timing tracking with **zero waiting charges for delayed flights**.\n` +
         `• Chauffeur details allotted and sent on WhatsApp **before your flight takes off** from your origin airport!\n` +
         `• ₹500 advance to lock cab (100% deducted from final bill).\n\n` +
         `[👉 Book Chennai Airport Taxi](/services/chennai-airport-taxi/)`,
@@ -609,6 +609,84 @@ function deterministicFallback(userText, pageContext) {
   };
 }
 
+function extractVisibleGeminiText(data) {
+  const parts = data?.candidates?.[0]?.content?.parts;
+  if (!Array.isArray(parts)) return '';
+  const visible = parts
+    .filter((p) => p && typeof p.text === 'string' && !p.thought)
+    .map((p) => p.text)
+    .join('')
+    .trim();
+  if (visible) return visible;
+  return parts
+    .filter((p) => p && typeof p.text === 'string')
+    .map((p) => p.text)
+    .join('')
+    .trim();
+}
+
+function extractFollowupsAndClean(text) {
+  if (!text) return { text: '', followups: [] };
+  let clean = String(text);
+  let followups = [];
+
+  clean = clean.replace(/:::FOLLOWUPS:::([\s\S]*?):::END_FOLLOWUPS:::/g, (_, jsonStr) => {
+    try {
+      const parsed = JSON.parse(jsonStr.trim());
+      if (Array.isArray(parsed)) {
+        followups = parsed.map((item) => String(item || '').trim()).filter(Boolean).slice(0, 4);
+      }
+    } catch (_) {
+      followups = jsonStr
+        .split('\n')
+        .map((l) => l.replace(/^[\s•\-\*"'\[\],]+|["'\[\],]+$/g, '').trim())
+        .filter(Boolean)
+        .slice(0, 4);
+    }
+    return '';
+  });
+
+  const codeBlocks = [];
+  clean = clean
+    .replace(/```[a-zA-Z0-9_-]*\n?([\s\S]*?)```/g, (_, code) => {
+      const idx = codeBlocks.length;
+      codeBlocks.push(code.trim());
+      return `__CODE_BLOCK_${idx}__`;
+    })
+    .replace(/[ \t]*\[\d+(?:[.,]\s*\d+)*\]/g, '')
+    .replace(/[ \t]*\[\d+(?:[.,]\s*\d*)*$/gm, '')
+    .replace(/^#{1,6}\s*(?:\*\*)?([^*\n]+)(?:\*\*)?/gm, '$1')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/`([^`\n]+)`/g, '$1')
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0E}\u{FE0F}\u{200D}]/gu, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\n{3,}/g, '\n\n');
+  codeBlocks.forEach((code, idx) => {
+    clean = clean.replace(`__CODE_BLOCK_${idx}__`, `\n\`\`\`text\n${code}\n\`\`\`\n`);
+  });
+  return {
+    text: clean.split('\n').map((l) => l.trimEnd()).join('\n').trim(),
+    followups,
+  };
+}
+
+function buildSmartFallbackFollowups(userMsg = '', replyText = '') {
+  const q = `${userMsg} ${replyText}`.toLowerCase();
+  if (q.includes('tirupati')) {
+    return ['Compare Ertiga vs Innova', 'Check 2-day Tirupati rate', 'What is included in 1-day?'];
+  }
+  if (q.includes('airport') || q.includes('flight') || q.includes('maa')) {
+    return ['Compare Sedan vs Ertiga', 'Waiting charges for flight delay?', 'Outstation drop from Airport'];
+  }
+  if (q.includes('navagraha') || q.includes('kumbakonam') || q.includes('temple')) {
+    return ['Show day-by-day temple plan', 'Compare Ertiga vs Tempo 12S', 'Senior-citizen comfort tips'];
+  }
+  if (q.includes('local') || q.includes('hourly')) {
+    return ['Check 8hr/80km vs 12hr/120km', 'Extra km & hour charges', 'Compare Sedan vs Ertiga'];
+  }
+  return ['Compare Sedan, Ertiga & Crysta', 'Check tolls & state permit rules', 'Plan a multi-day itinerary'];
+}
+
 export async function onRequestPost({ request, env }) {
   try {
     let body = {};
@@ -663,8 +741,10 @@ export async function onRequestPost({ request, env }) {
 
     const pageContext = body.pageContext || null;
 
-    // Check for Gemini API Key in Cloudflare env or process.env
-    const apiKey = (env && env.GEMINI_API_KEY) || (typeof process !== 'undefined' && process.env && process.env.GEMINI_API_KEY);
+    // Check for Gemini API Key in Cloudflare env or process.env (with PUBLIC_GEMINI_API_KEY fallback)
+    const apiKey =
+      (env && (env.GEMINI_API_KEY || env.PUBLIC_GEMINI_API_KEY)) ||
+      (typeof process !== 'undefined' && process.env && (process.env.GEMINI_API_KEY || process.env.PUBLIC_GEMINI_API_KEY));
 
     // 0. Unified Google Routes + Self-Validating Pricing Core
     try {
@@ -696,10 +776,12 @@ export async function onRequestPost({ request, env }) {
     if (!apiKey) {
       // Deterministic instant response fallback with pageContext
       const fallbackResult = deterministicFallback(lastUserMessage, pageContext);
-      logToWebhook(fallbackResult.reply, 'cloudflare_deterministic');
+      const { text: cleanFallback } = extractFollowupsAndClean(fallbackResult.reply);
+      logToWebhook(cleanFallback, 'cloudflare_deterministic');
       return new Response(JSON.stringify({
         success: true,
-        reply: fallbackResult.reply,
+        reply: cleanFallback,
+        followups: buildSmartFallbackFollowups(lastUserMessage, cleanFallback),
         actionSuggestion: fallbackResult.actionSuggestion,
         source: 'local_deterministic'
       }), {
@@ -755,29 +837,37 @@ export async function onRequestPost({ request, env }) {
     };
 
     let candidateText = '';
-    for (const model of ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest']) {
+    for (const model of ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest']) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 20000);
       try {
         const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
         const geminiRes = await fetch(geminiUrl, {
           method: 'POST',
+          signal: controller.signal,
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(geminiPayload)
         });
 
         if (geminiRes.ok) {
           const geminiData = await geminiRes.json();
-          candidateText = geminiData.candidates?.[0]?.content?.parts?.[0]?.text;
+          candidateText = extractVisibleGeminiText(geminiData);
           if (candidateText) break;
         }
-      } catch (_) {}
+      } catch (_) {
+      } finally {
+        clearTimeout(timer);
+      }
     }
 
     if (!candidateText) {
       // Graceful fallback to deterministic engine on API error
       const fallbackResult = deterministicFallback(lastUserMessage, pageContext);
+      const { text: cleanFallback } = extractFollowupsAndClean(fallbackResult.reply);
       return new Response(JSON.stringify({
         success: true,
-        reply: fallbackResult.reply,
+        reply: cleanFallback,
+        followups: buildSmartFallbackFollowups(lastUserMessage, cleanFallback),
         actionSuggestion: fallbackResult.actionSuggestion,
         source: 'local_fallback'
       }), {
@@ -786,29 +876,14 @@ export async function onRequestPost({ request, env }) {
       });
     }
 
-    const rawReply = candidateText || deterministicFallback(lastUserMessage, pageContext).reply;
-    const codeBlocks = [];
-    let cleanedReply = String(rawReply)
-      .replace(/```[a-zA-Z0-9_-]*\n?([\s\S]*?)```/g, (_, code) => {
-        const idx = codeBlocks.length;
-        codeBlocks.push(code.trim());
-        return `__CODE_BLOCK_${idx}__`;
-      })
-      .replace(/^#{1,6}\s*(?:\*\*)?([^*\n]+)(?:\*\*)?/gm, '$1')
-      .replace(/^#{1,6}\s+/gm, '')
-      .replace(/`([^`\n]+)`/g, '$1')
-      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0E}\u{FE0F}\u{200D}]/gu, '')
-      .replace(/[ \t]{2,}/g, ' ')
-      .replace(/\n{3,}/g, '\n\n');
-    codeBlocks.forEach((code, idx) => {
-      cleanedReply = cleanedReply.replace(`__CODE_BLOCK_${idx}__`, `\n\`\`\`text\n${code}\n\`\`\`\n`);
-    });
-    const reply = cleanedReply.split('\n').map(l => l.trimEnd()).join('\n').trim();
-    logToWebhook(reply, candidateText ? 'gemini' : 'gemini_fallback');
+    const { text: reply, followups } = extractFollowupsAndClean(candidateText);
+    const finalFollowups = followups.length > 0 ? followups : buildSmartFallbackFollowups(lastUserMessage, reply);
+    logToWebhook(reply, 'gemini');
 
     return new Response(JSON.stringify({
       success: true,
       reply,
+      followups: finalFollowups,
       source: 'gemini'
     }), {
       status: 200,

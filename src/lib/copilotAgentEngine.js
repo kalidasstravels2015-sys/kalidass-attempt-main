@@ -37,6 +37,117 @@ const MAX_OUTPUT_TOKENS = 16384;
 const OFFICE_QR_RECORD_ID = '__KT_OFFICE_QR__';
 const QUOTE_VAULT_RECORD_ID = '__KT_QUOTE_VAULT__';
 
+const CHENNAI_DIESEL_PRICE_INR = 93.5;
+const TARGET_MARGIN_MIN_PCT = 25;
+
+let lastCopilotQuoteDate = '';
+let lastCopilotQuoteSeq = 0;
+
+export function nextCopilotQuoteRef(dateCode = getFormattedDateCode(), requestedSeq = 0) {
+  if (dateCode !== lastCopilotQuoteDate) {
+    lastCopilotQuoteDate = dateCode;
+    lastCopilotQuoteSeq = 0;
+  }
+  const reqNum = Number(requestedSeq);
+  if (Number.isFinite(reqNum) && reqNum > lastCopilotQuoteSeq) {
+    lastCopilotQuoteSeq = Math.floor(reqNum);
+  } else {
+    lastCopilotQuoteSeq += 1;
+  }
+  return formatWhatsAppRefId(`Q-${dateCode}-${lastCopilotQuoteSeq}`);
+}
+
+const TOOL_PROGRESS_LABELS = {
+  compute_route_and_tolls: 'Checking Google Routes & NHAI Tolls',
+  calculate_verified_quote: 'Calculating Verified Quote',
+  check_state_permit: 'Auditing Parivahan State Permits',
+  calculate_trip_margin: 'Computing COGS & Gross Margin',
+  lookup_tariff_and_packages: 'Looking Up Master Tariff SSOT',
+  lookup_dispatch_data: 'Querying Live Dispatch DB',
+  web_search: 'Running Live Web Search',
+};
+
+export function getVehicleKmpl(vehicleKey = '', category = '') {
+  const low = String(vehicleKey || '').toLowerCase();
+  if (low.includes('urbania')) return 9;
+  if (low.includes('mini bus') || low.includes('26')) return 6;
+  if (low.includes('20') || low.includes('17')) return 8;
+  if (low.includes('tempo') || low.includes('14') || low.includes('12')) return 9;
+  if (low.includes('hycross') || low.includes('crysta') || low.includes('innova')) return 11;
+  if (low.includes('carens')) return 13;
+  if (low.includes('ertiga')) return 14;
+  if (low.includes('dzire') || low.includes('etios') || low.includes('sedan')) return 17;
+
+  const cat = String(category || '').toLowerCase();
+  if (cat === 'coach') return 8;
+  if (cat === 'tempo') return 9;
+  if (cat === 'muv') return 11;
+  if (cat === 'suv') return 14;
+  return 17;
+}
+
+export function computeTripMarginCogs({
+  vehicleKey = 'Swift Dzire',
+  displayName = '',
+  category = '',
+  actualKm = 0,
+  billedKm = 0,
+  days = 1,
+  totalFare = 0,
+  gstAmount = 0,
+  driverBata = 0,
+  estimatedToll = 0,
+  permitTotal = 0,
+  discount = 0,
+} = {}) {
+  const kmForFuel = Number(actualKm) > 0 ? Number(actualKm) : Number(billedKm) || 0;
+  const fuelBasis = Number(actualKm) > 0 ? 'actual_km' : 'billed_km';
+  const kmpl = getVehicleKmpl(vehicleKey, category);
+  const fuelLiters = kmForFuel > 0 ? +(kmForFuel / kmpl).toFixed(1) : 0;
+  const fuelCost = Math.round(fuelLiters * CHENNAI_DIESEL_PRICE_INR);
+  const bata = Math.max(0, Math.round(Number(driverBata) || 0));
+  const tolls = Math.max(0, Math.round(Number(estimatedToll) || 0));
+  const permits = Math.max(0, Math.round(Number(permitTotal) || 0));
+  const directCogs = fuelCost + bata + tolls + permits;
+  const netRevenue = Math.max(0, Math.round(Number(totalFare) || 0) - Math.round(Number(gstAmount) || 0));
+  const grossProfit = netRevenue - directCogs;
+  const grossMarginPct = netRevenue > 0 ? +((grossProfit / netRevenue) * 100).toFixed(1) : 0;
+  const floorPrice25Pct = Math.ceil(directCogs / 0.75);
+  const idealPrice30Pct = Math.ceil(directCogs / 0.70);
+  const maxSafeDiscount = Math.max(0, netRevenue - floorPrice25Pct);
+  const status =
+    grossMarginPct >= TARGET_MARGIN_MIN_PCT
+      ? 'HEALTHY'
+      : grossMarginPct >= 18
+        ? 'TIGHT'
+        : 'LOW_MARGIN';
+
+  return {
+    vehicleKey,
+    displayName: displayName || vehicleKey,
+    days: Math.max(1, Math.round(Number(days) || 1)),
+    dieselRatePerLiter: CHENNAI_DIESEL_PRICE_INR,
+    kmpl,
+    kmForFuel,
+    fuelBasis,
+    fuelLiters,
+    fuelCost,
+    driverBata: bata,
+    tollsCost: tolls,
+    permitsCost: permits,
+    directCogs,
+    netRevenue,
+    discountApplied: Math.max(0, Math.round(Number(discount) || 0)),
+    grossProfit,
+    grossMarginPct,
+    targetMarginPct: '25–30%',
+    floorPrice25Pct,
+    idealPrice30Pct,
+    maxSafeDiscount,
+    status,
+  };
+}
+
 // ============================================================================
 // GEMINI FUNCTION-CALLING TOOL DECLARATIONS
 // ============================================================================
@@ -173,6 +284,53 @@ export const COPILOT_TOOL_DECLARATIONS = [
         },
       },
       required: ['states', 'vehicle'],
+    },
+  },
+  {
+    name: 'calculate_trip_margin',
+    description:
+      'Computes internal Direct COGS (Chennai diesel @ ₹93.50/L by fleet kmpl + Driver Bata + FASTag Tolls + Parivahan Permits), Net Profit, Gross Margin %, 25% Floor Price, and Safe Discount Room. ALWAYS call this when operator asks "check margin", "floor price", "profit", or "discount room". NEVER expose internal COGS/margin figures in customer-facing WhatsApp quotes.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        vehicle: {
+          type: 'STRING',
+          description: 'Vehicle name (e.g. "Maruti Ertiga", "14-Seater Tempo", "Innova Crysta").',
+        },
+        actualKm: {
+          type: 'NUMBER',
+          description: 'Actual driving km (from Google Routes or last audit).',
+        },
+        billedKm: {
+          type: 'NUMBER',
+          description: 'Billed km (after minimum daily km slab).',
+        },
+        days: {
+          type: 'INTEGER',
+          description: 'Total calendar days (default 1).',
+        },
+        quotedTotal: {
+          type: 'NUMBER',
+          description: 'Total fare quoted to customer (excluding GST, or pass gstAmount).',
+        },
+        driverBata: {
+          type: 'NUMBER',
+          description: 'Total driver bata for the trip.',
+        },
+        estimatedToll: {
+          type: 'NUMBER',
+          description: 'Estimated FASTag tolls included in quotedTotal (0 if tolls extra).',
+        },
+        permitTotal: {
+          type: 'NUMBER',
+          description: 'State permit tax included in quotedTotal (0 if permits extra).',
+        },
+        proposedDiscount: {
+          type: 'NUMBER',
+          description: 'Optional rupee discount the operator is considering.',
+        },
+      },
+      required: ['vehicle', 'quotedTotal'],
     },
   },
   {
@@ -731,25 +889,32 @@ async function executeCalculateVerifiedQuote(args, ctx) {
     };
   });
 
-  const primaryTotal = getDisplayTotal(primary);
-  ctx.bookingMeta = {
-    vehicle: primary.vehicle.key,
-    tripCategory:
-      primary.mode === 'local'
-        ? 'Local Hourly Package'
-        : primary.tripType === 'oneway'
-          ? 'Outstation One-Way Drop'
-          : 'Outstation Round Trip',
-    pickupLocation: primary.origin,
-    dropLocation: primary.stops?.[primary.stops.length - 1] || primary.origin,
-    route: primary.routeText,
-    pickupTime: pickupTime || '',
-    travelDates: travelDates || '',
-    days: primary.days,
-    option1Fare: primaryTotal,
-    option2Fare: primaryTotal,
-    notes: `${primary.days}D ${primary.billedKm}km ${primary.vehicle.key}${primary.permitTotal ? `, Permit ₹${primary.permitTotal}` : ''}${primary.estimatedToll ? `, Tolls ₹${primary.estimatedToll}` : ''}`,
+  const buildBookingMeta = (q) => {
+    const total = getDisplayTotal(q);
+    return {
+      vehicle: q.vehicle.key,
+      displayName: q.vehicle.displayName,
+      tripCategory:
+        q.mode === 'local'
+          ? 'Local Hourly Package'
+          : q.tripType === 'oneway'
+            ? 'Outstation One-Way Drop'
+            : 'Outstation Round Trip',
+      pickupLocation: q.origin,
+      dropLocation: q.stops?.[q.stops.length - 1] || q.origin,
+      route: q.routeText,
+      pickupTime: pickupTime || '',
+      travelDates: travelDates || '',
+      days: q.days,
+      option1Fare: total,
+      option2Fare: total,
+      notes: `${q.days}D ${q.billedKm}km ${q.vehicle.key}${q.permitTotal ? `, Permit ₹${q.permitTotal}` : ''}${q.estimatedToll ? `, Tolls ₹${q.estimatedToll}` : ''}`,
+    };
   };
+
+  ctx.bookingOptions = computedQuotes.map(buildBookingMeta);
+  ctx.bookingMeta = ctx.bookingOptions[0] || null;
+  ctx.audit.bookingOptions = ctx.bookingOptions;
 
   return {
     ok: true,
@@ -761,6 +926,44 @@ async function executeCalculateVerifiedQuote(args, ctx) {
     permits: ctx.audit.permits,
     quotes: ctx.audit.quotes,
     canonicalWhatsAppQuote,
+  };
+}
+
+function executeCalculateTripMargin(args, ctx) {
+  const vehicle = resolveVehicle(args?.vehicle || 'Swift Dzire', null, ctx.tariff);
+  const days = Math.max(1, Math.round(Number(args?.days) || 1));
+  const proposedDiscount = Math.max(0, Math.round(Number(args?.proposedDiscount) || 0));
+  const quotedTotal = Math.max(0, Math.round(Number(args?.quotedTotal) || 0));
+  const effectiveTotal = Math.max(0, quotedTotal - proposedDiscount);
+  const driverBata =
+    args?.driverBata !== undefined && args?.driverBata !== null
+      ? Math.max(0, Math.round(Number(args.driverBata)))
+      : (vehicle.driverBata || 500) * days;
+
+  const result = computeTripMarginCogs({
+    vehicleKey: vehicle.key,
+    displayName: vehicle.displayName,
+    category: vehicle.category,
+    actualKm: Number(args?.actualKm) || 0,
+    billedKm: Number(args?.billedKm) || Number(args?.actualKm) || vehicle.minKmPerDay * days,
+    days,
+    totalFare: effectiveTotal,
+    gstAmount: 0,
+    driverBata,
+    estimatedToll: Number(args?.estimatedToll) || 0,
+    permitTotal: Number(args?.permitTotal) || 0,
+    discount: proposedDiscount,
+  });
+
+  if (!Array.isArray(ctx.audit.margin)) ctx.audit.margin = [];
+  const existingIdx = ctx.audit.margin.findIndex((m) => m.vehicleKey === result.vehicleKey);
+  if (existingIdx >= 0) ctx.audit.margin[existingIdx] = result;
+  else ctx.audit.margin.push(result);
+
+  return {
+    ok: true,
+    internalOnlyWarning: 'INTERNAL OPERATOR METRIC — NEVER share COGS, fuel cost, or profit margin with the customer.',
+    ...result,
   };
 }
 
@@ -958,6 +1161,9 @@ async function dispatchToolCall(name, args, ctx) {
     if (name === 'check_state_permit') {
       return executeCheckStatePermit(args, ctx);
     }
+    if (name === 'calculate_trip_margin') {
+      return executeCalculateTripMargin(args, ctx);
+    }
     if (name === 'lookup_tariff_and_packages') {
       return executeLookupTariffAndPackages(args, ctx);
     }
@@ -1107,7 +1313,17 @@ export async function runCopilotAgent({
   googleRoutesApiKey = '',
   env = null,
   tariff = tariffConfig,
+  quoteSeq = 0,
+  onProgress = null,
 } = {}) {
+  const emitProgress = (event) => {
+    if (typeof onProgress === 'function') {
+      try {
+        onProgress(event);
+      } catch (_) {}
+    }
+  };
+
   const promptText = String(message || '').trim();
   const cleanAttachments = Array.isArray(attachments) ? attachments.filter((a) => a && a.data) : [];
 
@@ -1119,10 +1335,11 @@ export async function runCopilotAgent({
     };
   }
 
-  const resolvedGeminiKey = geminiApiKey || getEnvVal(env, 'GEMINI_API_KEY');
+  const resolvedGeminiKey =
+    geminiApiKey || getEnvVal(env, 'GEMINI_API_KEY') || getEnvVal(env, 'PUBLIC_GEMINI_API_KEY');
   const resolvedRoutesKey = googleRoutesApiKey || getGoogleRoutesApiKey(env);
   const dateCode = getFormattedDateCode();
-  const quoteRef = formatWhatsAppRefId(`Q-${dateCode}-1`);
+  const quoteRef = nextCopilotQuoteRef(dateCode, quoteSeq);
 
   const baseContents = buildConversationContents({
     history,
@@ -1135,7 +1352,17 @@ export async function runCopilotAgent({
 
   // 1. Primary Path: Agentic Gemini Function Calling Loop (Flagship Reasoning Model FIRST!)
   if (resolvedGeminiKey) {
-    for (const model of COPILOT_CANDIDATE_MODELS) {
+    for (let mIdx = 0; mIdx < COPILOT_CANDIDATE_MODELS.length; mIdx++) {
+      const model = COPILOT_CANDIDATE_MODELS[mIdx];
+      emitProgress({
+        type: 'status',
+        step: mIdx === 0 ? 'thinking' : 'fallback',
+        model,
+        detail:
+          mIdx === 0
+            ? `Reasoning with ${formatModelDisplayName(model)}...`
+            : `Switching to ${formatModelDisplayName(model)}...`,
+      });
       const ctx = {
         rawUserMessage: promptText,
         quoteRef,
@@ -1147,6 +1374,7 @@ export async function runCopilotAgent({
         toolsUsed: [],
         grounding: null,
         bookingMeta: null,
+        bookingOptions: [],
         audit: {
           model,
           modelLabel: formatModelDisplayName(model),
@@ -1154,9 +1382,11 @@ export async function runCopilotAgent({
           route: null,
           tolls: null,
           permits: null,
+          margin: [],
           validation: null,
           warnings: [],
           quotes: [],
+          bookingOptions: [],
         },
       };
 
@@ -1207,7 +1437,37 @@ export async function runCopilotAgent({
             functionCalls.map(async (fcPart) => {
               const fnName = fcPart.functionCall.name;
               const fnArgs = fcPart.functionCall.args || {};
+              const toolLabel = TOOL_PROGRESS_LABELS[fnName] || fnName;
+              emitProgress({
+                type: 'tool_start',
+                tool: fnName,
+                label: toolLabel,
+              });
               const resultObj = await dispatchToolCall(fnName, fnArgs, ctx);
+              let summary = '';
+              if (fnName === 'calculate_verified_quote' && resultObj?.ok) {
+                const km = resultObj.route?.actualKm ? `${resultObj.route.actualKm} km` : 'Local';
+                const q0 = resultObj.quotes?.[0];
+                summary = [
+                  km,
+                  q0?.totalFare ? `₹${Number(q0.totalFare).toLocaleString('en-IN')}` : '',
+                ]
+                  .filter(Boolean)
+                  .join(' • ');
+              } else if (fnName === 'compute_route_and_tolls' && resultObj?.ok) {
+                summary = `${resultObj.totalKm} km • ${resultObj.tollSummary?.totalCrossings || 0} plazas (₹${resultObj.tollSummary?.exactToll || 0})`;
+              } else if (fnName === 'check_state_permit' && resultObj?.ok) {
+                summary = `₹${Number(resultObj.totalPermit || 0).toLocaleString('en-IN')}`;
+              } else if (fnName === 'calculate_trip_margin' && resultObj?.ok) {
+                summary = `${resultObj.grossMarginPct}% margin (${resultObj.status})`;
+              }
+              emitProgress({
+                type: 'tool_done',
+                tool: fnName,
+                label: toolLabel,
+                ok: Boolean(resultObj?.ok),
+                summary,
+              });
               return {
                 functionResponse: {
                   name: fnName,
@@ -1216,6 +1476,13 @@ export async function runCopilotAgent({
               };
             })
           );
+
+          emitProgress({
+            type: 'status',
+            step: 'composing',
+            model,
+            detail: `Formatting verified response with ${formatModelDisplayName(model)}...`,
+          });
 
           contents.push({
             role: 'user',
@@ -1280,6 +1547,7 @@ export async function runCopilotAgent({
           modelLabel: formatModelDisplayName(model),
           toolsUsed: ctx.audit.toolsUsed,
           bookingMeta,
+          bookingOptions: ctx.bookingOptions || (bookingMeta ? [bookingMeta] : []),
           quotes: ctx.audit.quotes,
           validation: ctx.audit.validation,
           audit: ctx.audit,
@@ -1359,6 +1627,7 @@ export async function runCopilotAgent({
               }
             : null,
           validation: result.validation,
+          margin: [],
           warnings: [
             ...(result.validation?.warnings || []),
             'Gemini AI unavailable — generated via verified Google Routes Pricing Core.',
@@ -1427,5 +1696,7 @@ export const __testTools = {
   executeComputeRouteAndTolls,
   executeCalculateVerifiedQuote,
   executeCheckStatePermit,
+  executeCalculateTripMargin,
   executeLookupTariffAndPackages,
+  computeTripMarginCogs,
 };

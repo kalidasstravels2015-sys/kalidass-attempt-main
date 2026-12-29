@@ -1,6 +1,8 @@
 // Astro Dev/SSR API: /api/admin/copilot
 // Shares the exact same Agentic Tool-Calling Co-Pilot Engine as Cloudflare Pages Function
-// Powered by copilotAgentEngine.js -> pricingCore.js (Google Routes v2 IN_FASTAG, NHAI Tolls, Parivahan Permits, Supabase Dispatch)
+// Powered by copilotAgentEngine.js -> pricingCore.js (Google Routes v2 IN_FASTAG, NHAI Tolls, Parivahan Permits, Margin/COGS, Supabase Dispatch)
+// Supports content-negotiated SSE streaming (Accept: text/event-stream or body.stream=true)
+// and standard JSON responses.
 
 import type { APIRoute } from 'astro';
 import fs from 'node:fs';
@@ -23,6 +25,10 @@ function getEnvKey(name: string): string {
   return '';
 }
 
+function formatSseFrame(eventName: string, data: unknown): string {
+  return `event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`;
+}
+
 export interface CopilotAttachment {
   mimeType: string;
   data: string;
@@ -36,7 +42,9 @@ export interface CopilotQueryParams {
   images?: CopilotAttachment[];
   files?: CopilotAttachment[];
   lastAudit?: Record<string, any> | null;
+  quoteSeq?: number;
   phone?: string;
+  onProgress?: (event: Record<string, any>) => void;
 }
 
 export async function processCopilotQuery(params: CopilotQueryParams) {
@@ -56,8 +64,10 @@ export async function processCopilotQuery(params: CopilotQueryParams) {
   const phoneMatch = promptText.match(/(?:\+91[\s-]?)?[6-9]\d{9}/);
   const detectedPhone = phoneMatch ? phoneMatch[0].replace(/[\s-]/g, '') : (params.phone || '');
 
+  const geminiKey = getEnvKey('GEMINI_API_KEY') || getEnvKey('PUBLIC_GEMINI_API_KEY');
   const envObj = {
-    GEMINI_API_KEY: getEnvKey('GEMINI_API_KEY'),
+    GEMINI_API_KEY: geminiKey,
+    PUBLIC_GEMINI_API_KEY: getEnvKey('PUBLIC_GEMINI_API_KEY'),
     GOOGLE_ROUTES_API_KEY: getEnvKey('GOOGLE_ROUTES_API_KEY'),
     SUPABASE_URL: getEnvKey('SUPABASE_URL') || getEnvKey('PUBLIC_SUPABASE_URL'),
     SUPABASE_SERVICE_ROLE_KEY: getEnvKey('SUPABASE_SERVICE_ROLE_KEY'),
@@ -69,10 +79,12 @@ export async function processCopilotQuery(params: CopilotQueryParams) {
     history,
     attachments: allAttachments,
     lastAudit: params.lastAudit || null,
+    quoteSeq: Number(params.quoteSeq) || 0,
     geminiApiKey: envObj.GEMINI_API_KEY,
     googleRoutesApiKey: envObj.GOOGLE_ROUTES_API_KEY,
     env: envObj,
     tariff: tariffConfig,
+    onProgress: params.onProgress || null,
   });
 
   if (!result.ok) {
@@ -105,6 +117,7 @@ export async function processCopilotQuery(params: CopilotQueryParams) {
     modelLabel: result.modelLabel,
     toolsUsed: result.toolsUsed || [],
     bookingMeta: result.bookingMeta || null,
+    bookingOptions: result.bookingOptions || (result.bookingMeta ? [result.bookingMeta] : []),
     quotes: result.quotes || [],
     validation: result.validation || null,
     audit: result.audit || null,
@@ -119,6 +132,53 @@ export async function processCopilotQuery(params: CopilotQueryParams) {
 export const POST: APIRoute = async ({ request }) => {
   try {
     const body = await request.json();
+    const acceptHeader = String(request.headers.get('accept') || '').toLowerCase();
+    const wantsStream = Boolean(body.stream) || acceptHeader.includes('text/event-stream');
+
+    if (wantsStream) {
+      const encoder = new TextEncoder();
+      const stream = new ReadableStream({
+        async start(controller) {
+          const send = (eventName: string, payload: unknown) => {
+            try {
+              controller.enqueue(encoder.encode(formatSseFrame(eventName, payload)));
+            } catch (_) {}
+          };
+          try {
+            const result = await processCopilotQuery({
+              message: body.message,
+              history: body.history,
+              image: body.image,
+              images: body.images,
+              files: body.files,
+              lastAudit: body.lastAudit || null,
+              quoteSeq: Number(body.quoteSeq) || 0,
+              phone: body.phone,
+              onProgress: (evt) => {
+                send(evt.type || 'status', evt);
+              },
+            });
+            send('final', result);
+          } catch (err: any) {
+            send('error', { error: err?.message || 'Server error', status: 500 });
+          } finally {
+            try {
+              controller.close();
+            } catch (_) {}
+          }
+        },
+      });
+
+      return new Response(stream, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'no-cache, no-transform',
+          Connection: 'keep-alive',
+        },
+      });
+    }
+
     const result = await processCopilotQuery({
       message: body.message,
       history: body.history,
@@ -126,6 +186,7 @@ export const POST: APIRoute = async ({ request }) => {
       images: body.images,
       files: body.files,
       lastAudit: body.lastAudit || null,
+      quoteSeq: Number(body.quoteSeq) || 0,
       phone: body.phone,
     });
 

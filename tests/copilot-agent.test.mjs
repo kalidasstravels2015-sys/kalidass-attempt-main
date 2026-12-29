@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import tariffConfig from '../src/data/tariffConfig.generated.js';
-import { runCopilotAgent, __testTools } from '../src/lib/copilotAgentEngine.js';
+import { runCopilotAgent, __testTools, nextCopilotQuoteRef } from '../src/lib/copilotAgentEngine.js';
 import { cleanCopilotReplyText } from '../src/lib/copilotSystemPrompt.js';
 import { generateValidatedQuote } from '../src/lib/pricingCore.js';
 import { onRequestPost as cfCopilotPost } from '../functions/api/admin/copilot.js';
@@ -69,6 +69,57 @@ await runTest('check_state_permit bills PY 3 days = ₹2,400 for Ertiga and flag
   assert.equal(apTempoRes.totalPermit, 3100);
   assert.equal(apTempoRes.items[0].needsRcCheck, true);
   assert.match(apTempoRes.items[0].rcCheckWarning, /parivahan\.gov\.in\/checkpostv4/i);
+});
+
+await runTest('computeTripMarginCogs & calculate_trip_margin compute accurate COGS, Gross Margin %, Floor Price, and LOW_MARGIN status', async () => {
+  const ctx = { tariff: tariffConfig, audit: { margin: [], warnings: [] } };
+  const healthy = __testTools.executeCalculateTripMargin(
+    {
+      vehicle: 'Maruti Ertiga',
+      actualKm: 461,
+      billedKm: 1750,
+      days: 7,
+      quotedTotal: 37490,
+      driverBata: 4900,
+      estimatedToll: 440,
+      permitTotal: 2400,
+    },
+    ctx
+  );
+  assert.equal(healthy.ok, true);
+  assert.equal(healthy.kmpl, 14);
+  assert.equal(healthy.status, 'HEALTHY');
+  assert.ok(healthy.grossMarginPct > 65, `Expected >65% margin, got ${healthy.grossMarginPct}`);
+  assert.ok(healthy.maxSafeDiscount > 0);
+  assert.match(healthy.internalOnlyWarning, /NEVER share/i);
+
+  const lowMargin = __testTools.executeCalculateTripMargin(
+    {
+      vehicle: '14-Seater Tempo',
+      actualKm: 400,
+      billedKm: 400,
+      days: 1,
+      quotedTotal: 7500,
+      driverBata: 800,
+      estimatedToll: 600,
+      permitTotal: 1500,
+    },
+    ctx
+  );
+  assert.equal(lowMargin.ok, true);
+  assert.equal(lowMargin.kmpl, 9);
+  assert.equal(lowMargin.status, 'LOW_MARGIN');
+  assert.equal(lowMargin.maxSafeDiscount, 0);
+  assert.ok(lowMargin.floorPrice25Pct > 7500);
+});
+
+await runTest('nextCopilotQuoteRef increments sequentially instead of hardcoding -1', async () => {
+  const ref1 = nextCopilotQuoteRef('291226', 1);
+  const ref2 = nextCopilotQuoteRef('291226');
+  const ref3 = nextCopilotQuoteRef('291226');
+  assert.equal(ref1, 'KT/29DEC/01');
+  assert.equal(ref2, 'KT/29DEC/02');
+  assert.equal(ref3, 'KT/29DEC/03');
 });
 
 if (routesKey) {
@@ -248,7 +299,104 @@ if (routesKey) {
       assert.equal(data.audit.route.legs.length, 4);
       assert.equal(data.audit.tolls.exactToll, 440);
       assert.equal(data.audit.permits.totalPermit, 2400);
+      assert.equal(data.audit.margin.length, 0, 'Margin must NOT auto-attach unless explicitly asked for profit');
       assert.equal(data.bookingMeta.option1Fare, 37490);
+      assert.equal(data.bookingOptions.length, 1);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  await runTest('Cloudflare SSE streaming (Accept: text/event-stream) emits live status, tool_start, tool_done, and final frames using PUBLIC_GEMINI_API_KEY fallback', async () => {
+    const originalFetch = globalThis.fetch;
+    let callCount = 0;
+
+    globalThis.fetch = async (url, init) => {
+      const urlStr = String(url);
+      if (urlStr.includes('generativelanguage.googleapis.com')) {
+        callCount++;
+        if (callCount === 1) {
+          return new Response(
+            JSON.stringify({
+              candidates: [
+                {
+                  finishReason: 'STOP',
+                  content: {
+                    role: 'model',
+                    parts: [
+                      {
+                        functionCall: {
+                          name: 'calculate_verified_quote',
+                          args: {
+                            origin: 'Chennai',
+                            stops: ['Puducherry'],
+                            days: 1,
+                            pyDays: 1,
+                            vehicles: ['Maruti Ertiga', 'Innova Crysta'],
+                            tripType: 'round',
+                            travelDates: '10 Jan 2027',
+                          },
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                finishReason: 'STOP',
+                content: {
+                  role: 'model',
+                  parts: [{ text: '*KALIDASS TRAVELS — QUOTATION*\nRef: KT/29DEC/04\n*Total Fare: ₹6,500*' }],
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return originalFetch(url, init);
+    };
+
+    try {
+      const sseReq = new Request('https://kalidasstravels.in/api/admin/copilot', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
+        },
+        body: JSON.stringify({
+          message: 'Chennai to Puducherry 1 day in Ertiga and Innova Crysta',
+          history: [],
+          stream: true,
+        }),
+      });
+      // Pass ONLY PUBLIC_GEMINI_API_KEY (no GEMINI_API_KEY) to verify fallback!
+      const sseRes = await cfCopilotPost({
+        request: sseReq,
+        env: { PUBLIC_GEMINI_API_KEY: 'MOCK_PUBLIC_KEY', GOOGLE_ROUTES_API_KEY: routesKey },
+      });
+      assert.equal(sseRes.status, 200);
+      assert.match(sseRes.headers.get('content-type') || '', /text\/event-stream/);
+      const rawStream = await sseRes.text();
+      assert.match(rawStream, /event: status/);
+      assert.match(rawStream, /event: tool_start/);
+      assert.match(rawStream, /event: tool_done/);
+      assert.match(rawStream, /event: final/);
+
+      const finalBlock = rawStream.split('\n\n').find((b) => b.startsWith('event: final'));
+      assert.ok(finalBlock, 'Missing final SSE block');
+      const finalDataLine = finalBlock.split('\n').find((l) => l.startsWith('data:'));
+      const finalPayload = JSON.parse(finalDataLine.slice(5).trim());
+      assert.equal(finalPayload.success, true);
+      assert.equal(finalPayload.bookingOptions.length, 2, 'Expected 2 bookingOptions for Ertiga + Innova Crysta');
+      assert.equal(finalPayload.audit.margin.length, 0, 'Margin must NOT auto-attach unless explicitly asked for profit');
     } finally {
       globalThis.fetch = originalFetch;
     }

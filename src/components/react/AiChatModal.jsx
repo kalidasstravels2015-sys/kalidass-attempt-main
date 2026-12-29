@@ -3,6 +3,8 @@ import {
   X,
   Plus,
   Send,
+  Square,
+  RotateCcw,
   Mic,
   MicOff,
   Paperclip,
@@ -13,31 +15,69 @@ import {
   Briefcase,
   Copy,
   Check,
+  Upload,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
 import GeminiIcon from './GeminiIcon.jsx';
 import WhatsAppIcon from './WhatsAppIcon.jsx';
-import { buildWhatsAppUrl, buildWhatsAppShareUrl, WHATSAPP_CONFIG } from '../../utils/whatsapp';
+import { buildWhatsAppUrl, WHATSAPP_CONFIG } from '../../utils/whatsapp';
 
 const STORAGE_KEY = 'kt_gemini_chat_v2';
 
-const STARTER_CHIPS = [
-  {
-    label: 'Tirupati 1-day or 2-day package',
-    query: 'How much for Chennai to Tirupati 1-day and 2-day package in Sedan and Ertiga?',
-  },
-  {
-    label: 'Navagraha 9 temples 2-day route',
-    query: 'Plan a 2-day Kumbakonam 9 Navagraha temples cab itinerary from Chennai with fares',
-  },
-  {
-    label: 'Multi-stop outstation trip fare',
-    query: 'We are planning a 3-day outstation trip to multiple places. Show Sedan, Ertiga, and Innova Crysta fares.',
-  },
-  {
-    label: 'Chennai Airport (MAA) pickup / drop',
-    query: 'What are the Chennai Airport (MAA) taxi fares to city hubs and outstation?',
-  },
-];
+function getPageAwareStarterChips(pathname = '') {
+  const p = String(pathname || '').toLowerCase();
+  if (p.includes('airport')) {
+    return [
+      { label: 'Airport to Velachery / OMR fare', query: 'What is the Chennai Airport (MAA) taxi fare to Velachery and OMR in Sedan and Ertiga?' },
+      { label: 'Airport to Vellore / Pondicherry', query: 'What are the direct Chennai Airport to Vellore CMC and Pondicherry taxi fares?' },
+      { label: 'How does MLCP airport pickup work?', query: 'How does Chennai Airport T1/T2/T4 pickup and AAI MLCP parking work?' },
+      { label: 'Sedan vs Ertiga for 4 pax + bags', query: 'We are 4 passengers with 4 large suitcases at Chennai Airport. Sedan or Ertiga?' },
+    ];
+  }
+  if (p.includes('tirupati')) {
+    return [
+      { label: '1-Day vs 2-Day Tirupati rates', query: 'Compare Chennai to Tirupati 1-day and 2-day package fares for Sedan, Ertiga, and Innova.' },
+      { label: 'What is included in 1-day package?', query: 'What is included in the 1-day Chennai to Tirupati package (tolls, AP permit, hill climb)?' },
+      { label: 'Ertiga vs Innova Crysta for 6 pax', query: 'Compare Maruti Ertiga vs Innova Crysta for 6 passengers going to Tirupati.' },
+      { label: 'Advance & 6-hour refund rule', query: 'Explain the ₹500 booking advance and 6-hour cancellation refund policy.' },
+    ];
+  }
+  if (p.includes('tempo') || p.includes('urbania') || p.includes('bus')) {
+    return [
+      { label: '12S vs 14S vs 17S Tempo rates', query: 'Compare per-km rates, min km/day, and driver bata for 12, 14, and 17-seater Tempo Traveller.' },
+      { label: '2-day outstation trip for 14 pax', query: 'Quote a 2-day outstation trip from Chennai for 14 passengers in a Tempo Traveller.' },
+      { label: 'Force Urbania VIP rates', query: 'What are the Force Urbania 16+1 VIP outstation and local Chennai rental rates?' },
+      { label: 'Hill station & state permit rules', query: 'How are hill station ghat charges and interstate permits billed for Tempo Traveller?' },
+    ];
+  }
+  if (p.includes('acting-driver')) {
+    return [
+      { label: '4hr & 8hr Chennai acting driver', query: 'What are the 4-hour and 8-hour Chennai city acting driver rates?' },
+      { label: 'Outstation acting driver per day', query: 'What is the daily rate for an outstation acting driver for my personal car?' },
+      { label: 'One-way car drop charges', query: 'What are the one-way car relocation acting driver charges from Chennai to Bangalore or Pondicherry?' },
+      { label: 'Night driving & driver stay rules', query: 'Explain night driving charges and driver stay rules for outstation acting drivers.' },
+    ];
+  }
+  return [
+    {
+      label: 'Tirupati 1-day or 2-day package',
+      query: 'How much for Chennai to Tirupati 1-day and 2-day package in Sedan and Ertiga?',
+    },
+    {
+      label: 'Navagraha 9 temples 2-day route',
+      query: 'Plan a 2-day Kumbakonam 9 Navagraha temples cab itinerary from Chennai with fares',
+    },
+    {
+      label: 'Multi-stop outstation trip fare',
+      query: 'We are planning a 3-day outstation trip to multiple places. Show Sedan, Ertiga, and Innova Crysta fares.',
+    },
+    {
+      label: 'Chennai Airport (MAA) pickup / drop',
+      query: 'What are the Chennai Airport (MAA) taxi fares to city hubs and outstation?',
+    },
+  ];
+}
 
 function parseItineraryBlock(rawText) {
   if (!rawText) return { cleanText: '', itinerary: null };
@@ -59,10 +99,21 @@ function parseItineraryBlock(rawText) {
   return { cleanText, itinerary };
 }
 
+function isStandaloneCanonicalQuote(text = '') {
+  const s = String(text || '').trim();
+  return (
+    !s.includes('```') &&
+    (s.startsWith('*KALIDASS TRAVELS — QUOTATION*') ||
+      s.startsWith('*KALIDASS TRAVELS*') ||
+      s.includes('*KALIDASS TRAVELS — QUOTATION*'))
+  );
+}
+
 function renderInlineMarkdown(text) {
   if (!text) return null;
   const parts = [];
-  const tokenRegex = /(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g;
+  // Match **bold**, single-asterisk *bold* (WhatsApp style), or [label](url)
+  const tokenRegex = /(\*\*[^*]+\*\*|\*(?!\s)[^*\n]+?(?<!\s)\*|\[[^\]]+\]\([^)]+\))/g;
   let lastIdx = 0;
   let match;
   let key = 0;
@@ -76,6 +127,12 @@ function renderInlineMarkdown(text) {
       parts.push(
         <strong key={key++} className="font-semibold text-slate-900 dark:text-white">
           {token.slice(2, -2)}
+        </strong>
+      );
+    } else if (token.startsWith('*') && token.endsWith('*') && token.length > 2) {
+      parts.push(
+        <strong key={key++} className="font-semibold text-slate-900 dark:text-white">
+          {token.slice(1, -1)}
         </strong>
       );
     } else if (token.startsWith('[')) {
@@ -113,52 +170,43 @@ function CopyableQuoteBlock({ code }) {
 
   const handleCopy = () => {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(code).then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      }).catch(() => {});
+      navigator.clipboard
+        .writeText(code)
+        .then(() => {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
+        })
+        .catch(() => {});
     }
   };
 
   return (
-    <div className="my-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#131416] overflow-hidden">
-      <div className="flex items-center justify-between px-3 py-1.5 bg-slate-100/90 dark:bg-white/5 border-b border-slate-200/80 dark:border-white/10">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-          WhatsApp Quote
+    <div className="my-1.5 rounded-2xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#1A1C1E] overflow-hidden shadow-2xs">
+      <div className="flex items-center justify-between px-3.5 py-2 bg-slate-100/90 dark:bg-white/5 border-b border-slate-200/80 dark:border-white/10">
+        <span className="text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+          Verified Quote
         </span>
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-white dark:bg-white/10 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/15 hover:bg-slate-50 dark:hover:bg-white/20 transition-colors cursor-pointer"
-          >
-            {copied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
-            <span>{copied ? 'Copied' : 'Copy'}</span>
-          </button>
-          <a
-            href={buildWhatsAppShareUrl(code)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-white dark:bg-white/10 text-[#006D3B] dark:text-emerald-400 border border-slate-200 dark:border-white/15 hover:bg-emerald-50 dark:hover:bg-white/20 transition-colors"
-            title="Forward quote to a customer contact on WhatsApp"
-          >
-            <ArrowUpRight className="w-3 h-3" />
-            <span>Forward</span>
-          </a>
-        </div>
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white dark:bg-white/10 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/15 hover:bg-slate-50 dark:hover:bg-white/20 transition-colors cursor-pointer"
+        >
+          {copied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+          <span>{copied ? 'Copied' : 'Copy Quote'}</span>
+        </button>
       </div>
-      <pre className="p-3 text-[12.5px] leading-relaxed font-mono whitespace-pre-wrap break-words text-slate-800 dark:text-slate-200 overflow-x-auto">
+      <pre className="p-3.5 text-[12.5px] leading-relaxed font-mono whitespace-pre-wrap break-words text-slate-800 dark:text-slate-200 overflow-x-auto select-all">
         {code}
       </pre>
-      <div className="px-3 pb-3 pt-1">
+      <div className="px-3.5 pb-3.5 pt-1">
         <a
           href={buildWhatsAppUrl(code)}
           target="_blank"
           rel="noopener noreferrer"
-          className="w-full min-h-[38px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-[#006D3B] hover:bg-[#00532B] text-white text-xs font-bold transition-colors"
+          className="w-full min-h-[40px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-[#006D3B] hover:bg-[#00532B] text-white text-xs font-bold transition-colors"
         >
           <WhatsAppIcon variant="white" className="w-4 h-4 shrink-0" />
-          <span>Send to WhatsApp</span>
+          <span>Book This Quote on WhatsApp</span>
         </a>
       </div>
     </div>
@@ -185,7 +233,11 @@ function FormattedLines({ text }) {
           );
         }
 
-        return <p key={idx} className="break-words [overflow-wrap:anywhere]">{renderInlineMarkdown(line)}</p>;
+        return (
+          <p key={idx} className="break-words [overflow-wrap:anywhere]">
+            {renderInlineMarkdown(line)}
+          </p>
+        );
       })}
     </div>
   );
@@ -193,6 +245,12 @@ function FormattedLines({ text }) {
 
 function FormattedReply({ text }) {
   if (!text) return null;
+
+  // Auto-render canonical Google Routes Pricing Core quotations in the rich CopyableQuoteBlock
+  if (isStandaloneCanonicalQuote(text)) {
+    return <CopyableQuoteBlock code={text.trim()} />;
+  }
+
   const segments = text.split(/```(?:text)?\n?([\s\S]*?)```/g);
   if (segments.length === 1) {
     return <FormattedLines text={text} />;
@@ -275,7 +333,8 @@ function InteractiveItineraryCard({ data }) {
                   )}
                 </div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                  {activeVehicle.perKm || ''} {activeVehicle.bata ? `• Bata ₹${Number(activeVehicle.bata).toLocaleString('en-IN')}` : ''}
+                  {activeVehicle.perKm || ''}{' '}
+                  {activeVehicle.bata ? `• Bata ₹${Number(activeVehicle.bata).toLocaleString('en-IN')}` : ''}
                 </div>
               </div>
               <div className="text-right shrink-0">
@@ -313,10 +372,26 @@ function InteractiveItineraryCard({ data }) {
             <div className="text-xs text-slate-700 dark:text-slate-300 space-y-1">
               {activeDay.title && <div className="font-bold text-slate-900 dark:text-white">{activeDay.title}</div>}
               {activeDay.route && <div className="text-[11px] text-blue-600 dark:text-blue-400 font-medium">{activeDay.route}</div>}
-              {activeDay.morning && <div><span className="font-semibold">Morning:</span> {activeDay.morning}</div>}
-              {activeDay.afternoon && <div><span className="font-semibold">Afternoon:</span> {activeDay.afternoon}</div>}
-              {activeDay.evening && <div><span className="font-semibold">Evening:</span> {activeDay.evening}</div>}
-              {activeDay.stay && <div><span className="font-semibold">Stay:</span> {activeDay.stay}</div>}
+              {activeDay.morning && (
+                <div>
+                  <span className="font-semibold">Morning:</span> {activeDay.morning}
+                </div>
+              )}
+              {activeDay.afternoon && (
+                <div>
+                  <span className="font-semibold">Afternoon:</span> {activeDay.afternoon}
+                </div>
+              )}
+              {activeDay.evening && (
+                <div>
+                  <span className="font-semibold">Evening:</span> {activeDay.evening}
+                </div>
+              )}
+              {(activeDay.stay || activeDay.nightHalt) && (
+                <div>
+                  <span className="font-semibold">Stay:</span> {activeDay.stay || activeDay.nightHalt}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -346,18 +421,23 @@ export default function AiChatModal({
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [loadingStatus, setLoadingStatus] = useState('Checking live route & verified fares…');
   const [attachments, setAttachments] = useState([]);
   const [isListening, setIsListening] = useState(false);
   const [voiceSupported, setVoiceSupported] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [starterChips, setStarterChips] = useState(() => getPageAwareStarterChips(''));
 
   const threadEndRef = useRef(null);
   const inputRef = useRef(null);
   const fileInputRef = useRef(null);
   const recognitionRef = useRef(null);
+  const abortControllerRef = useRef(null);
+  const dragCounterRef = useRef(0);
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
 
-  // Restore session history & check voice support on mount
+  // Restore session history, page-aware chips, & check voice support on mount
   useEffect(() => {
     try {
       const saved = sessionStorage.getItem(STORAGE_KEY);
@@ -367,8 +447,13 @@ export default function AiChatModal({
       }
     } catch (_) {}
 
+    setStarterChips(getPageAwareStarterChips(window.location.pathname));
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     setVoiceSupported(Boolean(SR));
+
+    return () => {
+      abortControllerRef.current?.abort();
+    };
   }, []);
 
   // Persist history (omit base64 blobs from sessionStorage to avoid quota overflow)
@@ -378,6 +463,8 @@ export default function AiChatModal({
         role: m.role,
         content: m.content,
         followups: m.followups,
+        isError: m.isError,
+        retryPrompt: m.retryPrompt,
         attachmentNames: Array.isArray(m.attachments)
           ? m.attachments.map((a) => a.name).filter(Boolean)
           : m.attachmentNames,
@@ -408,81 +495,154 @@ export default function AiChatModal({
     };
   }, [isOpen]);
 
-  const sendMessage = useCallback(async (overrideText) => {
-    const text = (typeof overrideText === 'string' ? overrideText : input).trim();
-    if (!text && attachments.length === 0) return;
-    if (isLoading) return;
+  const stopGeneration = useCallback(() => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+  }, []);
 
-    const userMsg = {
-      role: 'user',
-      content: text || 'Read this screenshot/attachment and create a ready-to-send WhatsApp quotation using Kalidass Travels rate card.',
-      attachments: attachments.length > 0 ? attachments : undefined,
-    };
+  const sendMessage = useCallback(
+    async (overrideText, retryOptions = null) => {
+      const text = (typeof overrideText === 'string' ? overrideText : input).trim();
+      const filesToSend = retryOptions?.attachments ? [...retryOptions.attachments] : [...attachments];
+      if (!text && filesToSend.length === 0) return;
+      if (isLoading) return;
 
-    const nextHistory = [...messagesRef.current, userMsg];
-    setMessages(nextHistory);
-    if (typeof overrideText !== 'string') setInput('');
-    setAttachments([]);
-    setIsLoading(true);
+      const userMsg = {
+        role: 'user',
+        content:
+          text ||
+          'Read this screenshot/attachment and give me a verified Kalidass Travels fare quote.',
+        attachments: filesToSend.length > 0 ? filesToSend : undefined,
+      };
 
-    try {
-      const apiMessages = nextHistory.map((m) => ({
-        role: m.role,
-        content: m.content,
-        attachments: m.attachments,
-      }));
+      const baseHistory = retryOptions?.baseHistory ? retryOptions.baseHistory : messagesRef.current;
+      const nextHistory = retryOptions ? baseHistory : [...baseHistory, userMsg];
+      setMessages(nextHistory);
+      if (typeof overrideText !== 'string' && !retryOptions) {
+        setInput('');
+        if (inputRef.current) inputRef.current.style.height = 'auto';
+      }
+      if (!retryOptions) setAttachments([]);
 
-      const res = await fetch('/api/ai-chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: apiMessages,
-          sourcePage: window.location.pathname,
-          pageContext: {
-            pathname: window.location.pathname,
-            title: document.title,
+      setLoadingStatus(
+        filesToSend.length > 0
+          ? `Reading ${filesToSend.length} attachment${filesToSend.length > 1 ? 's' : ''} & checking rates…`
+          : 'Checking live route & verified fares…'
+      );
+      setIsLoading(true);
+
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+
+      try {
+        const apiMessages = nextHistory.map((m) => ({
+          role: m.role,
+          content: m.content,
+          attachments: m.attachments,
+        }));
+
+        const activeEngineContext =
+          typeof window !== 'undefined' && window.__KT_ACTIVE_QUOTE_CONTEXT__
+            ? window.__KT_ACTIVE_QUOTE_CONTEXT__
+            : null;
+
+        const res = await fetch('/api/ai-chat', {
+          method: 'POST',
+          signal: controller.signal,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            messages: apiMessages,
+            sourcePage: window.location.pathname,
+            pageContext: {
+              pathname: window.location.pathname,
+              title: document.title,
+              ...(activeEngineContext || {}),
+            },
+          }),
+        });
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+        const replyText =
+          data?.reply ||
+          'Please call our 24/7 Helpline at +91 89395 39211 for instant assistance.';
+        const rawFollowups = Array.isArray(data?.followups) ? data.followups : [];
+        const followups =
+          rawFollowups.length > 0
+            ? rawFollowups
+            : isStandaloneCanonicalQuote(replyText)
+              ? ['Compare Innova Crysta', 'Make it 2 days', 'What is included & excluded?']
+              : [];
+
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: 'assistant',
+            content: replyText,
+            followups,
           },
-        }),
-      });
+        ]);
+      } catch (err) {
+        if (err?.name === 'AbortError') {
+          setMessages((prev) => [
+            ...prev,
+            {
+              role: 'assistant',
+              isError: true,
+              retryPrompt: text,
+              retryAttachments: filesToSend,
+              content: 'Stopped generating response.',
+            },
+          ]);
+        } else {
+          setMessages((prev) => [
+            ...prev,
+            {
+              role: 'assistant',
+              isError: true,
+              retryPrompt: text,
+              retryAttachments: filesToSend,
+              content: 'Connection issue — please try again or call our 24/7 Helpline at **+91 89395 39211**.',
+              followups: ['Tirupati 1-day package', 'Chennai Airport taxi fares'],
+            },
+          ]);
+        }
+      } finally {
+        abortControllerRef.current = null;
+        setIsLoading(false);
+      }
+    },
+    [input, attachments, isLoading]
+  );
 
-      const data = await res.json();
-      const replyText = data?.reply || 'Please call our 24/7 Helpline at +91 89395 39211 for instant assistance.';
-      const followups = Array.isArray(data?.followups) ? data.followups : [];
+  const handleRetry = (errIdx, errMsg) => {
+    const trimmed = messages.slice(0, errIdx);
+    sendMessage(errMsg.retryPrompt || '', {
+      baseHistory: trimmed,
+      attachments: errMsg.retryAttachments || [],
+    });
+  };
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: 'assistant',
-          content: replyText,
-          followups,
-        },
-      ]);
-    } catch (_) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: 'assistant',
-          content: 'Connection issue — please try again or call our 24/7 Helpline at **+91 89395 39211**.',
-          followups: ['Tirupati 1-day package', 'Chennai Airport taxi fares'],
-        },
-      ]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [input, attachments, isLoading]);
-
-  const openModal = useCallback((initialQuery) => {
-    setIsOpen(true);
-    if (initialQuery && typeof initialQuery === 'string' && initialQuery.trim()) {
-      const q =
-        initialQuery === 'multiple places'
-          ? 'We are going to multiple places. How do you calculate the outstation car cost for 2 or 3 days?'
-          : initialQuery.trim();
-      setTimeout(() => {
-        sendMessage(q);
-      }, 80);
-    }
-  }, [sendMessage]);
+  const openModal = useCallback(
+    (initialQuery) => {
+      setIsOpen(true);
+      if (initialQuery && typeof initialQuery === 'string' && initialQuery.trim()) {
+        const q =
+          initialQuery === 'multiple places'
+            ? 'We are going to multiple places. How do you calculate the outstation car cost for 2 or 3 days?'
+            : initialQuery.trim();
+        setTimeout(() => {
+          sendMessage(q);
+        }, 80);
+      }
+    },
+    [sendMessage]
+  );
 
   const closeModal = useCallback(() => {
     if (recognitionRef.current && isListening) {
@@ -524,9 +684,11 @@ export default function AiChatModal({
   }, [openModal, closeModal, isOpen]);
 
   const handleNewChat = () => {
+    stopGeneration();
     setMessages([]);
     setAttachments([]);
     setInput('');
+    if (inputRef.current) inputRef.current.style.height = 'auto';
     try {
       sessionStorage.removeItem(STORAGE_KEY);
     } catch (_) {}
@@ -615,8 +777,22 @@ export default function AiChatModal({
     }
   };
 
+  const handleDragEnter = (e) => {
+    e.preventDefault();
+    dragCounterRef.current += 1;
+    if (e.dataTransfer?.types?.includes('Files')) setIsDragging(true);
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    dragCounterRef.current = Math.max(0, dragCounterRef.current - 1);
+    if (dragCounterRef.current === 0) setIsDragging(false);
+  };
+
   const handleDrop = (e) => {
     e.preventDefault();
+    dragCounterRef.current = 0;
+    setIsDragging(false);
     if (e.dataTransfer?.files?.length) {
       processFiles(e.dataTransfer.files);
     }
@@ -664,11 +840,29 @@ export default function AiChatModal({
       }}
     >
       <div
-        className="w-full sm:w-[440px] md:w-[470px] h-[90vh] sm:h-full flex flex-col bg-white dark:bg-[#131314] text-slate-900 dark:text-[#E3E3E3] rounded-t-3xl sm:rounded-none sm:rounded-l-3xl shadow-2xl overflow-hidden border-t sm:border-t-0 sm:border-l border-slate-200/80 dark:border-white/10"
+        id="ai-modal-box"
+        className="relative w-full sm:w-[440px] md:w-[470px] h-[90dvh] sm:h-full flex flex-col bg-white dark:bg-[#131314] text-slate-900 dark:text-[#E3E3E3] rounded-t-3xl sm:rounded-none sm:rounded-l-3xl shadow-2xl overflow-hidden border-t sm:border-t-0 sm:border-l border-slate-200/80 dark:border-white/10"
         onPaste={handlePaste}
+        onDragEnter={handleDragEnter}
         onDragOver={(e) => e.preventDefault()}
+        onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
+        {/* Drag-and-Drop Visual Overlay */}
+        {isDragging && (
+          <div className="absolute inset-0 z-50 bg-blue-600/15 backdrop-blur-xs border-2 border-dashed border-blue-500 flex flex-col items-center justify-center p-6 pointer-events-none">
+            <div className="bg-white dark:bg-[#1E1F20] px-5 py-4 rounded-2xl shadow-xl border border-blue-500/40 text-center max-w-xs">
+              <Upload className="w-6 h-6 mx-auto mb-1.5 text-blue-600 dark:text-blue-400" />
+              <div className="font-bold text-sm text-slate-900 dark:text-white">
+                Drop Ticket or Screenshot
+              </div>
+              <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Attach flight/train PDFs or trip screenshots for an instant fare quote
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Minimal Gemini Top Bar */}
         <header className="flex items-center justify-between px-4 py-3 border-b border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-[#131314]/95 shrink-0">
           <div className="flex items-center gap-2.5">
@@ -713,7 +907,10 @@ export default function AiChatModal({
         </header>
 
         {/* Chat Thread */}
-        <main className="flex-1 overflow-y-auto px-4 py-5 space-y-4 bg-slate-50/40 dark:bg-[#131314]">
+        <main
+          id="ai-chat-thread"
+          className="flex-1 overflow-y-auto px-4 py-5 space-y-4 bg-slate-50/40 dark:bg-[#131314]"
+        >
           {messages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center px-2 py-6">
               <div className="w-12 h-12 rounded-2xl bg-white dark:bg-[#1E1F20] border border-slate-200/80 dark:border-white/10 shadow-sm flex items-center justify-center mb-4">
@@ -727,7 +924,7 @@ export default function AiChatModal({
               </p>
 
               <div className="flex flex-wrap items-center justify-center gap-2 max-w-sm">
-                {STARTER_CHIPS.map((chip, idx) => (
+                {starterChips.map((chip, idx) => (
                   <button
                     key={idx}
                     type="button"
@@ -748,6 +945,20 @@ export default function AiChatModal({
                 const { cleanText, itinerary } = isUser
                   ? { cleanText: msg.content, itinerary: null }
                   : parseItineraryBlock(msg.content);
+
+                const hasQuoteCard =
+                  !isUser &&
+                  !msg.isError &&
+                  (cleanText.includes('```') || isStandaloneCanonicalQuote(cleanText) || Boolean(itinerary));
+                const showQuickWhatsApp =
+                  isLastAssistant &&
+                  !isLoading &&
+                  !msg.isError &&
+                  !hasQuoteCard &&
+                  cleanText.includes('₹');
+
+                const lastUserBeforeThis =
+                  idx > 0 && messages[idx - 1]?.role === 'user' ? messages[idx - 1].content : '';
 
                 return (
                   <div key={idx} className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}>
@@ -786,8 +997,25 @@ export default function AiChatModal({
                             ))}
                           </div>
                         )}
-                        <div className="px-3.5 py-2.5 rounded-2xl rounded-br-sm bg-[#0B57D0] text-white text-[13.5px] leading-relaxed shadow-xs">
+                        <div className="px-3.5 py-2.5 rounded-2xl rounded-br-sm bg-[#0B57D0] text-white text-[13.5px] leading-relaxed shadow-xs whitespace-pre-wrap">
                           {msg.content}
+                        </div>
+                      </div>
+                    ) : msg.isError ? (
+                      <div className="w-full flex items-start gap-2.5">
+                        <div className="w-6 h-6 rounded-full bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 flex items-center justify-center shrink-0 mt-0.5">
+                          <AlertCircle className="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
+                        </div>
+                        <div className="flex-1 min-w-0 p-3 rounded-2xl bg-white dark:bg-[#1E1F20] border border-red-200/80 dark:border-red-900/60 space-y-2">
+                          <FormattedLines text={cleanText} />
+                          <button
+                            type="button"
+                            onClick={() => handleRetry(idx, msg)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 text-slate-800 dark:text-slate-100 transition-colors cursor-pointer"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            <span>Try Again</span>
+                          </button>
                         </div>
                       </div>
                     ) : (
@@ -799,18 +1027,32 @@ export default function AiChatModal({
                           <FormattedReply text={cleanText} />
                           {itinerary && <InteractiveItineraryCard data={itinerary} />}
 
-                          {isLastAssistant && !isLoading && Array.isArray(msg.followups) && msg.followups.length > 0 && (
+                          {isLastAssistant && !isLoading && (showQuickWhatsApp || (Array.isArray(msg.followups) && msg.followups.length > 0)) && (
                             <div className="mt-3 flex flex-wrap gap-1.5">
-                              {msg.followups.map((f, fIdx) => (
-                                <button
-                                  key={fIdx}
-                                  type="button"
-                                  onClick={() => sendMessage(f)}
-                                  className="px-3 py-1.5 rounded-full text-[11.5px] font-medium bg-white dark:bg-[#1E1F20] hover:bg-blue-50/70 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 hover:border-blue-300 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                              {showQuickWhatsApp && (
+                                <a
+                                  href={buildWhatsAppUrl(
+                                    `Hi Kalidass Travels, I want to book / confirm this trip: ${lastUserBeforeThis || 'Cab enquiry from website AI'}`
+                                  )}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-bold bg-[#006D3B] hover:bg-[#00532B] text-white transition-colors"
                                 >
-                                  {f}
-                                </button>
-                              ))}
+                                  <WhatsAppIcon variant="white" className="w-3.5 h-3.5 shrink-0" />
+                                  <span>Book on WhatsApp</span>
+                                </a>
+                              )}
+                              {Array.isArray(msg.followups) &&
+                                msg.followups.map((f, fIdx) => (
+                                  <button
+                                    key={fIdx}
+                                    type="button"
+                                    onClick={() => sendMessage(f)}
+                                    className="px-3 py-1.5 rounded-full text-[11.5px] font-medium bg-white dark:bg-[#1E1F20] hover:bg-blue-50/70 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 hover:border-blue-300 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                                  >
+                                    {f}
+                                  </button>
+                                ))}
                             </div>
                           )}
                         </div>
@@ -823,12 +1065,10 @@ export default function AiChatModal({
               {isLoading && (
                 <div className="flex items-center gap-2.5">
                   <div className="w-6 h-6 rounded-full bg-white dark:bg-[#1E1F20] border border-slate-200/80 dark:border-white/10 flex items-center justify-center shrink-0">
-                    <GeminiIcon className="w-3.5 h-3.5 animate-pulse" ariaHidden={true} />
+                    <Loader2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 animate-spin" />
                   </div>
-                  <div className="flex items-center gap-1 px-3 py-2 rounded-2xl bg-white dark:bg-[#1E1F20] border border-slate-200/70 dark:border-white/10">
-                    <span className="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce" />
-                    <span className="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce [animation-delay:150ms]" />
-                    <span className="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce [animation-delay:300ms]" />
+                  <div className="px-3.5 py-2 rounded-2xl bg-white dark:bg-[#1E1F20] border border-slate-200/70 dark:border-white/10 text-xs font-medium text-slate-600 dark:text-slate-300">
+                    {loadingStatus}
                   </div>
                 </div>
               )}
@@ -887,6 +1127,7 @@ export default function AiChatModal({
             </button>
 
             <textarea
+              id="ai-user-input"
               ref={inputRef}
               rows={1}
               value={input}
@@ -901,7 +1142,7 @@ export default function AiChatModal({
                   sendMessage();
                 }
               }}
-              placeholder="Ask fares, paste screenshot (Ctrl+V), or type quote..."
+              placeholder="Ask fares, paste screenshot, or attach ticket…"
               className="flex-1 bg-transparent border-0 resize-none py-2 text-[13.5px] text-slate-900 dark:text-white placeholder-slate-500 focus:outline-none max-h-[110px]"
             />
 
@@ -921,15 +1162,29 @@ export default function AiChatModal({
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={() => sendMessage()}
-              disabled={isLoading || (!input.trim() && attachments.length === 0)}
-              className="p-2 rounded-full bg-[#0B57D0] hover:bg-[#0842A0] disabled:opacity-40 text-white transition-all cursor-pointer shrink-0"
-              aria-label="Send message"
-            >
-              <Send className="w-4 h-4" />
-            </button>
+            {isLoading ? (
+              <button
+                id="ai-stop-btn"
+                type="button"
+                onClick={stopGeneration}
+                className="p-2 rounded-full bg-slate-200 hover:bg-slate-300 dark:bg-white/15 dark:hover:bg-white/25 text-slate-800 dark:text-white transition-all cursor-pointer shrink-0"
+                aria-label="Stop generating"
+                title="Stop generating"
+              >
+                <Square className="w-4 h-4 fill-current" />
+              </button>
+            ) : (
+              <button
+                id="ai-send-btn"
+                type="button"
+                onClick={() => sendMessage()}
+                disabled={!input.trim() && attachments.length === 0}
+                className="p-2 rounded-full bg-[#0B57D0] hover:bg-[#0842A0] disabled:opacity-40 text-white transition-all cursor-pointer shrink-0"
+                aria-label="Send message"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </footer>
       </div>

@@ -373,6 +373,22 @@ Call: +91 89395 39211
 \`\`\`
 `;
 
+function extractVisibleGeminiText(data: any): string {
+  const parts = data?.candidates?.[0]?.content?.parts;
+  if (!Array.isArray(parts)) return '';
+  const visible = parts
+    .filter((p: any) => p && typeof p.text === 'string' && !p.thought)
+    .map((p: any) => p.text)
+    .join('')
+    .trim();
+  if (visible) return visible;
+  return parts
+    .filter((p: any) => p && typeof p.text === 'string')
+    .map((p: any) => p.text)
+    .join('')
+    .trim();
+}
+
 export const POST: APIRoute = async ({ request }) => {
   try {
     let body: any = {};
@@ -384,7 +400,6 @@ export const POST: APIRoute = async ({ request }) => {
         body = JSON.parse(text || '{}');
       } catch (e) {}
     }
-    console.log('[DEBUG /api/ai-chat] pageContext:', JSON.stringify(body.pageContext));
 
     const rawMessages = body.messages || [];
     const messages: ChatMessage[] = Array.isArray(rawMessages)
@@ -406,16 +421,21 @@ export const POST: APIRoute = async ({ request }) => {
 
     const customerMemory = body.customerMemory && typeof body.customerMemory === 'object' ? body.customerMemory : null;
 
-    // 1. Check if GEMINI_API_KEY is configured
-    let apiKey = process.env.GEMINI_API_KEY || (import.meta as any).env?.GEMINI_API_KEY;
+    // 1. Check if GEMINI_API_KEY or PUBLIC_GEMINI_API_KEY is configured
+    let apiKey =
+      process.env.GEMINI_API_KEY ||
+      process.env.PUBLIC_GEMINI_API_KEY ||
+      (import.meta as any).env?.GEMINI_API_KEY ||
+      (import.meta as any).env?.PUBLIC_GEMINI_API_KEY;
     if (!apiKey) {
       try {
-        const fs = await import('node:fs');
-        const path = await import('node:path');
         const envPath = path.resolve(process.cwd(), '.env');
         if (fs.existsSync(envPath)) {
-          const m = fs.readFileSync(envPath, 'utf8').match(/GEMINI_API_KEY\s*=\s*(.+)/);
-          if (m) apiKey = m[1].trim();
+          const envRaw = fs.readFileSync(envPath, 'utf8');
+          const m =
+            envRaw.match(/^GEMINI_API_KEY\s*=\s*(.+)$/m) ||
+            envRaw.match(/^PUBLIC_GEMINI_API_KEY\s*=\s*(.+)$/m);
+          if (m) apiKey = m[1].replace(/["']/g, '').trim();
         }
       } catch (_) {}
     }
@@ -580,12 +600,15 @@ export const POST: APIRoute = async ({ request }) => {
           };
         });
 
-        const candidateModels = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3-flash', 'gemini-2.5-flash', 'gemini-flash-latest'];
+        const candidateModels = ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-flash-latest'];
         for (const modelName of candidateModels) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 20000);
           try {
             const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
             const res = await fetch(geminiUrl, {
               method: 'POST',
+              signal: controller.signal,
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 systemInstruction: { parts: [{ text: systemWithContext }] },
@@ -596,7 +619,7 @@ export const POST: APIRoute = async ({ request }) => {
 
             if (res.ok) {
               const data = await res.json();
-              const candidate = data.candidates?.[0]?.content?.parts?.[0]?.text;
+              const candidate = extractVisibleGeminiText(data);
               if (candidate) {
                 const { text: cleanedReply, followups } = extractFollowupsAndClean(candidate);
                 const lastUserText = [...messages].reverse().find((m) => m.role === 'user')?.content || '';
@@ -611,7 +634,10 @@ export const POST: APIRoute = async ({ request }) => {
                 );
               }
             }
-          } catch (_) {}
+          } catch (_) {
+          } finally {
+            clearTimeout(timer);
+          }
         }
       } catch (_) {}
     }

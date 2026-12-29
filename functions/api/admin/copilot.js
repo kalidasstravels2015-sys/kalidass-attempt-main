@@ -1,14 +1,37 @@
 // Cloudflare Pages Function: /api/admin/copilot
 // 24/7 Agentic Tool-Calling Operations Co-Pilot & Dispatch Partner for Kalidass Travels
-// Powered by copilotAgentEngine.js -> pricingCore.js (Google Routes v2 IN_FASTAG, 4-state NHAI Tolls, Parivahan Permits, Supabase Dispatch & Live Search)
+// Powered by copilotAgentEngine.js -> pricingCore.js (Google Routes v2 IN_FASTAG, 4-state NHAI Tolls, Parivahan Permits, Margin/COGS, Supabase Dispatch & Live Search)
+// Supports content-negotiated SSE streaming (Accept: text/event-stream or body.stream=true)
+// and standard JSON responses (100% backward compatible).
 
 import { runCopilotAgent } from '../../../src/lib/copilotAgentEngine.js';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Headers': 'Content-Type, Accept',
 };
+
+function formatSseFrame(eventName, data) {
+  return `event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`;
+}
+
+function buildPublicPayload(result) {
+  return {
+    success: true,
+    reply: result.reply,
+    source: result.source,
+    model: result.model,
+    modelLabel: result.modelLabel,
+    toolsUsed: result.toolsUsed || [],
+    bookingMeta: result.bookingMeta || null,
+    bookingOptions: result.bookingOptions || (result.bookingMeta ? [result.bookingMeta] : []),
+    quotes: result.quotes || [],
+    validation: result.validation || null,
+    audit: result.audit || null,
+    grounding: result.grounding || null,
+  };
+}
 
 export async function onRequestPost({ request, env }) {
   try {
@@ -25,6 +48,7 @@ export async function onRequestPost({ request, env }) {
     const promptText = String(body.message || '').trim();
     const history = Array.isArray(body.history) ? body.history : [];
     const lastAudit = body.lastAudit && typeof body.lastAudit === 'object' ? body.lastAudit : null;
+    const quoteSeq = Number(body.quoteSeq) || 0;
 
     // Consolidate attachments: files, images, or legacy single image
     const allAttachments = [];
@@ -42,11 +66,62 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
+    const acceptHeader = String(request.headers.get('accept') || '').toLowerCase();
+    const wantsStream = Boolean(body.stream) || acceptHeader.includes('text/event-stream');
+
+    if (wantsStream) {
+      const encoder = new TextEncoder();
+      const stream = new ReadableStream({
+        async start(controller) {
+          const send = (eventName, payload) => {
+            try {
+              controller.enqueue(encoder.encode(formatSseFrame(eventName, payload)));
+            } catch (_) {}
+          };
+          try {
+            const result = await runCopilotAgent({
+              message: promptText,
+              history,
+              attachments: allAttachments,
+              lastAudit,
+              quoteSeq,
+              env,
+              onProgress: (evt) => {
+                send(evt.type || 'status', evt);
+              },
+            });
+            if (!result.ok) {
+              send('error', { error: result.error || 'Copilot error', status: result.status || 500 });
+            } else {
+              send('final', buildPublicPayload(result));
+            }
+          } catch (err) {
+            send('error', { error: err?.message || 'Server error', status: 500 });
+          } finally {
+            try {
+              controller.close();
+            } catch (_) {}
+          }
+        },
+      });
+
+      return new Response(stream, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'no-cache, no-transform',
+          Connection: 'keep-alive',
+          ...CORS_HEADERS,
+        },
+      });
+    }
+
     const result = await runCopilotAgent({
       message: promptText,
       history,
       attachments: allAttachments,
       lastAudit,
+      quoteSeq,
       env,
     });
 
@@ -57,29 +132,14 @@ export async function onRequestPost({ request, env }) {
       });
     }
 
-    return new Response(
-      JSON.stringify({
-        success: true,
-        reply: result.reply,
-        source: result.source,
-        model: result.model,
-        modelLabel: result.modelLabel,
-        toolsUsed: result.toolsUsed || [],
-        bookingMeta: result.bookingMeta || null,
-        quotes: result.quotes || [],
-        validation: result.validation || null,
-        audit: result.audit || null,
-        grounding: result.grounding || null,
-      }),
-      {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json; charset=utf-8',
-          'Cache-Control': 'no-store',
-          ...CORS_HEADERS,
-        },
-      }
-    );
+    return new Response(JSON.stringify(buildPublicPayload(result)), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+        ...CORS_HEADERS,
+      },
+    });
   } catch (err) {
     return new Response(JSON.stringify({ error: err?.message || 'Server error' }), {
       status: 500,
