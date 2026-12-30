@@ -65,7 +65,7 @@ export default function ActingDriverTariff() {
           <div className="grid sm:grid-cols-2 gap-3 text-xs sm:text-sm">
             <div className="flex justify-between items-center p-3 rounded-m3-md bg-m3-surface border border-m3-outline-variant/50">
               <span className="text-m3-on-surface-variant">Hatchback & Sedan (Dzire, City, Verna)</span>
-              <span className="font-bold text-m3-on-surface text-base">₹1,400 / day</span>
+              <span className="font-bold text-m3-on-surface text-base">₹1,500 / day</span>
             </div>
             <div className="flex justify-between items-center p-3 rounded-m3-md bg-m3-surface border border-m3-outline-variant/50">
               <span className="text-m3-on-surface-variant">Compact SUV / MPV (Ertiga, Creta, Carens)</span>
@@ -104,7 +104,7 @@ export default function ActingDriverTariff() {
             </div>
             <div className="flex justify-between items-center p-3 rounded-m3-md bg-m3-surface-container-low border border-m3-outline-variant/50">
               <span className="text-m3-on-surface-variant">One-Way Car Relocation (Base 150 km)</span>
-              <span className="font-bold text-m3-on-surface text-base">From ₹1,900</span>
+              <span className="font-bold text-m3-on-surface text-base">From ₹2,000</span>
             </div>
             <div className="flex justify-between items-center p-3 rounded-m3-md bg-m3-surface-container-low border border-m3-outline-variant/50">
               <span className="text-m3-on-surface-variant">Monthly Office Commute (26 Days)</span>

@@ -343,7 +343,7 @@ export default function VehicleRelocationCalculator({ currentLang = 'en' }) {
   }, []);
 
   const finalizeCalculation = (dist, duration, busFare) => {
-    const BATA_PER_DAY = 1400;
+    const BATA_PER_DAY = 1500;
     const FOOD_PER_DAY = 300;
     const tier = getOneWayTier(dist);
     const totalBata = Math.round(BATA_PER_DAY * tier.bataMultiplier);

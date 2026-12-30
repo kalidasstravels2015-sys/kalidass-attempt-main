@@ -68,12 +68,12 @@ Hill / Ghat Surcharge (one-time per trip for Ooty, Kodaikanal, Yercaud, Yelagiri
 4. Acting Drivers (Personal Cars):
 - City Duty: 4h ₹750 | 8h ₹1,200 | 12h ₹1,650 (Extra: ₹120/hr; +₹150 night allowance 10 PM–5 AM)
 - Outstation Round Trip (Bata + ₹300/day food = Total/day):
-  • Hatchback/Sedan: ₹1,400 bata + ₹300 food = ₹1,700/day
+  • Hatchback/Sedan: ₹1,500 bata + ₹300 food = ₹1,800/day
   • Compact SUV/MPV (Ertiga, Creta, Carens): ₹1,500 bata + ₹300 food = ₹1,800/day
   • Premium SUV/MUV (Innova, Crysta, Fortuner): ₹1,600 bata + ₹300 food = ₹1,900/day
   • Luxury European (BMW, Mercedes, Audi): ₹1,900 bata + ₹300 food = ₹2,200/day
   • Overnight Stay: Free driver dorm or ₹300/night.
-- Outstation One-Way Car Relocation: Pondicherry ₹1,900 | Trichy ₹2,770 | Bangalore ₹2,820 | Madurai ₹3,750 | Coimbatore ₹3,800.
+- Outstation One-Way Car Relocation: Pondicherry ₹2,000 | Trichy ₹2,920 | Bangalore ₹2,970 | Madurai ₹3,950 | Coimbatore ₹4,000.
 
 5. Critical Policies (Always Cite Accurately):
 - Tiered Booking Advance (NOT an extra fee): ₹500 for cars (≤7 seats) and ₹1,000 for Tempo Traveller (12S–20S), Force Urbania, and 26-Seater Mini Bus via UPI (saravn.appu@okhdfcbank). 100% deducted from final bill; 100% refundable if cancelled 6+ hours before pickup.
@@ -107,7 +107,7 @@ Core Service Hubs:
 - Outstation Cabs from Chennai: https://kalidasstravels.in/services/outstation-cabs/ (from ₹14/km)
 - Local Hourly Car Rentals: https://kalidasstravels.in/services/local-hourly-cabs/ (4h/40km from ₹1,600)
 - Tempo Traveller & Force Urbania Rental: https://kalidasstravels.in/services/tempo-traveller-rental-chennai/ (12S–26S from ₹24/km, Round Trip only)
-- Acting Drivers Chennai: https://kalidasstravels.in/services/acting-drivers/ (from ₹750 city / ₹1,700/day outstation)
+- Acting Drivers Chennai: https://kalidasstravels.in/services/acting-drivers/ (from ₹750 city / ₹1,800/day outstation)
 - Corporate Mobility & Monthly Retainers: https://kalidasstravels.in/services/corporate/ (100% GST ITC)
 - Vintage & Luxury Wedding Cars: https://kalidasstravels.in/services/vintage-luxury-wedding-cars/ (6h/60km from ₹14,000)
 - Bada Dost i4 Mini Truck Cargo: https://kalidasstravels.in/mini-truck-rental-chennai/ (from ₹1,500)

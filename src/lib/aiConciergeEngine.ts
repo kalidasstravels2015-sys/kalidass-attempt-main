@@ -1232,11 +1232,11 @@ function getActingDriverQuote(state: ConversationState, isTa: boolean): string {
       `  - 8 மணிநேரம்: ₹1,200 (முழு நாள் பணி)\n` +
       `  - இரவு நேர ஓட்டுநர் கட்டணம் (10:00 PM - 5:00 AM): ₹150\n\n` +
       `• **வெளியூர் பயணம் (Outstation Round Trip - உணவு பேட்டா உட்பட):**\n` +
-      `  - **Hatchback & Sedan:** ₹1,700 / நாள் (₹1,400 பேட்டா + ₹300 உணவு)\n` +
+      `  - **Hatchback & Sedan:** ₹1,800 / நாள் (₹1,500 பேட்டா + ₹300 உணவு)\n` +
       `  - **Compact SUV (Ertiga / Creta):** ₹1,800 / நாள் (₹1,500 பேட்டா + ₹300 உணவு)\n` +
       `  - **Premium SUV (Innova Crysta):** ₹1,900 / நாள் (₹1,600 பேட்டா + ₹300 உணவு)\n` +
       `  - **Luxury European (BMW / Audi):** ₹2,200 / நாள் (₹1,900 பேட்டா + ₹300 உணவு)\n\n` +
-      `• **வெளியூர் ஒரு வழி டிராப் (One-Way Relocation):** தூரத்திற்கு ஏற்ப டிரைவர் பேட்டா + அரசு SETC பேருந்து கட்டணம் + உணவு (பாண்டிச்சேரி ₹1,900 | பெங்களூரு ₹2,820 | மதுரை ₹3,750).\n\n` +
+      `• **வெளியூர் ஒரு வழி டிராப் (One-Way Relocation):** தூரத்திற்கு ஏற்ப டிரைவர் பேட்டா + அரசு SETC பேருந்து கட்டணம் + உணவு (பாண்டிச்சேரி ₹2,000 | பெங்களூரு ₹2,970 | மதுரை ₹3,950).\n\n` +
       `👮 **பாதுகாப்பு:** அனைத்து ஓட்டுநர்களும் தமிழ்நாடு போலீஸ் சரிபார்ப்பு சான்றிதழ் (PVC Verified) பெற்றவர்கள் மற்றும் Manual, Automatic (AT/DCT), EV நிபுணர்கள்.\n` +
       `🛡️ **பாலிசி:** ₹500 முன்பணம் லாக் செய்ய (பில்லில் கழிக்கப்படும்) — மீதமுள்ள தொகை பணி முடிந்த பின்!\n\n` +
       `[👉 வாட்ஸ்அப்பில் டிரைவரை அழைக்க](${waUrl})`
@@ -1250,12 +1250,12 @@ function getActingDriverQuote(state: ConversationState, isTa: boolean): string {
     `  - 8 Hours: ₹1,200 *(Full Day Duty)*\n` +
     `  - Night drive allowance (10:00 PM - 5:00 AM): ₹150\n\n` +
     `• **Outstation Round Trip (Your Car - Driver meals included):**\n` +
-    `  - **Hatchback & Sedan:** ₹1,700 / day (₹1,400 base bata + ₹300 food)\n` +
+    `  - **Hatchback & Sedan:** ₹1,800 / day (₹1,500 base bata + ₹300 food)\n` +
     `  - **Compact SUV / MPV (Ertiga, Creta, Seltos):** ₹1,800 / day (₹1,500 bata + ₹300 food)\n` +
     `  - **Premium SUV / MUV (Innova Crysta, Fortuner):** ₹1,900 / day (₹1,600 bata + ₹300 food)\n` +
     `  - **Luxury European (BMW, Mercedes-Benz, Audi):** ₹2,200 / day (₹1,900 bata + ₹300 food)\n` +
     `  - *Night Stay:* Free driver dormitory at hotels (TNCDBR rules); ₹300/night lodging allowance if private stay has no dorm.\n\n` +
-    `• **Outstation One-Way Drop:** Tiered Driver Bata (1.0x–2.5x by distance) + Return Govt SETC Bus Ticket + Food Allowance (e.g., Pondicherry ₹1,900 | Bangalore ₹2,820 | Madurai ₹3,750).\n\n` +
+    `• **Outstation One-Way Drop:** Tiered Driver Bata (1.0x–2.5x by distance) + Return Govt SETC Bus Ticket + Food Allowance (e.g., Pondicherry ₹2,000 | Bangalore ₹2,970 | Madurai ₹3,950).\n\n` +
     `👮 **Safety & Verification:**\n` +
     `• 100% Police Clearance Certificate (PVC Cleared) professional chauffeurs.\n` +
     `• Experienced with manual, automatic (CVT, DCT, Torque Converter), and EV vehicles.\n` +

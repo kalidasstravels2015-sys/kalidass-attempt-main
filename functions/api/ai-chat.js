@@ -196,13 +196,13 @@ VERIFIED RATE CARD:
      * 8 Hours: ₹1,200 (Extra hour: ₹120)
      * Night driving allowance (10:00 PM – 5:00 AM): ₹150
    - Outstation Round Trip (Your Car - Driver meals included):
-     * Hatchback & Sedan: ₹1,700 / day
+     * Hatchback & Sedan: ₹1,800 / day
      * Compact SUV / MPV (Ertiga, Carens, Creta, Seltos): ₹1,800 / day
      * Premium SUV / MUV (Innova Crysta, Fortuner): ₹1,900 / day
      * Luxury European (BMW, Mercedes-Benz, Audi): ₹2,200 / day
      * Driver Stay: Free driver dormitory at hotels (TNCDBR rules); ₹300/night lodging allowance if private stay has no dorm.
    - Outstation One-Way Drop (Car Relocation):
-     * Chennai -> Pondicherry: ₹1,900 | Bangalore: ₹2,820 | Trichy: ₹2,770 | Madurai: ₹3,750 | Coimbatore: ₹3,800
+     * Chennai -> Pondicherry: ₹2,000 | Bangalore: ₹2,970 | Trichy: ₹2,920 | Madurai: ₹3,950 | Coimbatore: ₹4,000
    - Safety: 100% Police Clearance Certificate (PVC Verified) chauffeurs, vetted on Manual, Automatic (CVT/DCT/AMT), and EV drivetrains.
    - Advance: ₹500 advance to confirm driver (100% deducted from bill).
 
@@ -351,11 +351,11 @@ function deterministicFallback(userText, pageContext) {
         `  - 8 Hours: ₹1,200 *(Full Day Duty)*\n` +
         `  - Night driving charge (10:00 PM – 5:00 AM): ₹150\n\n` +
         `• **Outstation Round Trip (Your Car - Driver meals included):**\n` +
-        `  - Hatchback / Sedan: ₹1,700 / day\n` +
+        `  - Hatchback / Sedan: ₹1,800 / day\n` +
         `  - Compact SUV / MPV (Ertiga, Carens, Creta, Seltos): ₹1,800 / day\n` +
         `  - Premium SUV / MUV (Innova Crysta, Fortuner): ₹1,900 / day\n` +
         `  - Luxury European (BMW, Mercedes-Benz, Audi): ₹2,200 / day\n\n` +
-        `• **Outstation One-Way Drop:** Chennai -> Pondy ₹1,900 | Bangalore ₹2,820 | Trichy ₹2,770 | Madurai ₹3,750 | Coimbatore ₹3,800.\n\n` +
+        `• **Outstation One-Way Drop:** Chennai -> Pondy ₹2,000 | Bangalore ₹2,970 | Trichy ₹2,920 | Madurai ₹3,950 | Coimbatore ₹4,000.\n\n` +
         `👮 **Safety:** 100% Police Clearance Certificate (PVC) verified, 5+ years experience.\n` +
         `🛡️ **Policy:** ₹500 advance to confirm driver (100% deducted from final bill)!\n\n` +
         `[👉 Hire Acting Driver](/services/acting-drivers/)`,
@@ -600,7 +600,7 @@ function deterministicFallback(userText, pageContext) {
       `I can instantly help you with:\n` +
       `• 🕉️ **Tirupati Balaji & Temple Packages** (Tirupati 1-Day Sedan ₹4,835 | Ertiga ₹6,325 all-inclusive)\n` +
       `• ✈️ **Chennai Airport Taxi Transfers** (City hubs from ₹550 | 24/7 flight tracking)\n` +
-      `• 👮 **Acting Drivers for Personal Car** (City 4hr ₹750, 8hr ₹1,200 | Outstation ₹1,700/day)\n` +
+      `• 👮 **Acting Drivers for Personal Car** (City 4hr ₹750, 8hr ₹1,200 | Outstation ₹1,800/day)\n` +
       `• ⏱️ **Local Chennai Hourly Packages** (4hr, 8hr, 12hr rentals)\n` +
       `• 🛣️ **Outstation Cabs** (Sedan ₹14/km, Ertiga ₹17/km, Carens ₹19/km, Innova ₹20/km)\n` +
       `• 👑 **Vintage & Luxury Wedding Cars** (From ₹14,000 for 6h/60km shed-to-shed)\n\n` +

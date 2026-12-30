@@ -21,9 +21,9 @@ const VERIFIED_NHAI_RATES = {
   pallikonda: { car: { single: 115, return24h: 170 }, lcv: { single: 185, return24h: 275 }, bus: { single: 385, return24h: 580 } },
   vaniyambadi: { car: { single: 105, return24h: 160 }, lcv: { single: 175, return24h: 260 }, bus: { single: 360, return24h: 545 } },
   krishnagiri: { car: { single: 85, return24h: 130 }, lcv: { single: 140, return24h: 205 }, bus: { single: 290, return24h: 435 } },
-  paranur: { car: { single: 75, return24h: 110 }, lcv: { single: 120, return24h: 180 }, bus: { single: 250, return24h: 375 } },
-  athur: { car: { single: 70, return24h: 105 }, lcv: { single: 115, return24h: 170 }, bus: { single: 240, return24h: 360 } },
-  vikravandi: { car: { single: 100, return24h: 150 }, lcv: { single: 160, return24h: 240 }, bus: { single: 335, return24h: 505 } },
+  paranur: { car: { single: 75, return24h: 115 }, lcv: { single: 125, return24h: 185 }, bus: { single: 260, return24h: 390 } },
+  athur: { car: { single: 75, return24h: 110 }, lcv: { single: 120, return24h: 180 }, bus: { single: 255, return24h: 380 } },
+  vikravandi: { car: { single: 110, return24h: 165 }, lcv: { single: 190, return24h: 290 }, bus: { single: 385, return24h: 575 } },
 };
 
 function num(val) {

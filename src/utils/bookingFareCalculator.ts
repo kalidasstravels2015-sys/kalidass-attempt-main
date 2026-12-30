@@ -636,8 +636,8 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
       };
     }
 
-    // Outstation Acting Driver (Default ₹1,700/day for sedan with driver food included)
-    const dailyRate = 1700;
+    // Outstation Acting Driver (Default ₹1,800/day for sedan with driver food included)
+    const dailyRate = 1800;
     const totalFare = dailyRate * days;
     const deepLinkUrl = `https://kalidasstravels.in/services/acting-drivers/#tariff`;
     return {
@@ -656,7 +656,7 @@ export function calculateQuote(req: QuoteRequest): QuoteBreakdown {
       advance: 500,
       netBalance: totalFare - 500,
       lineItems: [
-        { label: `Outstation Acting Driver (${days} Day${days > 1 ? 's' : ''} @ ₹1,700/day)`, amount: `₹${totalFare.toLocaleString('en-IN')}` },
+        { label: `Outstation Acting Driver (${days} Day${days > 1 ? 's' : ''} @ ₹1,800/day)`, amount: `₹${totalFare.toLocaleString('en-IN')}` },
         { label: 'Driver Food Allowance', amount: 'Included (Driver manages own food)' },
         { label: 'Night Stay Lodging', amount: 'Free Hotel Dorm (or ₹300/night if Airbnb)' }
       ],

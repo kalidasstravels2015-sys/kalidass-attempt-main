@@ -1046,7 +1046,7 @@ export default {
         "key": "hatchback",
         "label": "Hatchback & Sedan",
         "models": "Dzire, Etios, Honda City, Verna",
-        "bata": 1400
+        "bata": 1500
       },
       {
         "key": "suv",

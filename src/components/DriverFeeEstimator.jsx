@@ -84,7 +84,7 @@ const STAY_PER_NIGHT   = tariffConfig.acting_drivers?.stay_per_night || 300;
 
 // ── Vehicle data (from Single Master Tariff) ──
 const VEHICLES = tariffConfig.acting_drivers?.vehicles || [
-  { key: 'hatchback', label: 'Hatchback & Sedan', models: 'Dzire, Etios, Honda City, Verna', bata: 1400 },
+  { key: 'hatchback', label: 'Hatchback & Sedan', models: 'Dzire, Etios, Honda City, Verna', bata: 1500 },
   { key: 'suv',       label: 'Compact SUV / MPV', models: 'Ertiga, Creta, Seltos, Carens',   bata: 1500 },
   { key: 'premium',   label: 'Premium SUV / MUV', models: 'Innova Crysta, Fortuner, Safari', bata: 1600 },
   { key: 'luxury',    label: 'Luxury European',   models: 'BMW, Mercedes-Benz, Audi',        bata: 1900 },

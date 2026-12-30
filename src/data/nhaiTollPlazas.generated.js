@@ -1,6 +1,6 @@
 // Auto-generated from src/data/nhaiTollPlazas.json by scripts/sync-all-pricing.mjs — do not edit directly.
 export default {
-  "updatedAt": "2026-12-20",
+  "updatedAt": "2026-12-30",
   "source": "NHAI TIS + FastagJi 2026 + TNRDC + Verified Google Routes IN_FASTAG Audit (TN, AP, KA, KL)",
   "plazas": [
     {
@@ -957,18 +957,41 @@ export default {
       "state": "Tamil Nadu",
       "lat": 10.71699,
       "lng": 78.9537,
+      "googleCarSingle": 95,
       "rates": {
         "car": {
-          "single": 95,
-          "return24h": 140
+          "single": 70,
+          "return24h": 105
         },
         "lcv": {
-          "single": 150,
-          "return24h": 225
+          "single": 115,
+          "return24h": 170
         },
         "bus": {
-          "single": 315,
-          "return24h": 470
+          "single": 235,
+          "return24h": 355
+        }
+      }
+    },
+    {
+      "id": "kurungudi",
+      "name": "Kurungudi (Veerananallur)",
+      "highway": "NH-81 (Old NH-227)",
+      "state": "Tamil Nadu",
+      "lat": 11.26781,
+      "lng": 79.54539,
+      "rates": {
+        "car": {
+          "single": 45,
+          "return24h": 70
+        },
+        "lcv": {
+          "single": 75,
+          "return24h": 110
+        },
+        "bus": {
+          "single": 155,
+          "return24h": 230
         }
       }
     },

@@ -94,29 +94,29 @@ test.describe('Acting Driver Estimator Audit & Regression Suite', () => {
     await calcBtn.click();
     await expect(resultCard).toBeVisible();
     await expect(resultCard).toContainText('2 Days');
-    await expect(resultCard).toContainText('3,700');
+    await expect(resultCard).toContainText('3,900');
 
-    // Toggle "I will provide Driver Food" (-₹600 => ₹3,100) & "Hotel Driver Dorm Provided" (-₹300 => ₹2,800)
+    // Toggle "I will provide Driver Food" (-₹600 => ₹3,300) & "Hotel Driver Dorm Provided" (-₹300 => ₹3,000)
     await page.locator('#acting-driver-food-checkbox').check();
-    await expect(resultCard).toContainText('3,100');
+    await expect(resultCard).toContainText('3,300');
     await page.locator('#acting-driver-stay-checkbox').check();
-    await expect(resultCard).toContainText('2,800');
+    await expect(resultCard).toContainText('3,000');
 
-    // Uncheck both and switch back to Pondicherry -> must reset cleanly to 1 Day (₹1,700), NOT stay stuck at 2 Days!
+    // Uncheck both and switch back to Pondicherry -> must reset cleanly to 1 Day (₹1,800), NOT stay stuck at 2 Days!
     await page.locator('#acting-driver-food-checkbox').uncheck();
     await page.locator('#acting-driver-stay-checkbox').uncheck();
     await dropInput.fill('Pondicherry');
     await calcBtn.click();
     await expect(resultCard).toContainText('1 Day');
-    await expect(resultCard).toContainText('1,700');
+    await expect(resultCard).toContainText('1,800');
 
-    // 6. One-Way Drop: Pondicherry ₹1,900, Bangalore ₹2,820, Madurai ₹3,750
+    // 6. One-Way Drop: Pondicherry ₹2,000, Bangalore ₹2,970, Madurai ₹3,950
     await onewayTab.click();
     await pickupInput.fill('Chennai');
     await dropInput.fill('Bangalore');
     await calcBtn.click();
     await expect(resultCard).toBeVisible();
-    await expect(resultCard).toContainText('2,820');
+    await expect(resultCard).toContainText('2,970');
     await expect(resultCard).toContainText('Return Bus Ticket');
 
     // Verify zero console errors

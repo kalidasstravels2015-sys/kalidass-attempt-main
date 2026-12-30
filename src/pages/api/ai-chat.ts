@@ -305,17 +305,17 @@ VERIFIED OFFICIAL RATE CARD & RULES:
 4. ACTING DRIVERS FOR PERSONAL CAR:
    - City Duty: 4hr ₹750 | 8hr ₹1,200 (Extra hour: ₹120 flat, zero peak surge)
    - Outstation round trip (Driver meals included in tariff):
-     • Hatchback & Sedan: ₹1,700 / day
+     • Hatchback & Sedan: ₹1,800 / day
      • Compact SUV / MPV (Ertiga, Carens, Creta, Seltos): ₹1,800 / day
      • Premium SUV / MUV (Innova Crysta, Innova Hycross, Fortuner): ₹1,900 / day
      • Luxury European (BMW, Mercedes-Benz, Audi): ₹2,200 / day
      • Free driver hotel dorm (or ₹300/night lodging if private Airbnb)
    - Outstation One-Way Car Relocation / Drop:
-     • Chennai → Pondicherry: ₹1,900
-     • Chennai → Bangalore: ₹2,820
-     • Chennai → Trichy: ₹2,770
-     • Chennai → Madurai: ₹3,750
-     • Chennai → Coimbatore: ₹3,800
+     • Chennai → Pondicherry: ₹2,000
+     • Chennai → Bangalore: ₹2,970
+     • Chennai → Trichy: ₹2,920
+     • Chennai → Madurai: ₹3,950
+     • Chennai → Coimbatore: ₹4,000
    - Advance: ₹500 to confirm driver.
    - Deep link: [👉 Hire Acting Driver](/services/acting-drivers/#tariff)
 

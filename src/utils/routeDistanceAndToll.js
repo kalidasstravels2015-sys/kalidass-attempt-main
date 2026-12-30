@@ -2238,6 +2238,7 @@ export function calculateMultiStopToll({
     let legToll = 0;
     let legCarSingleSum = 0;
     let legFastagCarSingleSum = 0;
+    let legExpectedGoogleCarSum = 0;
     let legHasExcludedPlaza = false;
     let legHasReturn24hDiscount = false;
 
@@ -2250,6 +2251,7 @@ export function calculateMultiStopToll({
         legHasExcludedPlaza = true;
       } else {
         legFastagCarSingleSum += carSingle;
+        legExpectedGoogleCarSum += Number(plaza?.googleCarSingle) || carSingle;
       }
       const s = Number(rateObj.single) || 0;
       const r24 = Number(rateObj.return24h) || Math.round((s * 1.5) / 5) * 5;
@@ -2284,7 +2286,7 @@ export function calculateMultiStopToll({
     // 2. Overbilling guard (overcharge > ₹15 on pure single-pass FASTag legs): auto-reconcile down to live
     //    Google IN_FASTAG so stale JSON rates never overcharge customers, and log a tollAuditWarning.
     const googleLegCar = Number(leg?.googleFastagCarToll) || 0;
-    const carGap = googleLegCar - legFastagCarSingleSum;
+    const carGap = googleLegCar - legExpectedGoogleCarSum;
     if (googleLegCar > 0 && carGap > 20) {
       const classMult = tollClass.key === 'bus' ? 3.38 : tollClass.key === 'lcv' ? 1.62 : 1;
       const adjSingle = Math.max(5, Math.round((carGap * classMult) / 5) * 5);

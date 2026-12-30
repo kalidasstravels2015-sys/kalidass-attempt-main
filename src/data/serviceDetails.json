@@ -1618,8 +1618,8 @@
       "rows": [
         [
           "Hatchback & Sedan (Dzire, Etios, City, Verna)",
-          "₹1,400 / day",
-          "₹1,700 / day",
+          "₹1,500 / day",
+          "₹1,800 / day",
           "+₹200 / night"
         ],
         [
@@ -1672,9 +1672,9 @@
       },
       {
         "q": "What about the driver's food and stay?",
-        "a": "You can either invite the driver to eat satvik meals at the same highway restaurants (paying base bata from ₹1,400/day) or include ₹300/day food allowance. For overnight stay, if your hotel has a driver dorm, no fee is charged; otherwise, a ₹300/night room allowance applies.",
+        "a": "You can either invite the driver to eat satvik meals at the same highway restaurants (paying base bata from ₹1,500/day) or include ₹300/day food allowance. For overnight stay, if your hotel has a driver dorm, no fee is charged; otherwise, a ₹300/night room allowance applies.",
         "question": "What about the driver's food and stay?",
-        "answer": "You can either invite the driver to eat satvik meals at the same highway restaurants (paying base bata from ₹1,400/day) or include ₹300/day food allowance. For overnight stay, if your hotel has a driver dorm, no fee is charged; otherwise, a ₹300/night room allowance applies."
+        "answer": "You can either invite the driver to eat satvik meals at the same highway restaurants (paying base bata from ₹1,500/day) or include ₹300/day food allowance. For overnight stay, if your hotel has a driver dorm, no fee is charged; otherwise, a ₹300/night room allowance applies."
       },
       {
         "q": "Are your drivers trained for hill stations (Ooty, Kodaikanal)?",
@@ -1685,7 +1685,7 @@
     ],
     "whatsappMsg": "Hi Kalidass Travels, I need an Outstation Round-Trip Acting Driver for my car.",
     "metaTitle": "Outstation Acting Driver Chennai | Kalidass Travels",
-    "metaDescription": "Hire experienced highway acting drivers in Chennai for personal car outstation trips. Safe night driving, ₹1,400/day bata & zero surge pricing.",
+    "metaDescription": "Hire experienced highway acting drivers in Chennai for personal car outstation trips. Safe night driving, ₹1,500/day bata & zero surge pricing.",
     "keywords": "outstation acting driver chennai, outstation call driver chennai, driver for personal car outstation chennai, highway driver hire chennai, acting driver for outstation trip, temporary driver for highway trip",
     "serviceType": "ChauffeurService",
     "origin": "Chennai",
@@ -1705,17 +1705,17 @@
       "rows": [
         [
           "Short Drop Bata (≤ 250 km)",
-          "1.0x Day Bata (₹1,400 – ₹1,900)",
+          "1.0x Day Bata (₹1,500 – ₹1,900)",
           "Pondicherry, Tirupati, Vellore, Tiruvannamalai (same-day return)."
         ],
         [
           "Medium-Long Bata (251–450 km)",
-          "1.5x Days Bata (₹2,100 – ₹2,850)",
+          "1.5x Days Bata (₹2,250 – ₹2,850)",
           "Trichy, Salem, Thanjavur, Bangalore (6–8h drive + 6–8h return bus)."
         ],
         [
           "Long Overnight Bata (451–650 km)",
-          "2.0x Days Bata (₹2,800 – ₹3,800)",
+          "2.0x Days Bata (₹3,000 – ₹3,800)",
           "Madurai, Coimbatore, Ooty, Kodaikanal, Tirunelveli (overnight sleeper return)."
         ],
         [
@@ -1724,7 +1724,7 @@
           "Pondicherry: ₹200 Bus | Trichy/Salem: ₹370–₹380 Bus | Bangalore: ₹420 Bus | Madurai: ₹500 Bus | Coimbatore: ₹550 Bus."
         ]
       ],
-      "note": "Transparent Billing Formula: Total = Tiered Driver Bata + Return Govt SETC Bus Ticket + Food Allowance. (Example: Chennai to Pondicherry = ₹1,400 + ₹200 + ₹300 = ₹1,900; Chennai to Bangalore = ₹2,100 + ₹420 + ₹300 = ₹2,820. Fuel and FASTag tolls are borne by car owner)."
+      "note": "Transparent Billing Formula: Total = Tiered Driver Bata + Return Govt SETC Bus Ticket + Food Allowance. (Example: Chennai to Pondicherry = ₹1,500 + ₹200 + ₹300 = ₹2,000; Chennai to Bangalore = ₹2,250 + ₹420 + ₹300 = ₹2,970. Fuel and FASTag tolls are borne by car owner)."
     },
     "includes": [
       "Full digital pre-trip inspection (odometer, fuel, tool kit, scratch photos)",

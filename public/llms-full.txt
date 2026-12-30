@@ -306,12 +306,12 @@ All rates are in Indian Rupees (INR). Vehicles are commercial yellow-plate regis
 21. **Outstation Acting Driver from Chennai (Round Trip)**
     - URL: https://kalidasstravels.in/services/acting-drivers/#tariff
     - Description: Expert highway chauffeur for your private vehicle across Tamil Nadu, AP, Karnataka, Kerala.
-    - Rates per calendar day (driver food allowance included): Hatchback/Sedan (₹1,700/day) | Compact SUV/Ertiga (₹1,800/day) | Innova Crysta (₹1,900/day) | Luxury European BMW/Mercedes/Audi (₹2,200/day). Free driver hotel dorm (or ₹300/night lodging if private Airbnb). Advance: ₹500 to confirm.
+    - Rates per calendar day (driver food allowance included): Hatchback/Sedan (₹1,800/day) | Compact SUV/Ertiga (₹1,800/day) | Innova Crysta (₹1,900/day) | Luxury European BMW/Mercedes/Audi (₹2,200/day). Free driver hotel dorm (or ₹300/night lodging if private Airbnb). Advance: ₹500 to confirm.
 
 22. **Outstation One-Way Car Relocation & Drop Driver**
     - URL: https://kalidasstravels.in/services/acting-drivers/#tariff
     - Description: Doorstep pickup to relocate or drop your personal vehicle one-way between Chennai, Bangalore, Coimbatore, Trichy, or Madurai. Driver handles highway driving and takes return SETC bus.
-    - Rates: Transparent 4-tier formula (Driver Bata + Return SETC bus + Food): Chennai → Pondicherry (₹1,900), Bangalore (₹2,820), Trichy (₹2,770), Madurai (₹3,750), Coimbatore (₹3,800). Fuel and FASTag highway tolls in your car are paid directly by you. Advance: ₹500 to confirm.
+    - Rates: Transparent 4-tier formula (Driver Bata + Return SETC bus + Food): Chennai → Pondicherry (₹2,000), Bangalore (₹2,970), Trichy (₹2,920), Madurai (₹3,950), Coimbatore (₹4,000). Fuel and FASTag highway tolls in your car are paid directly by you. Advance: ₹500 to confirm.
 
 ### Corporate Mobility & Airport Transfers
 
@@ -387,7 +387,7 @@ All rates are in Indian Rupees (INR). Vehicles are commercial yellow-plate regis
 
   - **Outstation Acting Driver from Chennai – Round Trip Chauffeur** (Per Calendar Day)
     - Overview: Experienced highway acting driver accompanies your personal car for the entire outstation trip. Ideal for family temple pilgrimages, family road trips, outstation weddings, and business tours across South India.
-    - Pricing: Hatchback & Sedan (Dzire, Etios, City, Verna) ₹1,700 / day, Compact SUV / MPV (Ertiga, Creta, Carens, Seltos) ₹1,800 / day, Premium SUV / MPV (Innova, Crysta, Fortuner, XUV700) ₹1,900 / day, Luxury European Cars (BMW, Audi, Mercedes, Volvo) ₹2,200 / day
+    - Pricing: Hatchback & Sedan (Dzire, Etios, City, Verna) ₹1,800 / day, Compact SUV / MPV (Ertiga, Creta, Carens, Seltos) ₹1,800 / day, Premium SUV / MPV (Innova, Crysta, Fortuner, XUV700) ₹1,900 / day, Luxury European Cars (BMW, Audi, Mercedes, Volvo) ₹2,200 / day
     - URL: https://kalidasstravels.in/services/acting-driver-outstation-round-trip/
 
   - **Outstation One-Way Car Relocation & Drop Driver from Chennai** (One-Way Drop)
