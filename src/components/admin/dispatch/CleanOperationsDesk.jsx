@@ -33,9 +33,11 @@ import {
   Monitor,
   Check,
   MapPin,
-  Receipt
+  Receipt,
+  Mic
 } from 'lucide-react';
 import TripCard from './TripCard.jsx';
+import { buildQuickAdvanceRequestWA } from '../../../utils/voiceTripParser.js';
 import { DEFAULT_TURNAROUND_BUFFER_MINS, getVehicleTripsForDate, getVehicleMatchKey } from '../../../utils/vehicleCalendarHelper.js';
 import { getStandardAdvanceForVehicle } from '../../../utils/tripSchema.js';
 import { buildWhatsAppShareUrl } from '../../../utils/whatsapp';
@@ -58,6 +60,7 @@ const DirectBookingIntakeForm = lazy(() => import('../DirectBookingIntakeForm.js
 const FleetDirectoryDesk = lazy(() => import('../FleetDirectoryDesk.jsx'));
 const PasteQuoteModal = lazy(() => import('./PasteQuoteModal.jsx'));
 const QuickBookQuoteModal = lazy(() => import('./QuickBookQuoteModal.jsx'));
+const VoiceQuickTripModal = lazy(() => import('./VoiceQuickTripModal.jsx'));
 const AssignDriverModal = lazy(() => import('./AssignDriverModal.jsx'));
 const EditTripModal = lazy(() => import('./EditTripModal.jsx'));
 const CompleteTripModal = lazy(() => import('./CompleteTripModal.jsx'));
@@ -283,6 +286,8 @@ export default function CleanOperationsDesk() {
   const lastIgnoredPinRef = useRef('');
 
   const [showPasteModal, setShowPasteModal] = useState(false);
+  const [showVoiceModal, setShowVoiceModal] = useState(false);
+  const [voiceAutoStart, setVoiceAutoStart] = useState(false);
   const [showQuickReplies, setShowQuickReplies] = useState(false);
   const [assigningTrip, setAssigningTrip] = useState(null);
   const [editingTrip, setEditingTrip] = useState(null);
@@ -969,8 +974,12 @@ export default function CleanOperationsDesk() {
       setAssigningTrip(trip);
       return;
     }
-    const math = computeTripClosingMath(trip);
-    window.open(buildWhatsAppUrl(trip.driverPhone, buildEnhancedDriverDutySlipWA(trip, math)), '_blank', 'noopener,noreferrer');
+    const nowIso = new Date().toISOString();
+    const updated = { ...trip, dutySlipSentAt: nowIso };
+    saveTrip(updated);
+    const math = computeTripClosingMath(updated);
+    window.open(buildWhatsAppUrl(updated.driverPhone, buildEnhancedDriverDutySlipWA(updated, math)), '_blank', 'noopener,noreferrer');
+    showToast('Duty slip opened — next step: send cab details to guest.');
   };
 
   const handleSendGuestInfo = (trip) => {
@@ -979,8 +988,23 @@ export default function CleanOperationsDesk() {
       setEditingTrip(trip);
       return;
     }
-    const math = computeTripClosingMath(trip);
-    window.open(buildWhatsAppUrl(trip.phone, buildCustomerConfirmationWA(trip, math)), '_blank', 'noopener,noreferrer');
+    const nowIso = new Date().toISOString();
+    const updated = { ...trip, guestInfoSentAt: nowIso };
+    saveTrip(updated);
+    const math = computeTripClosingMath(updated);
+    window.open(buildWhatsAppUrl(updated.phone, buildCustomerConfirmationWA(updated, math)), '_blank', 'noopener,noreferrer');
+    showToast('Cab details opened for customer — trip is ready!');
+  };
+
+  const handleSendAdvanceRequest = (trip) => {
+    const msg = buildQuickAdvanceRequestWA(trip);
+    if (trip.phone) {
+      window.open(buildWhatsAppUrl(trip.phone, msg), '_blank', 'noopener,noreferrer');
+      showToast('Advance UPI request opened in WhatsApp.');
+    } else {
+      window.open(buildWhatsAppShareUrl(msg), '_blank', 'noopener,noreferrer');
+      showToast('Select customer in WhatsApp to send advance request.');
+    }
   };
 
   const handleSendQuoteReminder = (trip) => {
@@ -1359,6 +1383,7 @@ export default function CleanOperationsDesk() {
       onSendDutySlip={handleSendDutySlip}
       onSendGuestInfo={handleSendGuestInfo}
       onSendQuoteReminder={handleSendQuoteReminder}
+      onSendAdvanceRequest={handleSendAdvanceRequest}
       onTogglePaid={handleTogglePaid}
       onSendReview={handleSendReview}
       onAttachMapPin={handleAttachMapPinFromCard}
@@ -1460,6 +1485,22 @@ export default function CleanOperationsDesk() {
               )}
               <span className="hidden sm:inline capitalize">{themePref}</span>
             </button>
+
+            {activeTab === 'dispatch' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setVoiceAutoStart(true);
+                  setShowVoiceModal(true);
+                }}
+                className="min-h-[44px] min-w-[44px] sm:px-4 rounded-full bg-[var(--md-sys-color-primary)] hover:brightness-105 text-[var(--md-sys-color-on-primary)] flex items-center justify-center gap-2 text-sm font-semibold transition active:scale-95"
+                title="5-sec Voice Call Capture"
+                aria-label="5-second voice call capture"
+              >
+                <Mic className="w-5 h-5 shrink-0" />
+                <span className="hidden sm:inline">Voice note</span>
+              </button>
+            )}
 
             {activeTab === 'dispatch' && (
               <button
@@ -2550,6 +2591,19 @@ export default function CleanOperationsDesk() {
             type="button"
             onClick={() => {
               setShowFabMenu(false);
+              setVoiceAutoStart(true);
+              setShowVoiceModal(true);
+            }}
+            className="min-h-[52px] px-5 rounded-full bg-[var(--md-sys-color-primary)] hover:brightness-105 text-[var(--md-sys-color-on-primary)] shadow-lg flex items-center gap-3 text-sm font-semibold active:scale-95 transition"
+          >
+            <Mic className="w-5 h-5" />
+            <span>5-sec voice call note</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowFabMenu(false);
               setPasteInitialText('');
               setShowPasteModal(true);
             }}
@@ -2647,6 +2701,24 @@ export default function CleanOperationsDesk() {
               setQuickBookInitialQuote(null);
               setPasteInitialText(rawText || '');
               setShowPasteModal(true);
+            }}
+            showToast={showToast}
+          />
+        )}
+
+        {showVoiceModal && (
+          <VoiceQuickTripModal
+            isOpen={showVoiceModal}
+            autoStartMic={voiceAutoStart}
+            onClose={() => {
+              setShowVoiceModal(false);
+              setVoiceAutoStart(false);
+            }}
+            onSaveTrip={(trip) => {
+              saveTrip(trip);
+              setActiveTab('dispatch');
+              setTripsSegment('action');
+              showToast(`Saved #${trip.id} — ${trip.customerName}!`);
             }}
             showToast={showToast}
           />

@@ -37,6 +37,7 @@ export default function TripCard({
   onSendDutySlip,
   onSendGuestInfo,
   onSendQuoteReminder,
+  onSendAdvanceRequest,
   onTogglePaid,
   onSendReview,
   onAttachMapPin,
@@ -125,9 +126,13 @@ export default function TripCard({
       };
     }
     if (stage === 'Confirmed') {
+      const bothSent = Boolean(trip.dutySlipSentAt && trip.guestInfoSentAt);
+      const slipPending = !trip.dutySlipSentAt;
       return {
-        label: 'Assigned',
-        cls: 'bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)]'
+        label: bothSent ? 'Ready' : slipPending ? 'Slip pending' : 'Guest pending',
+        cls: bothSent
+          ? 'bg-[var(--md-sys-color-success-container)] text-[var(--md-sys-color-on-success-container)]'
+          : 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
       };
     }
     if (stage === 'On Trip') {
@@ -183,6 +188,22 @@ export default function TripCard({
       };
     }
     if (stage === 'Confirmed' && hasDriver) {
+      if (!trip.dutySlipSentAt) {
+        return {
+          label: 'Send duty slip (Driver)',
+          icon: Send,
+          cls: 'bg-[var(--md-sys-color-primary-container)] hover:brightness-105 text-[var(--md-sys-color-on-primary-container)]',
+          onClick: () => onSendDutySlip(trip)
+        };
+      }
+      if (!trip.guestInfoSentAt) {
+        return {
+          label: 'Send cab details (Guest)',
+          icon: MessageCircle,
+          cls: 'bg-[var(--md-sys-color-primary-container)] hover:brightness-105 text-[var(--md-sys-color-on-primary-container)]',
+          onClick: () => onSendGuestInfo(trip)
+        };
+      }
       return {
         label: 'Start trip',
         icon: ArrowUpRight,
@@ -300,7 +321,7 @@ export default function TripCard({
         </div>
       </div>
 
-      {/* Row 3: Fat-Thumb 48dp M3 Pill Primary CTA + 48dp More Actions Trigger (No Call button on card) */}
+      {/* Row 3: Fat-Thumb 48dp M3 Pill Primary CTA + Contextual 1-Tap Helper + 48dp More Actions Trigger */}
       <div className="flex items-center gap-2 pt-0.5">
         <button
           type="button"
@@ -308,8 +329,32 @@ export default function TripCard({
           className={`flex-1 min-h-[48px] px-4 rounded-full text-sm font-semibold flex items-center justify-center gap-2 transition active:scale-[0.985] ${primaryAction.cls}`}
         >
           <PrimaryIcon className="w-[18px] h-[18px] shrink-0" />
-          <span>{primaryAction.label}</span>
+          <span className="truncate">{primaryAction.label}</span>
         </button>
+
+        {stage === 'Quotation' && (onSendAdvanceRequest || onSendQuoteReminder) && (
+          <button
+            type="button"
+            onClick={() => (onSendAdvanceRequest ? onSendAdvanceRequest(trip) : onSendQuoteReminder(trip))}
+            className="min-h-[48px] px-3.5 rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] text-xs font-semibold flex items-center justify-center gap-1.5 transition active:scale-95 shrink-0"
+            title="Send advance UPI request on WhatsApp"
+          >
+            <MessageCircle className="w-4 h-4 shrink-0" />
+            <span>Ask adv</span>
+          </button>
+        )}
+
+        {stage === 'Confirmed' && !hasDriver && onRequestBrokerCar && (
+          <button
+            type="button"
+            onClick={() => onRequestBrokerCar(trip)}
+            className="min-h-[48px] px-3.5 rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] text-xs font-semibold flex items-center justify-center gap-1.5 transition active:scale-95 shrink-0"
+            title="Send private allotment link to 3rd-party vendor on WhatsApp"
+          >
+            <Link2 className="w-4 h-4 shrink-0" />
+            <span>Vendor</span>
+          </button>
+        )}
 
         <button
           type="button"
@@ -405,17 +450,32 @@ export default function TripCard({
               )}
 
               {hasDriver && stage === 'Confirmed' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeMenu();
-                    onSendGuestInfo(trip);
-                  }}
-                  className={menuItemClass}
-                >
-                  <MessageCircle className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
-                  <span>Send cab details</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeMenu();
+                      onSendGuestInfo(trip);
+                    }}
+                    className={menuItemClass}
+                  >
+                    <MessageCircle className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
+                    <span>{trip.guestInfoSentAt ? 'Resend cab details (Guest)' : 'Send cab details (Guest)'}</span>
+                  </button>
+                  {(!trip.dutySlipSentAt || !trip.guestInfoSentAt) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeMenu();
+                        onStartTrip(trip);
+                      }}
+                      className={menuItemClass}
+                    >
+                      <ArrowUpRight className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
+                      <span>Start trip now</span>
+                    </button>
+                  )}
+                </>
               )}
 
               {stage === 'On Trip' && (
