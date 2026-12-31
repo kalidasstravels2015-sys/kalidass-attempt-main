@@ -51,7 +51,7 @@ function buildAirportZoneRow({
   const pKm = passengerKm ?? known?.oneWayKm ?? undefined;
   const stateCode = known?.stateCode ?? 'TN';
 
-  const priceFor = (vehicleKey: string) => {
+  const priceFor = (vehicleKey: string, includeAirportParking = true) => {
     const tollResult =
       pKm && pKm > 50
         ? calculateExactRouteToll({
@@ -70,6 +70,7 @@ function buildAirportZoneRow({
       totalGarageLoopKm,
       tollResult,
       stateCode,
+      includeAirportParking,
     });
     return fmtInr(res.totalFare);
   };
@@ -80,15 +81,20 @@ function buildAirportZoneRow({
     zone,
     destinations,
     destText,
-    sedan: priceFor('Swift Dzire'),
-    ertiga: priceFor('Maruti Ertiga'),
-    innova: priceFor('Innova'),
-    crysta: priceFor('Innova Crysta'),
-    tempo: priceFor('Tempo Traveller'),
+    sedan: priceFor('Swift Dzire', true),
+    ertiga: priceFor('Maruti Ertiga', true),
+    innova: priceFor('Innova', true),
+    crysta: priceFor('Innova Crysta', true),
+    tempo: priceFor('Tempo Traveller', true),
+    dropSedan: priceFor('Swift Dzire', false),
+    dropErtiga: priceFor('Maruti Ertiga', false),
+    dropInnova: priceFor('Innova', false),
+    dropCrysta: priceFor('Innova Crysta', false),
+    dropTempo: priceFor('Tempo Traveller', false),
     distance,
     eta,
     popular,
-    whatsappPickup: `Hi Kalidass Travels, I need a Chennai Airport (MAA) arrival pickup to ${zone}. Flight No: , Landing Date & Time: `,
+    whatsappPickup: `Hi Kalidass Travels, I need a Chennai Airport (MAA) pickup/drop for ${zone}. Flight No: , Date & Time: `,
   };
 }
 
@@ -230,12 +236,12 @@ const airportFleet = [
     luggage: "2 Suitcases + 2 Handbags",
     details: [
       "Dedicated 350L Airport Boot",
-      "MAA Arrival Pickup to Doorstep",
+      "MAA Pickup & Departure Drop",
       "Zero Delay Waiting Charges"
     ],
     bookingText: `*Kalidass Travels - Chennai Airport Transfer*
 • Vehicle: Sedan (Dzire / Etios) - From ₹950
-• Transfer Type: Airport Arrival Pickup
+• Transfer Type: Airport Pickup / Drop
 • Travel Date: 
 • Flight Time / Pickup Time: 
 • Chennai Address / Area: 
@@ -261,7 +267,7 @@ Please share availability and confirmed fare.`
     ],
     bookingText: `*Kalidass Travels - Chennai Airport Transfer*
 • Vehicle: SUV (Maruti Ertiga) - From ₹1,400
-• Transfer Type: Airport Arrival Pickup
+• Transfer Type: Airport Pickup / Drop
 • Travel Date: 
 • Flight Time / Pickup Time: 
 • Chennai Address / Area: 
@@ -287,7 +293,7 @@ Please share availability and confirmed fare.`
     ],
     bookingText: `*Kalidass Travels - Chennai Airport Transfer*
 • Vehicle: Toyota Innova Crysta - From ₹2,000
-• Transfer Type: Airport Arrival Pickup
+• Transfer Type: Airport Pickup / Drop
 • Travel Date: 
 • Flight Time / Pickup Time: 
 • Chennai Address / Area: 
@@ -313,7 +319,7 @@ Please share availability and confirmed fare.`
     ],
     bookingText: `*Kalidass Travels - Chennai Airport Transfer*
 • Vehicle: Tempo Traveller (12-14 Seats) - From ₹2,800
-• Transfer Type: Airport Arrival Pickup
+• Transfer Type: Airport Pickup / Drop
 • Travel Date: 
 • Flight Time / Pickup Time: 
 • Chennai Address / Area: 
@@ -670,7 +676,7 @@ const tripListSchema = {
           data-speakable="true"
           class="text-xs sm:text-sm text-blue-100/90 mt-1.5 sm:mt-2 font-sans leading-relaxed max-w-3xl mx-auto"
         >
-          Private AC cab arrival pickup from Chennai Airport (T1, T2 &amp; T4) • 24/7 day and night service.
+          Private AC cab pickup &amp; drop for Chennai Airport (T1, T2 &amp; T4) • 24/7 service • ₹0 airport toll/parking on drops.
         </p>
       </header>
 
@@ -704,7 +710,7 @@ const tripListSchema = {
                   All Terminals
                 </div>
                 <div class="text-[11px] font-medium text-blue-200 font-sans leading-tight">
-                  T1, T2 &amp; T4 arrival pickup
+                  T1, T2 &amp; T4 pickup &amp; drop
                 </div>
               </div>
               <div class="lg:px-2">
@@ -765,10 +771,10 @@ const tripListSchema = {
         <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 pb-3 mb-4 border-b border-m3-outline-variant">
           <div>
             <h2 class="text-lg sm:text-xl font-bold text-m3-on-surface font-heading leading-tight">
-              Terminal Arrival Pick Up &amp; Meet-and-Greet Guide (T1, T2 &amp; T4)
+              Terminal Pickup &amp; Departure Drop Guide (T1, T2 &amp; T4)
             </h2>
             <p class="text-xs text-m3-on-surface-variant mt-0.5">
-              Exclusive arrival transfers from Chennai International Airport (MAA) directly to your doorstep, hotel, or outstation destination.
+              24/7 airport pickup &amp; drop for Chennai International Airport (MAA) — AAI Airport Parking / FASTag applies on pickup only (₹0 on drop).
             </p>
           </div>
         </div>
@@ -808,24 +814,24 @@ const tripListSchema = {
               <svg class="w-5 h-5 text-m3-primary shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
               </svg>
-              <span>Flight Delay &amp; Doorstep Transfer Guarantee</span>
+              <span>Departure Drop (₹0 Airport Toll) &amp; Guarantees</span>
             </div>
             <ul class="space-y-2 text-m3-on-surface text-xs sm:text-sm font-medium">
               <li class="flex items-start gap-2">
                 <span class="w-4 h-4 rounded-full bg-m3-primary/10 text-m3-primary font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
-                <span><strong>Zero Delay Surcharges:</strong> Flight delayed by 2 or 4 hours? Your driver adjusts pickup time with zero waiting penalty</span>
+                <span><strong>Direct Departure Gate Drop (₹0 Airport Toll/Parking):</strong> Curbside drop right at T1, T4 (Domestic) or T2 (International) departure gate — zero AAI airport entry or parking fee</span>
               </li>
               <li class="flex items-start gap-2">
                 <span class="w-4 h-4 rounded-full bg-m3-primary/10 text-m3-primary font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
-                <span><strong>Luggage Assistance:</strong> Chauffeur meets you at the arrival exit gate, assists with bags onto the free airport shuttle, and loads them into the cab in MLCP</span>
+                <span><strong>Zero Flight Delay Surcharges (Pickup):</strong> Flight delayed by 2 or 4 hours? Your driver adjusts pickup time with zero waiting penalty</span>
               </li>
               <li class="flex items-start gap-2">
                 <span class="w-4 h-4 rounded-full bg-m3-primary/10 text-m3-primary font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
-                <span><strong>Direct Non-Stop Ride:</strong> Direct to residence, hotel, hospital, or outstation city with no detours</span>
+                <span><strong>Luggage Assistance &amp; Non-Stop Ride:</strong> Chauffeur helps load/unload bags at your doorstep and terminal for a direct point-to-point ride</span>
               </li>
               <li class="flex items-start gap-2">
                 <span class="w-4 h-4 rounded-full bg-m3-primary/10 text-m3-primary font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">4</span>
-                <span><strong>100% Fixed Transparent Fares:</strong> Zero midnight surge pricing; balance paid comfortably at destination</span>
+                <span><strong>100% Fixed Transparent Fares:</strong> Zero midnight surge pricing; ₹500 advance (₹1,000 Tempo) deducted from final bill</span>
               </li>
             </ul>
           </div>
@@ -936,7 +942,38 @@ const tripListSchema = {
               </p>
             </div>
             <span class="text-xs font-bold text-m3-on-surface bg-m3-surface-container-low px-3 py-1.5 rounded-full border border-m3-outline-variant shrink-0 hidden sm:inline-block">
-              Zero Surge Guarantee • 24/7 MAA Pickup
+              Zero Surge Guarantee • 24/7 MAA Pickup &amp; Drop
+            </span>
+          </div>
+
+          <!-- Pickup vs Drop Fare Chart Toggle -->
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div
+              role="radiogroup"
+              aria-label="Fare chart direction"
+              class="inline-grid grid-cols-2 gap-1 p-1 bg-slate-100 border border-slate-200 rounded-full"
+            >
+              <button
+                type="button"
+                id="zone-chart-pickup-btn"
+                role="radio"
+                aria-checked="true"
+                class="min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer bg-blue-50 text-blue-900 border border-blue-400 shadow-2xs"
+              >
+                From Airport (Pickup)
+              </button>
+              <button
+                type="button"
+                id="zone-chart-drop-btn"
+                role="radio"
+                aria-checked="false"
+                class="min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer bg-transparent text-slate-600 border border-transparent hover:text-slate-900"
+              >
+                To Airport (Drop · ₹0 Toll)
+              </button>
+            </div>
+            <span id="zone-chart-dir-note" class="text-xs font-medium text-m3-on-surface-variant">
+              Showing Pickup fares (includes ₹220 est. AAI Airport Parking / FASTag for cars; ₹345 Tempo)
             </span>
           </div>
 
@@ -972,7 +1009,7 @@ const tripListSchema = {
                     </div>
                   </div>
                   <div class="flex items-center gap-1 shrink-0">
-                    <span class="font-extrabold text-[#111827] text-sm">{t.sedan}</span>
+                    <span class="zone-fare-display font-extrabold text-[#111827] text-sm" data-pickup-fare={t.sedan} data-drop-fare={t.dropSedan}>{t.sedan}</span>
                     <svg class="w-4 h-4 text-slate-400 transition-transform duration-150 group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
                   </div>
                 </summary>
@@ -988,12 +1025,14 @@ const tripListSchema = {
                       data-vehicle="Swift Dzire"
                       data-pax="4"
                       data-fare={t.sedan}
+                      data-pickup-fare={t.sedan}
+                      data-drop-fare={t.dropSedan}
                       data-distance={t.distance}
                       data-eta={t.eta}
                       class="highway-vehicle-select-btn rounded-xl bg-white hover:border-[#1a73e8] border border-slate-200 p-1.5 cursor-pointer transition-all active:scale-[0.98] shadow-2xs"
                     >
                       <span class="text-xs text-m3-on-surface-variant block leading-tight font-medium">Sedan</span>
-                      <strong class="text-xs font-bold text-m3-on-surface block mt-0.5 leading-tight">{t.sedan}</strong>
+                      <strong class="zone-fare-display text-xs font-bold text-m3-on-surface block mt-0.5 leading-tight" data-pickup-fare={t.sedan} data-drop-fare={t.dropSedan}>{t.sedan}</strong>
                       <span class="text-xs text-m3-primary font-bold block mt-0.5">Select →</span>
                     </button>
                     <button
@@ -1002,12 +1041,14 @@ const tripListSchema = {
                       data-vehicle="Innova"
                       data-pax="7"
                       data-fare={t.innova}
+                      data-pickup-fare={t.innova}
+                      data-drop-fare={t.dropInnova}
                       data-distance={t.distance}
                       data-eta={t.eta}
                       class="highway-vehicle-select-btn rounded-xl bg-white hover:border-[#1a73e8] border border-slate-200 p-1.5 cursor-pointer transition-all active:scale-[0.98] shadow-2xs"
                     >
                       <span class="text-xs text-m3-on-surface-variant block leading-tight font-medium">Innova</span>
-                      <strong class="text-xs font-bold text-m3-on-surface block mt-0.5 leading-tight">{t.innova}</strong>
+                      <strong class="zone-fare-display text-xs font-bold text-m3-on-surface block mt-0.5 leading-tight" data-pickup-fare={t.innova} data-drop-fare={t.dropInnova}>{t.innova}</strong>
                       <span class="text-xs text-m3-primary font-bold block mt-0.5">Select →</span>
                     </button>
                     <button
@@ -1016,12 +1057,14 @@ const tripListSchema = {
                       data-vehicle="Innova Crysta"
                       data-pax="7"
                       data-fare={t.crysta}
+                      data-pickup-fare={t.crysta}
+                      data-drop-fare={t.dropCrysta}
                       data-distance={t.distance}
                       data-eta={t.eta}
                       class="highway-vehicle-select-btn rounded-xl bg-white hover:border-[#1a73e8] border border-slate-200 p-1.5 cursor-pointer transition-all active:scale-[0.98] shadow-2xs"
                     >
                       <span class="text-xs text-m3-on-surface-variant block leading-tight font-medium">Crysta</span>
-                      <strong class="text-xs font-bold text-m3-on-surface block mt-0.5 leading-tight">{t.crysta}</strong>
+                      <strong class="zone-fare-display text-xs font-bold text-m3-on-surface block mt-0.5 leading-tight" data-pickup-fare={t.crysta} data-drop-fare={t.dropCrysta}>{t.crysta}</strong>
                       <span class="text-xs text-m3-primary font-bold block mt-0.5">Select →</span>
                     </button>
                     <button
@@ -1030,12 +1073,14 @@ const tripListSchema = {
                       data-vehicle="Tempo Traveller"
                       data-pax="12"
                       data-fare={t.tempo}
+                      data-pickup-fare={t.tempo}
+                      data-drop-fare={t.dropTempo}
                       data-distance={t.distance}
                       data-eta={t.eta}
                       class="highway-vehicle-select-btn rounded-xl bg-white hover:border-[#1a73e8] border border-slate-200 p-1.5 cursor-pointer transition-all active:scale-[0.98] shadow-2xs"
                     >
                       <span class="text-xs text-m3-on-surface-variant block leading-tight font-medium">Tempo</span>
-                      <strong class="text-xs font-bold text-m3-on-surface block mt-0.5 leading-tight">{t.tempo}</strong>
+                      <strong class="zone-fare-display text-xs font-bold text-m3-on-surface block mt-0.5 leading-tight" data-pickup-fare={t.tempo} data-drop-fare={t.dropTempo}>{t.tempo}</strong>
                       <span class="text-xs text-m3-primary font-bold block mt-0.5">Select →</span>
                     </button>
                   </div>
@@ -1125,9 +1170,11 @@ const tripListSchema = {
                             data-vehicle="Swift Dzire"
                             data-pax="4"
                             data-fare={t.sedan}
+                            data-pickup-fare={t.sedan}
+                            data-drop-fare={t.dropSedan}
                             data-distance={t.distance}
                             data-eta={t.eta}
-                            class="highway-vehicle-select-btn font-extrabold text-m3-primary hover:underline hover:bg-m3-primary/10 px-1.5 py-1 rounded cursor-pointer transition-colors tabular-nums min-h-[36px] inline-flex items-center justify-center whitespace-nowrap"
+                            class="highway-vehicle-select-btn zone-fare-display font-extrabold text-m3-primary hover:underline hover:bg-m3-primary/10 px-1.5 py-1 rounded cursor-pointer transition-colors tabular-nums min-h-[36px] inline-flex items-center justify-center whitespace-nowrap"
                           >
                             {t.sedan}
                           </button>
@@ -1139,9 +1186,11 @@ const tripListSchema = {
                             data-vehicle="Innova"
                             data-pax="7"
                             data-fare={t.innova}
+                            data-pickup-fare={t.innova}
+                            data-drop-fare={t.dropInnova}
                             data-distance={t.distance}
                             data-eta={t.eta}
-                            class="highway-vehicle-select-btn font-extrabold text-m3-primary hover:underline hover:bg-m3-primary/10 px-1.5 py-1 rounded cursor-pointer transition-colors tabular-nums min-h-[36px] inline-flex items-center justify-center whitespace-nowrap"
+                            class="highway-vehicle-select-btn zone-fare-display font-extrabold text-m3-primary hover:underline hover:bg-m3-primary/10 px-1.5 py-1 rounded cursor-pointer transition-colors tabular-nums min-h-[36px] inline-flex items-center justify-center whitespace-nowrap"
                           >
                             {t.innova}
                           </button>
@@ -1153,9 +1202,11 @@ const tripListSchema = {
                             data-vehicle="Innova Crysta"
                             data-pax="7"
                             data-fare={t.crysta}
+                            data-pickup-fare={t.crysta}
+                            data-drop-fare={t.dropCrysta}
                             data-distance={t.distance}
                             data-eta={t.eta}
-                            class="highway-vehicle-select-btn font-extrabold text-m3-primary hover:underline hover:bg-m3-primary/10 px-1.5 py-1 rounded cursor-pointer transition-colors tabular-nums min-h-[36px] inline-flex items-center justify-center whitespace-nowrap"
+                            class="highway-vehicle-select-btn zone-fare-display font-extrabold text-m3-primary hover:underline hover:bg-m3-primary/10 px-1.5 py-1 rounded cursor-pointer transition-colors tabular-nums min-h-[36px] inline-flex items-center justify-center whitespace-nowrap"
                           >
                             {t.crysta}
                           </button>
@@ -1167,9 +1218,11 @@ const tripListSchema = {
                             data-vehicle="Tempo Traveller"
                             data-pax="12"
                             data-fare={t.tempo}
+                            data-pickup-fare={t.tempo}
+                            data-drop-fare={t.dropTempo}
                             data-distance={t.distance}
                             data-eta={t.eta}
-                            class="highway-vehicle-select-btn font-extrabold text-m3-primary hover:underline hover:bg-m3-primary/10 px-1.5 py-1 rounded cursor-pointer transition-colors tabular-nums min-h-[36px] inline-flex items-center justify-center whitespace-nowrap"
+                            class="highway-vehicle-select-btn zone-fare-display font-extrabold text-m3-primary hover:underline hover:bg-m3-primary/10 px-1.5 py-1 rounded cursor-pointer transition-colors tabular-nums min-h-[36px] inline-flex items-center justify-center whitespace-nowrap"
                           >
                             {t.tempo}
                           </button>
@@ -1307,7 +1360,7 @@ const tripListSchema = {
       <section id="airport-faq" class="max-w-3xl mx-auto my-14 sm:my-20 scroll-mt-28">
         <span id="faqs" class="scroll-mt-28"></span>
         <h2 class="text-xl sm:text-2xl md:text-3xl font-bold text-m3-on-surface font-heading mb-6 text-center tracking-tight">
-          Chennai Airport Arrival Pickup FAQs
+          Chennai Airport Pickup &amp; Drop FAQs
         </h2>
         <FAQAccordion items={faqs} columns={1} name="airport-faq" />
       </section>
@@ -1315,17 +1368,17 @@ const tripListSchema = {
       <!-- 7. BOTTOM CONVERSION STRIP -->
       <section class="rounded-2xl bg-gradient-to-br from-[#0B57D0] via-[#0842A0] to-[#041E49] text-white p-8 sm:p-12 text-center shadow-md my-14 sm:my-20 border border-[#0B57D0]/20">
         <h2 class="text-xl sm:text-2xl md:text-3xl font-bold font-heading text-white mb-3 tracking-tight">
-          Flying into Chennai International Airport (MAA)?
+          Flying into or out of Chennai International Airport (MAA)?
         </h2>
         <p class="text-white/90 text-sm sm:text-base max-w-lg mx-auto mb-8 leading-relaxed">
-          Head back up to our airport booking engine to calculate your fixed terminal pickup fare and reserve your cab in seconds.
+          Head back up to our airport booking engine to calculate your fixed airport pickup or drop fare and reserve your cab in seconds.
         </p>
         <div class="flex flex-wrap items-center justify-center gap-3.5">
           <a
             href="#booking-section"
             class="min-h-[48px] h-12 inline-flex items-center justify-center gap-2 px-7 rounded-full bg-white hover:bg-[#F0F4F9] active:bg-[#E8F0FE] !text-[#0B57D0] hover:!text-[#0842A0] text-xs sm:text-sm font-bold shadow-md transition-all border border-white/40 group active:scale-[0.98]"
           >
-            <span>Calculate &amp; Book Airport Pickup</span>
+            <span>Calculate &amp; Book Airport Pickup / Drop</span>
             <svg class="w-4 h-4 text-[#0B57D0] group-hover:-translate-y-0.5 transition-transform shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
           </a>
         </div>
@@ -1337,12 +1390,51 @@ const tripListSchema = {
   <!-- Client-side Script for Fleet Book Links + Neighborhood Booking -->
   <script>
     function setupAirportPage() {
+      let activeChartDirection: 'from_airport' | 'to_airport' = 'from_airport';
+
+      const chartPickupBtn = document.getElementById('zone-chart-pickup-btn');
+      const chartDropBtn = document.getElementById('zone-chart-drop-btn');
+      const chartDirNote = document.getElementById('zone-chart-dir-note');
+      const fareNodes = document.querySelectorAll<HTMLElement>('.zone-fare-display');
+      const selectBtns = document.querySelectorAll<HTMLElement>('.highway-vehicle-select-btn');
+
+      const applyChartDirection = (dir: 'from_airport' | 'to_airport') => {
+        activeChartDirection = dir;
+        const isPickup = dir === 'from_airport';
+        if (chartPickupBtn && chartDropBtn) {
+          chartPickupBtn.setAttribute('aria-checked', String(isPickup));
+          chartDropBtn.setAttribute('aria-checked', String(!isPickup));
+          chartPickupBtn.className = isPickup
+            ? 'min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer bg-blue-50 text-blue-900 border border-blue-400 shadow-2xs'
+            : 'min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer bg-transparent text-slate-600 border border-transparent hover:text-slate-900';
+          chartDropBtn.className = !isPickup
+            ? 'min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer bg-blue-50 text-blue-900 border border-blue-400 shadow-2xs'
+            : 'min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer bg-transparent text-slate-600 border border-transparent hover:text-slate-900';
+        }
+        if (chartDirNote) {
+          chartDirNote.textContent = isPickup
+            ? 'Showing Pickup fares (includes ₹220 est. AAI Airport Parking / FASTag for cars; ₹345 Tempo)'
+            : 'Showing Drop fares (₹0 airport entry/parking fee — departure curbside drop)';
+        }
+        fareNodes.forEach((node) => {
+          const val = isPickup ? node.getAttribute('data-pickup-fare') : node.getAttribute('data-drop-fare');
+          if (val) node.textContent = val;
+        });
+        selectBtns.forEach((btn) => {
+          const val = isPickup ? btn.getAttribute('data-pickup-fare') : btn.getAttribute('data-drop-fare');
+          if (val) btn.setAttribute('data-fare', val);
+        });
+      };
+
+      if (chartPickupBtn) chartPickupBtn.onclick = () => applyChartDirection('from_airport');
+      if (chartDropBtn) chartDropBtn.onclick = () => applyChartDirection('to_airport');
+
       const mobileBtns = document.querySelectorAll<HTMLElement>('[id^="mobile-book-"]');
       mobileBtns.forEach((btn) => {
         btn.setAttribute('data-direction', 'pickup');
         const label = btn.querySelector('span');
         if (label) {
-          label.textContent = 'Book Airport Pickup';
+          label.textContent = 'Book Airport Pickup / Drop';
         }
       });
 
@@ -1391,6 +1483,7 @@ const tripListSchema = {
             detail: {
               location: corridor,
               vehicle: vehicle,
+              direction: activeChartDirection,
               passengers: pax,
               fixedFare: cleanFare > 0 ? cleanFare : undefined,
               distanceKm: cleanDistance > 0 ? cleanDistance : undefined,

@@ -137,8 +137,25 @@ import WhatsAppIcon from "./react/WhatsAppIcon.jsx";
             <span class="block text-[11px] font-bold text-m3-on-surface mb-1">
               Airport Transfer *
             </span>
-            <div class="flex rounded-m3-lg py-1.5 px-2 bg-m3-surface-container border border-m3-outline-variant/60 text-[11px] font-bold text-m3-primary justify-center items-center">
-              <span>Arrival Pickup (MAA)</span>
+            <div role="radiogroup" aria-label="Airport transfer direction" class="flex gap-1 p-0.5 rounded-m3-lg bg-m3-surface-container border border-m3-outline-variant/60 text-[11px] font-bold">
+              <button
+                type="button"
+                id="sheetDirPickupBtn"
+                role="radio"
+                aria-checked="true"
+                class="flex-1 py-1 rounded-m3-md text-center transition-all bg-m3-primary text-m3-on-primary shadow-m3-1 cursor-pointer select-none"
+              >
+                Pickup
+              </button>
+              <button
+                type="button"
+                id="sheetDirDropBtn"
+                role="radio"
+                aria-checked="false"
+                class="flex-1 py-1 rounded-m3-md text-center transition-all text-m3-on-surface-variant hover:text-m3-on-surface cursor-pointer select-none"
+              >
+                Drop
+              </button>
             </div>
           </div>
           <div>
@@ -438,16 +455,23 @@ import WhatsAppIcon from "./react/WhatsAppIcon.jsx";
       function updateAirportDirectionUI(dir) {
         quickBookingContext.direction = dir;
         if (!dirPickupBtn || !dirDropBtn) return;
+        var inclusionsEl = document.getElementById('sheetInclusionsText');
         if (dir === 'pickup') {
+          dirPickupBtn.setAttribute('aria-checked', 'true');
+          dirDropBtn.setAttribute('aria-checked', 'false');
           dirPickupBtn.className = 'flex-1 py-1 rounded-m3-md text-center transition-all bg-m3-primary text-m3-on-primary shadow-m3-1 cursor-pointer select-none';
           dirDropBtn.className = 'flex-1 py-1 rounded-m3-md text-center transition-all text-m3-on-surface-variant hover:text-m3-on-surface cursor-pointer select-none';
           if (areaLabel) areaLabel.textContent = '2. Drop Address in Chennai (Pickup at MAA Airport) *';
           if (areaInput) areaInput.placeholder = 'e.g. Medavakkam, Guindy, Anna Nagar or use GPS';
+          if (inclusionsEl) inclusionsEl.textContent = 'Pickup from MAA • Includes Cab, Fuel & Driver • AAI Airport Parking / FASTag applies on pickup at actuals';
         } else {
+          dirDropBtn.setAttribute('aria-checked', 'true');
+          dirPickupBtn.setAttribute('aria-checked', 'false');
           dirDropBtn.className = 'flex-1 py-1 rounded-m3-md text-center transition-all bg-m3-primary text-m3-on-primary shadow-m3-1 cursor-pointer select-none';
           dirPickupBtn.className = 'flex-1 py-1 rounded-m3-md text-center transition-all text-m3-on-surface-variant hover:text-m3-on-surface cursor-pointer select-none';
           if (areaLabel) areaLabel.textContent = '2. Pickup Address in Chennai (Drop to MAA Airport) *';
           if (areaInput) areaInput.placeholder = 'e.g. Your doorstep address in Chennai';
+          if (inclusionsEl) inclusionsEl.textContent = 'Drop to MAA • Includes Cab, Fuel & Driver • ₹0 Airport Entry / Parking Fee on departure drop';
         }
       }
 

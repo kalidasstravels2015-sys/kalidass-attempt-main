@@ -2098,13 +2098,15 @@ export default function BookingEngine({
     const onSetLocation = async (e) => {
       const loc = e?.detail?.location;
       const veh = e?.detail?.vehicle;
+      const reqDir = e?.detail?.direction === 'to_airport' ? 'to_airport' : (e?.detail?.direction === 'from_airport' ? 'from_airport' : null);
       if (!loc) return;
       setActiveTab('airport');
+      if (reqDir) setAirportDirection(reqDir);
       if (veh) setSelectedVehicleKey(veh);
       setAirportDropAddress(loc);
       setAirportCoords(null);
       setValidationError('');
-      const res = await resolveAirportLoopDistance({ destText: loc, destCoords: null });
+      const res = await resolveAirportLoopDistance({ destText: loc, destCoords: null, direction: reqDir || airportDirection });
       if (res && res.resolved && res.totalGarageLoopKm) {
         setResolvedAirportDistance(res);
         if (e?.detail?.autoCalculate) {
@@ -3234,9 +3236,10 @@ export default function BookingEngine({
       : 'Outstation One-Way Drop';
 
     const isFromAirport = airportDirection === 'from_airport';
+    const terminalLabel = activeAirportTerminal?.fullLabel || activeAirportTerminal?.shortLabel || 'Chennai Airport (MAA)';
     const pickupLoc = isAirport
       ? isFromAirport
-        ? activeAirportTerminal?.label || 'Chennai Airport (MAA)'
+        ? terminalLabel
         : (airportDropAddress || '').trim() || 'Chennai'
       : (outstationPickup || '').trim() || 'Chennai';
 
@@ -3245,7 +3248,7 @@ export default function BookingEngine({
       : isAirport
       ? isFromAirport
         ? (airportDropAddress || '').trim()
-        : activeAirportTerminal?.label || 'Chennai Airport (MAA)'
+        : terminalLabel
       : (outstationDrop || '').trim() || String(currentBreakdown.routeSummary || '').trim();
 
     const isTollVerified = Boolean(currentBreakdown.tollResult?.verified && currentBreakdown.includedToll > 0);
@@ -3289,7 +3292,7 @@ export default function BookingEngine({
       gstAmount: Math.round(Number(currentBreakdown.gstAmount || 0)),
       companyGstin: needGst ? (companyGstin || '').trim() : '',
       flightNumber: isAirport ? (flightNumber || '').trim().toUpperCase() : '',
-      terminal: isAirport ? activeAirportTerminal?.label || '' : '',
+      terminal: isAirport ? (activeAirportTerminal?.fullLabel || activeAirportTerminal?.shortLabel || '') : '',
       rawText: rawMsg || '',
       source: adminDispatchMode ? 'admin_quote_engine' : 'website_admin'
     };
@@ -3454,13 +3457,14 @@ Balance: *${balanceAmount} + Toll & Parking*`;
     if (isAirport) {
       const pickupTime = formattedPickupDate || 'As requested';
       const routeText = currentBreakdown.routeSummary || 'Airport Transfer';
+      const isAirportPickup = airportDirection === 'from_airport' || airportDirection === 'pickup';
       const isOutstationAirport = Boolean(currentBreakdown.ratePerKm);
       const isTollVerified = Boolean(currentBreakdown.tollResult?.verified);
       const hasVerifiedToll = Boolean(isTollVerified && currentBreakdown.includedToll > 0);
       const airportParkingAmt = Number(currentBreakdown.airportParking) || 0;
       const airportParkingLine = airportParkingAmt > 0
         ? `AAI Parking / FASTag: ₹${airportParkingAmt.toLocaleString('en-IN')}`
-        : '';
+        : (!isAirportPickup ? 'Airport Entry / Parking (Drop): ₹0 (Free)' : '');
       const plazaWord = Number(currentBreakdown.tollResult?.plazaCount) === 1 ? 'Plaza' : 'Plazas';
       const airportFareLines = isOutstationAirport
         ? [
@@ -3481,19 +3485,22 @@ Balance: *${balanceAmount} + Toll & Parking*`;
 
       const needsExtraHighwayTolls = isOutstationAirport && !isTollVerified;
       const airportExtraRule = needsExtraHighwayTolls
-        ? (airportParkingAmt > 0 ? 'Highway tolls & parking: Actuals' : 'Highway tolls: Actuals')
-        : (airportParkingAmt > 0 ? 'Parking: Actual AAI FASTag slip' : 'All-inclusive');
+        ? (airportParkingAmt > 0 ? 'Highway tolls & parking: Actuals' : 'Highway tolls: Actuals (₹0 airport entry fee)')
+        : (airportParkingAmt > 0 ? 'Parking: Actual AAI FASTag slip' : 'All-inclusive (₹0 airport entry/parking fee)');
       const airportBalanceSuffix = needsExtraHighwayTolls ? ' + Tolls' : '';
 
       const cleanFlightCode = (flightNumber || '').trim().toUpperCase();
+      const termDisplayLabel = activeAirportTerminal?.fullLabel || activeAirportTerminal?.shortLabel || '';
       const flightLine = cleanFlightCode
         ? `\nFlight: ${cleanFlightCode}`
-        : activeAirportTerminal
-          ? `\nTerminal: ${activeAirportTerminal.label}`
+        : termDisplayLabel
+          ? `\nTerminal: ${termDisplayLabel}`
           : '';
-      const pickupCueLine = activeAirportTerminal
-        ? `\nPickup: ${activeAirportTerminal.pickupCue}`
-        : '';
+      const pickupCueLine = isAirportPickup
+        ? (activeAirportTerminal ? `\nPickup: ${activeAirportTerminal.pickupCue}` : '')
+        : (termDisplayLabel
+            ? `\nDrop-off: Direct curbside drop at ${termDisplayLabel} departure gate (₹0 airport parking)`
+            : `\nDrop-off: Direct curbside drop at departure gate (₹0 airport parking)`);
 
       const extraLine = isOutstationAirport
         ? `Extra: ₹${currentBreakdown.extraKmRate || currentBreakdown.ratePerKm || 14}/km\n${airportExtraRule}`
@@ -4057,92 +4064,37 @@ Balance: *${balanceAmount}${balSuffix}*`;
           {/* 1. M3 Segmented Button */}
           {shouldRenderTabs && (
             adminDispatchMode ? (
-              <div className="space-y-2.5">
-                <div
-                  className="grid grid-cols-3 w-full rounded-m3-full border border-slate-300 dark:border-m3-outline divide-x divide-slate-300 dark:divide-m3-outline overflow-hidden bg-slate-50 dark:bg-m3-surface min-h-[42px] select-none"
-                  role="tablist"
-                  aria-label="Trip Category"
-                >
-                  {[
-                    { id: 'outstation', label: 'Outstation' },
-                    { id: 'airport', label: 'Airport' },
-                    { id: 'local', label: 'Local' }
-                  ].map((tab) => {
-                    const selected = activeTab === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={selected}
-                        onClick={() => {
-                          setActiveTab(tab.id);
-                          if (validationError) setValidationError('');
-                        }}
-                        className={`py-2 px-2 text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400 ${
-                          selected
-                            ? 'bg-blue-600 text-white font-semibold shadow-xs'
-                            : 'bg-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white font-medium'
-                        }`}
-                      >
-                        <span>{tab.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {activeTab === 'airport' && (
-                  <div
-                    role="radiogroup"
-                    aria-label="Airport transfer direction"
-                    className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100/90 dark:bg-slate-800/70 border border-m3-outline-variant/60 rounded-m3-full"
-                  >
+              <div
+                className="grid grid-cols-3 w-full rounded-m3-full border border-slate-300 dark:border-m3-outline divide-x divide-slate-300 dark:divide-m3-outline overflow-hidden bg-slate-50 dark:bg-m3-surface min-h-[42px] select-none"
+                role="tablist"
+                aria-label="Trip Category"
+              >
+                {[
+                  { id: 'outstation', label: 'Outstation' },
+                  { id: 'airport', label: 'Airport' },
+                  { id: 'local', label: 'Local' }
+                ].map((tab) => {
+                  const selected = activeTab === tab.id;
+                  return (
                     <button
+                      key={tab.id}
                       type="button"
-                      role="radio"
-                      aria-checked={airportDirection === 'from_airport'}
+                      role="tab"
+                      aria-selected={selected}
                       onClick={() => {
-                        setAirportDirection('from_airport');
-                        setResolvedAirportDistance({ resolved: false, oneWayKm: null, totalGarageLoopKm: null, plazas: [], verified: false, source: 'none' });
-                        setValidationError('');
+                        setActiveTab(tab.id);
+                        if (validationError) setValidationError('');
                       }}
-                      className={`min-h-[38px] px-3 py-1.5 rounded-m3-full text-xs sm:text-sm transition-all cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                        airportDirection === 'from_airport'
-                          ? 'bg-blue-50 dark:bg-blue-950/70 text-blue-900 dark:text-blue-100 border border-blue-400 dark:border-blue-500 font-semibold shadow-xs'
-                          : 'bg-transparent text-slate-600 dark:text-slate-300 border border-transparent hover:text-slate-900 dark:hover:text-white font-medium'
+                      className={`py-2 px-2 text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400 ${
+                        selected
+                          ? 'bg-blue-600 text-white font-semibold shadow-xs'
+                          : 'bg-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white font-medium'
                       }`}
                     >
-                      {airportDirection === 'from_airport' ? (
-                        <Check className="w-3.5 h-3.5 text-blue-700 dark:text-blue-300 shrink-0" aria-hidden="true" />
-                      ) : (
-                        <Plane className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      )}
-                      <span>From Airport (Pickup)</span>
+                      <span>{tab.label}</span>
                     </button>
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={airportDirection === 'to_airport'}
-                      onClick={() => {
-                        setAirportDirection('to_airport');
-                        setResolvedAirportDistance({ resolved: false, oneWayKm: null, totalGarageLoopKm: null, plazas: [], verified: false, source: 'none' });
-                        setValidationError('');
-                      }}
-                      className={`min-h-[38px] px-3 py-1.5 rounded-m3-full text-xs sm:text-sm transition-all cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                        airportDirection === 'to_airport'
-                          ? 'bg-blue-50 dark:bg-blue-950/70 text-blue-900 dark:text-blue-100 border border-blue-400 dark:border-blue-500 font-semibold shadow-xs'
-                          : 'bg-transparent text-slate-600 dark:text-slate-300 border border-transparent hover:text-slate-900 dark:hover:text-white font-medium'
-                      }`}
-                    >
-                      {airportDirection === 'to_airport' ? (
-                        <Check className="w-3.5 h-3.5 text-blue-700 dark:text-blue-300 shrink-0" aria-hidden="true" />
-                      ) : (
-                        <Plane className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      )}
-                      <span>To Airport (Drop)</span>
-                    </button>
-                  </div>
-                )}
+                  );
+                })}
               </div>
             ) : activeTab !== 'airport' ? (
               <div 
@@ -4184,58 +4136,63 @@ Balance: *${balanceAmount}${balSuffix}*`;
                   <span>Local Package</span>
                 </button>
               </div>
-            ) : (
-              <div
-                role="radiogroup"
-                aria-label="Airport transfer direction"
-                className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100/90 dark:bg-slate-800/70 border border-m3-outline-variant/60 rounded-m3-full"
+            ) : null
+          )}
+
+          {/* Airport Direction Toggle (Always visible on Airport Transfer — Pickup has AAI Parking/FASTag, Drop is ₹0) */}
+          {activeTab === 'airport' && (
+            <div
+              role="radiogroup"
+              aria-label="Airport transfer direction"
+              className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100/90 dark:bg-slate-800/70 border border-m3-outline-variant/60 rounded-m3-full"
+            >
+              <button
+                type="button"
+                role="radio"
+                data-testid="tab-pickup"
+                aria-checked={airportDirection === 'from_airport'}
+                onClick={() => {
+                  setAirportDirection('from_airport');
+                  setResolvedAirportDistance({ resolved: false, oneWayKm: null, totalGarageLoopKm: null, plazas: [], verified: false, source: 'none' });
+                  setValidationError('');
+                }}
+                className={`min-h-[38px] px-3 py-1.5 rounded-m3-full text-xs sm:text-sm transition-all cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                  airportDirection === 'from_airport'
+                    ? 'bg-blue-50 dark:bg-blue-950/70 text-blue-900 dark:text-blue-100 border border-blue-400 dark:border-blue-500 font-semibold shadow-xs'
+                    : 'bg-transparent text-slate-600 dark:text-slate-300 border border-transparent hover:text-slate-900 dark:hover:text-white font-medium'
+                }`}
               >
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={airportDirection === 'from_airport'}
-                  onClick={() => {
-                    setAirportDirection('from_airport');
-                    setResolvedAirportDistance({ resolved: false, oneWayKm: null, totalGarageLoopKm: null, plazas: [], verified: false, source: 'none' });
-                    setValidationError('');
-                  }}
-                  className={`min-h-[38px] px-3 py-1.5 rounded-m3-full text-xs sm:text-sm transition-all cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                    airportDirection === 'from_airport'
-                      ? 'bg-blue-50 dark:bg-blue-950/70 text-blue-900 dark:text-blue-100 border border-blue-400 dark:border-blue-500 font-semibold shadow-xs'
-                      : 'bg-transparent text-slate-600 dark:text-slate-300 border border-transparent hover:text-slate-900 dark:hover:text-white font-medium'
-                  }`}
-                >
-                  {airportDirection === 'from_airport' ? (
-                    <Check className="w-3.5 h-3.5 text-blue-700 dark:text-blue-300 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <Plane className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  )}
-                  <span>From Airport (Pickup)</span>
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={airportDirection === 'to_airport'}
-                  onClick={() => {
-                    setAirportDirection('to_airport');
-                    setResolvedAirportDistance({ resolved: false, oneWayKm: null, totalGarageLoopKm: null, plazas: [], verified: false, source: 'none' });
-                    setValidationError('');
-                  }}
-                  className={`min-h-[38px] px-3 py-1.5 rounded-m3-full text-xs sm:text-sm transition-all cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                    airportDirection === 'to_airport'
-                      ? 'bg-blue-50 dark:bg-blue-950/70 text-blue-900 dark:text-blue-100 border border-blue-400 dark:border-blue-500 font-semibold shadow-xs'
-                      : 'bg-transparent text-slate-600 dark:text-slate-300 border border-transparent hover:text-slate-900 dark:hover:text-white font-medium'
-                  }`}
-                >
-                  {airportDirection === 'to_airport' ? (
-                    <Check className="w-3.5 h-3.5 text-blue-700 dark:text-blue-300 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <Plane className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  )}
-                  <span>To Airport (Drop)</span>
-                </button>
-              </div>
-            )
+                {airportDirection === 'from_airport' ? (
+                  <Check className="w-3.5 h-3.5 text-blue-700 dark:text-blue-300 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Plane className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                )}
+                <span>From Airport (Pickup)</span>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                data-testid="tab-drop"
+                aria-checked={airportDirection === 'to_airport'}
+                onClick={() => {
+                  setAirportDirection('to_airport');
+                  setResolvedAirportDistance({ resolved: false, oneWayKm: null, totalGarageLoopKm: null, plazas: [], verified: false, source: 'none' });
+                  setValidationError('');
+                }}
+                className={`min-h-[38px] px-3 py-1.5 rounded-m3-full text-xs sm:text-sm transition-all cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                  airportDirection === 'to_airport'
+                    ? 'bg-blue-50 dark:bg-blue-950/70 text-blue-900 dark:text-blue-100 border border-blue-400 dark:border-blue-500 font-semibold shadow-xs'
+                    : 'bg-transparent text-slate-600 dark:text-slate-300 border border-transparent hover:text-slate-900 dark:hover:text-white font-medium'
+                }`}
+              >
+                {airportDirection === 'to_airport' ? (
+                  <Check className="w-3.5 h-3.5 text-blue-700 dark:text-blue-300 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Plane className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                )}
+                <span>To Airport (Drop)</span>
+              </button>
+            </div>
           )}
 
           {/* 2. Outstation Form Fields */}
@@ -5129,7 +5086,7 @@ Balance: *${balanceAmount}${balSuffix}*`;
                 <div>
                   <label htmlFor="airport-drop-hub" className="flex items-center gap-1.5 text-xs font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
                     <Plane className="w-3.5 h-3.5 text-blue-600" />
-                    <span>To (Airport Drop Hub — ₹0 Parking)</span>
+                    <span>To (Airport Drop Hub — ₹0 Airport Toll/Parking)</span>
                   </label>
                   <input
                     id="airport-drop-hub"
@@ -5447,6 +5404,48 @@ Balance: *${balanceAmount}${balSuffix}*`;
                 <span>Edit</span>
               </button>
             </div>
+
+            {/* In-place Quick Direction Switcher for Airport Transfers */}
+            {activeTab === 'airport' && (
+              <div className="mt-2.5 pt-2.5 border-t border-m3-outline-variant/60 dark:border-m3-outline-variant/40">
+                <div
+                  role="radiogroup"
+                  aria-label="Switch airport transfer direction"
+                  className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100/90 dark:bg-slate-800/70 border border-m3-outline-variant/60 rounded-m3-full"
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    data-testid="results-tab-pickup"
+                    aria-checked={airportDirection === 'from_airport'}
+                    onClick={() => setAirportDirection('from_airport')}
+                    className={`min-h-[34px] px-2.5 py-1 rounded-m3-full text-[11px] sm:text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                      airportDirection === 'from_airport'
+                        ? 'bg-blue-50 dark:bg-blue-950/70 text-blue-900 dark:text-blue-100 border border-blue-400 dark:border-blue-500 font-semibold shadow-xs'
+                        : 'bg-transparent text-slate-600 dark:text-slate-300 border border-transparent hover:text-slate-900 dark:hover:text-white font-medium'
+                    }`}
+                  >
+                    {airportDirection === 'from_airport' && <Check className="w-3 h-3 text-blue-700 dark:text-blue-300 shrink-0" aria-hidden="true" />}
+                    <span>From Airport (Pickup)</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    data-testid="results-tab-drop"
+                    aria-checked={airportDirection === 'to_airport'}
+                    onClick={() => setAirportDirection('to_airport')}
+                    className={`min-h-[34px] px-2.5 py-1 rounded-m3-full text-[11px] sm:text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                      airportDirection === 'to_airport'
+                        ? 'bg-blue-50 dark:bg-blue-950/70 text-blue-900 dark:text-blue-100 border border-blue-400 dark:border-blue-500 font-semibold shadow-xs'
+                        : 'bg-transparent text-slate-600 dark:text-slate-300 border border-transparent hover:text-slate-900 dark:hover:text-white font-medium'
+                    }`}
+                  >
+                    {airportDirection === 'to_airport' && <Check className="w-3 h-3 text-blue-700 dark:text-blue-300 shrink-0" aria-hidden="true" />}
+                    <span>To Airport (Drop · ₹0 Toll)</span>
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* In-place Quick Package Hours Selector for Local Rentals */}
             {activeTab === 'local' && (
@@ -5969,6 +5968,15 @@ Balance: *${balanceAmount}${balSuffix}*`;
                     </div>
                   )}
 
+                  {activeTab === 'airport' && airportDirection === 'to_airport' && currentBreakdown.airportParking === 0 && (
+                    <div className="flex justify-between items-center py-0.5 text-slate-700 dark:text-gray-300">
+                      <span>Airport Entry / Parking (Drop)</span>
+                      <span className="font-semibold text-emerald-700 dark:text-emerald-400 font-mono">
+                        ₹0 (No airport toll)
+                      </span>
+                    </div>
+                  )}
+
                   {currentBreakdown.ratePerKm && (
                     <>
                       {!currentBreakdown.tollResult?.verified && (
@@ -6355,6 +6363,15 @@ Balance: *${balanceAmount}${balSuffix}*`;
                       </span>
                       <span className="font-bold text-slate-900 dark:text-white">
                         ₹{currentBreakdown.airportParking?.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  )}
+
+                  {activeTab === 'airport' && airportDirection === 'to_airport' && currentBreakdown.airportParking === 0 && (
+                    <div className="flex justify-between items-center py-0.5">
+                      <span>Airport Entry / Parking (Drop)</span>
+                      <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                        ₹0 (No airport toll)
                       </span>
                     </div>
                   )}
