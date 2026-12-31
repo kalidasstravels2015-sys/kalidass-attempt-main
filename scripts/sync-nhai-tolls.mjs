@@ -17,13 +17,14 @@ const SOUTH_STATES = new Set([
 const VERIFIED_NHAI_RATES = {
   sriperumbudur: { car: { single: 50, return24h: 75 }, lcv: { single: 170, return24h: 255 }, bus: { single: 270, return24h: 405 } },
   nemili: { car: { single: 50, return24h: 75 }, lcv: { single: 170, return24h: 255 }, bus: { single: 270, return24h: 405 } },
-  chennasamudram: { car: { single: 50, return24h: 80 }, lcv: { single: 85, return24h: 125 }, bus: { single: 175, return24h: 260 } },
+  chennasamudram: { car: { single: 45, return24h: 70 }, lcv: { single: 85, return24h: 125 }, bus: { single: 175, return24h: 260 } },
   pallikonda: { car: { single: 115, return24h: 170 }, lcv: { single: 185, return24h: 275 }, bus: { single: 385, return24h: 580 } },
   vaniyambadi: { car: { single: 105, return24h: 160 }, lcv: { single: 175, return24h: 260 }, bus: { single: 360, return24h: 545 } },
   krishnagiri: { car: { single: 85, return24h: 130 }, lcv: { single: 140, return24h: 205 }, bus: { single: 290, return24h: 435 } },
   paranur: { car: { single: 75, return24h: 115 }, lcv: { single: 125, return24h: 185 }, bus: { single: 260, return24h: 390 } },
   athur: { car: { single: 75, return24h: 110 }, lcv: { single: 120, return24h: 180 }, bus: { single: 255, return24h: 380 } },
   vikravandi: { car: { single: 110, return24h: 165 }, lcv: { single: 190, return24h: 290 }, bus: { single: 385, return24h: 575 } },
+  boothakudi: { car: { single: 110, return24h: 165 }, lcv: { single: 180, return24h: 265 }, bus: { single: 375, return24h: 560 } },
 };
 
 function num(val) {

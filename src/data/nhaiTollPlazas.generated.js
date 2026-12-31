@@ -1,6 +1,6 @@
 // Auto-generated from src/data/nhaiTollPlazas.json by scripts/sync-all-pricing.mjs — do not edit directly.
 export default {
-  "updatedAt": "2026-12-30",
+  "updatedAt": "2026-12-31",
   "source": "NHAI TIS + FastagJi 2026 + TNRDC + Verified Google Routes IN_FASTAG Audit (TN, AP, KA, KL)",
   "plazas": [
     {
@@ -518,16 +518,16 @@ export default {
       "lng": 78.46672,
       "rates": {
         "car": {
-          "single": 100,
-          "return24h": 150
+          "single": 110,
+          "return24h": 165
         },
         "lcv": {
-          "single": 165,
-          "return24h": 245
+          "single": 180,
+          "return24h": 265
         },
         "bus": {
-          "single": 340,
-          "return24h": 510
+          "single": 375,
+          "return24h": 560
         }
       }
     },
@@ -800,9 +800,9 @@ export default {
       "name": "Vanagaram (Chennai Bypass)",
       "highway": "Chennai Bypass / NH-48",
       "state": "Tamil Nadu",
-      "lat": 13.043526,
-      "lng": 80.149598,
-      "matchRadiusMeters": 15,
+      "lat": 13.04354,
+      "lng": 80.14965,
+      "matchRadiusMeters": 16,
       "rates": {
         "car": {
           "single": 55,
@@ -1992,8 +1992,8 @@ export default {
       "name": "Enamkariyanandal",
       "highway": "NH-234",
       "state": "Tamil Nadu",
-      "lat": 12.2955,
-      "lng": 79.0553,
+      "lat": 12.28735,
+      "lng": 79.06908,
       "rates": {
         "car": {
           "single": 35,

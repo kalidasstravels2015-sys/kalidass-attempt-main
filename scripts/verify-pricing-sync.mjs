@@ -40,7 +40,7 @@ assertEq('hyderabad totalFare', hyd.totalFare, 21760);
 // 3. Verify Rameswaram 2-day alignment (includes est. tolls in estimate)
 const ram = computeOutstationRoundTripEstimate({ destinationText: 'rameswaram', vehicleKey: 'sedan', tariffConfig: tc });
 assertEq('rameswaram days', ram.days, 2);
-assertEq('rameswaram totalFare', ram.totalFare, 18162);
+assertEq('rameswaram totalFare', ram.totalFare, 18182);
 
 // 4. Verify chatgpt-product-catalog.csv sync & Rule 11 compliance
 function parseCsvLine(line) {
@@ -270,8 +270,8 @@ const optionAChecks = [
   ['vellore-golden-temple', 'vellore', 'sedan', 4565],
   ['navagraha-tour', 'navagraha', 'sedan', 10420],
   ['sabarimala-trip', 'sabarimala', 'ertiga', 28388],
-  ['tiruchendur-temple-tour', 'tiruchendur', 'sedan', 20524],
-  ['madurai-meenakshi-temple-tour', 'madurai meenakshi', 'sedan', 15266],
+  ['tiruchendur-temple-tour', 'tiruchendur', 'sedan', 20544],
+  ['madurai-meenakshi-temple-tour', 'madurai meenakshi', 'sedan', 15476],
   ['chennai-to-munnar', 'munnar', 'sedan', 20187],
   ['chennai-to-coorg', 'coorg', 'sedan', 20571],
 ];

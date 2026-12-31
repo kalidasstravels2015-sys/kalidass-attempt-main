@@ -765,7 +765,7 @@ export const KNOWN_DESTINATIONS = {
   karaikal: { name: 'Karaikal', oneWayKm: 297, roundTripKm: 594, stateCode: 'PY', crossesStates: ['PY'], entryCheckpost: 'Gorimedu / Madagadipet (Pondicherry)', routeLabel: 'Via NH-32 / Tindivanam & Pondicherry', defaultDays: 2, corridor: 'ecr_coastal', plazaIds: ['paranur', 'athur', 'morattandi', 'kothattai'] },
   trichy: { name: 'Trichy Srirangam', oneWayKm: 332, roundTripKm: 664, stateCode: 'TN', defaultDays: 2, corridor: 'nh32_trichy', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram'] },
   tiruchirappalli: { name: 'Trichy Srirangam', oneWayKm: 332, roundTripKm: 664, stateCode: 'TN', defaultDays: 2, corridor: 'nh32_trichy', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram'] },
-  madurai: { name: 'Madurai Meenakshi', oneWayKm: 462, roundTripKm: 924, stateCode: 'TN', defaultDays: 2, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'boothakudi', 'chittampatti'] },
+  madurai: { name: 'Madurai Meenakshi', oneWayKm: 462, roundTripKm: 924, stateCode: 'TN', defaultDays: 2, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'boothakudi', 'pudur-nh785'] },
   dindigul: { name: 'Dindigul', oneWayKm: 425, roundTripKm: 850, stateCode: 'TN', defaultDays: 2, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'ponnambalapatti'] },
   palani: { name: 'Palani Murugan', oneWayKm: 485, roundTripKm: 970, stateCode: 'TN', defaultDays: 2, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'ponnambalapatti', 'chatrapatti-nh83'] },
   rameswaram: { name: 'Rameswaram Jyotirlinga', oneWayKm: 559, roundTripKm: 1118, stateCode: 'TN', defaultDays: 2, corridor: 'nh32_madurai', plazaIds: ['paranur', 'athur', 'vikravandi', 'sengurichi', 'thirumandurai', 'samayapuram', 'boothakudi', 'chittampatti', 'paramakudi-bogalur'] },
@@ -1012,7 +1012,7 @@ export function estimateRoadKmFromCoords(originCoords, destCoords) {
 
 // ── In-memory + sessionStorage cache for free routing responses ──
 const routeMemoryCache = new Map();
-const CACHE_PREFIX = 'kt_route_km_v17:';
+const CACHE_PREFIX = 'kt_route_km_v18:';
 
 function readCachedRoute(cacheKey) {
   if (routeMemoryCache.has(cacheKey)) return routeMemoryCache.get(cacheKey);

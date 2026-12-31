@@ -155,36 +155,67 @@ export function computeTripClosingMath(trip, overrides = {}) {
   const baseFare = Math.max(0, Number(overrides.agreedRate ?? trip?.agreedRate ?? 0) || 0);
 
   const startKm = Math.max(0, Number(overrides.startKm ?? trip?.startKm ?? 0) || 0);
-  const closeKm = Math.max(0, Number(overrides.closeKm ?? trip?.closeKm ?? 0) || 0);
+  const rawCloseKm = Math.max(0, Number(overrides.closeKm ?? trip?.closeKm ?? 0) || 0);
+  const dropOdoKm = Math.max(0, Number(overrides.dropOdoKm ?? trip?.dropOdoKm ?? 0) || 0);
+  const emptyReturnKm = Math.max(0, Number(overrides.emptyReturnKm ?? trip?.emptyReturnKm ?? 0) || 0);
+  const earlyDropActive = emptyReturnKm > 0 && dropOdoKm > 0;
+  const closeKm = earlyDropActive ? dropOdoKm + emptyReturnKm : rawCloseKm;
+  const dropRunKm = earlyDropActive && dropOdoKm > startKm ? dropOdoKm - startKm : 0;
+
   const hasOdoOverride =
     overrides.startKm !== undefined ||
     overrides.closeKm !== undefined ||
+    overrides.dropOdoKm !== undefined ||
+    overrides.emptyReturnKm !== undefined ||
     overrides.totalKm !== undefined;
   const actualKm =
     closeKm > startKm
       ? closeKm - startKm
-      : Math.max(0, Number(overrides.totalKm ?? trip?.totalKm ?? 0) || 0);
+      : Math.max(0, Number(overrides.totalKm ?? trip?.totalKm ?? 0) || 0) +
+        (emptyReturnKm > 0 && dropOdoKm === 0 ? emptyReturnKm : 0);
 
-  const includedKm = Math.max(0, Number(overrides.includedKm ?? trip?.includedKm ?? 0) || 0);
+  const quotedIncludedKm = Math.max(0, Number(overrides.includedKm ?? trip?.includedKm ?? 0) || 0);
   const extraKmRate = Math.max(0, Number(overrides.extraKmRate ?? trip?.extraKmRate ?? 0) || 0);
   const includedHrs = Math.max(0, Number(overrides.includedHrs ?? trip?.includedHrs ?? 0) || 0);
-  const driverBata = Math.max(0, Number(overrides.driverBata ?? trip?.driverBata ?? 0) || 0);
+  const quotedDriverBata = Math.max(0, Number(overrides.driverBata ?? trip?.driverBata ?? 0) || 0);
   const quotedPermit = Math.max(0, Number(trip?.statePermit ?? 0) || 0);
 
   // Detect itemized outstation round trip (matches Quotation: Base = billableKm × rate + Driver Bata + Tolls + Permit)
-  const quotedKmBase = includedKm > 0 && extraKmRate > 0 ? includedKm * extraKmRate : 0;
+  const quotedKmBase = quotedIncludedKm > 0 && extraKmRate > 0 ? quotedIncludedKm * extraKmRate : 0;
   const isItemizedOutstation =
     includedHrs === 0 &&
     quotedKmBase > 0 &&
-    driverBata > 0 &&
-    baseFare >= quotedKmBase + driverBata;
+    quotedDriverBata > 0 &&
+    baseFare >= quotedKmBase + quotedDriverBata;
+
+  const quotedDays = Math.max(1, Number(trip?.days) || 1);
+  const actualDays = Math.max(
+    0,
+    Number(overrides.actualDays !== undefined ? overrides.actualDays : (trip?.actualDays ?? trip?.days ?? 0)) || 0
+  );
+  const effectiveDays = actualDays > 0 ? actualDays : quotedDays;
+  const perDayBata =
+    isItemizedOutstation && quotedDays > 0 ? Math.round(quotedDriverBata / quotedDays) : 0;
+  const daysChanged =
+    isItemizedOutstation && actualDays > 0 && actualDays !== quotedDays && perDayBata > 0;
+  const driverBata = daysChanged ? perDayBata * actualDays : quotedDriverBata;
+
+  const vehText = String(trip?.vehicle || '').toLowerCase();
+  const minDailyFloor = /\b(26|mini\s*bus)\b/.test(vehText)
+    ? 350
+    : /\b(tempo|traveller|urbania|12|14|17|20)\b/.test(vehText)
+      ? 300
+      : 250;
+  const includedKm = daysChanged
+    ? Math.max(minDailyFloor * actualDays, actualDays > quotedDays ? quotedIncludedKm : 0)
+    : quotedIncludedKm;
 
   const tollPolicyStr = String(trip?.tollPolicy || '').toLowerCase();
   const tollsIncludedInQuote =
     isItemizedOutstation &&
     (tollPolicyStr.includes('toll included') || tollPolicyStr.includes('all-inclusive'));
   const quotedTolls = tollsIncludedInQuote
-    ? Math.max(0, baseFare - quotedKmBase - driverBata - quotedPermit)
+    ? Math.max(0, baseFare - quotedKmBase - quotedDriverBata - quotedPermit)
     : 0;
 
   const billableKm =
@@ -222,6 +253,10 @@ export function computeTripClosingMath(trip, overrides = {}) {
     overrides.tollCharges !== undefined
       ? Math.max(0, Number(overrides.tollCharges) || 0)
       : Math.max(0, Number(trip?.tollCharges ?? 0) || 0);
+  const tollPlazaCount = Math.max(
+    0,
+    Number(overrides.tollPlazaCount ?? trip?.tollPlazaCount ?? 0) || 0
+  );
   const rawPermitCharges =
     overrides.permitCharges !== undefined
       ? Math.max(0, Number(overrides.permitCharges) || 0)
@@ -286,10 +321,17 @@ export function computeTripClosingMath(trip, overrides = {}) {
     billableKm,
     kmBaseAmount,
     driverBata,
+    perDayBata,
+    effectiveDays,
+    quotedDays,
     quotedTolls,
     quotedPermit,
     startKm,
     closeKm,
+    dropOdoKm,
+    dropRunKm,
+    emptyReturnKm,
+    earlyDropActive,
     actualKm,
     includedKm,
     extraKm,
@@ -301,6 +343,7 @@ export function computeTripClosingMath(trip, overrides = {}) {
     extraHrRate,
     extraHrCharge,
     tollCharges,
+    tollPlazaCount,
     permitCharges,
     parkingCharges,
     otherExtras,

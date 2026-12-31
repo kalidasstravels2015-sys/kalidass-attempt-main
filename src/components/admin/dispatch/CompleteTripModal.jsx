@@ -9,7 +9,12 @@ import {
   MessageCircle,
   Gauge,
   ChevronDown,
-  Clock
+  Clock,
+  FileText,
+  Upload,
+  Loader2,
+  MapPin,
+  AlertTriangle
 } from 'lucide-react';
 import { computeTripClosingMath } from './dispatchStore.js';
 import {
@@ -18,6 +23,11 @@ import {
   buildCustomerFinalBillWA,
   formatShortDate
 } from '../../../utils/adminBookingHelper.js';
+import {
+  parseFastagFile,
+  parseFastagStatementText,
+  formatIsoToShortDayMonth
+} from '../../../utils/fastagStatementParser.js';
 
 const DRIVER_REPLY_TEMPLATE = `Send Start & Close ODO photo + slips
 St Km:
@@ -27,6 +37,9 @@ Cl Time:
 Toll:
 Permit:
 Parking:`;
+
+const INTERSTATE_ROUTE_RE =
+  /\b(pondicherry|puducherry|pondy|auroville|karaikal|tirupati|tirumala|srikalahasti|kanipakam|nellore|chittoor|vijayawada|tada|sullurpeta|renigunta|andhra|bangalore|bengaluru|mysore|mysuru|coorg|madikeri|mangalore|udupi|chikmagalur|hoskote|attibele|karnataka|kerala|kochi|cochin|ernakulam|trivandrum|munnar|alleppey|thekkady|kumily|wayanad|thrissur|guruvayur|palakkad|sabarimala|pamba|nilakkal|hyderabad|telangana)\b/i;
 
 function cleanDigits(raw, maxLen = 6) {
   return String(raw ?? '').replace(/[^\d]/g, '').slice(0, maxLen);
@@ -52,6 +65,38 @@ function formatNowIST() {
   }
 }
 
+/**
+ * Infers default Early Drop stop and Return Origin from a trip's route string.
+ * Example: "Porur, Chennai → Madurai → Vellore → Porur, Chennai"
+ *   -> dropStop: "Vellore", returnOrigin: "Porur, Chennai"
+ */
+function inferEarlyDropEndpoints(trip) {
+  const rawRoute = String(trip?.route || trip?.dropLocation || '').trim();
+  const rawPickup = String(trip?.pickupLocation || '').split(/\r?\n|https?:\/\//)[0].trim();
+  const parts = rawRoute
+    .split(/\s*(?:→|➔|->|>|\|)\s*/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const returnOrigin = parts[0] || rawPickup || 'Chennai';
+  const originBase = returnOrigin.split(',')[0].trim().toLowerCase();
+
+  let dropStop = '';
+  for (let i = parts.length - 1; i >= 1; i--) {
+    const base = parts[i].split(',')[0].trim().toLowerCase();
+    if (base && base !== originBase) {
+      dropStop = parts[i];
+      break;
+    }
+  }
+  if (!dropStop && trip?.dropLocation) {
+    const dl = String(trip.dropLocation).trim();
+    if (dl.split(',')[0].trim().toLowerCase() !== originBase) dropStop = dl;
+  }
+
+  return { dropStop, returnOrigin };
+}
+
 export default function CompleteTripModal({
   trip,
   onClose,
@@ -61,14 +106,31 @@ export default function CompleteTripModal({
   onCopySuccess
 }) {
   const dialogRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const dropOdoInputRef = useRef(null);
+  const dropLocInputRef = useRef(null);
 
   const [pasteText, setPasteText] = useState('');
   const [pasteNotice, setPasteNotice] = useState('');
   const [copiedKey, setCopiedKey] = useState(''); // 'odo' | 'bill' | 'fmt' | ''
 
+  // FASTag PDF / Slip reader state
+  const [fastagLoading, setFastagLoading] = useState(false);
+  const [fastagSummary, setFastagSummary] = useState(null);
+  const [fastagError, setFastagError] = useState('');
+  const [dragActive, setDragActive] = useState(false);
+
   // Step 2: ODO & Timing
   const [startKm, setStartKm] = useState('');
   const [closeKm, setCloseKm] = useState('');
+  const [earlyDropEnabled, setEarlyDropEnabled] = useState(false);
+  const [dropOdoKm, setDropOdoKm] = useState('');
+  const [earlyDropLocation, setEarlyDropLocation] = useState('');
+  const [emptyReturnDest, setEmptyReturnDest] = useState('');
+  const [emptyReturnKm, setEmptyReturnKm] = useState('');
+  const [returnRouteLoading, setReturnRouteLoading] = useState(false);
+  const [returnRouteNote, setReturnRouteNote] = useState('');
+
   const [startDateTime, setStartDateTime] = useState('');
   const [closeDateTime, setCloseDateTime] = useState('');
   const [actualDays, setActualDays] = useState('');
@@ -76,6 +138,7 @@ export default function CompleteTripModal({
 
   // Step 2: Extras
   const [tollCharges, setTollCharges] = useState('');
+  const [tollPlazaCount, setTollPlazaCount] = useState(0);
   const [permitCharges, setPermitCharges] = useState('');
   const [parkingCharges, setParkingCharges] = useState('');
   const [otherExtras, setOtherExtras] = useState('');
@@ -101,9 +164,22 @@ export default function CompleteTripModal({
       setPasteText('');
       setPasteNotice('');
       setCopiedKey('');
+      setFastagLoading(false);
+      setFastagSummary(null);
+      setFastagError('');
+      setDragActive(false);
 
       setStartKm(m.startKm > 0 ? String(m.startKm) : '');
-      setCloseKm(m.closeKm > 0 ? String(m.closeKm) : '');
+      const hasSavedEarlyDrop = Number(trip.dropOdoKm) > 0 && Number(trip.emptyReturnKm) > 0;
+      const endpoints = inferEarlyDropEndpoints(trip);
+      setEarlyDropEnabled(hasSavedEarlyDrop);
+      setDropOdoKm(Number(trip.dropOdoKm) > 0 ? String(trip.dropOdoKm) : '');
+      setEarlyDropLocation(trip.earlyDropLocation || endpoints.dropStop || '');
+      setEmptyReturnDest(trip.emptyReturnDest || endpoints.returnOrigin || 'Chennai');
+      setEmptyReturnKm(Number(trip.emptyReturnKm) > 0 ? String(trip.emptyReturnKm) : '');
+      setReturnRouteLoading(false);
+      setReturnRouteNote('');
+      setCloseKm(!hasSavedEarlyDrop && m.closeKm > 0 ? String(m.closeKm) : '');
 
       const defaultStart =
         trip.startDateTime ||
@@ -121,6 +197,7 @@ export default function CompleteTripModal({
       setActualHrs(trip.actualHrs > 0 ? String(trip.actualHrs) : '');
 
       setTollCharges(m.tollCharges > 0 ? String(m.tollCharges) : '');
+      setTollPlazaCount(Number(trip.tollPlazaCount) > 0 ? Number(trip.tollPlazaCount) : 0);
       setPermitCharges(m.permitCharges > 0 ? String(m.permitCharges) : '');
       setParkingCharges(m.parkingCharges > 0 ? String(m.parkingCharges) : '');
       setOtherExtras(m.otherExtras > 0 ? String(m.otherExtras) : '');
@@ -145,8 +222,11 @@ export default function CompleteTripModal({
 
   if (!trip) return null;
 
+  const isLocalPkg = Number(trip.includedHrs) > 0;
   const startKmNum = Number(startKm) || 0;
   const closeKmNum = Number(closeKm) || 0;
+  const dropOdoKmNum = earlyDropEnabled ? Number(dropOdoKm) || 0 : 0;
+  const emptyReturnKmNum = earlyDropEnabled ? Number(emptyReturnKm) || 0 : 0;
   const actualDaysNum = Number(actualDays) || 0;
   const actualHrsNum = Number(actualHrs) || 0;
   const tollNum = Number(tollCharges) || 0;
@@ -159,8 +239,12 @@ export default function CompleteTripModal({
   const math = computeTripClosingMath(trip, {
     startKm: startKmNum,
     closeKm: closeKmNum,
+    dropOdoKm: dropOdoKmNum,
+    emptyReturnKm: emptyReturnKmNum,
+    actualDays: isLocalPkg ? undefined : (actualDaysNum > 0 ? actualDaysNum : undefined),
     actualHrs: actualHrsNum,
     tollCharges: tollNum,
+    tollPlazaCount,
     permitCharges: permitNum,
     parkingCharges: parkingNum,
     otherExtras: otherNum,
@@ -169,9 +253,123 @@ export default function CompleteTripModal({
     paymentCollector
   });
 
-  const isLocalPkg = Number(trip.includedHrs) > 0;
+  const routeCheckStr = `${trip.route || ''} ${trip.dropLocation || ''} ${trip.pickupLocation || ''}`;
+  const isPureTamilNaduTrip = !INTERSTATE_ROUTE_RE.test(routeCheckStr) && !(Number(trip.statePermit) > 0);
+  const showTnPermitWarning = isPureTamilNaduTrip && permitNum > 0;
+
+  const applyFastagResult = (res) => {
+    if (!res?.ok || !(res.totalToll > 0)) return false;
+    setTollCharges(String(res.totalToll));
+    setTollPlazaCount(Number(res.plazaCount) || 0);
+    if (!isLocalPkg && res.actualDays > 0) {
+      setActualDays(String(res.actualDays));
+    }
+    if (!startDateTime.trim() && res.firstDateTime) {
+      setStartDateTime(res.firstDateTime);
+    }
+    if (!closeDateTime.trim() && res.lastDateTime) {
+      setCloseDateTime(res.lastDateTime);
+    }
+    setFastagSummary(res);
+    setFastagError('');
+    return true;
+  };
+
+  const handleFastagFileSelect = async (file) => {
+    if (!file) return;
+    setFastagLoading(true);
+    setFastagError('');
+    try {
+      const res = await parseFastagFile(file, {
+        tripStartDate: trip.pickupDate || '',
+        tripEndDate: trip.returnDate || ''
+      });
+      if (!applyFastagResult(res)) {
+        setFastagError(res?.error || 'Could not detect FASTag toll rows from this file.');
+      }
+    } catch (_) {
+      setFastagError('Could not read file. Try another PDF/image or type Toll (₹) below.');
+    } finally {
+      setFastagLoading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const fetchGoogleReturnKm = async (fromPlace, toPlace) => {
+    const cleanFrom = String(fromPlace || '').trim();
+    const cleanTo = String(toPlace || '').trim();
+    if (!cleanFrom || !cleanTo) {
+      setReturnRouteNote('Enter both Drop City and Return Origin');
+      return;
+    }
+    setReturnRouteLoading(true);
+    setReturnRouteNote('');
+    try {
+      const params = new URLSearchParams({
+        originText: cleanFrom,
+        destText: cleanTo
+      });
+      const res = await fetch(`/api/route-distance?${params.toString()}`);
+      const data = res.ok ? await res.json() : null;
+      const km = Math.round(Number(data?.oneWayKm || data?.totalKm || 0));
+      if (km > 0) {
+        setEmptyReturnKm(String(km));
+        setReturnRouteNote(
+          `Google Routes: ${cleanFrom.split(',')[0]} → ${cleanTo.split(',')[0]} = +${km} km`
+        );
+      } else {
+        setReturnRouteNote('Could not resolve route — enter return km manually');
+      }
+    } catch (_) {
+      setReturnRouteNote('Network error — enter return km manually');
+    } finally {
+      setReturnRouteLoading(false);
+    }
+  };
+
+  const handleToggleEarlyDrop = (checked) => {
+    setEarlyDropEnabled(checked);
+    if (checked) {
+      if (!dropOdoKm && closeKm) {
+        setDropOdoKm(closeKm);
+      }
+      const endpoints = inferEarlyDropEndpoints(trip);
+      const nextFrom = earlyDropLocation || endpoints.dropStop;
+      const nextTo = emptyReturnDest || endpoints.returnOrigin || 'Chennai';
+      if (!earlyDropLocation && nextFrom) setEarlyDropLocation(nextFrom);
+      if (!emptyReturnDest && nextTo) setEmptyReturnDest(nextTo);
+
+      if (!emptyReturnKm && nextFrom && nextTo) {
+        fetchGoogleReturnKm(nextFrom, nextTo);
+      }
+
+      if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches) {
+        requestAnimationFrame(() => {
+          if (!dropOdoKm && !closeKm && dropOdoInputRef.current) {
+            dropOdoInputRef.current.focus({ preventScroll: true });
+          } else if (!nextFrom && dropLocInputRef.current) {
+            dropLocInputRef.current.focus({ preventScroll: true });
+          }
+        });
+      }
+    }
+  };
 
   const applyParsedDriverText = (raw) => {
+    // Also detect raw copied FASTag PDF text pasted straight into the box
+    if (/FASTag|at\s+Plaza\s+|Wallet\s*Summary|Trip\s*Count/i.test(raw)) {
+      const ft = parseFastagStatementText(raw, {
+        tripStartDate: trip.pickupDate || '',
+        tripEndDate: trip.returnDate || ''
+      });
+      if (applyFastagResult(ft)) {
+        setPasteNotice(
+          `FASTag parsed: ₹${ft.totalToll.toLocaleString('en-IN')}${ft.plazaCount ? ` (${ft.plazaCount} Plazas)` : ''}${ft.actualDays ? ` · ${ft.actualDays}d` : ''}`
+        );
+        return;
+      }
+    }
+
     const parsed = parseDriverClosingText(raw);
     const hits = [];
     if (parsed.startKm) {
@@ -179,8 +377,12 @@ export default function CompleteTripModal({
       hits.push('Start Km');
     }
     if (parsed.closeKm) {
-      setCloseKm(String(parsed.closeKm));
-      hits.push('Close Km');
+      if (earlyDropEnabled) {
+        setDropOdoKm(String(parsed.closeKm));
+      } else {
+        setCloseKm(String(parsed.closeKm));
+      }
+      hits.push(earlyDropEnabled ? 'Drop Km' : 'Close Km');
     }
     if (parsed.startDateTime) {
       setStartDateTime(parsed.startDateTime);
@@ -200,6 +402,7 @@ export default function CompleteTripModal({
     }
     if (parsed.tollCharges) {
       setTollCharges(String(parsed.tollCharges));
+      setTollPlazaCount(0);
       hits.push('Toll');
     }
     if (parsed.permitCharges) {
@@ -234,16 +437,23 @@ export default function CompleteTripModal({
 
   const buildClosingPayload = () => ({
     startKm: startKmNum,
-    closeKm: closeKmNum,
+    closeKm: math.closeKm,
+    dropOdoKm: earlyDropEnabled ? dropOdoKmNum : 0,
+    emptyReturnKm: earlyDropEnabled ? emptyReturnKmNum : 0,
+    earlyDropLocation: earlyDropEnabled ? earlyDropLocation.trim() : '',
+    emptyReturnDest: earlyDropEnabled ? emptyReturnDest.trim() : '',
     totalKm: math.actualKm,
     startDateTime: startDateTime.trim(),
     closeDateTime: closeDateTime.trim(),
     actualDays: actualDaysNum,
     actualHrs: actualHrsNum,
     tollCharges: tollNum,
+    tollPlazaCount: tollNum > 0 ? tollPlazaCount : 0,
     permitCharges: permitNum,
     parkingCharges: parkingNum,
     otherExtras: otherNum,
+    driverBata: math.driverBata,
+    includedKm: math.includedKm,
     extraKmCharge: math.extraKmCharge,
     extraHrCharge: math.extraHrCharge,
     extraCharges: math.totalExtras,
@@ -285,8 +495,12 @@ export default function CompleteTripModal({
   };
 
   const canSendOdoCheck = Boolean(
-    startKmNum > 0 || closeKmNum > 0 || math.actualKm > 0 || startDateTime.trim() || closeDateTime.trim()
+    startKmNum > 0 || math.closeKm > 0 || math.actualKm > 0 || startDateTime.trim() || closeDateTime.trim()
   );
+
+  const tripPlateClean = String(trip.vehicleNumber || '').replace(/\s+/g, '').toUpperCase();
+  const slipPlateClean = String(fastagSummary?.vehicleNumber || '').replace(/\s+/g, '').toUpperCase();
+  const hasPlateDiff = Boolean(tripPlateClean && slipPlateClean && tripPlateClean !== slipPlateClean);
 
   return (
     <dialog
@@ -299,7 +513,7 @@ export default function CompleteTripModal({
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose();
       }}
-      className="p-0 m-auto bg-[var(--md-sys-color-surface-container-low)] border border-[var(--md-sys-color-outline-variant)] rounded-[28px] max-w-md w-[calc(100%-24px)] sm:w-full shadow-2xl max-h-[92dvh] overflow-y-auto text-[var(--md-sys-color-on-surface)]"
+      className="p-0 m-auto bg-[var(--md-sys-color-surface-container-low)] border border-[var(--md-sys-color-outline-variant)] rounded-[28px] max-w-md w-[calc(100%-24px)] sm:w-full shadow-2xl max-h-[92dvh] overflow-y-auto overscroll-contain text-[var(--md-sys-color-on-surface)]"
     >
       <div className="p-4 sm:p-5 space-y-3.5">
         {/* Header */}
@@ -322,11 +536,28 @@ export default function CompleteTripModal({
           </button>
         </div>
 
-        {/* STEP 1: Paste Driver WhatsApp Reply */}
-        <div className="bg-[var(--md-sys-color-surface-container)] border border-[var(--md-sys-color-outline-variant)] rounded-2xl p-3 space-y-2">
+        {/* STEP 1: Paste Driver Reply OR Drop FASTag PDF / Slip */}
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (!dragActive) setDragActive(true);
+          }}
+          onDragLeave={() => setDragActive(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragActive(false);
+            const f = e.dataTransfer?.files?.[0];
+            if (f) handleFastagFileSelect(f);
+          }}
+          className={`bg-[var(--md-sys-color-surface-container)] border rounded-2xl p-3 space-y-2 transition-colors ${
+            dragActive
+              ? 'border-blue-600 ring-2 ring-blue-500/30'
+              : 'border-[var(--md-sys-color-outline-variant)]'
+          }`}
+        >
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wide text-[var(--md-sys-color-on-surface-variant)]">
-              1. Paste Driver WhatsApp Reply
+              1. Driver Reply &amp; FASTag PDF
             </span>
             <button
               type="button"
@@ -339,9 +570,85 @@ export default function CompleteTripModal({
             </button>
           </div>
 
+          {/* FASTag PDF / Slip Drop & Upload Row */}
+          <div className="flex items-center gap-2">
+            <input
+              ref={fileInputRef}
+              id="adm-fastag-pdf-upload"
+              name="fastagFile"
+              type="file"
+              accept=".pdf,application/pdf,image/*"
+              onChange={(e) => handleFastagFileSelect(e.target.files?.[0])}
+              className="sr-only"
+            />
+            <label
+              htmlFor="adm-fastag-pdf-upload"
+              className="flex-1 min-h-[42px] px-3 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100/80 dark:hover:bg-blue-900/50 border border-blue-300 dark:border-blue-800 text-blue-900 dark:text-blue-200 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer select-none"
+            >
+              {fastagLoading ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                  <span>Reading FASTag statement...</span>
+                </>
+              ) : (
+                <>
+                  <Upload className="w-3.5 h-3.5 shrink-0" />
+                  <span>Drop or Upload FASTag PDF / Slip</span>
+                </>
+              )}
+            </label>
+          </div>
+
+          <div role="status" aria-live="polite" className="empty:hidden space-y-1">
+            {fastagSummary && (
+              <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 px-2.5 py-1.5 text-[11px] text-emerald-900 dark:text-emerald-200 space-y-0.5">
+                <div className="flex items-center justify-between gap-2 font-semibold">
+                  <span className="inline-flex items-center gap-1 truncate">
+                    <FileText className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {fastagSummary.bank}
+                      {fastagSummary.vehicleNumber ? ` · ${fastagSummary.vehicleNumber}` : ''}
+                    </span>
+                  </span>
+                  <span className="font-mono shrink-0">
+                    ₹{fastagSummary.totalToll.toLocaleString('en-IN')}
+                    {fastagSummary.plazaCount > 0 ? ` (${fastagSummary.plazaCount} Plazas)` : ''}
+                  </span>
+                </div>
+                {(fastagSummary.fromDate || fastagSummary.actualDays > 0) && (
+                  <p className="text-[10px] text-emerald-800 dark:text-emerald-300">
+                    {formatIsoToShortDayMonth(fastagSummary.fromDate)}
+                    {fastagSummary.toDate && fastagSummary.toDate !== fastagSummary.fromDate
+                      ? ` – ${formatIsoToShortDayMonth(fastagSummary.toDate)}`
+                      : ''}
+                    {fastagSummary.actualDays > 0 ? ` · ${fastagSummary.actualDays} Calendar Days auto-filled` : ''}
+                    {fastagSummary.filteredToTripWindow ? ' (filtered to trip dates)' : ''}
+                  </p>
+                )}
+                {hasPlateDiff && (
+                  <p className="text-[10px] font-medium text-amber-800 dark:text-amber-300 inline-flex items-center gap-1">
+                    <AlertTriangle className="w-3 h-3 shrink-0" />
+                    <span>
+                      FASTag plate ({slipPlateClean}) differs from assigned cab ({tripPlateClean})
+                    </span>
+                  </p>
+                )}
+              </div>
+            )}
+            {fastagError && (
+              <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                {fastagError}
+              </p>
+            )}
+          </div>
+
           <div className="flex items-stretch gap-2">
+            <label htmlFor="adm-paste-driver-close" className="sr-only">
+              Paste driver closing WhatsApp message
+            </label>
             <textarea
               id="adm-paste-driver-close"
+              name="driverClosingPaste"
               rows={2}
               value={pasteText}
               onChange={(e) => {
@@ -357,8 +664,8 @@ export default function CompleteTripModal({
                   applyParsedDriverText(pasted);
                 }
               }}
-              placeholder="Paste driver message (St Km / Cl Km / Toll / Permit / Parking)..."
-              className="flex-1 px-2.5 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs text-slate-900 dark:text-[#E3E3E3] resize-none focus:outline-none"
+              placeholder="Or paste driver WhatsApp reply (St Km / Cl Km / Toll / Parking)..."
+              className="flex-1 px-2.5 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-xs text-slate-900 dark:text-[#E3E3E3] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             />
             <button
               type="button"
@@ -371,7 +678,7 @@ export default function CompleteTripModal({
           </div>
 
           {pasteNotice && (
-            <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+            <p role="status" aria-live="polite" className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
               {pasteNotice}
             </p>
           )}
@@ -380,17 +687,31 @@ export default function CompleteTripModal({
         <form onSubmit={handleSubmit} className="space-y-3.5">
           {/* STEP 2: Odometer, Time & Extras */}
           <div className="bg-[var(--md-sys-color-surface-container)] border border-[var(--md-sys-color-outline-variant)] rounded-2xl p-3 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="text-[11px] font-bold uppercase tracking-wide text-[var(--md-sys-color-on-surface-variant)] inline-flex items-center gap-1.5">
                 <Gauge className="w-3.5 h-3.5" />
                 <span>2. Reading &amp; Extras</span>
               </span>
-              {math.actualKm > 0 && (
-                <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-200">
-                  {math.actualKm.toLocaleString('en-IN')} km
-                  {math.extraKm > 0 ? ` (+${math.extraKm} extra)` : ''}
-                </span>
-              )}
+
+              <div className="flex items-center gap-2">
+                {!isLocalPkg && (
+                  <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-900 dark:text-blue-200 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 px-2 py-0.5 rounded-full cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      name="earlyDropEnabled"
+                      checked={earlyDropEnabled}
+                      onChange={(e) => handleToggleEarlyDrop(e.target.checked)}
+                      className="w-3.5 h-3.5 rounded accent-blue-700"
+                    />
+                    <span>Early Drop + Return Km</span>
+                  </label>
+                )}
+                {math.actualKm > 0 && (
+                  <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-200">
+                    {math.actualKm.toLocaleString('en-IN')} km
+                  </span>
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
@@ -400,37 +721,138 @@ export default function CompleteTripModal({
                 </label>
                 <input
                   id="adm-start-km"
+                  name="startKm"
                   type="text"
                   inputMode="numeric"
                   enterKeyHint="next"
-                  placeholder="377299"
+                  placeholder="41122"
                   value={startKm}
                   onChange={(e) => setStartKm(cleanDigits(e.target.value, 7))}
                   className="w-full min-h-[44px] px-2.5 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-[#E3E3E3]"
                 />
               </div>
-              <div>
-                <label htmlFor="adm-close-km" className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">
-                  Close Km
-                </label>
-                <input
-                  id="adm-close-km"
-                  type="text"
-                  inputMode="numeric"
-                  enterKeyHint="next"
-                  placeholder="378331"
-                  value={closeKm}
-                  onChange={(e) => setCloseKm(cleanDigits(e.target.value, 7))}
-                  className="w-full min-h-[44px] px-2.5 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-[#E3E3E3]"
-                />
-              </div>
+
+              {earlyDropEnabled ? (
+                <div>
+                  <label htmlFor="adm-drop-odo-km" className="block text-[11px] font-bold text-blue-800 dark:text-blue-300 mb-1">
+                    Customer Drop ODO Km
+                  </label>
+                  <input
+                    ref={dropOdoInputRef}
+                    id="adm-drop-odo-km"
+                    name="dropOdoKm"
+                    type="text"
+                    inputMode="numeric"
+                    enterKeyHint="next"
+                    placeholder="42151"
+                    value={dropOdoKm}
+                    onChange={(e) => setDropOdoKm(cleanDigits(e.target.value, 7))}
+                    className="w-full min-h-[44px] px-2.5 py-2 bg-white dark:bg-[#1E1F20] border border-blue-400 dark:border-blue-700 rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-[#E3E3E3]"
+                  />
+                </div>
+              ) : (
+                <div>
+                  <label htmlFor="adm-close-km" className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">
+                    Close Km
+                  </label>
+                  <input
+                    id="adm-close-km"
+                    name="closeKm"
+                    type="text"
+                    inputMode="numeric"
+                    enterKeyHint="next"
+                    placeholder="42275"
+                    value={closeKm}
+                    onChange={(e) => setCloseKm(cleanDigits(e.target.value, 7))}
+                    className="w-full min-h-[44px] px-2.5 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-[#E3E3E3]"
+                  />
+                </div>
+              )}
             </div>
+
+            {/* Early Drop + Google Routes Empty Return Km Box */}
+            {earlyDropEnabled && (
+              <div className="rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/70 p-2.5 space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label htmlFor="adm-early-drop-loc" className="block text-[10px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-0.5">
+                      Dropped Customer At
+                    </label>
+                    <input
+                      ref={dropLocInputRef}
+                      id="adm-early-drop-loc"
+                      name="earlyDropLocation"
+                      type="text"
+                      placeholder="Vellore"
+                      value={earlyDropLocation}
+                      onChange={(e) => setEarlyDropLocation(e.target.value)}
+                      className="w-full min-h-[38px] px-2.5 py-1.5 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-lg text-xs text-slate-900 dark:text-[#E3E3E3]"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="adm-return-dest" className="block text-[10px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-0.5">
+                      Empty Return To
+                    </label>
+                    <input
+                      id="adm-return-dest"
+                      name="emptyReturnDest"
+                      type="text"
+                      placeholder="Porur, Chennai"
+                      value={emptyReturnDest}
+                      onChange={(e) => setEmptyReturnDest(e.target.value)}
+                      className="w-full min-h-[38px] px-2.5 py-1.5 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-lg text-xs text-slate-900 dark:text-[#E3E3E3]"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-end gap-2">
+                  <div className="flex-1">
+                    <label htmlFor="adm-empty-return-km" className="block text-[10px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-0.5">
+                      Empty Return Km (+Km)
+                    </label>
+                    <input
+                      id="adm-empty-return-km"
+                      name="emptyReturnKm"
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="124"
+                      value={emptyReturnKm}
+                      onChange={(e) => setEmptyReturnKm(cleanDigits(e.target.value, 4))}
+                      className="w-full min-h-[38px] px-2.5 py-1.5 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-lg text-xs font-mono font-bold text-slate-900 dark:text-[#E3E3E3]"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={returnRouteLoading}
+                    onClick={() => fetchGoogleReturnKm(earlyDropLocation, emptyReturnDest)}
+                    className="min-h-[38px] px-3 rounded-lg bg-blue-100 dark:bg-blue-900/60 hover:bg-blue-200/80 text-blue-900 dark:text-blue-100 border border-blue-300 dark:border-blue-700 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
+                  >
+                    {returnRouteLoading ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <MapPin className="w-3.5 h-3.5" />
+                    )}
+                    <span>Google Km</span>
+                  </button>
+                </div>
+
+                <div role="status" aria-live="polite" className="text-[11px] text-blue-900 dark:text-blue-200 space-y-0.5">
+                  {returnRouteNote && <p>{returnRouteNote}</p>}
+                  {math.dropRunKm > 0 && emptyReturnKmNum > 0 && (
+                    <p className="font-mono font-semibold">
+                      Drop run {math.dropRunKm.toLocaleString('en-IN')} km + Return {emptyReturnKmNum.toLocaleString('en-IN')} km ={' '}
+                      {math.actualKm.toLocaleString('en-IN')} km
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
 
             {math.actualKm > 0 && math.includedKm > 0 && (
               <p className="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
                 {math.extraKm > 0
-                  ? `Included ${math.includedKm} km · Extra ${math.extraKm} km × ₹${math.extraKmRate}/km = +₹${math.extraKmCharge.toLocaleString('en-IN')}`
-                  : `Within ${math.includedKm} km included (₹0 extra km)`}
+                  ? `Min/Quoted ${math.includedKm.toLocaleString('en-IN')} km · Total ${math.actualKm.toLocaleString('en-IN')} km (+${math.extraKm.toLocaleString('en-IN')} extra km @ ₹${math.extraKmRate}/km)`
+                  : `Within ${math.includedKm.toLocaleString('en-IN')} km package minimum`}
               </p>
             )}
 
@@ -441,8 +863,9 @@ export default function CompleteTripModal({
                 </label>
                 <input
                   id="adm-start-dt"
+                  name="startDateTime"
                   type="text"
-                  placeholder="26 Dec, 05:30 AM"
+                  placeholder="26 Dec, 06:00 AM"
                   value={startDateTime}
                   onChange={(e) => setStartDateTime(e.target.value)}
                   className="w-full min-h-[40px] px-2 py-1.5 bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-xl text-xs text-slate-900 dark:text-[#E3E3E3]"
@@ -464,8 +887,9 @@ export default function CompleteTripModal({
                 </div>
                 <input
                   id="adm-close-dt"
+                  name="closeDateTime"
                   type="text"
-                  placeholder="28 Dec, 05:30 PM"
+                  placeholder="29 Dec, 06:30 PM"
                   value={closeDateTime}
                   onChange={(e) => setCloseDateTime(e.target.value)}
                   className="w-full min-h-[40px] px-2 py-1.5 bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-xl text-xs text-slate-900 dark:text-[#E3E3E3]"
@@ -477,6 +901,7 @@ export default function CompleteTripModal({
                 </label>
                 <input
                   id="adm-duration"
+                  name={isLocalPkg ? 'actualHrs' : 'actualDays'}
                   type="text"
                   inputMode="numeric"
                   placeholder={isLocalPkg ? String(trip.includedHrs || 8) : String(trip.days || 1)}
@@ -493,18 +918,25 @@ export default function CompleteTripModal({
 
             <div className="grid grid-cols-4 gap-2 pt-1">
               <div>
-                <label htmlFor="adm-toll" className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">
-                  Toll (₹)
+                <label htmlFor="adm-toll" className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1 truncate">
+                  {tollPlazaCount > 0 ? `Toll (${tollPlazaCount}P)` : 'Toll (₹)'}
                 </label>
                 <input
                   id="adm-toll"
+                  name="tollCharges"
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
                   enterKeyHint="next"
                   placeholder="0"
                   value={tollCharges}
-                  onChange={(e) => setTollCharges(cleanDigits(e.target.value))}
+                  onChange={(e) => {
+                    const next = cleanDigits(e.target.value);
+                    setTollCharges(next);
+                    if (fastagSummary && Number(next) !== fastagSummary.totalToll) {
+                      setTollPlazaCount(0);
+                    }
+                  }}
                   className="w-full min-h-[44px] px-2 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-[#E3E3E3]"
                 />
               </div>
@@ -514,6 +946,7 @@ export default function CompleteTripModal({
                 </label>
                 <input
                   id="adm-permit"
+                  name="permitCharges"
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
@@ -521,7 +954,11 @@ export default function CompleteTripModal({
                   placeholder="0"
                   value={permitCharges}
                   onChange={(e) => setPermitCharges(cleanDigits(e.target.value))}
-                  className="w-full min-h-[44px] px-2 py-2 bg-white dark:bg-[#1E1F20] border border-slate-300 dark:border-[#4A4E52] rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-[#E3E3E3]"
+                  className={`w-full min-h-[44px] px-2 py-2 bg-white dark:bg-[#1E1F20] border rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-[#E3E3E3] ${
+                    showTnPermitWarning
+                      ? 'border-amber-500 ring-1 ring-amber-500/40'
+                      : 'border-slate-300 dark:border-[#4A4E52]'
+                  }`}
                 />
               </div>
               <div>
@@ -530,6 +967,7 @@ export default function CompleteTripModal({
                 </label>
                 <input
                   id="adm-parking"
+                  name="parkingCharges"
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
@@ -546,6 +984,7 @@ export default function CompleteTripModal({
                 </label>
                 <input
                   id="adm-other"
+                  name="otherExtras"
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
@@ -557,10 +996,36 @@ export default function CompleteTripModal({
                 />
               </div>
             </div>
+
+            {showTnPermitWarning && (
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 px-2.5 py-1.5 text-[11px] text-amber-900 dark:text-amber-200">
+                <span className="inline-flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>Route appears 100% inside Tamil Nadu — check if Permit applies.</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPermitCharges('')}
+                  className="font-bold underline shrink-0"
+                >
+                  Clear ₹{permitNum}
+                </button>
+              </div>
+            )}
           </div>
 
           {/* STEP 3: Live Customer Bill + 1-Click Copy / WhatsApp */}
           <div className="bg-slate-900 text-white rounded-2xl p-3.5 text-xs space-y-1">
+            {math.earlyDropActive && (
+              <div className="flex justify-between text-blue-300 pb-1 mb-1 border-b border-slate-800 text-[11px]">
+                <span>
+                  ODO {startKmNum > 0 ? `${startKmNum.toLocaleString('en-IN')} → ` : ''}
+                  {dropOdoKmNum.toLocaleString('en-IN')}
+                  {earlyDropLocation ? ` (${earlyDropLocation.split(',')[0]})` : ''} + {emptyReturnKmNum} km return
+                </span>
+                <span className="font-mono font-bold">{math.actualKm.toLocaleString('en-IN')} km</span>
+              </div>
+            )}
             {math.isItemizedOutstation ? (
               <>
                 <div className="flex justify-between text-slate-300">
@@ -568,7 +1033,11 @@ export default function CompleteTripModal({
                   <span className="font-mono">₹{math.kmBaseAmount.toLocaleString('en-IN')}</span>
                 </div>
                 <div className="flex justify-between text-slate-300">
-                  <span>Driver Bata:</span>
+                  <span>
+                    {math.effectiveDays > 1 && math.perDayBata > 0
+                      ? `Driver Bata (${math.effectiveDays} × ₹${math.perDayBata.toLocaleString('en-IN')}):`
+                      : 'Driver Bata:'}
+                  </span>
                   <span className="font-mono">₹{math.driverBata.toLocaleString('en-IN')}</span>
                 </div>
               </>
@@ -592,7 +1061,11 @@ export default function CompleteTripModal({
             )}
             {math.tollCharges > 0 && (
               <div className="flex justify-between text-slate-300">
-                <span>Tolls:</span>
+                <span>
+                  {tollPlazaCount > 0
+                    ? `Tolls (${tollPlazaCount} ${tollPlazaCount === 1 ? 'Plaza' : 'Plazas'}, FASTag):`
+                    : 'Tolls:'}
+                </span>
                 <span className="font-mono">₹{math.tollCharges.toLocaleString('en-IN')}</span>
               </div>
             )}
@@ -713,6 +1186,7 @@ export default function CompleteTripModal({
                   </label>
                   <input
                     id="adm-cust-fuel"
+                    name="customerFuelAdvance"
                     type="text"
                     inputMode="numeric"
                     pattern="[0-9]*"
@@ -724,13 +1198,20 @@ export default function CompleteTripModal({
                   />
                 </div>
 
-                <input
-                  type="text"
-                  value={extraChargesNote}
-                  onChange={(e) => setExtraChargesNote(e.target.value)}
-                  placeholder="Note (optional, e.g. temple parking, waiting)"
-                  className="w-full min-h-[40px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-xl text-xs text-slate-900 dark:text-[#E3E3E3]"
-                />
+                <div>
+                  <label htmlFor="adm-extra-note" className="sr-only">
+                    Optional note
+                  </label>
+                  <input
+                    id="adm-extra-note"
+                    name="extraChargesNote"
+                    type="text"
+                    value={extraChargesNote}
+                    onChange={(e) => setExtraChargesNote(e.target.value)}
+                    placeholder="Note (optional, e.g. temple parking, waiting)"
+                    className="w-full min-h-[40px] px-3 py-2 bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-xl text-xs text-slate-900 dark:text-[#E3E3E3]"
+                  />
+                </div>
 
                 <fieldset className="space-y-1.5">
                   <legend className="block text-[11px] font-bold text-slate-600 dark:text-[#C4C7C5] mb-1">
@@ -770,6 +1251,7 @@ export default function CompleteTripModal({
                     </label>
                     <input
                       id="adm-office-fuel"
+                      name="officeFuelAdvance"
                       type="text"
                       inputMode="numeric"
                       pattern="[0-9]*"
@@ -787,6 +1269,7 @@ export default function CompleteTripModal({
                   <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-[#C4C7C5] cursor-pointer">
                     <input
                       type="checkbox"
+                      name="driverSettledOffline"
                       checked={driverSettledOffline}
                       onChange={(e) => setDriverSettledOffline(e.target.checked)}
                       className="w-4 h-4 rounded accent-emerald-700"

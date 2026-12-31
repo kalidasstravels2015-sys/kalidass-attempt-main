@@ -212,6 +212,33 @@ export const VERIFIED_CORRIDOR_TOLLS = [
     verifiedDate: '2026-12-30',
     source: 'ICICI FASTag Statement TN06Q9389 (27 Dec 2026: ₹70 + ₹70 + ₹65 = ₹205)',
   },
+  {
+    id: 'porur-madurai-vellore-loop',
+    label: 'Porur, Chennai → Madurai → Vellore → Porur, Chennai (4D Loop via NH-32/NH-38/NH-785/NH-234/NH-48)',
+    origin: 'Porur, Chennai, India',
+    stops: ['Madurai, Tamil Nadu, India', 'Vellore, Tamil Nadu, India'],
+    tripType: 'round',
+    days: 4,
+    expectedPlazaIds: [
+      'vanagaram',
+      'paranur',
+      'athur',
+      'vikravandi',
+      'sengurichi',
+      'thirumandurai',
+      'samayapuram',
+      'boothakudi',
+      'pudur-nh785',
+      'enamkariyanandal',
+      'vallam',
+      'chennasamudram',
+      'nemili-sriperumbudur',
+    ],
+    forbiddenPlazaIds: ['surapattu', 'chittampatti'],
+    localGates: [],
+    verifiedDate: '2026-12-31',
+    source: 'Axis Bank FASTag Statement TN09DQ7988 (26–29 Dec 2026: Boothakudi ₹110, Pudur ₹200, Vanagaram ₹55, Vallam ₹40, Chennasamudram ₹45) + Google Routes IN_FASTAG (₹1,435)',
+  },
 ];
 
 /**

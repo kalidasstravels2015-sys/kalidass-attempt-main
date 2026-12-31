@@ -532,11 +532,16 @@ export function encodeTripForSheet(trip) {
   if (trip.tourKey) meta.tourKey = String(trip.tourKey).trim();
   if (Number(trip.extraCharges) > 0) meta.extraCharges = Number(trip.extraCharges);
   if (Number(trip.tollCharges) > 0) meta.tollCharges = Number(trip.tollCharges);
+  if (Number(trip.tollPlazaCount) > 0) meta.tollPlazaCount = Number(trip.tollPlazaCount);
   if (Number(trip.permitCharges) > 0) meta.permitCharges = Number(trip.permitCharges);
   if (Number(trip.parkingCharges) > 0) meta.parkingCharges = Number(trip.parkingCharges);
   if (Number(trip.otherExtras) > 0) meta.otherExtras = Number(trip.otherExtras);
   if (Number(trip.startKm) > 0) meta.startKm = Number(trip.startKm);
   if (Number(trip.closeKm) > 0) meta.closeKm = Number(trip.closeKm);
+  if (Number(trip.dropOdoKm) > 0) meta.dropOdoKm = Number(trip.dropOdoKm);
+  if (Number(trip.emptyReturnKm) > 0) meta.emptyReturnKm = Number(trip.emptyReturnKm);
+  if (trip.earlyDropLocation) meta.earlyDropLocation = String(trip.earlyDropLocation).trim();
+  if (trip.emptyReturnDest) meta.emptyReturnDest = String(trip.emptyReturnDest).trim();
   if (Number(trip.totalKm) > 0) meta.totalKm = Number(trip.totalKm);
   if (trip.startDateTime) meta.startDateTime = String(trip.startDateTime).trim();
   if (trip.closeDateTime) meta.closeDateTime = String(trip.closeDateTime).trim();
@@ -679,11 +684,16 @@ export function decodeTripFromSheet(row) {
     commissionPct: '',
     extraCharges: Number(meta.extraCharges ?? row.extraCharges ?? 0) || 0,
     tollCharges: Number(meta.tollCharges ?? row.tollCharges ?? 0) || 0,
+    tollPlazaCount: Number(meta.tollPlazaCount ?? row.tollPlazaCount ?? 0) || 0,
     permitCharges: Number(meta.permitCharges ?? row.permitCharges ?? 0) || 0,
     parkingCharges: Number(meta.parkingCharges ?? row.parkingCharges ?? 0) || 0,
     otherExtras: Number(meta.otherExtras ?? row.otherExtras ?? 0) || 0,
     startKm: Number(meta.startKm ?? row.startKm ?? 0) || 0,
     closeKm: Number(meta.closeKm ?? row.closeKm ?? 0) || 0,
+    dropOdoKm: Number(meta.dropOdoKm ?? row.dropOdoKm ?? 0) || 0,
+    emptyReturnKm: Number(meta.emptyReturnKm ?? row.emptyReturnKm ?? 0) || 0,
+    earlyDropLocation: String(meta.earlyDropLocation ?? row.earlyDropLocation ?? ''),
+    emptyReturnDest: String(meta.emptyReturnDest ?? row.emptyReturnDest ?? ''),
     totalKm: Number(meta.totalKm ?? row.totalKm ?? 0) || 0,
     startDateTime: String(meta.startDateTime ?? row.startDateTime ?? ''),
     closeDateTime: String(meta.closeDateTime ?? row.closeDateTime ?? ''),
@@ -1961,7 +1971,15 @@ export function parseDriverClosingText(rawText = '') {
 export function buildCustomerOdoCheckWA(trip, closing = {}) {
   const unifiedId = normalizeUnifiedTripId(trip.id || trip.quoteRef) || trip.id;
   const startKm = Number(closing.startKm ?? trip.startKm) || 0;
-  const closeKm = Number(closing.closeKm ?? trip.closeKm) || 0;
+  const dropOdoKm = Number(closing.dropOdoKm ?? trip.dropOdoKm) || 0;
+  const emptyReturnKm = Number(closing.emptyReturnKm ?? trip.emptyReturnKm) || 0;
+  const earlyDropLoc = String(closing.earlyDropLocation ?? trip.earlyDropLocation ?? '').split(',')[0].trim();
+  const returnDest = String(closing.emptyReturnDest ?? trip.emptyReturnDest ?? '').split(',')[0].trim() || 'Chennai';
+  const earlyDropActive = dropOdoKm > 0 && emptyReturnKm > 0;
+
+  const closeKm = earlyDropActive
+    ? dropOdoKm + emptyReturnKm
+    : Number(closing.closeKm ?? trip.closeKm) || 0;
   const totalKm =
     closeKm > startKm ? closeKm - startKm : Number(closing.totalKm ?? trip.totalKm) || 0;
   const startDt = String(closing.startDateTime ?? trip.startDateTime ?? '').trim();
@@ -1969,12 +1987,22 @@ export function buildCustomerOdoCheckWA(trip, closing = {}) {
   const actualDays = Number(closing.actualDays ?? trip.actualDays ?? trip.days) || 0;
   const actualHrs = Number(closing.actualHrs ?? trip.actualHrs) || 0;
 
+  const odoLines = earlyDropActive
+    ? [
+        ...(startKm > 0 ? [`Start Km: ${startKm.toLocaleString('en-IN')}`] : []),
+        `Drop Km${earlyDropLoc ? ` (${earlyDropLoc})` : ''}: ${dropOdoKm.toLocaleString('en-IN')}`,
+        `Return${earlyDropLoc ? ` (${earlyDropLoc} → ${returnDest})` : ` to ${returnDest}`}: +${emptyReturnKm.toLocaleString('en-IN')} km`,
+      ]
+    : [
+        ...(startKm > 0 ? [`Start Km: ${startKm.toLocaleString('en-IN')}`] : []),
+        ...(closeKm > 0 ? [`Close Km: ${closeKm.toLocaleString('en-IN')}`] : []),
+      ];
+
   const lines = [
     `*KALIDASS TRAVELS — TRIP READING*`,
     ...(unifiedId ? [`Ref: ${unifiedId}`] : []),
     ``,
-    ...(startKm > 0 ? [`Start Km: ${startKm.toLocaleString('en-IN')}`] : []),
-    ...(closeKm > 0 ? [`Close Km: ${closeKm.toLocaleString('en-IN')}`] : []),
+    ...odoLines,
     ...(totalKm > 0 ? [`*Total: ${totalKm.toLocaleString('en-IN')} km*`] : []),
     ...(startDt ? [`Start: ${startDt}`] : []),
     ...(closeDt ? [`Close: ${closeDt}`] : []),
@@ -1997,10 +2025,19 @@ export function buildCustomerFinalBillWA(trip, math, closing = {}) {
   const unifiedId = normalizeUnifiedTripId(trip.id || trip.quoteRef) || trip.id;
   const routeText = getSanitizedRouteForMessage(trip);
   const startKm = Number(closing.startKm ?? math.startKm ?? trip.startKm) || 0;
-  const closeKm = Number(closing.closeKm ?? math.closeKm ?? trip.closeKm) || 0;
+  const dropOdoKm = Number(closing.dropOdoKm ?? math.dropOdoKm ?? trip.dropOdoKm) || 0;
+  const emptyReturnKm = Number(closing.emptyReturnKm ?? math.emptyReturnKm ?? trip.emptyReturnKm) || 0;
+  const earlyDropLoc = String(closing.earlyDropLocation ?? trip.earlyDropLocation ?? '').split(',')[0].trim();
+  const returnDest = String(closing.emptyReturnDest ?? trip.emptyReturnDest ?? '').split(',')[0].trim() || 'Chennai';
+  const earlyDropActive = dropOdoKm > 0 && emptyReturnKm > 0;
+
+  const closeKm = earlyDropActive
+    ? dropOdoKm + emptyReturnKm
+    : Number(closing.closeKm ?? math.closeKm ?? trip.closeKm) || 0;
   const totalKm = Number(math.actualKm ?? closing.totalKm ?? trip.totalKm) || 0;
   const startDt = String(closing.startDateTime ?? trip.startDateTime ?? '').trim();
   const closeDt = String(closing.closeDateTime ?? trip.closeDateTime ?? '').trim();
+  const tollPlazaCount = Number(closing.tollPlazaCount ?? math.tollPlazaCount ?? trip.tollPlazaCount) || 0;
 
   const includedKm = Number(math.includedKm ?? trip.includedKm) || 0;
   const extraKm = Number(math.extraKm) || 0;
@@ -2010,9 +2047,36 @@ export function buildCustomerFinalBillWA(trip, math, closing = {}) {
   const extraHrRate = Number(math.extraHrRate ?? trip.extraHrRate) || 0;
   const extraHrCharge = Number(math.extraHrCharge) || 0;
 
-  const cabLine = trip.vehicleNumber
-    ? `${trip.vehicle || 'Cab'} (${trip.vehicleNumber})`
+  const vehNum = String(closing.vehicleNumber || trip.vehicleNumber || '').trim();
+  const cabLine = vehNum
+    ? `${trip.vehicle || 'Cab'} (${vehNum})`
     : trip.vehicle || 'Cab';
+
+  const odoLines = earlyDropActive
+    ? [
+        ...(startKm > 0 ? [`Start Km: ${startKm.toLocaleString('en-IN')}`] : []),
+        `Drop Km${earlyDropLoc ? ` (${earlyDropLoc})` : ''}: ${dropOdoKm.toLocaleString('en-IN')}`,
+        `Return${earlyDropLoc ? ` (${earlyDropLoc} → ${returnDest})` : ` to ${returnDest}`}: +${emptyReturnKm.toLocaleString('en-IN')} km`,
+        ...(totalKm > 0 ? [`Total Run: ${totalKm.toLocaleString('en-IN')} km`] : []),
+      ]
+    : [
+        ...(startKm > 0 ? [`Start Km: ${startKm.toLocaleString('en-IN')}`] : []),
+        ...(closeKm > 0 ? [`Close Km: ${closeKm.toLocaleString('en-IN')}`] : []),
+        ...(totalKm > 0
+          ? [
+              emptyReturnKm > 0
+                ? `Total Run: ${totalKm.toLocaleString('en-IN')} km (incl. +${emptyReturnKm} km return)`
+                : `Total Run: ${totalKm.toLocaleString('en-IN')} km`
+            ]
+          : []),
+      ];
+
+  const effDays = Number(closing.actualDays || math.effectiveDays || trip.actualDays || trip.days) || 1;
+  const perDayBata = Number(math.perDayBata) || (effDays > 0 ? Math.round((Number(math.driverBata) || 0) / effDays) : 0);
+  const bataLine =
+    effDays > 1 && perDayBata > 0 && perDayBata * effDays === Number(math.driverBata)
+      ? `Driver Bata (${effDays} × ₹${perDayBata.toLocaleString('en-IN')}): ₹${Number(math.driverBata || 0).toLocaleString('en-IN')}`
+      : `Driver Bata: ₹${Number(math.driverBata || 0).toLocaleString('en-IN')}`;
 
   const lines = [
     `*KALIDASS TRAVELS — FINAL BILL*`,
@@ -2021,9 +2085,7 @@ export function buildCustomerFinalBillWA(trip, math, closing = {}) {
     `*TRIP*`,
     ...(routeText ? [`Route: ${routeText}`] : []),
     `Cab: ${cabLine}`,
-    ...(startKm > 0 ? [`Start Km: ${startKm.toLocaleString('en-IN')}`] : []),
-    ...(closeKm > 0 ? [`Close Km: ${closeKm.toLocaleString('en-IN')}`] : []),
-    ...(totalKm > 0 ? [`Total Run: ${totalKm.toLocaleString('en-IN')} km`] : []),
+    ...odoLines,
     ...(startDt ? [`Start: ${startDt}`] : []),
     ...(closeDt ? [`Close: ${closeDt}`] : []),
     ``,
@@ -2031,7 +2093,7 @@ export function buildCustomerFinalBillWA(trip, math, closing = {}) {
     ...(math.isItemizedOutstation
       ? [
           `Base (${Number(math.billableKm || 0).toLocaleString('en-IN')} km × ₹${extraKmRate}): ₹${Number(math.kmBaseAmount || 0).toLocaleString('en-IN')}`,
-          `Driver Bata: ₹${Number(math.driverBata || 0).toLocaleString('en-IN')}`
+          bataLine
         ]
       : [
           includedKm > 0
@@ -2051,7 +2113,11 @@ export function buildCustomerFinalBillWA(trip, math, closing = {}) {
     );
   }
   if (Number(math.tollCharges) > 0) {
-    lines.push(`Tolls: ₹${Number(math.tollCharges).toLocaleString('en-IN')}`);
+    const tollLabel =
+      tollPlazaCount > 0
+        ? `Tolls (${tollPlazaCount} ${tollPlazaCount === 1 ? 'Plaza' : 'Plazas'}, FASTag)`
+        : 'Tolls';
+    lines.push(`${tollLabel}: ₹${Number(math.tollCharges).toLocaleString('en-IN')}`);
   }
   if (Number(math.permitCharges) > 0) {
     lines.push(`Permit: ₹${Number(math.permitCharges).toLocaleString('en-IN')}`);

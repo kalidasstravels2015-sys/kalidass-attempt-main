@@ -258,6 +258,30 @@ export default defineConfig({
               }
             }
 
+            if (url === '/api/parse-fastag-pdf' || url === '/api/parse-fastag-pdf/') {
+              let rawBody = '';
+              req.on('data', (chunk) => { rawBody += chunk; });
+              req.on('end', async () => {
+                try {
+                  const mod = await server.ssrLoadModule('/functions/api/parse-fastag-pdf.js');
+                  const webReq = new Request(`http://localhost${req.url || '/api/parse-fastag-pdf'}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: rawBody,
+                  });
+                  const webRes = await mod.onRequestPost({ request: webReq, env: process.env });
+                  res.statusCode = webRes.status;
+                  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                  res.end(await webRes.text());
+                } catch (err) {
+                  res.statusCode = 500;
+                  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                  res.end(JSON.stringify({ ok: false, error: err?.message || 'FASTag parse dev error' }));
+                }
+              });
+              return;
+            }
+
             if (url === '/api/driver-close' || url === '/api/driver-close/') {
               const handleDriverClose = async (rawBody = '') => {
                 try {
