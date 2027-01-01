@@ -33,7 +33,6 @@ import {
 import WhatsAppIcon from './react/WhatsAppIcon.jsx';
 import GeminiIcon from './react/GeminiIcon.jsx';
 import { buildWhatsAppUrl, buildWhatsAppShareUrl, stripWhatsAppIcons, WHATSAPP_CONFIG } from '../utils/whatsapp';
-import { recordQuoteToVault } from '../utils/fastDispatchHelpers.js';
 import tariffConfig from '../data/tariff_config.json';
 import { peekNextQuotationId, getNextQuotationId, getFormattedDateCode, formatWhatsAppRefId } from '../utils/sequenceGenerator';
 import { loadGoogleMaps } from '../lib/googleMapsLoader';
@@ -42,6 +41,7 @@ import LuggageFitHelper from './LuggageFitHelper';
 import { buildWhatsAppLuggageLines, evaluateVehicleLuggageFit, getLuggageCategory } from '../utils/luggageGuide';
 import { getFleetImageDimensions } from '../utils/vehicleMetadata';
 import { formatPickedPlaceName, formatRouteEndpoint, formatCompactStopName } from '../utils/placeFormatter';
+import { DEFAULT_POPULAR_DESTINATIONS } from '../utils/popularDestinations';
 import {
   KNOWN_DESTINATIONS,
   ROUTE_REALISTIC_HOURS,
@@ -141,6 +141,160 @@ function formatCompactDateTime(isoStr) {
   } catch (_) {
     return '';
   }
+}
+
+const BOOKING_TIME_12H_OPTIONS = (() => {
+  const opts = [];
+  for (let h24 = 0; h24 < 24; h24++) {
+    const ap = h24 >= 12 ? 'PM' : 'AM';
+    const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+    for (const m of [0, 15, 30, 45]) {
+      const value = `${String(h24).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      const label = `${h12}:${String(m).padStart(2, '0')} ${ap}`;
+      opts.push({ value, label });
+    }
+  }
+  return opts;
+})();
+
+function formatCompactDateOnly(isoDate) {
+  if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return '';
+  const [, mm, dd] = isoDate.split('-');
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${parseInt(dd, 10)} ${monthNames[parseInt(mm, 10) - 1] || ''}`.trim();
+}
+
+function formatHHmmTo12h(hhmm) {
+  const m = String(hhmm || '').match(/^(\d{2}):(\d{2})/);
+  if (!m) return '';
+  const h24 = parseInt(m[1], 10);
+  const ap = h24 >= 12 ? 'PM' : 'AM';
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12}:${m[2]} ${ap}`;
+}
+
+function DateTime12hField({
+  id,
+  value,
+  min,
+  onChange,
+  ariaDescribedBy,
+  borderClass = 'border-m3-outline-variant/80 dark:border-m3-outline-variant/60',
+  minHeightClass = 'min-h-[46px] sm:min-h-[48px]',
+  defaultTime = '06:00',
+  compact = false
+}) {
+  const valid = isValidIsoDateTime(value);
+  const datePart = valid ? value.slice(0, 10) : '';
+  const timePart = valid ? value.slice(11, 16) : '';
+  const minDate = min && typeof min === 'string' && /^\d{4}-\d{2}-\d{2}/.test(min) ? min.slice(0, 10) : undefined;
+  const fallbackDate = datePart || minDate || getDefaultPickupDateTime().slice(0, 10);
+
+  const timeOptions =
+    timePart && !BOOKING_TIME_12H_OPTIONS.some((o) => o.value === timePart)
+      ? [...BOOKING_TIME_12H_OPTIONS, { value: timePart, label: formatHHmmTo12h(timePart) }].sort((a, b) =>
+          a.value.localeCompare(b.value)
+        )
+      : BOOKING_TIME_12H_OPTIONS;
+
+  const formattedTime = timePart ? formatHHmmTo12h(timePart) : '';
+
+  return (
+    <div
+      className={`flex items-stretch ${minHeightClass} bg-m3-surface-container-low dark:bg-m3-surface-container-low border rounded-m3-sm overflow-hidden focus-within:border-2 focus-within:border-blue-600 focus-within:bg-white dark:focus-within:bg-m3-surface transition-all ${borderClass}`}
+    >
+      {/* Date Picker (Native Calendar — Clear clickable affordance with inline chevron) */}
+      <div
+        className={`relative flex items-center justify-center hover:bg-black/[0.03] dark:hover:bg-white/[0.05] transition-colors ${
+          compact ? 'w-[44%] min-w-[60px] px-1.5' : 'flex-1 min-w-0 px-3'
+        }`}
+      >
+        <span
+          aria-hidden="true"
+          className="pointer-events-none inline-flex items-center justify-center gap-1 max-w-full overflow-hidden select-none"
+        >
+          {!compact && <Calendar className="w-3.5 h-3.5 text-blue-600 shrink-0" />}
+          <span
+            className={`whitespace-nowrap truncate ${
+              compact ? 'text-xs sm:text-sm' : 'text-xs sm:text-sm'
+            } ${
+              datePart
+                ? 'font-semibold text-m3-on-surface dark:text-white'
+                : 'font-medium text-slate-400 dark:text-slate-400'
+            }`}
+          >
+            {formatCompactDateOnly(datePart) || 'Date'}
+          </span>
+          <ChevronDown className="w-3 h-3 text-slate-400 dark:text-slate-400 shrink-0" />
+        </span>
+        <input
+          id={id}
+          type="date"
+          value={datePart}
+          min={minDate}
+          aria-describedby={ariaDescribedBy}
+          onClick={(e) => {
+            try { e.currentTarget.showPicker?.(); } catch (_) {}
+          }}
+          onChange={(e) => {
+            const nextDate = e.target.value;
+            if (nextDate) {
+              onChange(`${nextDate}T${timePart || defaultTime}`);
+            } else {
+              onChange('');
+            }
+            try { e.currentTarget.blur(); } catch (_) {}
+          }}
+          className="absolute inset-0 z-10 w-full h-full opacity-0 cursor-pointer"
+        />
+      </div>
+
+      {/* 12-Hour AM/PM Time Picker (Clean inline chevron, zero text collision) */}
+      <div
+        className={`relative flex items-center justify-center border-l border-m3-outline-variant/60 dark:border-m3-outline-variant/50 hover:bg-black/[0.03] dark:hover:bg-white/[0.05] transition-colors ${
+          compact ? 'w-[56%] min-w-[82px] px-1' : 'flex-1 min-w-0 px-3'
+        }`}
+      >
+        <span
+          aria-hidden="true"
+          className="pointer-events-none inline-flex items-center justify-center gap-1 max-w-full overflow-hidden select-none"
+        >
+          {!compact && <Clock className="w-3.5 h-3.5 text-blue-600 shrink-0" />}
+          <span
+            className={`whitespace-nowrap truncate ${
+              compact ? 'text-[11.5px] sm:text-sm' : 'text-xs sm:text-sm'
+            } ${
+              formattedTime
+                ? 'font-semibold text-m3-on-surface dark:text-white'
+                : 'font-medium text-slate-400 dark:text-slate-400'
+            }`}
+          >
+            {formattedTime || 'Time'}
+          </span>
+          <ChevronDown className="w-3 h-3 text-slate-400 dark:text-slate-400 shrink-0" />
+        </span>
+        <select
+          id={`${id}-time`}
+          aria-label="Time (AM/PM)"
+          value={timePart}
+          onChange={(e) => {
+            const nextTime = e.target.value;
+            if (nextTime) {
+              onChange(`${fallbackDate}T${nextTime}`);
+            }
+          }}
+          className="absolute inset-0 z-10 w-full h-full opacity-0 cursor-pointer"
+        >
+          <option value="" className="text-slate-900 bg-white dark:text-white dark:bg-slate-900">Time</option>
+          {timeOptions.map((o) => (
+            <option key={o.value} value={o.value} className="text-slate-900 bg-white dark:text-white dark:bg-slate-900">
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  );
 }
 
 function formatDateTimeDisplay(isoStr) {
@@ -630,10 +784,50 @@ export default function BookingEngine({
   engineId = 'fare-calculator',
   initialLocalPackage = '',
   adminDispatchMode = false,
-  onAdminBookNow = null,
-  onAdminQuoteSaved = null
+  onAdminBookNow = null
 }) {
   const [mounted, setMounted] = useState(false);
+  const [popularDestinations, setPopularDestinations] = useState(DEFAULT_POPULAR_DESTINATIONS);
+
+  useEffect(() => {
+    if (hideDestination || !showPopularChips || typeof window === 'undefined') return;
+    const CACHE_KEY = 'kt_popular_destinations_v1';
+    const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
+    try {
+      const cachedRaw = window.sessionStorage.getItem(CACHE_KEY);
+      if (cachedRaw) {
+        const cached = JSON.parse(cachedRaw);
+        if (
+          cached &&
+          Array.isArray(cached.destinations) &&
+          cached.destinations.length > 0 &&
+          Date.now() - Number(cached.ts || 0) < CACHE_TTL_MS
+        ) {
+          setPopularDestinations(cached.destinations);
+          return;
+        }
+      }
+    } catch (_) {}
+
+    let cancelled = false;
+    fetch('/api/popular-destinations')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data || !Array.isArray(data.destinations) || data.destinations.length === 0) return;
+        setPopularDestinations(data.destinations);
+        try {
+          window.sessionStorage.setItem(
+            CACHE_KEY,
+            JSON.stringify({ destinations: data.destinations, ts: Date.now() })
+          );
+        } catch (_) {}
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [hideDestination, showPopularChips]);
   const isAdminDispatch = Boolean(adminDispatchMode);
   const [adminCopied, setAdminCopied] = useState(false);
   const [adminSentFlash, setAdminSentFlash] = useState(false);
@@ -2463,7 +2657,12 @@ export default function BookingEngine({
       knownMinDays: minDaysForTrip || 1,
     });
     const effectiveDays = Math.max(outstationDays || 1, nextFeasibility.minDays || 1);
-    const defaultShifted = getDefaultReturnDateTime(val, effectiveDays);
+    const keepUserReturn =
+      userEditedReturnRef.current &&
+      isValidIsoDateTime(returnDateTime) &&
+      returnDateTime > val &&
+      (!nextFeasibility.minReturnIso || returnDateTime >= nextFeasibility.minReturnIso);
+    const defaultShifted = keepUserReturn ? returnDateTime : getDefaultReturnDateTime(val, effectiveDays);
     const needsClamp = Boolean(nextFeasibility.minReturnIso && (!defaultShifted || defaultShifted < nextFeasibility.minReturnIso));
     const shiftedReturn = needsClamp ? nextFeasibility.minReturnIso : defaultShifted;
     const nextDays = Math.max(nextFeasibility.minDays, getDaysBetween(val, shiftedReturn));
@@ -3203,106 +3402,8 @@ export default function BookingEngine({
     }
   };
 
-  const buildVaultQuotePayload = (usedQuoteId, rawMsg) => {
-    const extractIsoDate = (dtStr) => {
-      if (!dtStr) return '';
-      const m = String(dtStr).match(/^(\d{4}-\d{2}-\d{2})/);
-      return m ? m[1] : '';
-    };
-    const extractTime12h = (dtStr) => {
-      if (!dtStr) return '06:00 AM';
-      const m = String(dtStr).match(/T(\d{2}):(\d{2})/);
-      if (!m) return '06:00 AM';
-      const h24 = parseInt(m[1], 10);
-      const mins = m[2];
-      const ampm = h24 >= 12 ? 'PM' : 'AM';
-      const h12 = h24 % 12 || 12;
-      return `${String(h12).padStart(2, '0')}:${mins} ${ampm}`;
-    };
-
-    const isLocal = activeTab === 'local';
-    const isAirport = activeTab === 'airport';
-    const isRound =
-      !isLocal &&
-      !isAirport &&
-      (outstationTripType === 'round' || !isVehicleEligibleForOneWay(selectedVehicle.key, selectedVehicle));
-
-    const tripCategory = isLocal
-      ? 'Local Package'
-      : isAirport
-      ? 'Airport Transfer'
-      : isRound
-      ? 'Outstation Round Trip'
-      : 'Outstation One-Way Drop';
-
-    const isFromAirport = airportDirection === 'from_airport';
-    const terminalLabel = activeAirportTerminal?.fullLabel || activeAirportTerminal?.shortLabel || 'Chennai Airport (MAA)';
-    const pickupLoc = isAirport
-      ? isFromAirport
-        ? terminalLabel
-        : (airportDropAddress || '').trim() || 'Chennai'
-      : (outstationPickup || '').trim() || 'Chennai';
-
-    const dropLoc = isLocal
-      ? ''
-      : isAirport
-      ? isFromAirport
-        ? (airportDropAddress || '').trim()
-        : terminalLabel
-      : (outstationDrop || '').trim() || String(currentBreakdown.routeSummary || '').trim();
-
-    const isTollVerified = Boolean(currentBreakdown.tollResult?.verified && currentBreakdown.includedToll > 0);
-    const tollPolicy = isLocal
-      ? 'Extra at Actuals'
-      : isAirport
-      ? isTollVerified || !currentBreakdown.ratePerKm
-        ? 'All-Inclusive'
-        : 'Extra at Actuals'
-      : isTollVerified
-      ? 'Toll Included, Parking Extra'
-      : 'Extra at Actuals';
-
-    const pkgHours = isLocal ? Number(currentBreakdown.packageHours || 8) : 0;
-    const billedKm = Math.round(Number(currentBreakdown.billedKm || currentBreakdown.minPackageKm || 0));
-
-    return {
-      quoteRef: formatWhatsAppRefId(usedQuoteId || quoteRefId).replace(/^#/, ''),
-      tripCategory,
-      pickupDate: extractIsoDate(pickupDateTime),
-      returnDate: isRound ? extractIsoDate(returnDateTime) : '',
-      pickupTime: extractTime12h(pickupDateTime),
-      pickupLocation: pickupLoc,
-      dropLocation: dropLoc,
-      routeSummary:
-        currentBreakdown.routeSummary ||
-        (isLocal ? `Local ${pkgHours}h / ${billedKm} km` : [pickupLoc, dropLoc].filter(Boolean).join(' → ')),
-      vehicle: selectedVehicle?.name || selectedVehicle?.fullName || '',
-      agreedRate: Math.round(Number(currentBreakdown.totalFare || 0)),
-      suggestedAdvance: Math.round(Number(currentBreakdown.advance || 500)),
-      includedHrs: pkgHours,
-      includedKm: billedKm,
-      packageLabel: isLocal ? `${pkgHours} Hr / ${billedKm} km` : '',
-      extraKmRate: Number(currentBreakdown.extraKmRate || currentBreakdown.ratePerKm || 0),
-      extraHrRate: isLocal ? Number(currentBreakdown.extraHrRate || 150) : 0,
-      tollPolicy,
-      driverBata: Math.round(Number(currentBreakdown.driverBata || 0)),
-      statePermit: Math.round(Number(currentBreakdown.statePermit || 0)),
-      hillCharge: Math.round(Number(currentBreakdown.hillCharge || 0)),
-      gstApplicable: Boolean(needGst && currentBreakdown.gstAmount > 0),
-      gstAmount: Math.round(Number(currentBreakdown.gstAmount || 0)),
-      companyGstin: needGst ? (companyGstin || '').trim() : '',
-      flightNumber: isAirport ? (flightNumber || '').trim().toUpperCase() : '',
-      terminal: isAirport ? (activeAirportTerminal?.fullLabel || activeAirportTerminal?.shortLabel || '') : '',
-      rawText: rawMsg || '',
-      source: adminDispatchMode ? 'admin_quote_engine' : 'website_admin'
-    };
-  };
-
   const handleAdminSendToCustomer = () => {
     const usedQuoteId = quoteRefId;
-    const rawMsg = getWhatsAppMessage(usedQuoteId);
-    const saved = recordQuoteToVault(buildVaultQuotePayload(usedQuoteId, rawMsg));
-    onAdminQuoteSaved?.(saved);
     advanceQuoteSequence();
     logCalculationEvent(
       selectedVehicle?.fullName || selectedVehicle?.name || 'Cab',
@@ -3314,7 +3415,7 @@ export default function BookingEngine({
     setTimeout(() => setAdminSentFlash(false), 2200);
   };
 
-  const handleAdminCopyAndSave = async () => {
+  const handleAdminCopy = async () => {
     const usedQuoteId = quoteRefId;
     const rawMsg = getWhatsAppMessage(usedQuoteId);
     const cleanText = stripWhatsAppIcons(rawMsg);
@@ -3332,8 +3433,6 @@ export default function BookingEngine({
       } catch (e) {}
       document.body.removeChild(ta);
     }
-    const saved = recordQuoteToVault(buildVaultQuotePayload(usedQuoteId, rawMsg));
-    onAdminQuoteSaved?.(saved);
     advanceQuoteSequence();
     setAdminCopied(true);
     setTimeout(() => setAdminCopied(false), 2200);
@@ -3341,21 +3440,14 @@ export default function BookingEngine({
 
   const handleAdminBookDirect = () => {
     const usedQuoteId = quoteRefId;
-    const rawMsg = getWhatsAppMessage(usedQuoteId);
-    const payload = buildVaultQuotePayload(usedQuoteId, rawMsg);
-    const saved = recordQuoteToVault(payload);
-    onAdminQuoteSaved?.(saved);
+    const rawMsg = stripWhatsAppIcons(getWhatsAppMessage(usedQuoteId));
     advanceQuoteSequence();
-    onAdminBookNow?.(saved || payload);
+    onAdminBookNow?.(rawMsg);
   };
 
   // Dispatches booking intent to server & Google Sheets in the background while native <a> opens WhatsApp immediately
   const handleWhatsAppBookClick = (_e, vehicleName, fare) => {
     const usedQuoteId = quoteRefId;
-    if (isAdminDispatch) {
-      const saved = recordQuoteToVault(buildVaultQuotePayload(usedQuoteId, getWhatsAppMessage(usedQuoteId)));
-      onAdminQuoteSaved?.(saved);
-    }
     advanceQuoteSequence();
 
     logCalculationEvent(vehicleName, fare, usedQuoteId, 'WhatsApp Sent');
@@ -3899,7 +3991,7 @@ Balance: *${balanceAmount}${balSuffix}*`;
             <Send className="w-4 h-4 shrink-0" />
             <span>
               {adminSentFlash
-                ? `Saved #${formatWhatsAppRefId(quoteRefId).replace(/^#/, '')} · Opening WhatsApp`
+                ? 'Opening WhatsApp…'
                 : 'Send to Customer (WA)'}
             </span>
           </a>
@@ -3907,7 +3999,7 @@ Balance: *${balanceAmount}${balSuffix}*`;
           <div className={`grid ${onAdminBookNow ? 'grid-cols-2' : 'grid-cols-1'} gap-2`}>
             <button
               type="button"
-              onClick={handleAdminCopyAndSave}
+              onClick={handleAdminCopy}
               className="min-h-[44px] px-4 rounded-m3-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-600 font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer"
             >
               {adminCopied ? (
@@ -3915,7 +4007,7 @@ Balance: *${balanceAmount}${balSuffix}*`;
               ) : (
                 <Copy className="w-4 h-4 shrink-0" />
               )}
-              <span>{adminCopied ? 'Copied & Saved' : 'Copy & Save'}</span>
+              <span>{adminCopied ? 'Copied' : 'Copy Quote'}</span>
             </button>
 
             {onAdminBookNow && (
@@ -4593,7 +4685,7 @@ Balance: *${balanceAmount}${balSuffix}*`;
                     POPULAR:
                   </span>
                   <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
-                    {['Tirupati', 'Kanchipuram', 'Pondicherry', 'Mahabalipuram', 'Kumbakonam', 'Bangalore'].map(city => {
+                    {popularDestinations.map(city => {
                       const isCitySelected = allOutstationStops.some((s) =>
                         (s.text || '').toLowerCase().includes(city.toLowerCase())
                       );
@@ -4616,95 +4708,50 @@ Balance: *${balanceAmount}${balSuffix}*`;
                 </div>
               )}
 
-              {/* Date & Time Pickers (2-Column for Round Trip, 1-Column for One-Way) */}
-              <div className={`grid gap-2.5 pt-0.5 ${outstationTripType === 'round' ? 'grid-cols-2' : 'grid-cols-1'}`}>
+              {/* Date & Time Pickers (Single Row 2-Column for Round Trip, 1-Column for One-Way) */}
+              <div className={`grid items-end gap-2 pt-0.5 ${outstationTripType === 'round' ? 'grid-cols-2' : 'grid-cols-1'}`}>
                 <div className="min-w-0">
                   <label htmlFor="pickup-datetime-input" className="flex items-center gap-1 text-[11px] font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
-                    <Calendar className="w-3.5 h-3.5 text-blue-600" />
-                    <span>Pickup Date &amp; Time</span>
+                    <Calendar className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                    <span className="truncate">Pickup Date &amp; Time</span>
                   </label>
-                  <div className="relative flex items-center">
-                    <input
-                      id="pickup-datetime-input"
-                      type="datetime-local"
-                      value={isValidIsoDateTime(pickupDateTime) ? pickupDateTime : ''}
-                      min={minPickupDateTime}
-                      onClick={(e) => {
-                        try { e.currentTarget.showPicker?.(); } catch (_) {}
-                      }}
-                      onChange={(e) => {
-                        handlePickupChange(e.target.value);
-                        try { e.currentTarget.blur(); } catch (_) {}
-                      }}
-                      className="kt-datetime-input w-full px-2.5 min-h-[46px] sm:min-h-[48px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border border-m3-outline-variant/80 dark:border-m3-outline-variant/60 rounded-m3-sm text-m3-on-surface dark:text-white font-medium focus:outline-none focus:border-2 focus:border-blue-600 focus:bg-white dark:focus:bg-m3-surface transition-all cursor-pointer"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 px-2.5 sm:px-3 flex items-center justify-between gap-1 overflow-hidden"
-                    >
-                      <span
-                        className={`text-xs sm:text-sm truncate select-none ${
-                          formatCompactDateTime(pickupDateTime)
-                            ? 'font-semibold text-m3-on-surface dark:text-white'
-                            : 'font-medium text-slate-400 dark:text-slate-400'
-                        }`}
-                      >
-                        {formatCompactDateTime(pickupDateTime) || 'Select date & time'}
-                      </span>
-                      <ChevronDown className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-                    </div>
-                  </div>
+                  <DateTime12hField
+                    id="pickup-datetime-input"
+                    value={pickupDateTime}
+                    min={minPickupDateTime}
+                    onChange={handlePickupChange}
+                    defaultTime="06:00"
+                    compact={outstationTripType === 'round'}
+                  />
                 </div>
 
                 {outstationTripType === 'round' && (
                   <div className="min-w-0">
-                    <label htmlFor="return-datetime-input" className="flex items-center justify-between text-[11px] font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
-                      <span className="flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5 text-blue-600" />
-                        <span>Return Date &amp; Time</span>
+                    <label htmlFor="return-datetime-input" className="flex items-center justify-between gap-1 text-[11px] font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
+                      <span className="flex items-center gap-1 min-w-0">
+                        <Calendar className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                        <span className="truncate">Return</span>
                       </span>
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 rounded">
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 rounded shrink-0">
                         {outstationDays} {outstationDays > 1 ? 'Days' : 'Day'}
                       </span>
                     </label>
-                    <div className="relative flex items-center">
-                      <input
-                        id="return-datetime-input"
-                        type="datetime-local"
-                        value={isValidIsoDateTime(returnDateTime) ? returnDateTime : ''}
-                        min={minReturnDateTime || pickupDateTime || minPickupDateTime}
-                        aria-describedby={clampedNotice ? 'return-date-prompt-msg' : undefined}
-                        onClick={(e) => {
-                          try { e.currentTarget.showPicker?.(); } catch (_) {}
-                        }}
-                        onChange={(e) => {
-                          handleReturnChange(e.target.value);
-                          try { e.currentTarget.blur(); } catch (_) {}
-                        }}
-                        className={`kt-datetime-input w-full px-2.5 min-h-[46px] sm:min-h-[48px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border rounded-m3-sm text-m3-on-surface dark:text-white font-medium focus:outline-none focus:border-2 focus:border-blue-600 focus:bg-white dark:focus:bg-m3-surface transition-all cursor-pointer ${
-                          validationError && (!returnDateTime || (pickupDateTime && new Date(returnDateTime).getTime() <= new Date(pickupDateTime).getTime()))
-                            ? 'border-2 border-red-500 ring-2 ring-red-400/40 bg-red-50/40 dark:bg-red-950/30'
-                            : returnAutoHighlight
-                              ? 'border-blue-600 ring-2 ring-blue-500/35 bg-blue-50/50 dark:bg-blue-950/30'
-                              : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/60'
-                        }`}
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 px-2.5 sm:px-3 flex items-center justify-between gap-1 overflow-hidden"
-                      >
-                        <span
-                          className={`text-xs sm:text-sm truncate select-none ${
-                            formatCompactDateTime(returnDateTime)
-                              ? 'font-semibold text-m3-on-surface dark:text-white'
-                              : 'font-medium text-slate-400 dark:text-slate-400'
-                          }`}
-                        >
-                          {formatCompactDateTime(returnDateTime) || 'Select date & time'}
-                        </span>
-                        <ChevronDown className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-                      </div>
-                    </div>
+                    <DateTime12hField
+                      id="return-datetime-input"
+                      value={returnDateTime}
+                      min={minReturnDateTime || pickupDateTime || minPickupDateTime}
+                      ariaDescribedBy={clampedNotice ? 'return-date-prompt-msg' : undefined}
+                      onChange={handleReturnChange}
+                      defaultTime="21:00"
+                      compact
+                      borderClass={
+                        validationError && (!returnDateTime || (pickupDateTime && new Date(returnDateTime).getTime() <= new Date(pickupDateTime).getTime()))
+                          ? 'border-2 border-red-500 ring-2 ring-red-400/40 bg-red-50/40 dark:bg-red-950/30'
+                          : returnAutoHighlight
+                            ? 'border-blue-600 ring-2 ring-blue-500/35 bg-blue-50/50 dark:bg-blue-950/30'
+                            : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/60'
+                      }
+                    />
                   </div>
                 )}
               </div>
@@ -4837,37 +4884,14 @@ Balance: *${balanceAmount}${balSuffix}*`;
                   <Calendar className="w-3.5 h-3.5 text-blue-600 shrink-0" aria-hidden="true" />
                   <span>Pickup Date &amp; Time</span>
                 </label>
-                <div className="relative flex items-center">
-                  <input
-                    id="local-datetime-input"
-                    type="datetime-local"
-                    value={isValidIsoDateTime(pickupDateTime) ? pickupDateTime : ''}
-                    min={minPickupDateTime}
-                    onClick={(e) => {
-                      try { e.currentTarget.showPicker?.(); } catch (_) {}
-                    }}
-                    onChange={(e) => {
-                      handlePickupChange(e.target.value);
-                      try { e.currentTarget.blur(); } catch (_) {}
-                    }}
-                    className="kt-datetime-input w-full px-3 min-h-[48px] sm:min-h-[50px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border border-m3-outline-variant/80 dark:border-m3-outline-variant/60 rounded-m3-sm text-m3-on-surface dark:text-white font-medium focus:outline-none focus:border-2 focus:border-blue-600 focus:bg-white dark:focus:bg-m3-surface transition-all cursor-pointer"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 px-3 flex items-center justify-between gap-2 overflow-hidden"
-                  >
-                    <span
-                      className={`text-xs sm:text-sm truncate select-none ${
-                        formatCompactDateTime(pickupDateTime)
-                          ? 'font-semibold text-m3-on-surface dark:text-white'
-                          : 'font-medium text-slate-400 dark:text-slate-400'
-                      }`}
-                    >
-                      {formatCompactDateTime(pickupDateTime) || 'Select date & time'}
-                    </span>
-                    <ChevronDown className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
-                  </div>
-                </div>
+                <DateTime12hField
+                  id="local-datetime-input"
+                  value={pickupDateTime}
+                  min={minPickupDateTime}
+                  onChange={handlePickupChange}
+                  minHeightClass="min-h-[48px] sm:min-h-[50px]"
+                  defaultTime="08:00"
+                />
               </div>
 
               {/* Field 3: Select City Hourly Package (All 5 Options Visible, Nothing Pre-Selected) */}
@@ -5099,44 +5123,21 @@ Balance: *${balanceAmount}${balSuffix}*`;
                 </div>
               )}
 
-              {/* 2-Column Date & Flight Info */}
-              <div className="grid grid-cols-2 gap-2.5 pt-0.5">
+              {/* Single Row Date & Flight Info */}
+              <div className="grid items-end grid-cols-2 gap-2 pt-0.5">
                 <div className="min-w-0">
                   <label htmlFor="airport-pickup-datetime" className="flex items-center gap-1 text-[11px] font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1">
-                    <Calendar className="w-3.5 h-3.5 text-blue-600" />
-                    <span>Pickup Date &amp; Time</span>
+                    <Calendar className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                    <span className="truncate">Pickup Date &amp; Time</span>
                   </label>
-                  <div className="relative flex items-center">
-                    <input
-                      id="airport-pickup-datetime"
-                      type="datetime-local"
-                      value={isValidIsoDateTime(pickupDateTime) ? pickupDateTime : ''}
-                      min={minPickupDateTime}
-                      onClick={(e) => {
-                        try { e.currentTarget.showPicker?.(); } catch (_) {}
-                      }}
-                      onChange={(e) => {
-                        handlePickupChange(e.target.value);
-                        try { e.currentTarget.blur(); } catch (_) {}
-                      }}
-                      className="kt-datetime-input w-full px-2.5 min-h-[46px] sm:min-h-[48px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border border-m3-outline-variant/80 dark:border-m3-outline-variant/60 rounded-m3-sm text-m3-on-surface dark:text-white font-medium focus:outline-none focus:border-2 focus:border-blue-600 focus:bg-white dark:focus:bg-m3-surface transition-all cursor-pointer"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 px-2.5 sm:px-3 flex items-center justify-between gap-1 overflow-hidden"
-                    >
-                      <span
-                        className={`text-xs sm:text-sm truncate select-none ${
-                          formatCompactDateTime(pickupDateTime)
-                            ? 'font-semibold text-m3-on-surface dark:text-white'
-                            : 'font-medium text-slate-400 dark:text-slate-400'
-                        }`}
-                      >
-                        {formatCompactDateTime(pickupDateTime) || 'Select date & time'}
-                      </span>
-                      <ChevronDown className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-                    </div>
-                  </div>
+                  <DateTime12hField
+                    id="airport-pickup-datetime"
+                    value={pickupDateTime}
+                    min={minPickupDateTime}
+                    onChange={handlePickupChange}
+                    defaultTime="06:00"
+                    compact
+                  />
                 </div>
 
                 <div>

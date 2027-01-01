@@ -133,17 +133,15 @@ test('formatStructuredNoteLines preserves decimals and does not false-split sing
   assert.deepEqual(lines, ['Wait 1.5 hrs at temple. Rs. 500 parking.']);
 });
 
-test('Driver Duty Slip includes compact TRIP CLOSE instructions with separate lines (≤ 36 chars/line)', () => {
+test('Driver Duty Slip includes simple non-technical TRIP CLOSE instructions without reply-format bloat (≤ 36 chars/line)', () => {
   const msg = buildEnhancedDriverDutySlipWA(jayaTrip);
-  assert.match(msg, /^\*TRIP CLOSE \(REPLY FORMAT\)\*$/m);
-  assert.match(msg, /^Send Start & Close ODO photo \+ slips$/m);
-  assert.match(msg, /^St Km:$/m);
-  assert.match(msg, /^Cl Km:$/m);
-  assert.match(msg, /^Toll:$/m);
-  assert.match(msg, /^Permit:$/m);
-  assert.match(msg, /^Parking:$/m);
+  assert.match(msg, /^\*TRIP CLOSE\*$/m);
+  assert.match(msg, /^Send Start & Close ODO photo$/m);
+  assert.match(msg, /^\+ Toll \/ Parking slips on WA$/m);
+  assert.equal(msg.includes('REPLY FORMAT'), false);
+  assert.equal(msg.includes('St Km:'), false);
 
-  const closeBlock = msg.slice(msg.indexOf('*TRIP CLOSE'));
+  const closeBlock = msg.slice(msg.indexOf('*TRIP CLOSE*'));
   for (const line of closeBlock.split('\n')) {
     assert.ok(line.length <= 36, `Line exceeds 36 chars (${line.length}): ${line}`);
   }
@@ -251,7 +249,7 @@ test('computeTripClosingMath + ODO Check + Final Bill match real KT/23DEC/19 Inn
   assert.match(billMsg, /^\*TRIP\*$/m);
   assert.match(billMsg, /^\*FARE DETAILS\*$/m);
   assert.match(billMsg, /^Base \(1,032 km × ₹20\): ₹20,640$/m);
-  assert.match(billMsg, /^Driver Bata: ₹2,100$/m);
+  assert.match(billMsg, /^Driver Bata \(3 × ₹700\): ₹2,100$/m);
   assert.match(billMsg, /^Tolls: ₹1,015$/m);
   assert.match(billMsg, /^Permit: ₹900$/m);
   assert.match(billMsg, /^\*Total Fare: ₹24,655\*$/m);
@@ -259,4 +257,59 @@ test('computeTripClosingMath + ODO Check + Final Bill match real KT/23DEC/19 Inn
   assert.match(billMsg, /^Advance Paid: -₹500$/m);
   assert.match(billMsg, /^UPI: saravn\.appu@okhdfcbank$/m);
   assert.match(billMsg, /^Balance: \*₹24,155\*$/m);
+});
+
+test('computeTripClosingMath + Final Bill handle Early Drop return km, FASTag plaza count, and multi-day bata scaling (KT/23DEC/03)', () => {
+  const trip = {
+    id: 'KT/23DEC/03',
+    customerName: 'Vincent Manoj',
+    route: 'Porur, Chennai → Madurai → Vellore → Porur, Chennai',
+    vehicle: 'Innova Crysta AC',
+    vehicleNumber: 'TN09DQ7988',
+    agreedRate: 24888,
+    advance: 500,
+    includedKm: 1004,
+    extraKmRate: 22,
+    driverBata: 2100,
+    days: 3
+  };
+  const closing = {
+    startKm: 41122,
+    dropOdoKm: 42151,
+    emptyReturnKm: 124,
+    earlyDropLocation: 'Vellore',
+    emptyReturnDest: 'Porur, Chennai',
+    actualDays: 4,
+    tollCharges: 1345,
+    tollPlazaCount: 15
+  };
+  const math = computeTripClosingMath(trip, closing);
+  assert.equal(math.actualKm, 1153);
+  assert.equal(math.driverBata, 2800);
+  assert.equal(math.grossCustomerBill, 29511);
+  assert.equal(math.customerBalanceToCollect, 29011);
+
+  const billMsg = buildCustomerFinalBillWA(trip, math, closing);
+  assert.match(billMsg, /^Drop Km \(Vellore\): 42,151$/m);
+  assert.match(billMsg, /^Return \(Vellore → Porur\): \+124 km$/m);
+  assert.match(billMsg, /^Total Run: 1,153 km$/m);
+  assert.match(billMsg, /^Driver Bata \(4 × ₹700\): ₹2,800$/m);
+  assert.match(billMsg, /^Tolls \(15 Plazas, FASTag\): ₹1,345$/m);
+  assert.match(billMsg, /^\*Total Fare: ₹29,511\*$/m);
+  assert.match(billMsg, /^Advance Paid: -₹500$/m);
+  assert.match(billMsg, /^Balance: \*₹29,011\*$/m);
+
+  // Also verify closing override adds ₹500 advance even if trip record originally had advance: 0
+  const unrecordedAdvTrip = { ...trip, advance: 0, suggestedAdvance: 500 };
+  const overrideMath = computeTripClosingMath(unrecordedAdvTrip, { ...closing, advance: 500 });
+  assert.equal(overrideMath.bookingAdvance, 500);
+  assert.equal(overrideMath.grossCustomerBill, 29511);
+  assert.equal(overrideMath.customerBalanceToCollect, 29011);
+  const overrideBill = buildCustomerFinalBillWA(
+    { ...unrecordedAdvTrip, advance: 500 },
+    overrideMath,
+    { ...closing, advance: 500 }
+  );
+  assert.match(overrideBill, /^Advance Paid: -₹500$/m);
+  assert.match(overrideBill, /^Balance: \*₹29,011\*$/m);
 });

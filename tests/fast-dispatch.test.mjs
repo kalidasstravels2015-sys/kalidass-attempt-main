@@ -5,11 +5,8 @@ import {
   parseDriverPasteText,
   parseContactPasteText,
   extractMapsPinFromText,
-  pruneQuoteVault,
-  mergeQuoteVaults,
   buildBrokerAssignUrl,
-  buildBrokerAssignLinkWA,
-  QUOTE_VAULT_TTL_MS
+  buildBrokerAssignLinkWA
 } from '../src/utils/fastDispatchHelpers.js';
 import { sanitizeTripForBroker } from '../functions/api/broker-assign.js';
 import { cleanCustomerDisplayName, buildEnhancedDriverDutySlipWA } from '../src/utils/adminBookingHelper.js';
@@ -72,35 +69,6 @@ test('extractMapsPinFromText detects maps.app.goo.gl and preserves address', () 
   const r2 = extractMapsPinFromText('Just plain text without any link');
   assert.equal(r2.hasMap, false);
   assert.equal(r2.mapUrl, '');
-});
-
-test('pruneQuoteVault enforces 7-day TTL, deduplication, and dismissed exclusions', () => {
-  const now = Date.parse('2026-12-27T01:00:00.000Z');
-  const expiredIso = new Date(now - QUOTE_VAULT_TTL_MS - 60_000).toISOString();
-  const freshIso = new Date(now - 5 * 60_000).toISOString();
-  const newerIso = new Date(now - 60_000).toISOString();
-
-  const pruned = pruneQuoteVault(
-    [
-      { quoteRef: 'Q-OLD-1', agreedRate: 1800, createdAt: expiredIso },
-      { quoteRef: '#Q-271226-1', agreedRate: 3000, createdAt: freshIso, updatedAt: freshIso },
-      { quoteRef: 'Q-271226-1', agreedRate: 3200, createdAt: freshIso, updatedAt: newerIso },
-      { quoteRef: 'Q-271226-2', agreedRate: 5000, createdAt: newerIso }
-    ],
-    now,
-    ['q-271226-2']
-  );
-
-  assert.equal(pruned.length, 1);
-  assert.equal(pruned[0].quoteRef, 'Q-271226-1');
-  assert.equal(pruned[0].agreedRate, 3200);
-
-  const merged = mergeQuoteVaults(
-    [{ quoteRef: 'Q-A', agreedRate: 2100, createdAt: new Date().toISOString() }],
-    [{ quoteRef: 'Q-B', agreedRate: 4500, createdAt: new Date().toISOString() }],
-    []
-  );
-  assert.equal(merged.length, 2);
 });
 
 test('Broker allotment link & sanitized payload NEVER expose customer fare, advance, phone, or name', () => {

@@ -26,3 +26,9 @@ After modifying any booking engine, parser, dispatch modal, or WhatsApp template
 1. `node --test tests/booking-dispatch-pipeline.test.mjs tests/test_whatsapp_dispatch_messages.mjs tests/test_customer_offer_discount.mjs`
 2. `npm run verify:quote-parser`
 3. Verify zero `Outstation Round Trip` leakage, zero duplicate Map URLs, and full `Extra: ₹X/km | ₹Y/hr` preservation on Local Packages.
+
+## 5. Final Trip Bill & Closing Invariants (`CompleteTripModal` & Manual WA Bills)
+- **Gross Total vs. Balance Separation:** Never label a post-advance net amount as `Total Fare:`. Always print `*Total Fare: ₹<Gross>*`, then `Advance Paid: -₹<Adv>`, then `Balance: *₹<Net>*` + `UPI: saravn.appu@okhdfcbank`.
+- **Dynamic Multi-Day Bata & FASTag Plaza Count:** Scaling `actualDays` in `computeTripClosingMath()` must dynamically scale `driverBata` (`actualDays × perDayBata`) on itemized outstation trips. When closing from a FASTag statement (`fastagStatementParser.js`), sum only `Trip` debits (exclude BBPS/wallet recharges) and render `Tolls (<N> Plazas, FASTag): ₹<Amount>`.
+- **TN-Only Permit Guard:** Never carry over an interstate `Permit` charge (`PY`/`AP`/`KA`/`KL`) onto a 100% Tamil Nadu trip.
+- **Early Drop + Google Routes Empty Return Km:** When a customer drops off at an outstation stop before the return origin, resolve empty return km via Google Routes API (`/api/route-distance`) and display `Drop Km (<City>)` + `Return (<City> → <Origin>): +<Km> km` so the bill matches the customer's drop-off odometer photo.

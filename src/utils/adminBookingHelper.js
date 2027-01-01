@@ -1854,15 +1854,9 @@ export function buildEnhancedDriverDutySlipWA(trip, math = null) {
   }
   lines.push(`Collect: *${formatAmountWithPolicy(bal, trip.tollPolicy, collector)}*`);
   lines.push(``);
-  lines.push(`*TRIP CLOSE (REPLY FORMAT)*`);
-  lines.push(`Send Start & Close ODO photo + slips`);
-  lines.push(`St Km:`);
-  lines.push(`Cl Km:`);
-  lines.push(`St Time:`);
-  lines.push(`Cl Time:`);
-  lines.push(`Toll:`);
-  lines.push(`Permit:`);
-  lines.push(`Parking:`);
+  lines.push(`*TRIP CLOSE*`);
+  lines.push(`Send Start & Close ODO photo`);
+  lines.push(`+ Toll / Parking slips on WA`);
   lines.push(``);
   lines.push(`Dispatch: +91 89395 39211`);
 

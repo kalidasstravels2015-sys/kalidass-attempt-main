@@ -33,20 +33,18 @@ import {
   Monitor,
   Check,
   MapPin,
-  Receipt,
   Mic
 } from 'lucide-react';
-import TripCard from './TripCard.jsx';
+import TripCard, {
+  formatCompactVehicleChip,
+  formatScannableRouteHeadline,
+  formatScannableCustomerName
+} from './TripCard.jsx';
 import { buildQuickAdvanceRequestWA } from '../../../utils/voiceTripParser.js';
 import { DEFAULT_TURNAROUND_BUFFER_MINS, getVehicleTripsForDate, getVehicleMatchKey } from '../../../utils/vehicleCalendarHelper.js';
 import { getStandardAdvanceForVehicle } from '../../../utils/tripSchema.js';
 import { buildWhatsAppShareUrl } from '../../../utils/whatsapp';
 import {
-  loadLocalQuoteVault,
-  saveLocalQuoteVault,
-  loadDismissedQuoteKeys,
-  mergeQuoteVaults,
-  dismissQuoteFromVault,
   extractMapsPinFromText,
   buildBrokerAssignUrl,
   buildBrokerAssignLinkWA
@@ -59,7 +57,6 @@ const BookingEngine = lazy(() => import('../../BookingEngine.jsx'));
 const DirectBookingIntakeForm = lazy(() => import('../DirectBookingIntakeForm.jsx'));
 const FleetDirectoryDesk = lazy(() => import('../FleetDirectoryDesk.jsx'));
 const PasteQuoteModal = lazy(() => import('./PasteQuoteModal.jsx'));
-const QuickBookQuoteModal = lazy(() => import('./QuickBookQuoteModal.jsx'));
 const VoiceQuickTripModal = lazy(() => import('./VoiceQuickTripModal.jsx'));
 const AssignDriverModal = lazy(() => import('./AssignDriverModal.jsx'));
 const EditTripModal = lazy(() => import('./EditTripModal.jsx'));
@@ -174,7 +171,27 @@ export default function CleanOperationsDesk() {
   );
   const [showSearchBar, setShowSearchBar] = useState(false);
   const [showFabMenu, setShowFabMenu] = useState(false);
+  const [fabHiddenOnScroll, setFabHiddenOnScroll] = useState(false);
   const [showMobileDrawer, setShowMobileDrawer] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let lastY = window.scrollY || 0;
+    const onScroll = () => {
+      const y = window.scrollY || 0;
+      const delta = y - lastY;
+      if (y <= 40) {
+        setFabHiddenOnScroll(false);
+      } else if (delta > 14) {
+        setFabHiddenOnScroll(true);
+      } else if (delta < -10) {
+        setFabHiddenOnScroll(false);
+      }
+      lastY = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const [showAddFleetModal, setShowAddFleetModal] = useState(false);
   const [tripsSegment, setTripsSegment] = useState('action'); // 'action' | 'assigned' | 'ontrip' | 'closed'
   const segmentTabRefs = useRef({});
@@ -275,9 +292,6 @@ export default function CleanOperationsDesk() {
   });
 
   const [importedContacts, setImportedContacts] = useState(() => loadImportedContacts());
-  const [recentQuotes, setRecentQuotes] = useState(() => loadLocalQuoteVault());
-  const [showQuickBookModal, setShowQuickBookModal] = useState(false);
-  const [quickBookInitialQuote, setQuickBookInitialQuote] = useState(null);
   const [quoteFleetMode, setQuoteFleetMode] = useState('cars'); // 'cars' | 'tempo'
   const [pasteInitialText, setPasteInitialText] = useState('');
   const [pendingMapPin, setPendingMapPin] = useState(null);
@@ -398,15 +412,6 @@ export default function CleanOperationsDesk() {
           return Array.from(byId.values());
         });
       }
-      if (data && Array.isArray(data.recentQuotes)) {
-        const mergedQuotes = mergeQuoteVaults(
-          data.recentQuotes,
-          loadLocalQuoteVault(),
-          loadDismissedQuoteKeys()
-        );
-        setRecentQuotes(mergedQuotes);
-        saveLocalQuoteVault(mergedQuotes);
-      }
       if (data && data.settings && typeof data.settings.officeQrUrl === 'string') {
         const remoteQr = data.settings.officeQrUrl;
         setOfficeQrUrl(remoteQr);
@@ -448,12 +453,16 @@ export default function CleanOperationsDesk() {
     };
   }, [isUnlocked]);
 
-  // Refresh local quote vault & quietly check clipboard for a Google Maps pin when returning to /admin
+  // Quietly check clipboard for a Google Maps pin when returning to /admin
   useEffect(() => {
     if (!isUnlocked) return;
 
-    const refreshLocalVaultAndPin = async () => {
-      setRecentQuotes(loadLocalQuoteVault());
+    try {
+      window.localStorage?.removeItem('kt_admin_quote_vault_v1');
+      window.localStorage?.removeItem('kt_admin_quote_vault_dismissed_v1');
+    } catch (_) {}
+
+    const checkClipboardForMapPin = async () => {
       try {
         if (navigator.permissions?.query) {
           const perm = await navigator.permissions.query({ name: 'clipboard-read' });
@@ -493,12 +502,12 @@ export default function CleanOperationsDesk() {
     } catch (_) {}
 
     const onVisible = () => {
-      if (document.visibilityState === 'visible') refreshLocalVaultAndPin();
+      if (document.visibilityState === 'visible') checkClipboardForMapPin();
     };
-    window.addEventListener('focus', refreshLocalVaultAndPin);
+    window.addEventListener('focus', checkClipboardForMapPin);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
-      window.removeEventListener('focus', refreshLocalVaultAndPin);
+      window.removeEventListener('focus', checkClipboardForMapPin);
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [isUnlocked]);
@@ -870,31 +879,6 @@ export default function CleanOperationsDesk() {
     } catch (_) {}
     setPinDialogInput(trip.pickupMapUrl || '');
     setPinDialogTrip(trip);
-  };
-
-  const handleBookVaultQuote = (draftTrip, quoteRef, assignAfter = false) => {
-    saveTrip(draftTrip);
-    if (quoteRef) {
-      dismissQuoteFromVault(quoteRef, googleSheetUrl);
-      setRecentQuotes((prev) =>
-        prev.filter((q) => String(q.quoteRef || '').trim().toLowerCase() !== String(quoteRef).trim().toLowerCase())
-      );
-    }
-    setShowQuickBookModal(false);
-    if (assignAfter) {
-      setAssigningTrip(draftTrip);
-      showToast(`Confirmed #${draftTrip.id} — assign car & driver!`);
-    } else {
-      showToast(`Confirmed #${draftTrip.id}!`);
-    }
-  };
-
-  const handleDismissVaultQuote = (quoteRef) => {
-    dismissQuoteFromVault(quoteRef, googleSheetUrl);
-    setRecentQuotes((prev) =>
-      prev.filter((q) => String(q.quoteRef || '').trim().toLowerCase() !== String(quoteRef).trim().toLowerCase())
-    );
-    showToast('Quote removed from recent vault.');
   };
 
   const handleCopyCloseLink = async (trip) => {
@@ -1348,10 +1332,28 @@ export default function CleanOperationsDesk() {
   const isSubScreen = activeTab === 'copilot' || activeTab === 'new-booking';
   const pendingOutboxCount = loadJsonArray(SYNC_OUTBOX_KEY).length;
 
+  const resolveDriverPhoneForTrip = (trip) => {
+    if (trip?.driverPhone) return trip.driverPhone;
+    const plateNorm = String(trip?.vehicleNumber || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
+    const nameNorm = String(trip?.driverName || '').trim().toLowerCase();
+    if (!plateNorm && !nameNorm) return '';
+    const byPlate =
+      plateNorm &&
+      drivers.find(
+        (d) => d?.phone && String(d.plate || '').replace(/[^A-Z0-9]/gi, '').toUpperCase() === plateNorm
+      );
+    if (byPlate?.phone) return byPlate.phone;
+    const byName =
+      nameNorm &&
+      drivers.find((d) => d?.phone && String(d.name || '').trim().toLowerCase() === nameNorm);
+    return byName?.phone || '';
+  };
+
   const renderTripCard = (trip) => (
     <TripCard
       key={trip.id}
       trip={trip}
+      fallbackDriverPhone={resolveDriverPhoneForTrip(trip)}
       onConfirmAdvance={(t) => {
         const origFare =
           Number(t.quotedFare) > Number(t.agreedRate)
@@ -1398,7 +1400,7 @@ export default function CleanOperationsDesk() {
       className={
         isCopilotFullscreen
           ? 'h-[100dvh] overflow-hidden flex flex-col bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)] transition-colors duration-150'
-          : 'min-h-[100dvh] bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)] pb-36 md:pb-8 transition-colors duration-150'
+          : 'min-h-[100dvh] bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)] pb-44 md:pb-8 transition-colors duration-150'
       }
     >
       {/* M3 Snackbar Toast */}
@@ -1535,7 +1537,7 @@ export default function CleanOperationsDesk() {
         <div className="hidden md:flex max-w-[1440px] mx-auto mt-1.5 gap-1.5 pb-0.5">
           {[
             { id: 'dispatch', label: 'Trips', icon: LayoutGrid, badge: tripsBySegment.action.length },
-            { id: 'quotes', label: 'Quote', icon: Calculator, badge: recentQuotes.length },
+            { id: 'quotes', label: 'Quote', icon: Calculator, badge: 0 },
             { id: 'calendar', label: 'Calendar', icon: CalendarDays, badge: needsCabCount },
             { id: 'drivers', label: `Fleet (${drivers.length})`, icon: Users, badge: 0 },
             { id: 'settings', label: 'Tools', icon: Settings, badge: 0 }
@@ -1670,7 +1672,7 @@ export default function CleanOperationsDesk() {
                       }
                       className="min-h-[38px] px-3 rounded-full bg-[var(--md-sys-color-surface-container-low)] hover:bg-[var(--md-sys-color-primary-container)] border border-[var(--md-sys-color-outline-variant)] text-xs font-semibold text-[var(--md-sys-color-on-surface)] whitespace-nowrap shrink-0 transition"
                     >
-                      {t.customerName || `#${t.id}`}
+                      {formatScannableCustomerName(t.customerName, formatScannableRouteHeadline(t.route || '', t)) || `#${t.id}`}
                     </button>
                   ))}
                 </div>
@@ -1702,19 +1704,6 @@ export default function CleanOperationsDesk() {
                     </button>
                   );
                 })}
-                {recentQuotes.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setShowQuickBookModal(true)}
-                    className="min-h-[44px] px-3.5 rounded-xl text-xs font-semibold whitespace-nowrap border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] flex items-center gap-1.5 transition"
-                  >
-                    <Receipt className="w-4 h-4 text-[var(--md-sys-color-primary)] shrink-0" />
-                    <span>Quotes</span>
-                    <span className="font-mono text-[11px] px-1.5 py-0.5 rounded-full bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">
-                      {recentQuotes.length}
-                    </span>
-                  </button>
-                )}
               </div>
               {tripsSegment === 'closed' && (
                 <button
@@ -1950,69 +1939,83 @@ export default function CleanOperationsDesk() {
                     return (
                       <div
                         key={d.id}
-                        className={`rounded-2xl border p-3 flex items-center justify-between gap-2 transition-colors ${
+                        className={`rounded-2xl border p-3.5 flex items-center justify-between gap-3 transition-colors bg-[var(--md-sys-color-surface-container-low)] ${
                           d.isOwnVehicle
-                            ? 'bg-white border-slate-400 dark:bg-[#1E1F20] dark:border-[#A8C7FA]/45'
-                            : 'bg-white border-slate-200 dark:bg-[#1E1F20] dark:border-[#3C4043]'
+                            ? 'border-[var(--md-sys-color-primary)]/45'
+                            : 'border-[var(--md-sys-color-outline-variant)]'
                         }`}
                       >
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             {d.isOwnVehicle && (
-                              <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-slate-900 text-white dark:bg-[#A8C7FA] dark:text-[#062E6F]">
+                              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">
                                 Company
                               </span>
                             )}
-                            <span className="font-bold text-xs text-slate-900 dark:text-[#E3E3E3]">{d.name}</span>
+                            <span className="font-bold text-[13.5px] text-[var(--md-sys-color-on-surface)]">
+                              {d.name}
+                            </span>
+                            <span
+                              title={d.vehicle}
+                              className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-outline-variant)]/70"
+                            >
+                              {formatCompactVehicleChip(d.vehicle)}
+                            </span>
+                            <span
+                              className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                                todayTrips.length > 0
+                                  ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                                  : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                              }`}
+                            >
+                              {todayTrips.length > 0 ? `${todayTrips.length} Trip today` : 'Free today'}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 flex-wrap text-xs font-mono text-[var(--md-sys-color-on-surface-variant)]">
                             {d.plate && (
-                              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200 dark:bg-[#282A2C] dark:text-[#E3E3E3] dark:border-[#3C4043]">
+                              <span className="font-semibold text-[var(--md-sys-color-on-surface)]">
                                 {d.plate}
                               </span>
                             )}
-                            <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded dark:bg-[#282A2C] dark:text-[#C4C7C5]">
-                              {d.vehicle}
-                            </span>
-                            <span className="text-[10px] font-semibold text-slate-500 dark:text-[#9AA0A6]">
-                              {todayTrips.length > 0 ? `· ${todayTrips.length} Trip Today` : '· Free'}
-                            </span>
+                            {d.plate && d.phone && <span aria-hidden="true">·</span>}
+                            {d.phone && <span>{d.phone}</span>}
                           </div>
-                          <div className="text-xs font-mono text-slate-500 dark:text-[#9AA0A6] mt-0.5">{d.phone}</div>
                         </div>
-                        <div className="flex items-center gap-1 shrink-0">
+                        <div className="flex items-center gap-1.5 shrink-0">
                           {d.isOwnVehicle && (
                             <>
                               <button
                                 type="button"
                                 disabled={dIdx === 0}
                                 onClick={() => handleSwapVehiclePriority(rosterRefs[dIdx], 'up', rosterRefs)}
-                                className="min-h-[36px] min-w-[32px] rounded-xl bg-slate-50 border border-slate-200 dark:bg-[#282A2C] dark:border-[#3C4043] dark:hover:bg-[#33363A] disabled:opacity-30 flex items-center justify-center text-slate-700 dark:text-[#C4C7C5]"
+                                className="min-h-[40px] min-w-[36px] rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] disabled:opacity-30 flex items-center justify-center text-[var(--md-sys-color-on-surface)]"
                                 title="Move Up"
                               >
-                                <ArrowUp className="w-3.5 h-3.5" />
+                                <ArrowUp className="w-4 h-4" />
                               </button>
                               <button
                                 type="button"
                                 disabled={dIdx === sortedDrivers.length - 1 || !sortedDrivers[dIdx + 1]?.isOwnVehicle}
                                 onClick={() => handleSwapVehiclePriority(rosterRefs[dIdx], 'down', rosterRefs)}
-                                className="min-h-[36px] min-w-[32px] rounded-xl bg-slate-50 border border-slate-200 dark:bg-[#282A2C] dark:border-[#3C4043] dark:hover:bg-[#33363A] disabled:opacity-30 flex items-center justify-center text-slate-700 dark:text-[#C4C7C5]"
+                                className="min-h-[40px] min-w-[36px] rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] disabled:opacity-30 flex items-center justify-center text-[var(--md-sys-color-on-surface)]"
                                 title="Move Down"
                               >
-                                <ArrowDown className="w-3.5 h-3.5" />
+                                <ArrowDown className="w-4 h-4" />
                               </button>
                             </>
                           )}
                           <button
                             type="button"
                             onClick={() => handleToggleOwnVehicle(rosterRefs[dIdx])}
-                            className={`min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center border transition ${
+                            className={`min-h-[42px] min-w-[42px] rounded-full flex items-center justify-center transition ${
                               d.isOwnVehicle
-                                ? 'bg-slate-900 text-white border-slate-900 dark:bg-[#A8C7FA] dark:text-[#062E6F] dark:border-[#A8C7FA]'
-                                : 'bg-slate-50 text-slate-400 border-slate-200 hover:text-slate-900 dark:bg-[#282A2C] dark:text-[#9AA0A6] dark:border-[#3C4043] dark:hover:text-[#E3E3E3]'
+                                ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
+                                : 'bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-surface)]'
                             }`}
                             title={d.isOwnVehicle ? 'Unpin Company Car' : 'Pin as Company Car'}
                             aria-label="Toggle Company Car"
                           >
-                            <Star className={`w-3.5 h-3.5 ${d.isOwnVehicle ? 'fill-current' : ''}`} />
+                            <Star className={`w-4 h-4 ${d.isOwnVehicle ? 'fill-current' : ''}`} />
                           </button>
                           {d.phone && (
                             <>
@@ -2020,7 +2023,7 @@ export default function CleanOperationsDesk() {
                                 href={buildWhatsAppUrl(d.phone, '')}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="min-h-[36px] min-w-[36px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:hover:bg-emerald-950/90 dark:text-emerald-300 dark:border-emerald-800/60 rounded-xl flex items-center justify-center"
+                                className="min-h-[42px] min-w-[42px] bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-emerald-700 dark:text-emerald-300 rounded-full flex items-center justify-center"
                                 title={`WhatsApp ${d.name}`}
                                 aria-label={`WhatsApp ${d.name}`}
                               >
@@ -2028,7 +2031,7 @@ export default function CleanOperationsDesk() {
                               </a>
                               <a
                                 href={`tel:${d.phone}`}
-                                className="min-h-[36px] min-w-[36px] bg-slate-100 hover:bg-slate-200 dark:bg-[#282A2C] dark:hover:bg-[#33363A] rounded-xl flex items-center justify-center text-slate-700 dark:text-[#C4C7C5]"
+                                className="min-h-[42px] min-w-[42px] bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] rounded-full flex items-center justify-center text-[var(--md-sys-color-on-surface)]"
                                 title={`Call ${d.name}`}
                                 aria-label={`Call ${d.name}`}
                               >
@@ -2039,7 +2042,7 @@ export default function CleanOperationsDesk() {
                           <button
                             type="button"
                             onClick={() => handleDeleteDriver(d.id)}
-                            className="min-h-[36px] min-w-[36px] bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-950/50 dark:hover:bg-red-950/80 dark:text-red-300 rounded-xl flex items-center justify-center"
+                            className="min-h-[42px] min-w-[42px] bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-error-container)] rounded-full flex items-center justify-center transition"
                             aria-label={`Delete ${d.name}`}
                           >
                             <Trash2 className="w-4 h-4" />
@@ -2197,7 +2200,7 @@ export default function CleanOperationsDesk() {
 
         {activeTab === 'quotes' && (
           <div className="max-w-xl mx-auto space-y-3">
-            {/* Compact Cars vs Tempo switcher + Recent Quotes shortcut */}
+            {/* Compact Cars vs Tempo switcher */}
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[var(--md-sys-color-surface-container-high)] border border-[var(--md-sys-color-outline-variant)]">
                 <button
@@ -2223,20 +2226,6 @@ export default function CleanOperationsDesk() {
                   Tempo / Van (12–26S)
                 </button>
               </div>
-
-              {recentQuotes.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuickBookInitialQuote(null);
-                    setShowQuickBookModal(true);
-                  }}
-                  className="min-h-[40px] px-3.5 rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] border border-[var(--md-sys-color-outline-variant)] text-xs font-semibold text-[var(--md-sys-color-on-surface)] inline-flex items-center gap-1.5"
-                >
-                  <Receipt className="w-3.5 h-3.5 text-[var(--md-sys-color-primary)]" />
-                  <span>Vault ({recentQuotes.length})</span>
-                </button>
-              )}
             </div>
 
             <Suspense fallback={<LazyFallback label="Loading Fare Calculator…" />}>
@@ -2249,13 +2238,9 @@ export default function CleanOperationsDesk() {
                 showHeader={false}
                 showTabs={true}
                 adminDispatchMode={true}
-                onAdminQuoteSaved={() => {
-                  setRecentQuotes(loadLocalQuoteVault());
-                }}
-                onAdminBookNow={(quote) => {
-                  setRecentQuotes(loadLocalQuoteVault());
-                  setQuickBookInitialQuote(quote || null);
-                  setShowQuickBookModal(true);
+                onAdminBookNow={(rawText) => {
+                  setPasteInitialText(typeof rawText === 'string' ? rawText : '');
+                  setShowPasteModal(true);
                 }}
               />
             </Suspense>
@@ -2575,22 +2560,6 @@ export default function CleanOperationsDesk() {
             type="button"
             onClick={() => {
               setShowFabMenu(false);
-              setShowQuickBookModal(true);
-            }}
-            className="min-h-[52px] px-5 rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-outline-variant)] shadow-lg flex items-center gap-3 text-sm font-semibold active:scale-95 transition"
-          >
-            <Receipt className="w-5 h-5 text-[var(--md-sys-color-primary)]" />
-            <span>
-              {recentQuotes.length > 0
-                ? `Book recent quote (${recentQuotes.length})`
-                : 'Recent quotes vault'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setShowFabMenu(false);
               setVoiceAutoStart(true);
               setShowVoiceModal(true);
             }}
@@ -2620,7 +2589,11 @@ export default function CleanOperationsDesk() {
       <button
         type="button"
         onClick={() => setShowFabMenu((v) => !v)}
-        className={`md:hidden fixed right-4 bottom-[96px] z-40 w-14 h-14 shadow-lg flex items-center justify-center transition-all active:scale-95 ${
+        className={`md:hidden fixed right-4 bottom-[96px] z-40 w-14 h-14 shadow-lg flex items-center justify-center transition-all duration-200 active:scale-95 ${
+          fabHiddenOnScroll && !showFabMenu
+            ? 'translate-y-24 opacity-0 pointer-events-none'
+            : 'translate-y-0 opacity-100'
+        } ${
           showFabMenu
             ? 'rounded-full bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-outline-variant)]'
             : 'rounded-2xl bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
@@ -2637,7 +2610,7 @@ export default function CleanOperationsDesk() {
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--md-sys-color-surface-container)] border-t border-[var(--md-sys-color-outline-variant)] grid grid-cols-4 pb-safe">
         {[
           { id: 'dispatch', label: 'Trips', icon: LayoutGrid, badge: tripsBySegment.action.length },
-          { id: 'quotes', label: 'Quote', icon: Calculator, badge: recentQuotes.length },
+          { id: 'quotes', label: 'Quote', icon: Calculator, badge: 0 },
           { id: 'calendar', label: 'Calendar', icon: CalendarDays, badge: needsCabCount },
           { id: 'drivers', label: 'Fleet', icon: Users, badge: 0 }
         ].map((nav) => {
@@ -2680,32 +2653,6 @@ export default function CleanOperationsDesk() {
 
       {/* Lazy Modals (Only mounted & downloaded when opened) */}
       <Suspense fallback={null}>
-        {showQuickBookModal && (
-          <QuickBookQuoteModal
-            isOpen={showQuickBookModal}
-            initialQuote={quickBookInitialQuote}
-            quotes={recentQuotes}
-            savedContacts={savedContacts}
-            onImportedContactsChange={setImportedContacts}
-            onClose={() => {
-              setShowQuickBookModal(false);
-              setQuickBookInitialQuote(null);
-            }}
-            onBookQuote={(draftTrip, quoteRef, assignAfter) => {
-              setQuickBookInitialQuote(null);
-              handleBookVaultQuote(draftTrip, quoteRef, assignAfter);
-              setActiveTab('dispatch');
-            }}
-            onDismissQuote={handleDismissVaultQuote}
-            onOpenFullPaste={(rawText) => {
-              setQuickBookInitialQuote(null);
-              setPasteInitialText(rawText || '');
-              setShowPasteModal(true);
-            }}
-            showToast={showToast}
-          />
-        )}
-
         {showVoiceModal && (
           <VoiceQuickTripModal
             isOpen={showVoiceModal}
@@ -2779,6 +2726,9 @@ export default function CleanOperationsDesk() {
             trip={completingTrip}
             onClose={() => setCompletingTrip(null)}
             onCopySuccess={(msg) => showToast(msg)}
+            onSaveProgress={(draftTrip) => {
+              saveTrip(draftTrip);
+            }}
             onSendOdoCheck={(t, closing) => {
               if (!t.phone) {
                 showToast('Customer phone missing.', 'error');

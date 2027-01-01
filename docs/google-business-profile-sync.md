@@ -49,7 +49,7 @@ Update these 5 live listings currently showing outdated prices on Google Maps (`
 | 1 | ~~₹2,500~~ | **₹2,600** | `Chennai City Local Sightseeing (8 Hours / 80 Km AC Sedan)` | `8h` | `https://kalidasstravels.in/services/local-hourly-cabs/` |
 | 2 | ~~₹3,500~~ | **₹4,075** | `Chennai to Mahabalipuram & ECR 1-Day Tour (AC Sedan, Tolls Included)` | `1d` | `https://kalidasstravels.in/services/mahabalipuram-ecr-temple-route/` |
 | 3 | ~~₹4,500~~ | **₹5,685** | `Chennai to Pondicherry & Auroville 1-Day Tour (AC Sedan, Tolls & Permit Included)` | `1d` | `https://kalidasstravels.in/services/pondicherry-one-day-trip/` |
-| 4 | ~~₹6,000~~ | **₹4,835** | `Chennai to Tirupati Balaji 1-Day Darshan Car Package (AC Sedan, Tolls & AP Permit Included)` | `1d` | `https://kalidasstravels.in/services/tirupati-package/` |
+| 4 | ~~₹6,000~~ | **₹4,795** | `Chennai to Tirupati Balaji 1-Day Darshan Car Package (AC Sedan, Tolls & AP Permit Included)` | `1d` | `https://kalidasstravels.in/services/tirupati-package/` |
 | 5 | ~~₹8,600~~ | **₹10,420** | `Chennai to Kumbakonam 9 Navagraha Temples 2-Day Car Package (AC Sedan)` | `2d` | `https://kalidasstravels.in/services/navagraha-tour/` |
 
 ### Copy-Paste Descriptions for the 5 Booking Options
@@ -63,7 +63,7 @@ Update these 5 live listings currently showing outdated prices on Google Maps (`
 3. **Chennai to Pondicherry & Auroville 1-Day Tour (AC Sedan) — ₹5,685**
    > Private 1-Day coastal round trip (320 km) from Chennai to Pondicherry White Town, Promenade Beach, Aurobindo Ashram & Auroville in an AC Sedan (4 seats). Price includes vehicle, fuel, driver bata, verified FASTag tolls & Puducherry state entry permit. Reserve with ₹500 refundable advance (100% deducted from final bill).
 
-4. **Chennai to Tirupati Balaji 1-Day Darshan Car Package (AC Sedan) — ₹4,835**
+4. **Chennai to Tirupati Balaji 1-Day Darshan Car Package (AC Sedan) — ₹4,795**
    > Private 1-Day doorstep pilgrimage (270 km) from Chennai to Tirumala & Padmavathi Temple in an AC Sedan (4 seats) with a Satvik (vegetarian, non-smoking) chauffeur. Price includes vehicle, fuel, driver bata, verified FASTag tolls & Andhra Pradesh state permit. Reserve with ₹500 refundable advance (100% deducted from final bill).
 
 5. **Chennai to Kumbakonam 9 Navagraha Temples 2-Day Car Package (AC Sedan) — ₹10,420**

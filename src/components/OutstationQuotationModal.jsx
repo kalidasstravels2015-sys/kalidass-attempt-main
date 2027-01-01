@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { loadGoogleMaps } from '../lib/googleMapsLoader';
 import LocationPicker from './LocationPicker';
+import { DateTime12hField } from './DateTime12hPicker.jsx';
 import { buildWhatsAppUrl, buildMapsLinks } from '../utils/whatsapp';
 import { formatPickedPlaceName } from '../utils/placeFormatter';
 import WhatsAppIcon from './react/WhatsAppIcon.jsx';
@@ -1124,19 +1125,22 @@ Please save my quote & confirm live cab availability.` + omMapsBlock;
 
           {/* 5. Pickup & Return Dates */}
           <div className="space-y-1.5">
-            <div className={`grid ${tripType === 'round' ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'} gap-2 sm:gap-3`}>
+            <div className={`grid items-end ${tripType === 'round' ? 'grid-cols-2' : 'grid-cols-1'} gap-2 sm:gap-3`}>
               {/* Pickup Date & Time */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-m3-on-surface flex items-center gap-1.5">
+              <div className="space-y-1 min-w-0">
+                <label htmlFor="outstation-modal-pickup-dt" className="text-[11px] font-bold text-m3-on-surface flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5 text-m3-on-surface-variant shrink-0" />
-                  <span>Pickup Date &amp; Time *</span>
+                  <span className="truncate">Pickup Date &amp; Time *</span>
                 </label>
-                <input
-                  type="datetime-local"
+                <DateTime12hField
+                  id="outstation-modal-pickup-dt"
                   value={date}
                   min={getMinDateTime()}
-                  onChange={(e) => {
-                    const val = e.target.value;
+                  bgClass="bg-white"
+                  minHeightClass="min-h-[42px]"
+                  compact={tripType === 'round'}
+                  defaultTime="06:00"
+                  onChange={(val) => {
                     setDate(val);
                     if (val && tripType === 'round') {
                       const minReturn = getMinReturnDateTime(val, tripReq.minRealisticHours, tripReq.minDays);
@@ -1145,7 +1149,6 @@ Please save my quote & confirm live cab availability.` + omMapsBlock;
                       }
                     }
                   }}
-                  className="w-full bg-white border border-m3-outline-variant focus:border-m3-primary focus:ring-1 focus:ring-m3-primary rounded-m3-lg py-2 px-2.5 text-xs font-semibold text-m3-on-surface outline-none transition-all shadow-2xs"
                 />
                 {tripType === 'oneway' && effDist > 0 && date && (
                   <p className="text-[10px] text-m3-on-surface-variant flex items-center gap-1 mt-0.5 font-medium">
@@ -1157,22 +1160,25 @@ Please save my quote & confirm live cab availability.` + omMapsBlock;
 
               {/* Return Date & Time (Round Trip Only) */}
               {tripType === 'round' && (
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <label className="text-[11px] font-bold text-m3-on-surface flex items-center gap-1.5">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center justify-between gap-1">
+                    <label htmlFor="outstation-modal-return-dt" className="text-[11px] font-bold text-m3-on-surface flex items-center gap-1 min-w-0">
                       <Calendar className="w-3.5 h-3.5 text-m3-on-surface-variant shrink-0" />
-                      <span>Return Date &amp; Time *</span>
+                      <span className="truncate">Return *</span>
                     </label>
-                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-m3-xs ${returnDate ? 'text-m3-primary bg-m3-primary/10' : 'bg-amber-100 text-amber-800'}`}>
+                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-m3-xs shrink-0 ${returnDate ? 'text-m3-primary bg-m3-primary/10' : 'bg-amber-100 text-amber-800'}`}>
                       {returnDate ? `${days} ${days > 1 ? 'Days' : 'Day'}` : 'Required'}
                     </span>
                   </div>
-                  <input
-                    type="datetime-local"
+                  <DateTime12hField
+                    id="outstation-modal-return-dt"
                     value={returnDate}
                     min={tripReq.minRealisticHours ? getMinReturnDateTime(date, tripReq.minRealisticHours, tripReq.minDays) : date}
-                    onChange={(e) => setReturnDate(e.target.value)}
-                    className="w-full bg-white border border-m3-outline-variant focus:border-m3-primary focus:ring-1 focus:ring-m3-primary rounded-m3-lg py-2 px-2.5 text-xs font-semibold text-m3-on-surface outline-none transition-all shadow-2xs"
+                    bgClass="bg-white"
+                    minHeightClass="min-h-[42px]"
+                    compact
+                    defaultTime="21:00"
+                    onChange={(val) => setReturnDate(val)}
                   />
                 </div>
               )}

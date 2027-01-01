@@ -15,7 +15,7 @@ FASTag tolls and interstate permits are pre-included upfront on 1-Day fixed tour
 | Toyota Innova Hycross (Hybrid VIP Captain Seats) | 6+1 | ₹24/km | ₹27/km | 250 km | 130 km | ₹800 | ₹24/km | ₹400/hr |
 | 12-Seater Force Tempo Traveller | 12+1 | ₹24/km | Round Trip ONLY | 300 km | N/A | ₹800 | ₹24/km | ₹400/hr |
 | 14-Seater Force Tempo Traveller | 14+1 | ₹25/km | Round Trip ONLY | 300 km | N/A | ₹800 | ₹25/km | ₹400/hr |
-| 17-Seater Force Tempo Traveller | 17+1 | ₹26/km | Round Trip ONLY | 300 km | N/A | ₹800 | ₹26/km | ₹400/hr |
+| 17-Seater Force Tempo Traveller | 17+1 | ₹26/km | Round Trip ONLY | 300 km | N/A | ₹900 | ₹26/km | ₹400/hr |
 | 20-Seater Grand Force Tempo | 20+1 | ₹30/km | Round Trip ONLY | 300 km | N/A | ₹900 | ₹30/km | ₹500/hr |
 | 26-Seater Mini Bus | 26+1 | ₹36/km | Round Trip ONLY | 350 km | N/A | ₹1,000 | ₹36/km | ₹600/hr |
 | Force Urbania VIP Luxury | 16+1 | ₹38/km | Round Trip ONLY | 300 km | N/A | ₹1,100 | ₹38/km | ₹600/hr |
@@ -57,21 +57,21 @@ Hill / Ghat Surcharge (one-time per trip for Ooty, Kodaikanal, Yercaud, Yelagiri
 
 4. Fixed Temple & Popular Outstation Tour Packages
 1-Day Fixed Tour Packages (FASTag tolls & interstate permits INCLUDED upfront):
-- Tirupati Balaji Darshan (1-Day, 270 km): Sedan ₹4,835 | Ertiga ₹6,325 | Innova ₹8,185 | Crysta ₹8,725 | 12S Tempo ₹11,395
-- Kanchipuram Temple Tour (1-Day, 250 km): Sedan ₹4,075 | Ertiga ₹5,025 | Innova ₹5,775 | Crysta ₹6,275 | 12S Tempo ₹8,255
-- Thiruvannamalai Girivalam (1-Day, 390 km): Sedan ₹6,280 | Ertiga ₹7,650 | Innova ₹8,820 | Crysta ₹9,600 | 12S Tempo ₹10,680
-- Vellore Golden Temple (1-Day, 280 km): Sedan ₹4,575 | Ertiga ₹5,615 | Innova ₹6,455 | Crysta ₹7,015 | 12S Tempo ₹8,380
-- Chidambaram & Pichavaram (1-Day, 458 km): Sedan ₹7,372 | Ertiga ₹8,946 | Innova ₹10,320 | Crysta ₹11,236 | 12S Tempo ₹12,547
-- Pondicherry Sightseeing (1-Day, 320 km): Sedan ₹5,685 | Ertiga ₹7,265 | Innova ₹8,325 | Crysta ₹8,965 | 12S Tempo ₹10,045
-- Mahabalipuram & ECR (1-Day, 250 km): Sedan ₹4,075 | Ertiga ₹5,025 | Innova ₹5,775 | Crysta ₹6,275 | 12S Tempo ₹8,255
+- Tirupati Balaji Darshan (1-Day, 270 km): Sedan ₹4,795 | Ertiga ₹6,285 | Innova ₹8,145 | Crysta ₹8,685 | 12S Tempo ₹11,245
+- Kanchipuram Temple Tour (1-Day, 250 km): Sedan ₹4,075 | Ertiga ₹5,025 | Innova ₹5,775 | Crysta ₹6,275 | 12S Tempo ₹8,075
+- Thiruvannamalai Girivalam (1-Day, 390 km): Sedan ₹6,280 | Ertiga ₹7,650 | Innova ₹8,820 | Crysta ₹9,600 | 12S Tempo ₹10,480
+- Vellore Golden Temple (1-Day, 280 km): Sedan ₹4,565 | Ertiga ₹5,605 | Innova ₹6,445 | Crysta ₹7,005 | 12S Tempo ₹8,145
+- Chidambaram & Pichavaram (1-Day, 458 km): Sedan ₹7,442 | Ertiga ₹9,016 | Innova ₹10,390 | Crysta ₹11,306 | 12S Tempo ₹12,322
+- Pondicherry Sightseeing (1-Day, 320 km): Sedan ₹5,685 | Ertiga ₹7,265 | Innova ₹8,325 | Crysta ₹8,965 | 12S Tempo ₹9,835
+- Mahabalipuram & ECR (1-Day, 250 km): Sedan ₹4,075 | Ertiga ₹5,025 | Innova ₹5,775 | Crysta ₹6,275 | 12S Tempo ₹8,075
 
 Multi-Day Pilgrimage & Hill Packages (Includes bata & approx. tolls; tolls/parking settled at actuals):
-- Kumbakonam 9 Navagraha Temples (2-Day, 620 km): Sedan ₹10,420 | Ertiga ₹12,680 | Innova ₹14,540 | Crysta ₹15,780 | 12S Tempo ₹17,700
-- Sabarimala Yatra (3-Day, 1,344 km): Sedan ₹22,241 | Ertiga ₹27,878 | Innova ₹32,560 | Crysta ₹35,248 | 12S Tempo ₹40,626
-- Rameswaram & Dhanushkodi (2-Day, 1,118 km): Sedan ₹18,102 | Ertiga ₹21,856 | Innova ₹25,210 | Crysta ₹27,446 | 12S Tempo ₹30,912
-- Madurai Meenakshi Tour (2-Day, 924 km): Sedan ₹15,256 | Ertiga ₹18,428 | Innova ₹21,200 | Crysta ₹23,048 | 12S Tempo ₹26,046
-- Chennai to Bangalore: One-Way from ₹5,500 | 2-Day RT Sedan ₹11,925
-- Chennai to Ooty (3-Day, 1,106 km): Sedan ₹18,744 | Chennai to Kodaikanal (3-Day, 1,040 km): Sedan ₹17,790 | Chennai to Mysore (3-Day, 960 km): Sedan ₹17,297
+- Kumbakonam 9 Navagraha Temples (2-Day, 620 km): Sedan ₹10,420 | Ertiga ₹12,680 | Innova ₹14,540 | Crysta ₹15,780 | 12S Tempo ₹17,220
+- Sabarimala Yatra (3-Day, 1,344 km): Sedan ₹22,651 | Ertiga ₹28,388 | Innova ₹33,170 | Crysta ₹35,858 | 12S Tempo ₹40,646
+- Rameswaram & Dhanushkodi (2-Day, 1,118 km): Sedan ₹18,182 | Ertiga ₹21,936 | Innova ₹25,290 | Crysta ₹27,526 | 12S Tempo ₹29,962
+- Madurai Meenakshi Tour (2-Day, 924 km): Sedan ₹15,476 | Ertiga ₹18,648 | Innova ₹21,420 | Crysta ₹23,268 | 12S Tempo ₹25,316
+- Chennai to Bangalore: One-Way from ₹5,500 | 2-Day RT Sedan ₹11,915
+- Chennai to Ooty (3-Day, 1,106 km): Sedan ₹18,744 | Chennai to Kodaikanal (3-Day, 1,040 km): Sedan ₹17,800 | Chennai to Mysore (3-Day, 960 km): Sedan ₹17,287
 
 5. Acting Drivers (Call Drivers for Personal Cars)
 - City Duty: 4h ₹750 | 8h ₹1,200 | 12h ₹1,650 (Extra: ₹120/hr; +₹150 night allowance 10 PM–5 AM)
@@ -86,5 +86,5 @@ Multi-Day Pilgrimage & Hill Packages (Includes bata & approx. tolls; tolls/parki
 6. Specialty Fleet (Vintage Wedding Cars & Cargo Mini Truck)
 - Vintage & Luxury Wedding Cars (Open-Top Vintage, Audi A3 Cabriolet, Contessa, Mercedes E/S-Class, BMW 5/7 Series): 6h/60km from ₹14,000.
 - Ashok Leyland Bada Dost i4 Open-Body Cargo Mini Truck (9.8 ft, 1,860 kg payload):
-  • Local shifting from ₹1,500 | Half-Day (4–5h/40km) from ₹2,200 | Full-Day (8–10h/100km) ₹3,000–₹4,000
-  • Outstation: ₹22/km (min 250 km/day) + ₹800/day bata | Monthly B2B from ₹75,000/mo with GST bill.
+  • Local shifting ₹650 base (first 5 km + 60 mins loading) + ₹35/km | Half-Day (4h/40km) ₹1,800 | Full-Day (8h/80km) ₹3,000 (12h/120km ₹3,800)
+  • Outstation: ₹22/km (min 250 km/day) + ₹800/day bata | Monthly B2B from ₹68,000/mo (26 days / 2,500 km) with GST bill.

@@ -13,6 +13,21 @@
  * - Generates 100% complete, crystal-clear WhatsApp dispatch ticket.
  */
 import WhatsAppIcon from "./react/WhatsAppIcon.jsx";
+
+const SHEET_TIME_12H_OPTIONS = (() => {
+  const opts = [];
+  for (let h24 = 0; h24 < 24; h24++) {
+    const ap = h24 >= 12 ? "PM" : "AM";
+    const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+    for (const m of [0, 15, 30, 45]) {
+      opts.push({
+        value: `${String(h24).padStart(2, "0")}:${String(m).padStart(2, "0")}`,
+        label: `${h12}:${String(m).padStart(2, "0")} ${ap}`,
+      });
+    }
+  }
+  return opts;
+})();
 ---
 
 <dialog
@@ -119,14 +134,19 @@ import WhatsAppIcon from "./react/WhatsAppIcon.jsx";
               />
             </div>
             <div class="col-span-2">
-              <input
-                type="time"
+              <select
                 id="sheetPickupTime"
                 name="pickupTime"
                 required
-                value="06:00"
-                class="w-full bg-m3-surface-container-low border border-m3-outline-variant rounded-m3-lg py-2 px-2.5 text-xs sm:text-sm font-semibold text-m3-on-surface focus:border-m3-primary focus:ring-1 focus:ring-m3-primary outline-none transition-all shadow-2xs"
-              />
+                aria-label="Pickup Time (AM/PM)"
+                class="w-full bg-m3-surface-container-low border border-m3-outline-variant rounded-m3-lg py-2 px-2.5 text-xs sm:text-sm font-semibold text-m3-on-surface focus:border-m3-primary focus:ring-1 focus:ring-m3-primary outline-none transition-all shadow-2xs cursor-pointer"
+              >
+                {SHEET_TIME_12H_OPTIONS.map((t) => (
+                  <option value={t.value} selected={t.value === "06:00"}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
         </div>

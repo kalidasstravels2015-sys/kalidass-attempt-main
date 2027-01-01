@@ -351,13 +351,13 @@ export const COPILOT_TOOL_DECLARATIONS = [
   {
     name: 'lookup_dispatch_data',
     description:
-      'Read-only lookup of live Kalidass Travels bookings/trips, driver roster, and recent quotes from Supabase dispatch database. Use when operator asks about an existing booking ref, driver phone/plate, who is free on a date, or drafting a duty slip.',
+      'Read-only lookup of live Kalidass Travels bookings/trips and driver roster from Supabase dispatch database. Use when operator asks about an existing booking ref, driver phone/plate, who is free on a date, or drafting a duty slip.',
     parameters: {
       type: 'OBJECT',
       properties: {
         type: {
           type: 'STRING',
-          enum: ['trips', 'drivers', 'quotes', 'summary'],
+          enum: ['trips', 'drivers', 'summary'],
           description: 'What dispatch records to inspect.',
         },
         search: {
@@ -1018,7 +1018,7 @@ async function executeLookupDispatchData(args, ctx) {
   const search = String(args?.search || '').toLowerCase().trim();
 
   const [tripsRes, driversRes] = await Promise.all([
-    type === 'drivers' || type === 'quotes'
+    type === 'drivers'
       ? Promise.resolve({ ok: true, configured: true, data: [] })
       : fetchSupabaseReadOnly(ctx.env, 'dispatch_trips?select=*&order=updated_at.desc&limit=50'),
     type === 'trips'
@@ -1056,8 +1056,6 @@ async function executeLookupDispatchData(args, ctx) {
   });
 
   const rawDriversAll = driversRes.data || [];
-  const vaultRow = rawDriversAll.find((r) => r && r.id === QUOTE_VAULT_RECORD_ID);
-  const recentQuotes = Array.isArray(vaultRow?.data?.quotes) ? vaultRow.data.quotes : [];
 
   const drivers = rawDriversAll
     .filter((r) => r && r.id !== OFFICE_QR_RECORD_ID && r.id !== QUOTE_VAULT_RECORD_ID)
@@ -1081,17 +1079,12 @@ async function executeLookupDispatchData(args, ctx) {
     const filtered = drivers.filter(filterMatch).slice(0, 25);
     return { ok: true, count: filtered.length, drivers: filtered };
   }
-  if (type === 'quotes') {
-    const filtered = recentQuotes.filter(filterMatch).slice(0, 15);
-    return { ok: true, count: filtered.length, recentQuotes: filtered };
-  }
   return {
     ok: true,
     activeTripsCount: rawTrips.filter((t) => !['Completed', 'Cancelled'].includes(t.status)).length,
     recentTrips: rawTrips.filter(filterMatch).slice(0, 10),
     driversCount: drivers.length,
     drivers: drivers.filter(filterMatch).slice(0, 15),
-    recentQuotes: recentQuotes.filter(filterMatch).slice(0, 8),
   };
 }
 

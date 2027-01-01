@@ -50,6 +50,13 @@ import {
   suggestNextStartTime
 } from '../../../utils/vehicleCalendarHelper.js';
 import { buildGoogleCalendarUrl } from '../../../utils/googleCalendarHelper';
+import {
+  formatCompactVehicleChip,
+  formatCompactScheduleSpan,
+  formatNormalizedTime,
+  formatScannableRouteHeadline,
+  formatScannableCustomerName
+} from './TripCard.jsx';
 
 function getStatusStyles(trip, status) {
   if (trip?.isServiceBlock) {
@@ -89,9 +96,9 @@ function getStatusStyles(trip, status) {
 
 function getShortTripHeadline(trip) {
   if (trip?.isServiceBlock) return trip.notes || 'Service / Maintenance';
-  const drop = String(trip?.dropLocation || '').trim();
-  const route = drop || formatTripRouteDisplay(trip) || trip?.tripCategory || 'Trip';
-  return route.length > 26 ? `${route.slice(0, 25)}…` : route;
+  const raw = formatTripRouteDisplay(trip) || String(trip?.dropLocation || '').trim() || trip?.tripCategory || 'Trip';
+  const scannable = formatScannableRouteHeadline(raw, trip);
+  return scannable.length > 34 ? `${scannable.slice(0, 33)}…` : scannable;
 }
 
 export default function VehicleCalendarView({
@@ -663,26 +670,49 @@ export default function VehicleCalendarView({
                     .flatMap((d) => unassignedByDate[d] || [])
                     .map((item) => [item.trip.id, item])
                 ).values()
-              ).map(({ trip, window: win }) => (
-                <div
-                  key={trip.id}
-                  className="bg-slate-50 dark:bg-[#242628] border border-slate-200 dark:border-[#3C4043] rounded-xl p-2.5 flex items-center justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <div className="text-[11px] font-bold text-slate-900 dark:text-[#E3E3E3] truncate">
-                      {formatShortDate(win.startIso)} · {trip.vehicle || 'Cab'} · {trip.customerName || 'Guest'}
-                    </div>
-                    <div className="text-[11px] text-slate-500 dark:text-[#9AA0A6] truncate">{getShortTripHeadline(trip)}</div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onAssignTrip?.(trip)}
-                    className="shrink-0 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold"
+              ).map(({ trip }) => {
+                const { datePart, durationTag } = formatCompactScheduleSpan(trip);
+                const vehChip = formatCompactVehicleChip(trip.vehicle, trip.paxCount);
+                const routeLine = formatScannableRouteHeadline(
+                  formatTripRouteDisplay(trip) || trip.dropLocation || trip.tripCategory || 'Trip',
+                  trip
+                );
+                const custName = formatScannableCustomerName(trip.customerName, routeLine);
+                return (
+                  <div
+                    key={trip.id}
+                    className="bg-[var(--md-sys-color-surface-container-low)] border border-[var(--md-sys-color-outline-variant)] rounded-xl p-3 flex items-center justify-between gap-2.5"
                   >
-                    Assign
-                  </button>
-                </div>
-              ))}
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
+                        <span className="font-bold text-[var(--md-sys-color-on-surface)]">{datePart}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] font-semibold">
+                          {durationTag}
+                        </span>
+                        <span className="font-mono text-[var(--md-sys-color-on-surface)]">
+                          {formatNormalizedTime(trip.pickupTime)}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] font-semibold border border-[var(--md-sys-color-outline-variant)]/70">
+                          {vehChip}
+                        </span>
+                      </div>
+                      <div className="text-xs font-bold text-[var(--md-sys-color-on-surface)] truncate">
+                        {routeLine}
+                      </div>
+                      <div className="text-[11px] text-[var(--md-sys-color-on-surface-variant)] truncate">
+                        {custName} · #{trip.id}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onAssignTrip?.(trip)}
+                      className="shrink-0 min-h-[40px] px-3.5 py-1.5 rounded-full bg-[var(--md-sys-color-primary-container)] hover:brightness-105 text-[var(--md-sys-color-on-primary-container)] text-xs font-semibold"
+                    >
+                      Assign
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
@@ -820,7 +850,12 @@ export default function VehicleCalendarView({
                               Company
                             </span>
                           )}
-                          <span className="font-bold text-sm text-slate-900 dark:text-[#E3E3E3]">{v.vehicle}</span>
+                          <span
+                            title={v.vehicle}
+                            className="font-bold text-sm text-slate-900 dark:text-[#E3E3E3]"
+                          >
+                            {formatCompactVehicleChip(v.vehicle)}
+                          </span>
                           {v.plate && (
                             <span className="text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] border border-slate-200 dark:border-[#3C4043]">
                               {v.plate}
@@ -1183,8 +1218,8 @@ export default function VehicleCalendarView({
             <div className="flex items-start justify-between gap-2 border-b border-slate-100 dark:border-[#2E3134] pb-3">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-extrabold text-base text-slate-900 dark:text-[#E3E3E3]">
-                    {inspectCell.vehicle.vehicle}
+                  <h3 title={inspectCell.vehicle.vehicle} className="font-extrabold text-base text-slate-900 dark:text-[#E3E3E3]">
+                    {formatCompactVehicleChip(inspectCell.vehicle.vehicle)}
                   </h3>
                   {inspectCell.vehicle.plate && (
                     <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-blue-50 dark:bg-[#0842A0]/35 text-blue-700 dark:text-[#A8C7FA] border border-blue-200 dark:border-[#A8C7FA]/30">
@@ -1228,10 +1263,10 @@ export default function VehicleCalendarView({
                           }`}
                         >
                           {entry.gapStatus === 'overlap'
-                            ? `🔴 Time Overlap (${formatGapLabel(Math.abs(entry.gapBeforeMinutes))}) — Change Car or Time`
+                            ? `Time Overlap (${formatGapLabel(Math.abs(entry.gapBeforeMinutes))}) — Change Car or Time`
                             : entry.gapStatus === 'tight'
-                            ? `⚠ Tight Turnaround Gap: ${formatGapLabel(entry.gapBeforeMinutes)}`
-                            : `🟢 ${formatGapLabel(entry.gapBeforeMinutes)} Safe Turnaround Gap`}
+                            ? `Tight Turnaround Gap: ${formatGapLabel(entry.gapBeforeMinutes)}`
+                            : `${formatGapLabel(entry.gapBeforeMinutes)} Safe Turnaround Gap`}
                         </div>
                       )}
 
@@ -1252,11 +1287,14 @@ export default function VehicleCalendarView({
                         </div>
 
                         <div className="text-xs font-bold">
-                          #{entry.trip.id} · {entry.trip.customerName}
-                          {entry.trip.phone ? ` (${entry.trip.phone})` : ''}
+                          {formatScannableRouteHeadline(
+                            formatTripRouteDisplay(entry.trip) || entry.trip.route || entry.trip.notes || 'Trip',
+                            entry.trip
+                          )}
                         </div>
                         <div className="text-[11px] opacity-90">
-                          {formatTripRouteDisplay(entry.trip) || entry.trip.route || entry.trip.notes}
+                          {formatScannableCustomerName(entry.trip.customerName, entry.trip.route || '')} · #{entry.trip.id}
+                          {entry.trip.phone ? ` · ${entry.trip.phone}` : ''}
                         </div>
                         <div className="flex items-center justify-between text-[10px] opacity-80">
                           <span>

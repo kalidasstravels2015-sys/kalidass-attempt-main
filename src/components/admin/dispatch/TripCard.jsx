@@ -21,13 +21,183 @@ import {
   isOverdueWithoutDriver,
   getCleanNotes,
   formatTripRouteDisplay,
-  getTodayIsoIST,
-  toIsoDate
+  toIsoDate,
+  normalizeUnifiedTripId,
+  computeTripDays,
+  isLocalPackageTrip,
+  formatLocalPackageLabel
 } from '../../../utils/adminBookingHelper.js';
 import { computeTripClosingMath } from './dispatchStore.js';
 
+/**
+ * Converts verbose vehicle names into compact, zero-truncation labels.
+ */
+export function formatCompactVehicleChip(rawVehicle = '', paxCount = '') {
+  const s = String(rawVehicle || '').trim();
+  const low = s.toLowerCase();
+  if (!s) return 'Cab';
+
+  if (/\bacting\s*driver\b/.test(low)) return 'Acting Driver';
+  if (/\bbada\s*dost|mini\s*truck|cargo\b/.test(low)) return 'Bada Dost';
+  if (/\bvintage\b/.test(low)) return 'Vintage';
+  if (/\burbania\b/.test(low)) {
+    const sm = low.match(/\b(\d{1,2})\s*(?:-?\s*seater|s\b|\+1)/);
+    return sm ? `${sm[1]}S Urbania` : '16S Urbania';
+  }
+  if (/\bmini\s*bus|minibus|coach\b/.test(low)) {
+    const sm = low.match(/\b(\d{1,2})\s*(?:-?\s*seater|s\b|\+1)/);
+    return sm ? `${sm[1]}S Mini Bus` : '26S Mini Bus';
+  }
+  const seatMatch = low.match(/\b(\d{1,2})\s*(?:-?\s*seater|s\b|\+1)/);
+  if (/\btempo|traveller|traveler\b/.test(low) || (seatMatch && Number(seatMatch[1]) >= 9)) {
+    const seats = seatMatch ? Number(seatMatch[1]) : (Number(String(paxCount || '').replace(/\D/g, '')) >= 13 ? 17 : 12);
+    if (seats >= 24) return `${seats}S Coach`;
+    return `${seats}S Tempo`;
+  }
+  if (low.includes('hycross')) return 'Hycross';
+  if (low.includes('crysta')) return 'Crysta';
+  if (low.includes('innova')) return 'Innova';
+  if (low.includes('carens')) return 'Carens';
+  if (low.includes('ertiga') || low.includes('xl6')) return 'Ertiga';
+  if (low.includes('etios')) return 'Etios';
+  if (low.includes('dzire') || low.includes('sedan')) return 'Dzire';
+  if (low.includes('suv')) return 'SUV';
+
+  return s.replace(/\s+AC\b/i, '').replace(/\s*\([^)]*\)\s*/g, '').slice(0, 16).trim() || 'Cab';
+}
+
+export function formatNormalizedTime(rawTime = '') {
+  const s = String(rawTime || '').trim();
+  if (!s) return 'ASAP';
+  const m = s.match(/^(\d{1,2}):(\d{2})\s*([AaPp][Mm])$/);
+  if (m) {
+    return `${m[1].padStart(2, '0')}:${m[2]} ${m[3].toUpperCase()}`;
+  }
+  return s;
+}
+
+export function formatCompactScheduleSpan(trip) {
+  const startIso = toIsoDate(trip.pickupDate);
+  const endIso = toIsoDate(trip.returnDate);
+  const startShort = formatShortDate(trip.pickupDate);
+  const endShort = trip.returnDate ? formatShortDate(trip.returnDate) : '';
+
+  let datePart = startShort || 'Date TBD';
+  if (startShort && endShort && endShort !== startShort) {
+    const sm = startShort.match(/^(\d{1,2})\s+([A-Za-z]{3})$/);
+    const em = endShort.match(/^(\d{1,2})\s+([A-Za-z]{3})$/);
+    if (sm && em && sm[2].toLowerCase() === em[2].toLowerCase()) {
+      datePart = `${Number(sm[1])}–${Number(em[1])} ${em[2]}`;
+    } else {
+      datePart = `${startShort}–${endShort}`;
+    }
+  } else if (startShort) {
+    const sm = startShort.match(/^(\d{1,2})\s+([A-Za-z]{3})$/);
+    if (sm) datePart = `${Number(sm[1])} ${sm[2]}`;
+  }
+
+  if (isLocalPackageTrip(trip)) {
+    const pkg = formatLocalPackageLabel(trip)
+      .replace(/\s*Hrs?\s*\/\s*/i, 'h/')
+      .replace(/\s*Km\b/i, 'km')
+      .replace(/\s+/g, '');
+    return { datePart, durationTag: pkg || 'Local' };
+  }
+
+  const days =
+    Number(trip.days) > 0
+      ? Number(trip.days)
+      : startIso && endIso
+        ? computeTripDays(startIso, endIso)
+        : 1;
+  return { datePart, durationTag: `${Math.max(1, days)}D` };
+}
+
+function shortenEndpointForCard(segment = '') {
+  let s = String(segment || '').trim();
+  if (!s) return '';
+
+  if (/\b(chennai\s+international\s+airport|meenambakkam\s+airport|maa\s+airport|chennai\s+airport)\b/i.test(s)) {
+    return 'Airport (MAA)';
+  }
+  if (/\b(kempegowda\s+international\s+airport|bengaluru\s+airport|bangalore\s+airport)\b/i.test(s)) {
+    return 'BLR Airport';
+  }
+  if (/\b(puratchi\s+thalaivar.*central|mgr\s+central|chennai\s+central)\b/i.test(s)) {
+    return 'Chennai Central';
+  }
+  if (/\b(egmore\s+railway|chennai\s+egmore)\b/i.test(s)) {
+    return 'Egmore';
+  }
+  if (/\b(indian\s+institute\s+of\s+technology|iit\s*[-–]?\s*madras)\b/i.test(s) || /^madras\s*\(iit\b/i.test(s)) {
+    return 'IIT Madras';
+  }
+
+  s = s.replace(/\s*\((?:chennai|tamil\s*nadu|india)\)\s*$/i, '').trim();
+  s = s
+    .replace(/,\s*(?:Tamil\s*Nadu|Andhra\s*Pradesh|Karnataka|Kerala|Puducherry|Telangana|India)(?:\s*\d{6})?\b/gi, '')
+    .replace(/\s+\d{6}\b/g, '')
+    .trim();
+
+  const parts = s.split(',').map((p) => p.trim()).filter(Boolean);
+  if (parts.length >= 2) {
+    return parts[0];
+  }
+  return s;
+}
+
+export function formatScannableRouteHeadline(rawHeadline = '', trip = {}) {
+  if (isLocalPackageTrip(trip)) {
+    const pickup = shortenEndpointForCard(trip.pickupLocation || 'Chennai');
+    const pkg = formatLocalPackageLabel(trip) || 'Local Package';
+    return pickup && !/^chennai$/i.test(pickup) ? `${pickup} · ${pkg}` : `Chennai · ${pkg}`;
+  }
+
+  const raw = String(rawHeadline || '')
+    .trim()
+    .replace(/\(([^()]*?)\s*(?:→|➔|->|>)\s*([^()]*?)\)/g, '($1 - $2)');
+  if (!raw) return 'Trip Route';
+
+  const stops = raw
+    .split(/\s*(?:→|➔|->|>)\s*/)
+    .map(shortenEndpointForCard)
+    .filter(Boolean);
+
+  if (stops.length <= 1) return stops[0] || raw;
+
+  if (
+    stops.length >= 3 &&
+    stops[0].toLowerCase() === stops[stops.length - 1].toLowerCase()
+  ) {
+    return `${stops.slice(0, -1).join(' → ')} ↺`;
+  }
+
+  return stops.join(' → ');
+}
+
+export function formatScannableCustomerName(rawName = '', routeText = '') {
+  let s = String(rawName || '')
+    .replace(/_/g, ' ')
+    .replace(/\s+(?:cus|cust|customer|client|lead|guest)\b\.?$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!s) return 'Customer';
+
+  const words = s.split(' ');
+  if (words.length >= 3 && routeText) {
+    const lastWord = words[words.length - 1];
+    if (lastWord.length >= 4 && routeText.toLowerCase().includes(lastWord.toLowerCase())) {
+      words.pop();
+      s = words.join(' ');
+    }
+  }
+
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 export default function TripCard({
   trip,
+  fallbackDriverPhone = '',
   onConfirmAdvance,
   onAssignDriver,
   onStartTrip,
@@ -47,7 +217,10 @@ export default function TripCard({
   const safeId = reactId.replace(/:/g, '');
   const dialogId = `m3-trip-actions-${safeId}`;
   const dialogTitleId = `m3-trip-actions-title-${safeId}`;
+  const callDialogId = `m3-trip-call-${safeId}`;
+  const callDialogTitleId = `m3-trip-call-title-${safeId}`;
   const dialogRef = useRef(null);
+  const callDialogRef = useRef(null);
 
   const stage = normalizeManifestStatus(trip.manifestStatus);
   const hasDriver = Boolean(String(trip.driverName || '').trim() || String(trip.vehicleNumber || '').trim());
@@ -55,35 +228,47 @@ export default function TripCard({
   const math = computeTripClosingMath(trip);
   const cleanNote = getCleanNotes(trip.notes);
   const driverSettled = Boolean(trip.driverSettledOffline || trip.commissionSettled);
-  const routeHeadline = formatTripRouteDisplay(trip) || trip.route || trip.tripCategory || 'Trip';
+  const rawRouteHeadline = formatTripRouteDisplay(trip) || trip.route || trip.tripCategory || 'Trip';
+  const scannableRoute = formatScannableRouteHeadline(rawRouteHeadline, trip);
+  const cleanCustomer = formatScannableCustomerName(trip.customerName, scannableRoute);
+  const displayRef = normalizeUnifiedTripId(trip.id || trip.quoteRef) || trip.id;
+  const vehicleChip = formatCompactVehicleChip(trip.vehicle, trip.paxCount);
+  const { datePart, durationTag } = formatCompactScheduleSpan(trip);
+  const displayTime = formatNormalizedTime(trip.pickupTime);
+  const compactPlate = String(trip.vehicleNumber || '').replace(/\s+/g, '');
 
-  // Fallback light-dismiss for browsers without native <dialog closedby="any"> (e.g. Safari)
   useEffect(() => {
-    const dlg = dialogRef.current;
-    if (!dlg) return;
     if (typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype) return;
 
-    const isOutside = (e) => {
-      const r = dlg.getBoundingClientRect();
-      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    const attachLightDismiss = (dlg) => {
+      if (!dlg) return () => {};
+      const isOutside = (e) => {
+        const r = dlg.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      const handlePointerDown = (e) => {
+        pressedOutside = isOutside(e);
+      };
+      const handlePointerUp = (e) => {
+        if (pressedOutside && isOutside(e) && dlg.open) {
+          dlg.close();
+        }
+        pressedOutside = false;
+      };
+      dlg.addEventListener('pointerdown', handlePointerDown);
+      dlg.addEventListener('pointerup', handlePointerUp);
+      return () => {
+        dlg.removeEventListener('pointerdown', handlePointerDown);
+        dlg.removeEventListener('pointerup', handlePointerUp);
+      };
     };
 
-    let pressedOutside = false;
-    const handlePointerDown = (e) => {
-      pressedOutside = isOutside(e);
-    };
-    const handlePointerUp = (e) => {
-      if (pressedOutside && isOutside(e) && dlg.open) {
-        dlg.close();
-      }
-      pressedOutside = false;
-    };
-
-    dlg.addEventListener('pointerdown', handlePointerDown);
-    dlg.addEventListener('pointerup', handlePointerUp);
+    const cleanup1 = attachLightDismiss(dialogRef.current);
+    const cleanup2 = attachLightDismiss(callDialogRef.current);
     return () => {
-      dlg.removeEventListener('pointerdown', handlePointerDown);
-      dlg.removeEventListener('pointerup', handlePointerUp);
+      cleanup1();
+      cleanup2();
     };
   }, []);
 
@@ -103,71 +288,22 @@ export default function TripCard({
     } catch (_) {}
   };
 
-  // Calm M3 status label — monochrome neutral surfaces; muted error tone ONLY when truly overdue
-  const statusPill = (() => {
-    if (trip.isServiceBlock) {
-      return {
-        label: 'Service',
-        cls: 'bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)]'
-      };
-    }
-    if (stage === 'Quotation') {
-      return {
-        label: 'Quote',
-        cls: 'bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)]'
-      };
-    }
-    if (stage === 'Confirmed' && !hasDriver) {
-      return {
-        label: overdue ? 'Overdue' : 'Needs car',
-        cls: overdue
-          ? 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]'
-          : 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
-      };
-    }
-    if (stage === 'Confirmed') {
-      const bothSent = Boolean(trip.dutySlipSentAt && trip.guestInfoSentAt);
-      const slipPending = !trip.dutySlipSentAt;
-      return {
-        label: bothSent ? 'Ready' : slipPending ? 'Slip pending' : 'Guest pending',
-        cls: bothSent
-          ? 'bg-[var(--md-sys-color-success-container)] text-[var(--md-sys-color-on-success-container)]'
-          : 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
-      };
-    }
-    if (stage === 'On Trip') {
-      if (trip.driverReadingSubmitted) {
-        return {
-          label: Number(trip.totalKm) > 0 ? `Reading: ${Number(trip.totalKm).toLocaleString('en-IN')} km` : 'Reading ready',
-          cls: 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
-        };
-      }
-      const endIso = toIsoDate(trip.returnDate) || toIsoDate(trip.pickupDate);
-      const todayIso = getTodayIsoIST(0);
-      if (endIso && endIso < todayIso) {
-        return {
-          label: 'Close overdue',
-          cls: 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]'
-        };
-      }
-      if (endIso && endIso === todayIso) {
-        return {
-          label: 'Closing today',
-          cls: 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
-        };
-      }
-      return {
-        label: 'On trip',
-        cls: 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)]'
-      };
-    }
-    return {
-      label: driverSettled ? 'Settled' : 'Closed',
-      cls: 'bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)]'
-    };
-  })();
+  const openCallPicker = () => {
+    const dlg = callDialogRef.current;
+    if (!dlg || dlg.open) return;
+    try {
+      dlg.showModal();
+    } catch (_) {}
+  };
 
-  // True M3 Pill Primary CTA (48dp fat-thumb height, single calm accent reserved for highest-priority action)
+  const closeCallPicker = () => {
+    const dlg = callDialogRef.current;
+    if (!dlg || !dlg.open) return;
+    try {
+      dlg.close();
+    } catch (_) {}
+  };
+
   const primaryAction = (() => {
     if (stage === 'Quotation') {
       return {
@@ -243,86 +379,163 @@ export default function TripCard({
     ? formattedPhone.replace(/[^\d+]/g, '') || trip.phone
     : '';
 
+  const rawDriverPhone = trip.driverPhone || fallbackDriverPhone || '';
+  const formattedDriverPhone = rawDriverPhone ? formatPhoneForDisplay(rawDriverPhone) : '';
+  const cleanDriverTel = formattedDriverPhone
+    ? formattedDriverPhone.replace(/[^\d+]/g, '') || rawDriverPhone
+    : '';
+
+  const formattedGuestPhone =
+    trip.guestPhone && trip.guestPhone !== trip.phone
+      ? formatPhoneForDisplay(trip.guestPhone)
+      : '';
+  const cleanGuestTel =
+    formattedGuestPhone && formattedGuestPhone.replace(/[^\d+]/g, '') !== cleanTel
+      ? formattedGuestPhone.replace(/[^\d+]/g, '')
+      : '';
+
+  const callTargets = [
+    ...(cleanDriverTel
+      ? [
+          {
+            role: 'Driver',
+            name: trip.driverName || 'Driver',
+            tel: cleanDriverTel,
+            displayPhone: formattedDriverPhone || cleanDriverTel
+          }
+        ]
+      : []),
+    ...(cleanTel
+      ? [
+          {
+            role: 'Customer',
+            name: cleanCustomer,
+            tel: cleanTel,
+            displayPhone: formattedPhone || cleanTel
+          }
+        ]
+      : []),
+    ...(cleanGuestTel
+      ? [
+          {
+            role: 'Passenger',
+            name: trip.guestName ? formatScannableCustomerName(trip.guestName) : 'Passenger',
+            tel: cleanGuestTel,
+            displayPhone: formattedGuestPhone || cleanGuestTel
+          }
+        ]
+      : [])
+  ];
+
+  const flightTag = [trip.terminal, trip.flightNumber].filter(Boolean).join(' ');
+  const isUnpaidConfirmed = stage !== 'Quotation' && stage !== 'Completed' && math.bookingAdvance <= 0 && !trip.isServiceBlock;
+
   const menuItemClass =
     'w-full min-h-[50px] px-3.5 rounded-2xl text-left text-sm font-medium text-[var(--md-sys-color-on-surface)] hover:bg-[var(--md-sys-color-surface-container-high)] active:bg-[var(--md-sys-color-surface-container-highest)] flex items-center gap-3.5 transition-colors';
 
   return (
     <article
-      className={`bg-[var(--md-sys-color-surface-container-low)] rounded-2xl p-4 border space-y-3 transition-colors ${
+      className={`bg-[var(--md-sys-color-surface-container-low)] rounded-2xl p-4 border space-y-2.5 transition-colors ${
         overdue
-          ? 'border-[var(--md-sys-color-error)]/60'
+          ? 'border-[var(--md-sys-color-error)]/70'
           : 'border-[var(--md-sys-color-outline-variant)]'
       }`}
     >
-      {/* Row 1: Schedule, Plate/Vehicle & Calm Status Label */}
+      {/* Row 1: Single-Line Date + Duration + Time (Left) | Vehicle Chip (Right) */}
       <div className="flex items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-1.5 min-w-0 flex-wrap text-[var(--md-sys-color-on-surface-variant)]">
-          <span className="font-semibold text-[var(--md-sys-color-on-surface)]">
-            {formatShortDate(trip.pickupDate)}
-            {trip.returnDate && trip.returnDate !== trip.pickupDate
-              ? `–${formatShortDate(trip.returnDate)}`
-              : ''}
+        <div className="flex items-center gap-1.5 min-w-0 truncate">
+          <span className="font-bold text-[12.5px] text-[var(--md-sys-color-on-surface)] whitespace-nowrap">
+            {datePart} ({durationTag})
           </span>
-          <span aria-hidden="true">·</span>
-          <span>{trip.pickupTime || 'ASAP'}</span>
-          {trip.vehicleNumber ? (
-            <span className="font-mono text-[11px] font-medium px-2 py-0.5 rounded-md bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)]">
-              {trip.vehicleNumber}
-            </span>
-          ) : (
-            trip.vehicle && (
-              <span className="truncate max-w-[140px]">{trip.vehicle}</span>
-            )
-          )}
+          <span aria-hidden="true" className="text-[var(--md-sys-color-on-surface-variant)]">·</span>
+          <span className="font-mono font-medium text-[12px] text-[var(--md-sys-color-on-surface)] whitespace-nowrap">
+            {displayTime}
+          </span>
         </div>
-        <span className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full shrink-0 ${statusPill.cls}`}>
-          {statusPill.label}
+
+        <span
+          title={trip.vehicle || vehicleChip}
+          className="text-[11.5px] font-semibold px-2.5 py-0.5 rounded-lg bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-outline-variant)]/70 whitespace-nowrap shrink-0"
+        >
+          {vehicleChip}
+          {compactPlate ? (
+            <span className="font-mono font-normal text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+              {' · '}
+              {compactPlate}
+            </span>
+          ) : null}
         </span>
       </div>
 
-      {/* Row 2: Customer, Route & Amount */}
+      {/* Row 2: Route -> Customer -> Driver/Notes (Left) | Amount Stack (Right) */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1 space-y-0.5">
-          <div className="flex items-center gap-2 min-w-0">
-            <h4 className="font-semibold text-[15px] leading-snug text-[var(--md-sys-color-on-surface)] truncate">
-              {trip.customerName || 'Customer'}
-            </h4>
-            <span className="text-[11px] font-mono text-[var(--md-sys-color-on-surface-variant)] shrink-0">
-              #{trip.id}
+          <h3
+            title={rawRouteHeadline}
+            className="font-bold text-[15px] leading-snug text-[var(--md-sys-color-on-surface)] line-clamp-2"
+          >
+            {scannableRoute}
+          </h3>
+
+          <div className="flex items-center gap-1.5 min-w-0 text-[12.5px] text-[var(--md-sys-color-on-surface-variant)]">
+            <span className="font-medium text-[var(--md-sys-color-on-surface)]/90 truncate">
+              {cleanCustomer}
             </span>
+            {displayRef && (
+              <>
+                <span aria-hidden="true" className="shrink-0">·</span>
+                <span className="text-[11px] font-mono shrink-0">
+                  #{displayRef}
+                </span>
+              </>
+            )}
           </div>
-          <p className="text-[13px] text-[var(--md-sys-color-on-surface-variant)] truncate">
-            {routeHeadline}
-          </p>
-          {(trip.driverName || cleanNote) && (
+
+          {(trip.driverName || flightTag || cleanNote) && (
             <p className="text-xs text-[var(--md-sys-color-on-surface-variant)] truncate pt-0.5">
-              {trip.driverName ? `Driver: ${trip.driverName}` : ''}
-              {trip.driverName && cleanNote ? ' · ' : ''}
-              {cleanNote || ''}
+              {[
+                trip.driverName ? `Driver: ${trip.driverName}` : '',
+                flightTag ? `Flight: ${flightTag}` : '',
+                cleanNote || ''
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </p>
           )}
         </div>
 
-        <div className="text-right shrink-0">
-          <div className="font-mono font-semibold text-[15px] text-[var(--md-sys-color-on-surface)]">
-            {stage === 'Completed'
-              ? `₹${math.grossCustomerBill.toLocaleString('en-IN')}`
-              : `₹${math.customerBalanceToCollect.toLocaleString('en-IN')}`}
+        <div className="text-right shrink-0 pl-1">
+          <div className="flex items-baseline justify-end gap-1">
+            <span className="text-[10.5px] font-medium uppercase tracking-wide text-[var(--md-sys-color-on-surface-variant)]">
+              {stage === 'Completed'
+                ? 'Total'
+                : stage === 'Quotation'
+                  ? 'Est'
+                  : 'Bal'}
+            </span>
+            <span className="font-mono font-bold text-[15px] text-[var(--md-sys-color-on-surface)]">
+              ₹{(stage === 'Completed' ? math.grossCustomerBill : math.customerBalanceToCollect).toLocaleString('en-IN')}
+            </span>
           </div>
-          <div className="text-[11px] font-mono text-[var(--md-sys-color-on-surface-variant)] mt-0.5">
-            {stage === 'Completed'
-              ? math.collector === 'Office'
-                ? 'Office QR'
-                : 'Driver cash'
-              : math.bookingAdvance > 0
-              ? `Adv ₹${math.bookingAdvance.toLocaleString('en-IN')}`
-              : 'Bal due'}
+
+          <div className="text-[11px] font-mono mt-0.5 text-[var(--md-sys-color-on-surface-variant)]">
+            {stage === 'Completed' ? (
+              <span>{math.collector === 'Office' ? 'Office QR' : 'Driver cash'}</span>
+            ) : math.bookingAdvance > 0 ? (
+              <span>Adv ₹{math.bookingAdvance.toLocaleString('en-IN')}</span>
+            ) : isUnpaidConfirmed ? (
+              <span className="text-amber-600 dark:text-amber-400 font-semibold font-sans">
+                Adv ₹0
+              </span>
+            ) : (
+              <span className="font-sans">Quote</span>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Row 3: Fat-Thumb 48dp M3 Pill Primary CTA + Contextual 1-Tap Helper + 48dp More Actions Trigger */}
-      <div className="flex items-center gap-2 pt-0.5">
+      {/* Row 3: Primary Action + 1 Call Button + More Menu (Zero Duplicate Call Triggers) */}
+      <div className="flex items-center gap-2 pt-1">
         <button
           type="button"
           onClick={primaryAction.onClick}
@@ -356,6 +569,31 @@ export default function TripCard({
           </button>
         )}
 
+        {callTargets.length === 1 && (
+          <a
+            href={`tel:${callTargets[0].tel}`}
+            title={`Call ${callTargets[0].role.toLowerCase()} ${callTargets[0].name}`}
+            aria-label={`Call ${callTargets[0].role.toLowerCase()} ${callTargets[0].name}`}
+            className="min-h-[48px] min-w-[48px] rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] flex items-center justify-center transition active:scale-95 shrink-0"
+          >
+            <Phone className="w-[18px] h-[18px]" />
+          </a>
+        )}
+
+        {callTargets.length >= 2 && (
+          <button
+            type="button"
+            onClick={openCallPicker}
+            aria-haspopup="dialog"
+            aria-controls={callDialogId}
+            title="Call"
+            aria-label="Call driver or customer"
+            className="min-h-[48px] min-w-[48px] rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] flex items-center justify-center transition active:scale-95 shrink-0"
+          >
+            <Phone className="w-[18px] h-[18px]" />
+          </button>
+        )}
+
         <button
           type="button"
           onClick={openMenu}
@@ -368,7 +606,7 @@ export default function TripCard({
           <MoreVertical className="w-5 h-5" />
         </button>
 
-        {/* Native M3 Centered Modal Dialog — opens centered in the middle of the viewport */}
+        {/* More Trip Actions Dialog (No duplicate Call items; only actions relevant to current stage) */}
         <dialog
           ref={dialogRef}
           id={dialogId}
@@ -380,17 +618,16 @@ export default function TripCard({
           className="m3-centered-dialog w-[min(360px,calc(100vw-32px))] max-h-[85dvh] rounded-[28px] bg-[var(--md-sys-color-surface-container-low)] border border-[var(--md-sys-color-outline-variant)] shadow-[0_20px_50px_rgba(0,0,0,0.35)] text-[var(--md-sys-color-on-surface)] overflow-hidden"
         >
           <div className="flex flex-col max-h-[85dvh]">
-            {/* Dialog Header */}
             <div className="px-5 pt-4 pb-3 border-b border-[var(--md-sys-color-outline-variant)] flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <h1
                   id={dialogTitleId}
                   className="font-semibold text-[15px] leading-snug text-[var(--md-sys-color-on-surface)] truncate"
                 >
-                  {trip.customerName || 'Customer'} · #{trip.id}
+                  {cleanCustomer} · #{displayRef}
                 </h1>
                 <p className="text-xs text-[var(--md-sys-color-on-surface-variant)] truncate mt-0.5">
-                  {routeHeadline}
+                  {scannableRoute}
                 </p>
               </div>
               <button
@@ -403,24 +640,7 @@ export default function TripCard({
               </button>
             </div>
 
-            {/* Action List */}
             <div className="p-2 overflow-y-auto space-y-0.5">
-              {cleanTel && (
-                <a
-                  href={`tel:${cleanTel}`}
-                  onClick={closeMenu}
-                  className={menuItemClass}
-                >
-                  <Phone className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
-                  <span>Call customer</span>
-                  {formattedPhone && (
-                    <span className="ml-auto shrink-0 whitespace-nowrap text-xs font-mono text-[var(--md-sys-color-on-surface-variant)]">
-                      {formattedPhone}
-                    </span>
-                  )}
-                </a>
-              )}
-
               {stage === 'Quotation' && (
                 <button
                   type="button"
@@ -435,7 +655,7 @@ export default function TripCard({
                 </button>
               )}
 
-              {hasDriver && stage !== 'Quotation' && (
+              {hasDriver && stage !== 'Quotation' && stage !== 'Completed' && (
                 <button
                   type="button"
                   onClick={() => {
@@ -445,7 +665,7 @@ export default function TripCard({
                   className={menuItemClass}
                 >
                   <Send className="w-[18px] h-[18px] text-[var(--md-sys-color-on-surface-variant)] shrink-0" />
-                  <span>Send driver duty slip (WA)</span>
+                  <span>Send driver duty slip</span>
                 </button>
               )}
 
@@ -492,7 +712,7 @@ export default function TripCard({
                 </button>
               )}
 
-              {stage !== 'Quotation' && (
+              {stage !== 'Quotation' && stage !== 'Completed' && (
                 <button
                   type="button"
                   onClick={() => {
@@ -506,7 +726,7 @@ export default function TripCard({
                 </button>
               )}
 
-              {stage !== 'Quotation' && stage !== 'Completed' && onRequestBrokerCar && (
+              {stage === 'Confirmed' && onRequestBrokerCar && (
                 <button
                   type="button"
                   onClick={() => {
@@ -520,7 +740,7 @@ export default function TripCard({
                 </button>
               )}
 
-              {stage !== 'Completed' && onAttachMapPin && (
+              {stage === 'Confirmed' && onAttachMapPin && (
                 <button
                   type="button"
                   onClick={() => {
@@ -577,6 +797,57 @@ export default function TripCard({
             </div>
           </div>
         </dialog>
+
+        {/* Minimal Call Sheet (Only when 2+ numbers exist — plain tap-to-call rows, zero extra buttons) */}
+        {callTargets.length >= 2 && (
+          <dialog
+            ref={callDialogRef}
+            id={callDialogId}
+            closedby="any"
+            aria-labelledby={callDialogTitleId}
+            onClose={() => {
+              if (callDialogRef.current) callDialogRef.current.returnValue = '';
+            }}
+            className="m3-centered-dialog w-[min(320px,calc(100vw-32px))] rounded-[24px] bg-[var(--md-sys-color-surface-container-low)] border border-[var(--md-sys-color-outline-variant)] shadow-[0_20px_50px_rgba(0,0,0,0.38)] text-[var(--md-sys-color-on-surface)] overflow-hidden"
+          >
+            <div className="px-4 pt-3.5 pb-2.5 border-b border-[var(--md-sys-color-outline-variant)] flex items-center justify-between gap-2">
+              <h1 id={callDialogTitleId} className="font-semibold text-sm text-[var(--md-sys-color-on-surface)]">
+                Call
+              </h1>
+              <button
+                type="button"
+                onClick={closeCallPicker}
+                className="min-h-[36px] min-w-[36px] -mr-1.5 rounded-full hover:bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] flex items-center justify-center shrink-0"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-2 space-y-1">
+              {callTargets.map((target) => (
+                <a
+                  key={`${target.role}-${target.tel}`}
+                  href={`tel:${target.tel}`}
+                  onClick={closeCallPicker}
+                  className="w-full min-h-[52px] px-3.5 py-2 rounded-2xl hover:bg-[var(--md-sys-color-surface-container-high)] flex items-center justify-between gap-3 transition"
+                >
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">
+                      {target.role}
+                    </div>
+                    <div className="text-sm font-semibold text-[var(--md-sys-color-on-surface)] truncate">
+                      {target.name}
+                    </div>
+                  </div>
+                  <span className="text-xs font-mono text-[var(--md-sys-color-on-surface-variant)] shrink-0">
+                    {target.displayPhone}
+                  </span>
+                </a>
+              ))}
+            </div>
+          </dialog>
+        )}
       </div>
     </article>
   );

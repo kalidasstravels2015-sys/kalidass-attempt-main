@@ -4,40 +4,7 @@
 import { supabaseRequest, getSupabaseConfig } from '../_supabase.js';
 
 const OFFICE_QR_RECORD_ID = '__KT_OFFICE_QR__';
-const QUOTE_VAULT_RECORD_ID = '__KT_QUOTE_VAULT__';
-const QUOTE_VAULT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const QUOTE_VAULT_MAX_ITEMS = 30;
-
-function normalizeVaultRef(ref) {
-  return String(ref || '').trim().replace(/^#/, '').toLowerCase();
-}
-
-function pruneVaultQuotes(items) {
-  const nowMs = Date.now();
-  const byKey = new Map();
-  for (const item of Array.isArray(items) ? items : []) {
-    if (!item || typeof item !== 'object') continue;
-    const ref = String(item.quoteRef || item.id || '').trim().replace(/^#/, '');
-    if (!ref) continue;
-    const createdMs = Date.parse(item.createdAt || item.updatedAt || 0) || nowMs;
-    if (nowMs - createdMs > QUOTE_VAULT_TTL_MS) continue;
-    const key = normalizeVaultRef(ref);
-    const prev = byKey.get(key);
-    const prevMs = prev ? Date.parse(prev.updatedAt || prev.createdAt || 0) || 0 : -1;
-    const curMs = Date.parse(item.updatedAt || item.createdAt || 0) || createdMs;
-    if (!prev || curMs >= prevMs) {
-      byKey.set(key, {
-        ...item,
-        quoteRef: ref,
-        createdAt: item.createdAt || new Date(createdMs).toISOString(),
-        updatedAt: item.updatedAt || new Date(curMs).toISOString()
-      });
-    }
-  }
-  return Array.from(byKey.values())
-    .sort((a, b) => (Date.parse(b.updatedAt || b.createdAt || 0) || 0) - (Date.parse(a.updatedAt || a.createdAt || 0) || 0))
-    .slice(0, QUOTE_VAULT_MAX_ITEMS);
-}
+const LEGACY_QUOTE_VAULT_RECORD_ID = '__KT_QUOTE_VAULT__';
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -114,9 +81,7 @@ export async function onRequestGet({ env }) {
 
   const rawDrivers = Array.isArray(driversRes.data) ? driversRes.data : [];
   const qrRow = rawDrivers.find((r) => r && r.id === OFFICE_QR_RECORD_ID);
-  const vaultRow = rawDrivers.find((r) => r && r.id === QUOTE_VAULT_RECORD_ID);
   const officeQrUrl = qrRow?.data?.officeQrUrl ? String(qrRow.data.officeQrUrl) : '';
-  const recentQuotes = pruneVaultQuotes(vaultRow?.data?.quotes || []);
 
   return new Response(
     JSON.stringify({
@@ -125,10 +90,9 @@ export async function onRequestGet({ env }) {
       backend: 'supabase',
       trips: (Array.isArray(tripsRes.data) ? tripsRes.data : []).map(unwrapTripRow).filter(Boolean),
       drivers: rawDrivers
-        .filter((r) => r && r.id !== OFFICE_QR_RECORD_ID && r.id !== QUOTE_VAULT_RECORD_ID)
+        .filter((r) => r && r.id !== OFFICE_QR_RECORD_ID && r.id !== LEGACY_QUOTE_VAULT_RECORD_ID)
         .map(unwrapDriverRow)
         .filter(Boolean),
-      recentQuotes,
       settings: {
         officeQrUrl
       }
@@ -241,67 +205,6 @@ export async function onRequestPost({ request, env }) {
       body: row
     });
     return new Response(JSON.stringify({ ok: res.ok, error: res.error, officeQrUrl }), {
-      status: res.ok ? 200 : 500,
-      headers: JSON_HEADERS
-    });
-  }
-
-  if (action === 'SAVE_QUOTE_VAULT' && body?.quote && typeof body.quote === 'object') {
-    const encodedVaultId = encodeURIComponent(QUOTE_VAULT_RECORD_ID);
-    const existingRes = await supabaseRequest(env, `dispatch_drivers?id=eq.${encodedVaultId}&select=data&limit=1`);
-    const existingQuotes = Array.isArray(existingRes?.data?.[0]?.data?.quotes)
-      ? existingRes.data[0].data.quotes
-      : [];
-    const nextQuotes = pruneVaultQuotes([body.quote, ...existingQuotes]);
-    const nowIso = new Date().toISOString();
-    const row = {
-      id: QUOTE_VAULT_RECORD_ID,
-      name: 'KT_QUOTE_VAULT_SETTING',
-      phone: '',
-      category: 'SETTING',
-      vehicle: '',
-      plate: '',
-      data: { quotes: nextQuotes, updatedAt: nowIso },
-      updated_at: nowIso
-    };
-    const res = await supabaseRequest(env, 'dispatch_drivers?on_conflict=id', {
-      method: 'POST',
-      prefer: 'resolution=merge-duplicates,return=minimal',
-      body: row
-    });
-    return new Response(JSON.stringify({ ok: res.ok, error: res.error, count: nextQuotes.length }), {
-      status: res.ok ? 200 : 500,
-      headers: JSON_HEADERS
-    });
-  }
-
-  if (action === 'DISMISS_QUOTE_VAULT' && body?.quoteRef) {
-    const dropKey = normalizeVaultRef(body.quoteRef);
-    const encodedVaultId = encodeURIComponent(QUOTE_VAULT_RECORD_ID);
-    const existingRes = await supabaseRequest(env, `dispatch_drivers?id=eq.${encodedVaultId}&select=data&limit=1`);
-    const existingQuotes = Array.isArray(existingRes?.data?.[0]?.data?.quotes)
-      ? existingRes.data[0].data.quotes
-      : [];
-    const nextQuotes = pruneVaultQuotes(
-      existingQuotes.filter((q) => normalizeVaultRef(q?.quoteRef || q?.id) !== dropKey)
-    );
-    const nowIso = new Date().toISOString();
-    const row = {
-      id: QUOTE_VAULT_RECORD_ID,
-      name: 'KT_QUOTE_VAULT_SETTING',
-      phone: '',
-      category: 'SETTING',
-      vehicle: '',
-      plate: '',
-      data: { quotes: nextQuotes, updatedAt: nowIso },
-      updated_at: nowIso
-    };
-    const res = await supabaseRequest(env, 'dispatch_drivers?on_conflict=id', {
-      method: 'POST',
-      prefer: 'resolution=merge-duplicates,return=minimal',
-      body: row
-    });
-    return new Response(JSON.stringify({ ok: res.ok, error: res.error, count: nextQuotes.length }), {
       status: res.ok ? 200 : 500,
       headers: JSON_HEADERS
     });

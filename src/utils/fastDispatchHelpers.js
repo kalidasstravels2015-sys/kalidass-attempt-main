@@ -4,8 +4,7 @@
  * 2. 1-Box Broker/Driver Paste parser (Indian RTO plates, 10-digit mobiles, car models, driver names)
  * 3. Customer Contact Paste parser (vCard + Name/Phone strings)
  * 4. Google Maps Pin extractor
- * 5. Hidden 7-day Quote Vault (keeps rate-checkers off the Trips board while enabling 1-tap booking)
- * 6. Broker Self-Submit Allotment URL & WhatsApp builder (strictly hides customer fare & phone)
+ * 5. Broker Self-Submit Allotment URL & WhatsApp builder (strictly hides customer fare & phone)
  */
 
 import {
@@ -18,11 +17,6 @@ import {
   formatShortDate
 } from './adminBookingHelper.js';
 import { extractCleanLocationAndMap } from './tripSchema.js';
-
-export const QUOTE_VAULT_STORAGE_KEY = 'kt_admin_quote_vault_v1';
-export const QUOTE_VAULT_DISMISSED_KEY = 'kt_admin_quote_vault_dismissed_v1';
-export const QUOTE_VAULT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-export const QUOTE_VAULT_MAX_ITEMS = 30;
 
 const PIN_KEY = 'kt_admin_pin_verified';
 const PIN_REMEMBER_UNTIL_KEY = 'kt_admin_pin_verified_until';
@@ -287,180 +281,6 @@ export function extractMapsPinFromText(rawText = '') {
     };
   }
   return { mapUrl: '', cleanAddress: '', hasMap: false };
-}
-
-/**
- * Hidden 7-day Quote Vault helpers (pure & browser-safe)
- */
-export function normalizeQuoteRefKey(ref = '') {
-  return String(ref || '').trim().replace(/^#/, '').toLowerCase();
-}
-
-export function pruneQuoteVault(items = [], nowMs = Date.now(), dismissedKeys = []) {
-  const dismissed = new Set((dismissedKeys || []).map(normalizeQuoteRefKey).filter(Boolean));
-  const byKey = new Map();
-
-  for (const item of Array.isArray(items) ? items : []) {
-    if (!item || typeof item !== 'object') continue;
-    const ref = String(item.quoteRef || item.id || '').trim().replace(/^#/, '');
-    if (!ref) continue;
-    const key = normalizeQuoteRefKey(ref);
-    if (dismissed.has(key)) continue;
-
-    const createdMs = Date.parse(item.createdAt || item.updatedAt || 0) || nowMs;
-    if (nowMs - createdMs > QUOTE_VAULT_TTL_MS) continue;
-
-    const existing = byKey.get(key);
-    const existingMs = existing ? Date.parse(existing.updatedAt || existing.createdAt || 0) || 0 : -1;
-    const itemMs = Date.parse(item.updatedAt || item.createdAt || 0) || createdMs;
-    if (!existing || itemMs >= existingMs) {
-      byKey.set(key, {
-        ...item,
-        quoteRef: ref,
-        createdAt: item.createdAt || new Date(createdMs).toISOString(),
-        updatedAt: item.updatedAt || new Date(itemMs).toISOString()
-      });
-    }
-  }
-
-  return Array.from(byKey.values())
-    .sort((a, b) => (Date.parse(b.updatedAt || b.createdAt || 0) || 0) - (Date.parse(a.updatedAt || a.createdAt || 0) || 0))
-    .slice(0, QUOTE_VAULT_MAX_ITEMS);
-}
-
-export function loadDismissedQuoteKeys() {
-  if (typeof window === 'undefined' || !window.localStorage) return [];
-  try {
-    const raw = window.localStorage.getItem(QUOTE_VAULT_DISMISSED_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (_) {
-    return [];
-  }
-}
-
-export function loadLocalQuoteVault() {
-  if (typeof window === 'undefined' || !window.localStorage) return [];
-  try {
-    const raw = window.localStorage.getItem(QUOTE_VAULT_STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return pruneQuoteVault(parsed, Date.now(), loadDismissedQuoteKeys());
-  } catch (_) {
-    return [];
-  }
-}
-
-export function saveLocalQuoteVault(items = []) {
-  if (typeof window === 'undefined' || !window.localStorage) return;
-  try {
-    const pruned = pruneQuoteVault(items, Date.now(), loadDismissedQuoteKeys());
-    window.localStorage.setItem(QUOTE_VAULT_STORAGE_KEY, JSON.stringify(pruned));
-  } catch (_) {}
-}
-
-export function mergeQuoteVaults(remoteItems = [], localItems = [], dismissedKeys = []) {
-  return pruneQuoteVault([...(remoteItems || []), ...(localItems || [])], Date.now(), dismissedKeys);
-}
-
-/**
- * Records a quote silently into the hidden 7-day Quote Vault (localStorage + Supabase background sync).
- * Never touches dispatch_trips or the Trips board until the admin explicitly books it.
- */
-export function recordQuoteToVault(quoteObj, dispatchUrl = '/api/admin/dispatch') {
-  if (!quoteObj || typeof quoteObj !== 'object') return null;
-  const ref = String(quoteObj.quoteRef || quoteObj.id || `Q-${Date.now().toString().slice(-6)}`)
-    .trim()
-    .replace(/^#/, '');
-  const nowIso = new Date().toISOString();
-  const entry = {
-    quoteRef: ref,
-    tripCategory: String(quoteObj.tripCategory || 'Outstation Round Trip').trim(),
-    pickupDate: String(quoteObj.pickupDate || '').trim(),
-    returnDate: String(quoteObj.returnDate || '').trim(),
-    pickupTime: String(quoteObj.pickupTime || '06:00 AM').trim(),
-    pickupLocation: String(quoteObj.pickupLocation || 'Chennai').trim(),
-    dropLocation: String(quoteObj.dropLocation || '').trim(),
-    routeSummary: String(quoteObj.routeSummary || '').trim(),
-    vehicle: String(quoteObj.vehicle || '').trim(),
-    agreedRate: Math.max(0, Math.round(Number(quoteObj.agreedRate) || 0)),
-    suggestedAdvance: Math.max(0, Math.round(Number(quoteObj.suggestedAdvance) || 500)),
-    includedHrs: Math.max(0, Number(quoteObj.includedHrs) || 0),
-    includedKm: Math.max(0, Math.round(Number(quoteObj.includedKm) || 0)),
-    packageLabel: String(quoteObj.packageLabel || '').trim(),
-    extraKmRate: Math.max(0, Number(quoteObj.extraKmRate) || 0),
-    extraHrRate: Math.max(0, Number(quoteObj.extraHrRate) || 0),
-    tollPolicy: String(quoteObj.tollPolicy || 'Extra at Actuals').trim(),
-    driverBata: Math.max(0, Math.round(Number(quoteObj.driverBata) || 0)),
-    statePermit: Math.max(0, Math.round(Number(quoteObj.statePermit) || 0)),
-    hillCharge: Math.max(0, Math.round(Number(quoteObj.hillCharge) || 0)),
-    gstApplicable: Boolean(quoteObj.gstApplicable),
-    gstAmount: Math.max(0, Math.round(Number(quoteObj.gstAmount) || 0)),
-    companyGstin: String(quoteObj.companyGstin || '').trim(),
-    flightNumber: String(quoteObj.flightNumber || '').trim(),
-    terminal: String(quoteObj.terminal || '').trim(),
-    rawText: String(quoteObj.rawText || '').trim().slice(0, 1800),
-    source: String(quoteObj.source || 'website_admin').trim(),
-    createdAt: quoteObj.createdAt || nowIso,
-    updatedAt: nowIso
-  };
-
-  // Un-dismiss if re-sending the exact same ref
-  if (typeof window !== 'undefined' && window.localStorage) {
-    try {
-      const key = normalizeQuoteRefKey(ref);
-      const dismissed = loadDismissedQuoteKeys().filter((k) => normalizeQuoteRefKey(k) !== key);
-      window.localStorage.setItem(QUOTE_VAULT_DISMISSED_KEY, JSON.stringify(dismissed));
-    } catch (_) {}
-    const current = loadLocalQuoteVault();
-    saveLocalQuoteVault([entry, ...current]);
-  }
-
-  if (typeof fetch === 'function' && dispatchUrl) {
-    fetch(dispatchUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      keepalive: true,
-      body: JSON.stringify({ action: 'SAVE_QUOTE_VAULT', quote: entry })
-    }).catch(() => {});
-  }
-
-  return entry;
-}
-
-export function dismissQuoteFromVault(quoteRef, dispatchUrl = '/api/admin/dispatch') {
-  const key = normalizeQuoteRefKey(quoteRef);
-  if (!key) return;
-
-  if (typeof window !== 'undefined' && window.localStorage) {
-    try {
-      const prevDismissed = loadDismissedQuoteKeys();
-      const nextDismissed = Array.from(new Set([key, ...prevDismissed])).slice(0, 200);
-      window.localStorage.setItem(QUOTE_VAULT_DISMISSED_KEY, JSON.stringify(nextDismissed));
-      const remaining = loadLocalQuoteVault().filter((q) => normalizeQuoteRefKey(q.quoteRef) !== key);
-      window.localStorage.setItem(QUOTE_VAULT_STORAGE_KEY, JSON.stringify(remaining));
-    } catch (_) {}
-  }
-
-  if (typeof fetch === 'function' && dispatchUrl) {
-    fetch(dispatchUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      keepalive: true,
-      body: JSON.stringify({ action: 'DISMISS_QUOTE_VAULT', quoteRef: String(quoteRef).trim().replace(/^#/, '') })
-    }).catch(() => {});
-  }
-}
-
-export function formatRelativeQuoteAge(isoDate, nowMs = Date.now()) {
-  const ts = Date.parse(isoDate || 0);
-  if (!ts) return 'Just now';
-  const diffMin = Math.max(0, Math.round((nowMs - ts) / 60000));
-  if (diffMin < 1) return 'Just now';
-  if (diffMin < 60) return `${diffMin}m ago`;
-  const diffHr = Math.round(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}h ago`;
-  const diffDays = Math.round(diffHr / 24);
-  return `${diffDays}d ago`;
 }
 
 /**

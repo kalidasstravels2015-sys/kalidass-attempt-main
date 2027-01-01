@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Car, CheckCircle2, ClipboardPaste, AlertCircle, Calendar, MapPin } from 'lucide-react';
+import { Car, CheckCircle2, AlertCircle, Calendar, MapPin } from 'lucide-react';
 import {
   ALL_STANDARDIZED_MODELS,
   formatIndianPlateNumber
 } from '../../data/chennaiFleetStandards.js';
-import { parseDriverPasteText } from '../../utils/fastDispatchHelpers.js';
 
 export default function BrokerAssignTrip() {
   const [tripId, setTripId] = useState('');
@@ -15,7 +14,6 @@ export default function BrokerAssignTrip() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const [pasteBox, setPasteBox] = useState('');
   const [vehicleNumber, setVehicleNumber] = useState('');
   const [driverName, setDriverName] = useState('');
   const [driverPhone, setDriverPhone] = useState('');
@@ -52,22 +50,6 @@ export default function BrokerAssignTrip() {
       })
       .finally(() => setLoading(false));
   }, []);
-
-  const applySmartPaste = (txt) => {
-    setPasteBox(txt);
-    const parsed = parseDriverPasteText(txt);
-    if (parsed.plate) setVehicleNumber(parsed.plate);
-    if (parsed.driverName) setDriverName(parsed.driverName);
-    if (parsed.phone) setDriverPhone(parsed.phone);
-    if (parsed.vehicle) setVehicleModel(parsed.vehicle);
-  };
-
-  const handlePasteClipboard = async () => {
-    try {
-      const clip = await navigator.clipboard.readText();
-      if (clip) applySmartPaste(clip);
-    } catch (_) {}
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -199,30 +181,6 @@ export default function BrokerAssignTrip() {
           </section>
         ) : (
           <form onSubmit={handleSubmit} className="bg-white rounded-3xl border border-slate-200 p-5 space-y-4 shadow-sm">
-            {/* Optional 1-Box Quick Paste */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <label className="text-[11px] font-bold uppercase text-slate-500">
-                  Quick Paste (Optional)
-                </label>
-                <button
-                  type="button"
-                  onClick={handlePasteClipboard}
-                  className="text-xs font-bold text-blue-700 inline-flex items-center gap-1 hover:underline"
-                >
-                  <ClipboardPaste className="w-3.5 h-3.5" />
-                  <span>Paste</span>
-                </button>
-              </div>
-              <input
-                type="text"
-                value={pasteBox}
-                onChange={(e) => applySmartPaste(e.target.value)}
-                placeholder="Paste e.g. TN09DQ7988 Manikandan 9840998877"
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800"
-              />
-            </div>
-
             <div className="space-y-3">
               <div>
                 <label htmlFor="ba-plate" className="block text-xs font-bold text-slate-700 mb-1">

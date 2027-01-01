@@ -5,6 +5,7 @@ import {
   CheckCircle2, Clock, AlertCircle, Phone, Moon
 } from 'lucide-react';
 import LocationPicker from './LocationPicker';
+import { Time12hSelect } from './DateTime12hPicker.jsx';
 import WhatsAppButton from './react/WhatsAppButton.jsx';
 import { buildWhatsAppUrl, buildMapsLinks } from '../utils/whatsapp';
 import { formatPickedPlaceName } from '../utils/placeFormatter';
@@ -1539,20 +1540,14 @@ export default function DriverFeeEstimator({
                     <Clock className="w-3.5 h-3.5 text-m3-primary shrink-0" />
                     <span>Reporting Time</span>
                   </label>
-                  {reportingTime && (
-                    <span className="hidden sm:inline text-[11px] font-bold text-m3-primary shrink-0 ml-1">
-                      {formatTime12h(reportingTime)}
-                    </span>
-                  )}
                 </div>
                 <div className={`${inputWrap} px-2.5 sm:px-3`}>
-                  <input
+                  <Time12hSelect
                     id="acting-driver-time-picker"
-                    aria-label="Reporting Time"
-                    type="time"
+                    ariaLabel="Reporting Time"
                     value={reportingTime}
-                    onChange={e => { setReportingTime(e.target.value); setShowResult(false); }}
-                    className={`${inputField} !pr-0 text-xs sm:text-sm cursor-pointer`}
+                    onChange={(val) => { setReportingTime(val); setShowResult(false); }}
+                    className="text-xs sm:text-sm min-h-[44px]"
                   />
                 </div>
               </div>

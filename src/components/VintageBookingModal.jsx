@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import WhatsAppButton from './react/WhatsAppButton.jsx';
 import LocationPicker from './LocationPicker.jsx';
+import { DateTime12hField } from './DateTime12hPicker.jsx';
 import { loadGoogleMaps } from '../lib/googleMapsLoader';
 import { resolveCurrentLocation } from '../utils/currentLocationHelper';
 import { formatPickedPlaceName } from '../utils/placeFormatter';
@@ -888,111 +889,58 @@ export default function VintageBookingModal() {
                   </div>
                 )}
 
-                {/* 3. 2-Column Date & Time Pickers (Exact BookingEngine.jsx kt-datetime-input) */}
-                <div className="grid grid-cols-2 gap-2.5 pt-0.5">
+                {/* 3. 2-Column Date & Time Pickers (Always 12-Hour AM/PM) */}
+                <div className="grid items-end grid-cols-2 gap-2 pt-0.5">
                   <div className="min-w-0">
                     <label
                       htmlFor="sheet-start-datetime"
                       className="flex items-center gap-1 text-[11px] font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1"
                     >
-                      <Calendar className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />
-                      <span>Start Date &amp; Time</span>
+                      <Calendar className="w-3.5 h-3.5 text-blue-600 shrink-0" aria-hidden="true" />
+                      <span className="truncate">Start Date &amp; Time</span>
                     </label>
-                    <div className="relative flex items-center">
-                      <input
-                        id="sheet-start-datetime"
-                        ref={setFieldRef('startDateTime')}
-                        type="datetime-local"
-                        value={isValidIsoDateTime(startDateTime) ? startDateTime : ''}
-                        min={minDateTime}
-                        onClick={(e) => {
-                          try {
-                            e.currentTarget.showPicker?.();
-                          } catch (_) {}
-                        }}
-                        onChange={(e) => {
-                          handleStartChange(e.target.value);
-                          try {
-                            e.currentTarget.blur();
-                          } catch (_) {}
-                        }}
-                        className="kt-datetime-input w-full px-2.5 min-h-[46px] sm:min-h-[48px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border border-m3-outline-variant/80 dark:border-m3-outline-variant/60 rounded-m3-sm text-m3-on-surface dark:text-white font-medium focus:outline-none focus:border-2 focus:border-blue-600 focus:bg-white dark:focus:bg-m3-surface transition-all cursor-pointer"
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 px-2.5 sm:px-3 flex items-center justify-between gap-1 overflow-hidden"
-                      >
-                        <span
-                          className={`text-xs sm:text-sm truncate select-none ${
-                            formattedStart
-                              ? 'font-semibold text-m3-on-surface dark:text-white'
-                              : 'font-medium text-slate-400'
-                          }`}
-                        >
-                          {formattedStart || 'Select date & time'}
-                        </span>
-                        <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                      </div>
-                    </div>
+                    <DateTime12hField
+                      id="sheet-start-datetime"
+                      inputRef={setFieldRef('startDateTime')}
+                      value={isValidIsoDateTime(startDateTime) ? startDateTime : ''}
+                      min={minDateTime}
+                      onChange={handleStartChange}
+                      compact
+                      defaultTime="07:00"
+                    />
                   </div>
 
                   <div className="min-w-0">
                     <label
                       htmlFor="sheet-end-datetime"
-                      className="flex items-center justify-between text-[11px] font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1"
+                      className="flex items-center justify-between gap-1 text-[11px] font-semibold text-m3-on-surface-variant dark:text-slate-300 mb-1"
                     >
-                      <span className="flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />
-                        <span>End Date &amp; Time</span>
+                      <span className="flex items-center gap-1 min-w-0">
+                        <Calendar className="w-3.5 h-3.5 text-blue-600 shrink-0" aria-hidden="true" />
+                        <span className="truncate">End</span>
                       </span>
                       {scheduleMetrics.valid && (
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 rounded">
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 rounded shrink-0">
                           {activeDays > 1
                             ? `${activeDays} Days`
                             : formatHoursBadge(scheduleMetrics.totalHours)}
                         </span>
                       )}
                     </label>
-                    <div className="relative flex items-center">
-                      <input
-                        id="sheet-end-datetime"
-                        ref={setFieldRef('endDateTime')}
-                        type="datetime-local"
-                        value={isValidIsoDateTime(endDateTime) ? endDateTime : ''}
-                        min={startDateTime || minDateTime}
-                        onClick={(e) => {
-                          try {
-                            e.currentTarget.showPicker?.();
-                          } catch (_) {}
-                        }}
-                        onChange={(e) => {
-                          handleEndChange(e.target.value);
-                          try {
-                            e.currentTarget.blur();
-                          } catch (_) {}
-                        }}
-                        className={`kt-datetime-input w-full px-2.5 min-h-[46px] sm:min-h-[48px] text-xs sm:text-sm bg-m3-surface-container-low dark:bg-m3-surface-container-low border rounded-m3-sm text-m3-on-surface dark:text-white font-medium focus:outline-none focus:border-2 focus:border-blue-600 focus:bg-white dark:focus:bg-m3-surface transition-all cursor-pointer ${
-                          invalidFieldKey === 'endDateTime'
-                            ? 'border-2 border-red-500 ring-2 ring-red-400/40 bg-red-50/40'
-                            : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/60'
-                        }`}
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 px-2.5 sm:px-3 flex items-center justify-between gap-1 overflow-hidden"
-                      >
-                        <span
-                          className={`text-xs sm:text-sm truncate select-none ${
-                            formattedEnd
-                              ? 'font-semibold text-m3-on-surface dark:text-white'
-                              : 'font-medium text-slate-400'
-                          }`}
-                        >
-                          {formattedEnd || 'Select end time'}
-                        </span>
-                        <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                      </div>
-                    </div>
+                    <DateTime12hField
+                      id="sheet-end-datetime"
+                      inputRef={setFieldRef('endDateTime')}
+                      value={isValidIsoDateTime(endDateTime) ? endDateTime : ''}
+                      min={startDateTime || minDateTime}
+                      onChange={handleEndChange}
+                      compact
+                      defaultTime="13:00"
+                      borderClass={
+                        invalidFieldKey === 'endDateTime'
+                          ? 'border-2 border-red-500 ring-2 ring-red-400/40 bg-red-50/40'
+                          : 'border-m3-outline-variant/80 dark:border-m3-outline-variant/60'
+                      }
+                    />
                   </div>
                 </div>
 

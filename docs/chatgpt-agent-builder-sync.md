@@ -110,27 +110,27 @@ Core Service Hubs:
 - Acting Drivers Chennai: https://kalidasstravels.in/services/acting-drivers/ (from ₹750 city / ₹1,800/day outstation)
 - Corporate Mobility & Monthly Retainers: https://kalidasstravels.in/services/corporate/ (100% GST ITC)
 - Vintage & Luxury Wedding Cars: https://kalidasstravels.in/services/vintage-luxury-wedding-cars/ (6h/60km from ₹14,000)
-- Bada Dost i4 Mini Truck Cargo: https://kalidasstravels.in/mini-truck-rental-chennai/ (from ₹1,500)
+- Bada Dost i4 Mini Truck Cargo: https://kalidasstravels.in/mini-truck-rental-chennai/ (from ₹650 base / ₹1,800 half-day / ₹3,000 full-day)
 - Official Tariff Card: https://kalidasstravels.in/tariff/
 - Live Fare Calculator: https://kalidasstravels.in/calculator/
 - NHAI Toll & State Permit Calculator: https://kalidasstravels.in/toll-and-permit/
 
 Temple Pilgrimage Packages (1-Day includes verified tolls & state permit; multi-day includes bata & approx. tolls):
-- Chennai to Tirupati Balaji Darshan (1-Day, 270 km): Sedan ₹4,835 | Ertiga ₹6,325 | Innova ₹8,185 | Crysta ₹8,725 | Tempo ₹11,395 — https://kalidasstravels.in/services/tirupati-package/
-- Chennai to Kanchipuram Temple Tour (1-Day, 250 km): Sedan ₹4,075 | Ertiga ₹5,025 | Innova ₹5,775 | Crysta ₹6,275 | Tempo ₹8,255 — https://kalidasstravels.in/services/kanchipuram-temple-trip/
-- Chennai to Thiruvannamalai Girivalam (1-Day, 390 km): Sedan ₹6,280 | Ertiga ₹7,650 | Innova ₹8,820 | Crysta ₹9,600 | Tempo ₹10,680 — https://kalidasstravels.in/services/thiruvannamalai-girivalam-trip/
-- Kumbakonam 9 Navagraha Temples (2-Day, 620 km): Sedan ₹10,420 | Ertiga ₹12,680 | Innova ₹14,540 | Crysta ₹15,780 | Tempo ₹17,700 — https://kalidasstravels.in/services/navagraha-tour/
-- Chennai to Sabarimala Yatra (3-Day, 1,344 km): Sedan ₹22,241 | Ertiga ₹27,878 | Innova ₹32,560 | Crysta ₹35,248 | Tempo ₹40,626 — https://kalidasstravels.in/services/sabarimala-trip/
-- Chennai to Rameswaram & Dhanushkodi (2-Day, 1,118 km): Sedan ₹18,102 | Ertiga ₹21,856 | Innova ₹25,210 | Crysta ₹27,446 | Tempo ₹30,912 — https://kalidasstravels.in/services/rameswaram-2-days/
-- Chennai to Madurai Meenakshi Tour (2-Day, 924 km): Sedan ₹15,256 | Ertiga ₹18,428 | Innova ₹21,200 | Crysta ₹23,048 | Tempo ₹26,046 — https://kalidasstravels.in/services/madurai-meenakshi-temple-tour/
-- Chennai to Vellore Golden Temple (1-Day, 280 km): Sedan ₹4,575 | Ertiga ₹5,615 | Innova ₹6,455 | Crysta ₹7,015 | Tempo ₹8,380 — https://kalidasstravels.in/services/vellore-golden-temple/
-- Chennai to Chidambaram & Pichavaram (1-Day, 458 km): Sedan ₹7,372 | Ertiga ₹8,946 | Innova ₹10,320 | Crysta ₹11,236 | Tempo ₹12,547 — https://kalidasstravels.in/services/chidambaram-temple-trip/
+- Chennai to Tirupati Balaji Darshan (1-Day, 270 km): Sedan ₹4,795 | Ertiga ₹6,285 | Innova ₹8,145 | Crysta ₹8,685 | Tempo ₹11,245 — https://kalidasstravels.in/services/tirupati-package/
+- Chennai to Kanchipuram Temple Tour (1-Day, 250 km): Sedan ₹4,075 | Ertiga ₹5,025 | Innova ₹5,775 | Crysta ₹6,275 | Tempo ₹8,075 — https://kalidasstravels.in/services/kanchipuram-temple-trip/
+- Chennai to Thiruvannamalai Girivalam (1-Day, 390 km): Sedan ₹6,280 | Ertiga ₹7,650 | Innova ₹8,820 | Crysta ₹9,600 | Tempo ₹10,480 — https://kalidasstravels.in/services/thiruvannamalai-girivalam-trip/
+- Kumbakonam 9 Navagraha Temples (2-Day, 620 km): Sedan ₹10,420 | Ertiga ₹12,680 | Innova ₹14,540 | Crysta ₹15,780 | Tempo ₹17,220 — https://kalidasstravels.in/services/navagraha-tour/
+- Chennai to Sabarimala Yatra (3-Day, 1,344 km): Sedan ₹22,651 | Ertiga ₹28,388 | Innova ₹33,170 | Crysta ₹35,858 | Tempo ₹40,646 — https://kalidasstravels.in/services/sabarimala-trip/
+- Chennai to Rameswaram & Dhanushkodi (2-Day, 1,118 km): Sedan ₹18,182 | Ertiga ₹21,936 | Innova ₹25,290 | Crysta ₹27,526 | Tempo ₹29,962 — https://kalidasstravels.in/services/rameswaram-2-days/
+- Chennai to Madurai Meenakshi Tour (2-Day, 924 km): Sedan ₹15,476 | Ertiga ₹18,648 | Innova ₹21,420 | Crysta ₹23,268 | Tempo ₹25,316 — https://kalidasstravels.in/services/madurai-meenakshi-temple-tour/
+- Chennai to Vellore Golden Temple (1-Day, 280 km): Sedan ₹4,565 | Ertiga ₹5,605 | Innova ₹6,445 | Crysta ₹7,005 | Tempo ₹8,145 — https://kalidasstravels.in/services/vellore-golden-temple/
+- Chennai to Chidambaram & Pichavaram (1-Day, 458 km): Sedan ₹7,442 | Ertiga ₹9,016 | Innova ₹10,390 | Crysta ₹11,306 | Tempo ₹12,322 — https://kalidasstravels.in/services/chidambaram-temple-trip/
 
 Popular Outstation Routes:
-- Chennai to Pondicherry (1-Day, 320 km): Sedan ₹5,685 | Ertiga ₹7,265 | Innova ₹8,325 | Crysta ₹8,965 | Tempo ₹10,045 — https://kalidasstravels.in/services/pondicherry-one-day-trip/
-- Chennai to Mahabalipuram & ECR (1-Day, 250 km): Sedan ₹4,075 | Ertiga ₹5,025 | Innova ₹5,775 | Crysta ₹6,275 | Tempo ₹8,255 — https://kalidasstravels.in/services/mahabalipuram-ecr-temple-route/
-- Chennai to Bangalore (One-Way from ₹5,500; 2-Day RT Sedan ₹11,925) — https://kalidasstravels.in/services/chennai-to-bangalore-taxi/
+- Chennai to Pondicherry (1-Day, 320 km): Sedan ₹5,685 | Ertiga ₹7,265 | Innova ₹8,325 | Crysta ₹8,965 | Tempo ₹9,835 — https://kalidasstravels.in/services/pondicherry-one-day-trip/
+- Chennai to Mahabalipuram & ECR (1-Day, 250 km): Sedan ₹4,075 | Ertiga ₹5,025 | Innova ₹5,775 | Crysta ₹6,275 | Tempo ₹8,075 — https://kalidasstravels.in/services/mahabalipuram-ecr-temple-route/
+- Chennai to Bangalore (One-Way from ₹5,500; 2-Day RT Sedan ₹11,915) — https://kalidasstravels.in/services/chennai-to-bangalore-taxi/
 - Chennai to Ooty (3-Day, 1,106 km): Sedan ₹18,744 — https://kalidasstravels.in/services/chennai-to-ooty-taxi/
-- Chennai to Kodaikanal (3-Day, 1,040 km): Sedan ₹17,790 — https://kalidasstravels.in/services/chennai-to-kodaikanal-taxi/
-- Chennai to Mysore (3-Day, 960 km): Sedan ₹17,297 — https://kalidasstravels.in/services/chennai-to-mysore-taxi/
+- Chennai to Kodaikanal (3-Day, 1,040 km): Sedan ₹17,800 — https://kalidasstravels.in/services/chennai-to-kodaikanal-taxi/
+- Chennai to Mysore (3-Day, 960 km): Sedan ₹17,287 — https://kalidasstravels.in/services/chennai-to-mysore-taxi/
 ```

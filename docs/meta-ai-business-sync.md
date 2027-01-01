@@ -44,7 +44,7 @@ Always reply warmly, concisely, and clearly in plain everyday English (use "Sir"
 - Toyota Innova Hycross (6+1 Captain Seats): ₹24/km RT | ₹27/km OW (min 130 km OW) | Min 250 km/day RT | ₹800/day bata
 - 12-Seater Force Tempo Traveller: ₹24/km RT (Round Trip ONLY) | Min 300 km/day | ₹800/day bata
 - 14-Seater Force Tempo Traveller: ₹25/km RT (Round Trip ONLY) | Min 300 km/day | ₹800/day bata
-- 17-Seater Force Tempo Traveller: ₹26/km RT (Round Trip ONLY) | Min 300 km/day | ₹800/day bata
+- 17-Seater Force Tempo Traveller: ₹26/km RT (Round Trip ONLY) | Min 300 km/day | ₹900/day bata
 - 20-Seater Grand Tempo Traveller: ₹30/km RT (Round Trip ONLY) | Min 300 km/day | ₹900/day bata
 - 26-Seater Mini Bus: ₹36/km RT (Round Trip ONLY) | Min 350 km/day | ₹1,000/day bata
 - Force Urbania VIP (16+1): ₹38/km RT (Round Trip ONLY) | Min 300 km/day | ₹1,100/day bata
@@ -92,7 +92,7 @@ Configure these 4 Icebreakers in **Meta Business Suite → Messaging → Automat
 2. **Tempo Traveller & Group Tour Rates**
    - Reply: `"We offer 12S, 14S, 17S, 20S AC Tempo Travellers (from ₹24/km), Force Urbania VIP (₹38/km) & 26S Mini Bus (₹36/km) for Round Trips. Share your destination, dates & group size for an exact itemized quote!"`
 3. **1-Day Temple Tour Packages (Tolls Included)**
-   - Reply: `"Our 1-Day Temple Tours include verified FASTag tolls & state permits upfront (Tirupati from ₹4,835 | Kanchipuram ₹4,075 | Thiruvannamalai ₹6,280 | Vellore ₹4,575) with vegetarian Satvik drivers. Which temple & date are you planning?"`
+   - Reply: `"Our 1-Day Temple Tours include verified FASTag tolls & state permits upfront (Tirupati from ₹4,795 | Kanchipuram ₹4,075 | Thiruvannamalai ₹6,280 | Vellore ₹4,565) with vegetarian Satvik drivers. Which temple & date are you planning?"`
 4. **Booking Advance & Payment Options**
    - Reply: `"Reserve any car with ₹500 advance (₹1,000 for Tempo Traveller/Urbania) via UPI (saravn.appu@okhdfcbank) — 100% deducted from your bill & fully refundable up to 6 hrs before pickup. UPI/Cash (0% fee) or Razorpay Card EMI / Pay Later accepted."`
 

@@ -8,12 +8,33 @@ import {
   Car,
   MapPin,
   Gauge,
-  Send
+  Send,
+  MessageCircle
 } from 'lucide-react';
 import { formatShortDate } from '../../utils/adminBookingHelper.js';
 
 function sanitizeNumericText(raw, maxLen = 6) {
   return String(raw ?? '').replace(/[^\d]/g, '').slice(0, maxLen);
+}
+
+function formatNowIST() {
+  try {
+    const now = new Date();
+    const d = now.toLocaleDateString('en-GB', {
+      timeZone: 'Asia/Kolkata',
+      day: '2-digit',
+      month: 'short'
+    });
+    const t = now.toLocaleTimeString('en-US', {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
+    });
+    return `${d}, ${t}`;
+  } catch (_) {
+    return '';
+  }
 }
 
 export default function DriverCloseTrip() {
@@ -114,6 +135,7 @@ export default function DriverCloseTrip() {
 
     setSubmitting(true);
     try {
+      const autoCloseDt = closeDateTime.trim() || formatNowIST();
       const res = await fetch('/api/driver-close', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -123,7 +145,7 @@ export default function DriverCloseTrip() {
           startKm: startKmNum,
           closeKm: closeKmNum,
           startDateTime: startDateTime.trim(),
-          closeDateTime: closeDateTime.trim(),
+          closeDateTime: autoCloseDt,
           tollCharges: Number(tollCharges) || 0,
           permitCharges: Number(permitCharges) || 0,
           parkingCharges: Number(parkingCharges) || 0,
@@ -163,7 +185,7 @@ export default function DriverCloseTrip() {
         <div className="max-w-md mx-auto flex items-center justify-between gap-3">
           <div>
             <p className="text-xs font-extrabold tracking-wide uppercase">Kalidass Travels</p>
-            <p className="text-[11px] text-slate-400">Driver Reading Submit / மீட்டர் பதிவு</p>
+            <p className="text-[11px] text-slate-400">Driver Reading Submit</p>
           </div>
           <a
             href="tel:+918939539211"
@@ -324,13 +346,23 @@ export default function DriverCloseTrip() {
                   )}
                 </div>
 
+                <a
+                  href={`https://wa.me/918939539211?text=${encodeURIComponent(`#${trip.id} ODO & Slip Photos`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full min-h-[48px] px-4 py-2.5 bg-emerald-700 hover:bg-emerald-600 text-white rounded-xl text-xs font-extrabold flex items-center justify-center gap-2"
+                >
+                  <MessageCircle className="w-4 h-4 shrink-0" />
+                  <span>Send ODO Photo on WhatsApp</span>
+                </a>
+
                 {!isClosedByOffice ? (
                   <button
                     type="button"
                     onClick={() => setEditingAgain(true)}
                     className="w-full min-h-[46px] px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-xl text-xs font-bold"
                   >
-                    Edit / Update Reading
+                    Change Numbers
                   </button>
                 ) : (
                   <div className="flex items-center gap-2 text-xs text-slate-500">
@@ -340,14 +372,14 @@ export default function DriverCloseTrip() {
                 )}
               </section>
             ) : (
-              /* Dead-Simple 1-Screen Driver Reading Submit Form (English + Tamil) */
+              /* Pure Number-Pad Driver Form — Only Start Km, Close Km, Toll, Parking, Permit */
               <form onSubmit={handleSubmit} className="space-y-3.5">
-                <section className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+                <section className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <Gauge className="w-4 h-4 text-slate-700" />
                       <h2 className="text-sm font-extrabold text-slate-900">
-                        Odometer &amp; Time / மீட்டர் &amp; நேரம்
+                        Meter Reading
                       </h2>
                     </div>
                     {totalKm > 0 && (
@@ -357,10 +389,9 @@ export default function DriverCloseTrip() {
                     )}
                   </div>
 
-                  {/* Separate Line Inputs */}
                   <div>
                     <label htmlFor="dc-start-km" className="block text-xs font-bold text-slate-700 mb-1">
-                      Start Km / ஆரம்ப கி.மீ
+                      Start Km
                     </label>
                     <input
                       id="dc-start-km"
@@ -369,16 +400,16 @@ export default function DriverCloseTrip() {
                       inputMode="numeric"
                       pattern="[0-9]*"
                       enterKeyHint="next"
-                      placeholder="e.g. 377299"
+                      placeholder="0"
                       value={startKm}
                       onChange={(e) => setStartKm(sanitizeNumericText(e.target.value, 7))}
-                      className="w-full min-h-[48px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-base font-mono font-bold text-slate-900"
+                      className="w-full min-h-[52px] px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-lg font-mono font-bold text-slate-900"
                     />
                   </div>
 
                   <div>
                     <label htmlFor="dc-close-km" className="block text-xs font-bold text-slate-700 mb-1">
-                      Close Km / முடிவு கி.மீ
+                      Close Km
                     </label>
                     <input
                       id="dc-close-km"
@@ -387,49 +418,17 @@ export default function DriverCloseTrip() {
                       inputMode="numeric"
                       pattern="[0-9]*"
                       enterKeyHint="next"
-                      placeholder="e.g. 378331"
+                      placeholder="0"
                       value={closeKm}
                       onChange={(e) => setCloseKm(sanitizeNumericText(e.target.value, 7))}
-                      className="w-full min-h-[48px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-base font-mono font-bold text-slate-900"
+                      className="w-full min-h-[52px] px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-lg font-mono font-bold text-slate-900"
                     />
                   </div>
 
-                  <div>
-                    <label htmlFor="dc-start-time" className="block text-xs font-bold text-slate-700 mb-1">
-                      Start Time / ஆரம்ப நேரம்
-                    </label>
-                    <input
-                      id="dc-start-time"
-                      name="startDateTime"
-                      type="text"
-                      enterKeyHint="next"
-                      placeholder="e.g. 26 Dec, 05:30 AM"
-                      value={startDateTime}
-                      onChange={(e) => setStartDateTime(e.target.value)}
-                      className="w-full min-h-[48px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-base text-slate-900"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="dc-close-time" className="block text-xs font-bold text-slate-700 mb-1">
-                      Close Time / முடிவு நேரம்
-                    </label>
-                    <input
-                      id="dc-close-time"
-                      name="closeDateTime"
-                      type="text"
-                      enterKeyHint="next"
-                      placeholder="e.g. 28 Dec, 05:30 PM"
-                      value={closeDateTime}
-                      onChange={(e) => setCloseDateTime(e.target.value)}
-                      className="w-full min-h-[48px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-base text-slate-900"
-                    />
-                  </div>
-
-                  <div className="pt-2 border-t border-slate-100 space-y-3">
+                  <div className="pt-3 border-t border-slate-100 grid grid-cols-3 gap-2.5">
                     <div>
                       <label htmlFor="dc-toll" className="block text-xs font-bold text-slate-700 mb-1">
-                        Toll (₹) / டோல்
+                        Toll (₹)
                       </label>
                       <input
                         id="dc-toll"
@@ -441,31 +440,13 @@ export default function DriverCloseTrip() {
                         placeholder="0"
                         value={tollCharges}
                         onChange={(e) => setTollCharges(sanitizeNumericText(e.target.value))}
-                        className="w-full min-h-[48px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-base font-mono font-bold text-slate-900"
-                      />
-                    </div>
-
-                    <div>
-                      <label htmlFor="dc-permit" className="block text-xs font-bold text-slate-700 mb-1">
-                        Permit (₹) / பெர்மிட்
-                      </label>
-                      <input
-                        id="dc-permit"
-                        name="permitCharges"
-                        type="text"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        enterKeyHint="next"
-                        placeholder="0"
-                        value={permitCharges}
-                        onChange={(e) => setPermitCharges(sanitizeNumericText(e.target.value))}
-                        className="w-full min-h-[48px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-base font-mono font-bold text-slate-900"
+                        className="w-full min-h-[50px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-base font-mono font-bold text-slate-900"
                       />
                     </div>
 
                     <div>
                       <label htmlFor="dc-parking" className="block text-xs font-bold text-slate-700 mb-1">
-                        Parking (₹) / பார்க்கிங்
+                        Parking (₹)
                       </label>
                       <input
                         id="dc-parking"
@@ -477,32 +458,29 @@ export default function DriverCloseTrip() {
                         placeholder="0"
                         value={parkingCharges}
                         onChange={(e) => setParkingCharges(sanitizeNumericText(e.target.value))}
-                        className="w-full min-h-[48px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-base font-mono font-bold text-slate-900"
+                        className="w-full min-h-[50px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-base font-mono font-bold text-slate-900"
                       />
                     </div>
 
                     <div>
-                      <label htmlFor="dc-note" className="block text-xs font-bold text-slate-700 mb-1">
-                        Note (Optional) / குறிப்பு
+                      <label htmlFor="dc-permit" className="block text-xs font-bold text-slate-700 mb-1">
+                        Permit (₹)
                       </label>
                       <input
-                        id="dc-note"
-                        name="extraChargesNote"
+                        id="dc-permit"
+                        name="permitCharges"
                         type="text"
-                        maxLength={240}
+                        inputMode="numeric"
+                        pattern="[0-9]*"
                         enterKeyHint="done"
-                        placeholder="e.g. temple parking, waiting"
-                        value={extraChargesNote}
-                        onChange={(e) => setExtraChargesNote(e.target.value)}
-                        className="w-full min-h-[48px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-base text-slate-900"
+                        placeholder="0"
+                        value={permitCharges}
+                        onChange={(e) => setPermitCharges(sanitizeNumericText(e.target.value))}
+                        className="w-full min-h-[50px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-base font-mono font-bold text-slate-900"
                       />
                     </div>
                   </div>
                 </section>
-
-                <p className="text-xs text-slate-600 text-center px-2">
-                  Send Start &amp; Close ODO photos + slips on WhatsApp to Office (+91 89395 39211).
-                </p>
 
                 {submitError && (
                   <div
@@ -518,17 +496,17 @@ export default function DriverCloseTrip() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full min-h-[54px] px-5 py-3 bg-emerald-700 hover:bg-emerald-600 disabled:opacity-60 text-white rounded-2xl text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm"
+                  className="w-full min-h-[54px] px-5 py-3 bg-emerald-700 hover:bg-emerald-600 disabled:opacity-60 text-white rounded-2xl text-base font-extrabold flex items-center justify-center gap-2 shadow-sm"
                 >
                   {submitting ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Sending to Office...</span>
+                      <span>Sending...</span>
                     </>
                   ) : (
                     <>
                       <Send className="w-4 h-4" />
-                      <span>Send to Office / அலுவலகத்திற்கு அனுப்புக</span>
+                      <span>Submit Reading</span>
                     </>
                   )}
                 </button>

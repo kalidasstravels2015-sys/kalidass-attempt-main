@@ -415,7 +415,7 @@ if (fs.existsSync(csvPath)) {
         const vehLabel = fields[2].split('–').pop().trim();
         const tollHill = est.includedToll + (est.hillCharge || 0);
         fields[3] = fields[3].replace(
-          /Official Tariff Breakdown:[^.]+\./,
+          /Official Tariff Breakdown:[\s\S]*?(?=\s*2-Day Chennai to Yelagiri Hills)/,
           `Official Tariff Breakdown: Vehicle: ${vehLabel} • Rate/km: ₹${est.ratePerKm}/km • Driver Bata (2 Days): ${fmt(est.driverBata)} • Est. Toll & Hill Fee: ${fmt(tollHill)} • Total Cost: ${fmt(est.totalFare)} (${est.billedKm} km, est. tolls & bata inc.).`
         );
         fields[3] = withEmiTag(fields[3]);
@@ -550,9 +550,9 @@ if (fs.existsSync(csvPath)) {
         vName === 'Maruti Ertiga' ? 17 : 14;
       fields[2] = fields[2].replace(/₹\d+\/km Outstation/i, `₹${rtRate}/km Outstation`);
       fields[3] = fields[3]
-        .replace(/Fixed Medavakkam to Chennai Airport Fare ₹[\d,]+(?:\s*\([^)]*\))?/i, `Fixed Medavakkam to Chennai Airport Fare ${fmt(res.totalFare)} (incl. AAI Airport Parking / FASTag est., settled at actuals)`)
+        .replace(/Fixed Medavakkam to Chennai Airport Fare ₹[\d,]+(?:\s*\([^)]*\))*/i, `Fixed Medavakkam to Chennai Airport Fare ${fmt(res.totalFare)} (incl. AAI Airport Parking / FASTag est., settled at actuals)`)
         .replace(/Outstation Round Trip ₹\d+\/km/i, `Outstation Round Trip ₹${rtRate}/km`)
-        .replace(/Airport (?:drops|transfers) from ₹[\d,]+(?:\s*\([^)]*\))?/i, `Airport transfers from ${fmt(sedanRes.totalFare)} (incl. ₹220 est. AAI Airport Parking / FASTag; ₹0 parking on drops)`);
+        .replace(/Airport (?:drops|transfers) from ₹[\d,]+(?:\s*\([^)]*\))*/i, `Airport transfers from ${fmt(sedanRes.totalFare)} (incl. ₹220 est. AAI Airport Parking / FASTag; ₹0 parking on drops)`);
       fields[7] = `${res.totalFare}.00 INR`;
       airportCatalogUpdated++;
       return serializeCsvLine(fields);
@@ -626,7 +626,7 @@ if (fs.existsSync(csvPath)) {
           tariffConfig,
         });
         fields[3] = fields[3]
-          .replace(/(?:Fixed (?:One-Way )?Drop|All-Inclusive Airport Transfer) Fare: ₹[\d,]+(?:\s*\([^)]*\))?/i, `All-Inclusive Airport Transfer Fare: ${fmt(res.totalFare)} (incl. AAI Airport Parking / FASTag est., settled at actuals)`)
+          .replace(/(?:Fixed (?:One-Way )?Drop|All-Inclusive Airport Transfer) Fare: ₹[\d,]+(?:\s*\([^)]*\))*/i, `All-Inclusive Airport Transfer Fare: ${fmt(res.totalFare)} (incl. AAI Airport Parking / FASTag est., settled at actuals)`)
           .replace(/Flat Fare: ₹[\d,]+/i, `All-Inclusive Airport Transfer Fare: ${fmt(res.totalFare)}`);
         fields[7] = `${res.totalFare}.00 INR`;
         airportCatalogUpdated++;
