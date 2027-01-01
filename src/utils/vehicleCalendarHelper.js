@@ -676,3 +676,100 @@ export function suggestNextStartTime(closingTrip, bufferMinutes = DEFAULT_TURNAR
   const roundedMs = Math.ceil(nextMs / (30 * 60 * 1000)) * (30 * 60 * 1000);
   return formatTimeIST(roundedMs);
 }
+
+const GENERIC_VEHICLE_RE = /^(cab|car|taxi|any|tbd|vehicle|auto)$/i;
+const EXPLICIT_SEDAN_RE = /\b(sedan|dzire|etios|aura|xcent|amaze|tigor|zest|ciaz|verna|city|sunny|4\+1|4-?seater)\b/i;
+
+/**
+ * Extract large-vehicle seating capacity (8–60 seats) from a vehicle string
+ * such as "12 seater tempo", "Tempo Traveller 12-Seater", "12S Tempo", "17+1", or "Tempo 12".
+ */
+export function extractVehicleSeatCount(raw = '', { allowBareAfterType = true } = {}) {
+  const low = String(raw || '').toLowerCase();
+  if (!low) return 0;
+  const explicit = low.match(/\b(\d{1,2})\s*(?:[-–]?\s*seater\b|s\b|\+\s*1\b)/);
+  if (explicit) {
+    const n = Number(explicit[1]);
+    if (n >= 8 && n <= 60) return n;
+  }
+  if (allowBareAfterType) {
+    const afterType = low.match(/\b(?:tempo|traveller|traveler|urbania|mini\s*bus|minibus|coach|bus)\s*[-–:#]?\s*(\d{1,2})\b/);
+    if (afterType) {
+      const n = Number(afterType[1]);
+      if (n >= 8 && n <= 60) return n;
+    }
+  }
+  return 0;
+}
+
+/**
+ * Resolve a fleet record's canonical vehicle category, prioritizing its actual
+ * vehicle model string over a potentially stale saved `category` field.
+ */
+export function resolveFleetVehicleCategory(vehicle = '', savedCategory = '') {
+  const v = String(vehicle || '').trim();
+  const c = String(savedCategory || '').trim();
+  if (v && !GENERIC_VEHICLE_RE.test(v)) {
+    const fromVehicle = normalizeVehicleCategory(v);
+    if (fromVehicle !== 'Sedan' || EXPLICIT_SEDAN_RE.test(v)) {
+      return fromVehicle;
+    }
+  }
+  if (c && !GENERIC_VEHICLE_RE.test(c)) {
+    return normalizeVehicleCategory(c);
+  }
+  return v ? normalizeVehicleCategory(v) : '';
+}
+
+/**
+ * Determine the default AssignDriverModal filter chip and optional strict sub-model /
+ * seat-count constraints for a given trip (e.g. Crysta → only Crysta, 12S Tempo → only 12S Tempo).
+ */
+export function resolveTripVehicleFilter(trip) {
+  if (!trip) return { filterId: 'ALL', strictModelKeyword: '', strictSeatCount: 0 };
+  if (trip.tripCategory === TRIP_CATEGORY.ACTING_DRIVER) {
+    return { filterId: 'ACTING', strictModelKeyword: '', strictSeatCount: 0 };
+  }
+  const raw = String(trip.vehicle || '').trim();
+  if (!raw || GENERIC_VEHICLE_RE.test(raw)) {
+    return { filterId: 'ALL', strictModelKeyword: '', strictSeatCount: 0 };
+  }
+  const cat = normalizeVehicleCategory(raw);
+  if (cat === 'Acting Driver') {
+    return { filterId: 'ACTING', strictModelKeyword: '', strictSeatCount: 0 };
+  }
+  const low = raw.toLowerCase();
+  let strictModelKeyword = '';
+  if (low.includes('crysta')) {
+    strictModelKeyword = 'crysta';
+  } else if (low.includes('hycross')) {
+    strictModelKeyword = 'hycross';
+  } else if (low.includes('urbania')) {
+    strictModelKeyword = 'urbania';
+  }
+  const strictSeatCount = cat === 'Tempo Traveller' ? extractVehicleSeatCount(raw) : 0;
+  return { filterId: cat, strictModelKeyword, strictSeatCount };
+}
+
+/**
+ * Check whether a unified fleet item matches the currently active filter chip
+ * and optional strict model keyword / seat count.
+ */
+export function matchesFleetFilter(item, activeFilter, strictModelKeyword = '', strictSeatCount = 0) {
+  if (!item) return false;
+  if (activeFilter === 'ALL') return true;
+  if (activeFilter === 'COMPANY') return item.kind === 'company';
+  if (activeFilter === 'ACTING') return false;
+  if (item.category !== activeFilter) return false;
+  if (strictModelKeyword) {
+    const hay = `${item.vehicle || ''} ${item.name || ''}`.toLowerCase();
+    if (!hay.includes(strictModelKeyword)) return false;
+  }
+  if (strictSeatCount > 0) {
+    const itemSeats =
+      extractVehicleSeatCount(item.vehicle || '', { allowBareAfterType: true }) ||
+      extractVehicleSeatCount(item.name || '', { allowBareAfterType: false });
+    if (itemSeats !== strictSeatCount) return false;
+  }
+  return true;
+}

@@ -1417,36 +1417,36 @@ export default function CleanOperationsDesk() {
         </div>
       )}
 
-      {/* Material Design 3 Top App Bar (64dp height, 48dp icon buttons, calm neutral tone) */}
-      <header className="sticky top-0 z-30 bg-[var(--md-sys-color-surface-container)]/95 backdrop-blur-md text-[var(--md-sys-color-on-surface)] px-2 sm:px-5 py-2 border-b border-[var(--md-sys-color-outline-variant)] transition-colors">
-        <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-2 min-h-[48px]">
-          <div className="flex items-center gap-1.5 min-w-0">
+      {/* Material Design 3 Compact Top App Bar (52dp height, calm neutral tone) */}
+      <header className="sticky top-0 z-30 bg-[var(--md-sys-color-surface-container)]/95 backdrop-blur-md text-[var(--md-sys-color-on-surface)] px-2 sm:px-4 py-1.5 border-b border-[var(--md-sys-color-outline-variant)] transition-colors">
+        <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-1.5 min-h-[40px]">
+          <div className="flex items-center gap-1 min-w-0">
             {isSubScreen ? (
               <button
                 type="button"
                 onClick={() => setActiveTab('settings')}
-                className="min-h-[48px] min-w-[48px] rounded-full hover:bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)] flex items-center justify-center shrink-0 transition"
+                className="h-9 w-9 rounded-full hover:bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)] flex items-center justify-center shrink-0 transition"
                 aria-label="Back to More"
               >
-                <ArrowLeft className="w-5 h-5" />
+                <ArrowLeft className="w-[18px] h-[18px]" />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => setShowMobileDrawer(true)}
-                className="md:hidden min-h-[48px] min-w-[48px] rounded-full hover:bg-[var(--md-sys-color-surface-container-high)] flex items-center justify-center shrink-0 transition"
+                className="md:hidden h-9 w-9 rounded-full hover:bg-[var(--md-sys-color-surface-container-high)] flex items-center justify-center shrink-0 transition"
                 aria-label="Open menu"
               >
-                <Menu className="w-6 h-6 text-[var(--md-sys-color-on-surface)]" />
+                <Menu className="w-5 h-5 text-[var(--md-sys-color-on-surface)]" />
               </button>
             )}
-            <span className="font-semibold text-base sm:text-lg tracking-tight text-[var(--md-sys-color-on-surface)] truncate pl-1">
+            <span className="font-semibold text-[15px] sm:text-base tracking-tight text-[var(--md-sys-color-on-surface)] truncate pl-0.5">
               {activeScreenTitle}
             </span>
             <button
               type="button"
               onClick={() => syncFromSheet()}
-              className="flex items-center gap-1.5 min-h-[32px] px-2.5 rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] shrink-0 transition ml-1"
+              className="flex items-center gap-1 h-7 px-2 rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] shrink-0 transition ml-1"
               title="Tap to sync with Supabase"
             >
               <span
@@ -1474,16 +1474,16 @@ export default function CleanOperationsDesk() {
             <button
               type="button"
               onClick={cycleTheme}
-              className="min-h-[48px] min-w-[48px] sm:px-3.5 rounded-full hover:bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] flex items-center justify-center gap-2 text-xs font-medium transition"
+              className="h-9 w-9 sm:w-auto sm:px-3 rounded-full hover:bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] flex items-center justify-center gap-1.5 text-xs font-medium transition"
               title={`Theme: ${themePref === 'system' ? 'System (Auto)' : themePref === 'dark' ? 'Dark' : 'Light'} — tap to switch`}
               aria-label={`Switch theme (current: ${themePref})`}
             >
               {themePref === 'system' ? (
-                <Monitor className="w-5 h-5" />
+                <Monitor className="w-[18px] h-[18px]" />
               ) : themePref === 'dark' ? (
-                <Moon className="w-5 h-5" />
+                <Moon className="w-[18px] h-[18px]" />
               ) : (
-                <Sun className="w-5 h-5" />
+                <Sun className="w-[18px] h-[18px]" />
               )}
               <span className="hidden sm:inline capitalize">{themePref}</span>
             </button>
@@ -1495,11 +1495,11 @@ export default function CleanOperationsDesk() {
                   setVoiceAutoStart(true);
                   setShowVoiceModal(true);
                 }}
-                className="min-h-[44px] min-w-[44px] sm:px-4 rounded-full bg-[var(--md-sys-color-primary)] hover:brightness-105 text-[var(--md-sys-color-on-primary)] flex items-center justify-center gap-2 text-sm font-semibold transition active:scale-95"
+                className="h-9 w-9 sm:w-auto sm:px-3.5 rounded-full bg-[var(--md-sys-color-primary)] hover:brightness-105 text-[var(--md-sys-color-on-primary)] flex items-center justify-center gap-1.5 text-xs font-semibold transition active:scale-95"
                 title="5-sec Voice Call Capture"
                 aria-label="5-second voice call capture"
               >
-                <Mic className="w-5 h-5 shrink-0" />
+                <Mic className="w-[18px] h-[18px] shrink-0" />
                 <span className="hidden sm:inline">Voice note</span>
               </button>
             )}
@@ -1511,30 +1511,30 @@ export default function CleanOperationsDesk() {
                   setShowSearchBar((v) => !v);
                   if (showSearchBar) setSearchQuery('');
                 }}
-                className={`min-h-[48px] min-w-[48px] rounded-full flex items-center justify-center transition ${
+                className={`h-9 w-9 rounded-full flex items-center justify-center transition ${
                   showSearchBar || searchQuery
                     ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
                     : 'hover:bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-surface)]'
                 }`}
                 aria-label="Search trips"
               >
-                {showSearchBar ? <X className="w-5 h-5" /> : <Search className="w-5 h-5" />}
+                {showSearchBar ? <X className="w-[18px] h-[18px]" /> : <Search className="w-[18px] h-[18px]" />}
               </button>
             )}
 
             <button
               type="button"
               onClick={() => setShowPasteModal(true)}
-              className="hidden sm:flex min-h-[44px] px-5 rounded-full bg-[var(--md-sys-color-primary-container)] hover:brightness-105 text-[var(--md-sys-color-on-primary-container)] text-sm font-semibold items-center gap-2 transition ml-1"
+              className="hidden sm:flex h-9 px-3.5 rounded-full bg-[var(--md-sys-color-primary-container)] hover:brightness-105 text-[var(--md-sys-color-on-primary-container)] text-xs font-semibold items-center gap-1.5 transition ml-0.5"
             >
-              <ClipboardPaste className="w-4 h-4" />
+              <ClipboardPaste className="w-3.5 h-3.5" />
               <span>Paste quote</span>
             </button>
           </div>
         </div>
 
-        {/* Desktop M3 Navigation Pills (calm tonal surfaces, zero loud badges) */}
-        <div className="hidden md:flex max-w-[1440px] mx-auto mt-1.5 gap-1.5 pb-0.5">
+        {/* Desktop M3 Compact Navigation Pills (32dp height) */}
+        <div className="hidden md:flex max-w-[1440px] mx-auto mt-1 gap-1 pb-0.5">
           {[
             { id: 'dispatch', label: 'Trips', icon: LayoutGrid, badge: tripsBySegment.action.length },
             { id: 'quotes', label: 'Quote', icon: Calculator, badge: 0 },
@@ -1550,16 +1550,16 @@ export default function CleanOperationsDesk() {
                 key={nav.id}
                 type="button"
                 onClick={() => setActiveTab(nav.id)}
-                className={`min-h-[40px] px-4 rounded-full text-sm font-medium flex items-center gap-2 transition ${
+                className={`h-8 px-3 rounded-full text-xs font-medium flex items-center gap-1.5 transition ${
                   active
                     ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
                     : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)] hover:text-[var(--md-sys-color-on-surface)]'
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-3.5 h-3.5" />
                 <span>{nav.label}</span>
                 {nav.badge > 0 && (
-                  <span className="text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded-full bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)]">
+                  <span className="text-[10.5px] font-mono font-semibold px-1.5 py-0.2 rounded-full bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)]">
                     {nav.badge}
                   </span>
                 )}
@@ -1574,7 +1574,7 @@ export default function CleanOperationsDesk() {
         className={
           isCopilotFullscreen
             ? 'flex-1 min-h-0 w-full max-w-[1440px] mx-auto p-0 md:p-4 flex flex-col'
-            : 'max-w-[1440px] mx-auto p-3 sm:p-5 space-y-3'
+            : 'max-w-[1440px] mx-auto p-2.5 sm:p-4 space-y-2'
         }
       >
         {activeTab === 'calendar' && (
@@ -1679,9 +1679,9 @@ export default function CleanOperationsDesk() {
               </div>
             )}
 
-            {/* Material Design 3 Filter Chips (44dp+ fat-thumb height, leading checkmark, calm tonal state) */}
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+            {/* Material Design 3 Filter Chips (Official 32dp height, 8dp radius, leading checkmark) */}
+            <div className="flex items-center justify-between gap-1.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                 {[
                   { id: 'all', label: 'All' },
                   { id: 'today', label: 'Today' },
@@ -1693,13 +1693,13 @@ export default function CleanOperationsDesk() {
                       key={df.id}
                       type="button"
                       onClick={() => setDateFilter(df.id)}
-                      className={`min-h-[44px] px-4 rounded-xl text-sm font-medium whitespace-nowrap border flex items-center gap-1.5 transition ${
+                      className={`h-8 px-3 rounded-lg text-xs font-medium whitespace-nowrap border flex items-center gap-1 transition ${
                         selected
                           ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-transparent'
                           : 'bg-transparent text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)] hover:bg-[var(--md-sys-color-surface-container-high)]'
                       }`}
                     >
-                      {selected && <Check className="w-4 h-4 shrink-0" />}
+                      {selected && <Check className="w-3.5 h-3.5 shrink-0" />}
                       <span>{df.label}</span>
                     </button>
                   );
@@ -1709,7 +1709,7 @@ export default function CleanOperationsDesk() {
                 <button
                   type="button"
                   onClick={() => setHideClosed((v) => !v)}
-                  className={`md:hidden min-h-[44px] px-3.5 rounded-xl text-xs font-medium whitespace-nowrap border transition ${
+                  className={`md:hidden h-8 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap border transition ${
                     hideClosed
                       ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-transparent'
                       : 'bg-transparent text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)]'
@@ -1720,8 +1720,8 @@ export default function CleanOperationsDesk() {
               )}
             </div>
 
-            {/* Mobile Material Design 3 Connected 5-Pill Segmented Bar (48dp fat-thumb, accessible tablist) */}
-            <div className="md:hidden sticky top-[65px] z-20 bg-[var(--md-sys-color-surface)]/95 backdrop-blur-xs py-1.5">
+            {/* Mobile Material Design 3 Compact 5-Pill Segmented Button (36dp height, accessible tablist) */}
+            <div className="md:hidden sticky top-[52px] z-20 bg-[var(--md-sys-color-surface)]/95 backdrop-blur-xs py-1">
               <div
                 role="tablist"
                 aria-label="Trip stages"
@@ -1742,15 +1742,15 @@ export default function CleanOperationsDesk() {
                       tabIndex={selected ? 0 : -1}
                       onClick={() => selectTripsSegment(seg.id)}
                       onKeyDown={(e) => handleSegmentKeyDown(e, idx)}
-                      className={`relative flex-1 shrink-0 min-h-[48px] px-2 text-[12px] sm:text-[13px] font-semibold whitespace-nowrap flex items-center justify-center gap-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--md-sys-color-primary)] ${
+                      className={`relative flex-1 shrink-0 h-9 px-1.5 text-[11.5px] sm:text-xs font-semibold whitespace-nowrap flex items-center justify-center gap-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--md-sys-color-primary)] ${
                         selected
                           ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] forced-colors:after:content-[""] forced-colors:after:absolute forced-colors:after:inset-x-2 forced-colors:after:bottom-0 forced-colors:after:border-b-2 forced-colors:after:border-current'
                           : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)]'
                       }`}
                     >
-                      {selected && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+                      {selected && <Check className="w-3 h-3 shrink-0" aria-hidden="true" />}
                       <span>{seg.label}</span>
-                      <span className="text-[11px] font-mono opacity-80">{seg.count}</span>
+                      <span className="text-[10.5px] font-mono opacity-80">{seg.count}</span>
                     </button>
                   );
                 })}
@@ -1758,7 +1758,7 @@ export default function CleanOperationsDesk() {
             </div>
 
             {/* 5-Column Board on Desktop (xl), 2-col on Tablet (md), Single Segment on Mobile */}
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-2.5">
               {[
                 {
                   id: 'action',
@@ -1802,12 +1802,12 @@ export default function CleanOperationsDesk() {
                   <section
                     key={col.id}
                     aria-labelledby={`trips-col-title-${col.id}`}
-                    className={`${visibleOnMobile ? 'block' : 'hidden'} md:block space-y-3 min-w-0`}
+                    className={`${visibleOnMobile ? 'block' : 'hidden'} md:block space-y-2 min-w-0`}
                   >
                     <div
                       className={`${
                         isSearching ? 'flex' : 'hidden md:flex'
-                      } min-h-[46px] items-center justify-between gap-2 bg-[var(--md-sys-color-surface-container)] px-3.5 py-2 rounded-xl border border-[var(--md-sys-color-outline-variant)]`}
+                      } min-h-[38px] items-center justify-between gap-2 bg-[var(--md-sys-color-surface-container)] px-3 py-1.5 rounded-xl border border-[var(--md-sys-color-outline-variant)]`}
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <h2
@@ -1850,7 +1850,7 @@ export default function CleanOperationsDesk() {
                         {col.empty}
                       </div>
                     ) : (
-                      <div className="space-y-3">{col.list.map(renderTripCard)}</div>
+                      <div className="space-y-2">{col.list.map(renderTripCard)}</div>
                     )}
                   </section>
                 );
@@ -2584,28 +2584,28 @@ export default function CleanOperationsDesk() {
         </div>
       )}
 
-      {/* Material Design 3 Standard 56dp FAB (Morphs + to × cleanly in place; hidden on Quote & Sub-Screens like AI Co-Pilot so composer/CTAs stay unobstructed) */}
+      {/* Material Design 3 Compact 48dp FAB (Morphs + to × cleanly in place) */}
       {activeTab !== 'quotes' && !isSubScreen && (
       <button
         type="button"
         onClick={() => setShowFabMenu((v) => !v)}
-        className={`md:hidden fixed right-4 bottom-[96px] z-40 w-14 h-14 shadow-lg flex items-center justify-center transition-all duration-200 active:scale-95 ${
+        className={`md:hidden fixed right-3.5 bottom-[72px] z-40 w-12 h-12 shadow-lg flex items-center justify-center transition-all duration-200 active:scale-95 ${
           fabHiddenOnScroll && !showFabMenu
             ? 'translate-y-24 opacity-0 pointer-events-none'
             : 'translate-y-0 opacity-100'
         } ${
           showFabMenu
             ? 'rounded-full bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-outline-variant)]'
-            : 'rounded-2xl bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
+            : 'rounded-xl bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
         }`}
         aria-label={showFabMenu ? 'Close actions' : 'Add booking or paste quote'}
         aria-expanded={showFabMenu}
       >
-        {showFabMenu ? <X className="w-6 h-6" /> : <Plus className="w-6 h-6" />}
+        {showFabMenu ? <X className="w-5 h-5" /> : <Plus className="w-5 h-5" />}
       </button>
       )}
 
-      {/* Official Material Design 3 80dp Navigation Bar (4 primary tabs: Trips | Quote | Calendar | Fleet; hidden on full-screen AI Co-Pilot chat) */}
+      {/* Material Design 3 Compact 60dp Navigation Bar (4 primary tabs: Trips | Quote | Calendar | Fleet) */}
       {!isCopilotFullscreen && (
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--md-sys-color-surface-container)] border-t border-[var(--md-sys-color-outline-variant)] grid grid-cols-4 pb-safe">
         {[
@@ -2624,22 +2624,22 @@ export default function CleanOperationsDesk() {
                 setShowFabMenu(false);
                 setActiveTab(nav.id);
               }}
-              className={`min-h-[80px] flex flex-col items-center justify-center gap-1 text-xs font-medium transition ${
+              className={`min-h-[58px] py-1 flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition ${
                 active
                   ? 'text-[var(--md-sys-color-on-surface)]'
                   : 'text-[var(--md-sys-color-on-surface-variant)]'
               }`}
             >
               <span
-                className={`relative w-16 h-8 rounded-full flex items-center justify-center transition-colors ${
+                className={`relative w-14 h-7 rounded-full flex items-center justify-center transition-colors ${
                   active
                     ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
                     : ''
                 }`}
               >
-                <Icon className="w-[22px] h-[22px]" />
+                <Icon className="w-[19px] h-[19px]" />
                 {nav.badge > 0 && (
-                  <span className="absolute -top-0.5 right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-outline-variant)] text-[10px] font-mono font-semibold flex items-center justify-center">
+                  <span className="absolute -top-0.5 right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-outline-variant)] text-[9.5px] font-mono font-semibold flex items-center justify-center">
                     {nav.badge > 9 ? '9+' : nav.badge}
                   </span>
                 )}

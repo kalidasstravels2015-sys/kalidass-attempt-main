@@ -9,7 +9,10 @@ import {
   getUnassignedTripsForDate,
   buildVehicleRoster,
   buildDriverRoster,
-  suggestNextStartTime
+  suggestNextStartTime,
+  resolveFleetVehicleCategory,
+  resolveTripVehicleFilter,
+  matchesFleetFilter
 } from '../src/utils/vehicleCalendarHelper.js';
 import { encodeTripForSheet, decodeTripFromSheet } from '../src/utils/adminBookingHelper.js';
 
@@ -286,4 +289,62 @@ test('same-day trip closed early shortens its window to free the vehicle sooner'
   assert.equal(win.endIso, '2026-12-22');
   assert.equal(win.endTimeLabel, '02:00 PM');
   assert.equal(win.isEstimatedEnd, false);
+});
+
+test('resolveTripVehicleFilter + matchesFleetFilter shows only Crysta options for Crysta trips', () => {
+  const crystaTrip = { id: 'KT-501', vehicle: 'Innova Crysta AC', tripCategory: 'Outstation Round Trip' };
+  const filter = resolveTripVehicleFilter(crystaTrip);
+  assert.equal(filter.filterId, 'Innova Crysta');
+  assert.equal(filter.strictModelKeyword, 'crysta');
+
+  const fleet = [
+    { kind: 'company', vehicle: 'Innova Crysta', name: 'Own Crysta', category: resolveFleetVehicleCategory('Innova Crysta', 'Sedan') },
+    { kind: 'attached', vehicle: 'Innova Crysta', name: 'Suresh', category: resolveFleetVehicleCategory('Innova Crysta', 'Innova Crysta') },
+    { kind: 'attached', vehicle: 'Toyota Innova', name: 'Kumar', category: resolveFleetVehicleCategory('Toyota Innova', 'Innova Crysta') },
+    { kind: 'company', vehicle: 'Swift Dzire', name: 'Own Dzire', category: resolveFleetVehicleCategory('Swift Dzire', 'Sedan') },
+    { kind: 'attached', vehicle: 'Maruti Ertiga', name: 'Bala', category: resolveFleetVehicleCategory('Maruti Ertiga', 'SUV / Ertiga') },
+    { kind: 'attached', vehicle: 'Tempo Traveller 12-Seater', name: 'Murugan', category: resolveFleetVehicleCategory('Tempo Traveller 12-Seater', 'Tempo Traveller') }
+  ];
+
+  const matched = fleet.filter((item) => matchesFleetFilter(item, filter.filterId, filter.strictModelKeyword));
+  assert.equal(matched.length, 2);
+  assert.deepEqual(matched.map((m) => m.name), ['Own Crysta', 'Suresh']);
+
+  // Broadening to ALL shows every car again
+  const allMatched = fleet.filter((item) => matchesFleetFilter(item, 'ALL', ''));
+  assert.equal(allMatched.length, 6);
+});
+
+test('resolveTripVehicleFilter maps Ertiga, Sedan, Tempo, Urbania, Acting, and generic trips accurately', () => {
+  assert.deepEqual(resolveTripVehicleFilter({ vehicle: 'Maruti Ertiga' }), { filterId: 'SUV / Ertiga', strictModelKeyword: '', strictSeatCount: 0 });
+  assert.deepEqual(resolveTripVehicleFilter({ vehicle: 'Swift Dzire' }), { filterId: 'Sedan', strictModelKeyword: '', strictSeatCount: 0 });
+  assert.deepEqual(resolveTripVehicleFilter({ vehicle: 'Tempo Traveller 17-Seater' }), { filterId: 'Tempo Traveller', strictModelKeyword: '', strictSeatCount: 17 });
+  assert.deepEqual(resolveTripVehicleFilter({ vehicle: '12 seater tempo' }), { filterId: 'Tempo Traveller', strictModelKeyword: '', strictSeatCount: 12 });
+  assert.deepEqual(resolveTripVehicleFilter({ vehicle: 'Force Urbania 16-Seater' }), { filterId: 'Tempo Traveller', strictModelKeyword: 'urbania', strictSeatCount: 16 });
+  assert.deepEqual(resolveTripVehicleFilter({ vehicle: '', tripCategory: 'Acting Driver' }), { filterId: 'ACTING', strictModelKeyword: '', strictSeatCount: 0 });
+  assert.deepEqual(resolveTripVehicleFilter({ vehicle: 'Cab' }), { filterId: 'ALL', strictModelKeyword: '', strictSeatCount: 0 });
+  assert.deepEqual(resolveTripVehicleFilter({ vehicle: '' }), { filterId: 'ALL', strictModelKeyword: '', strictSeatCount: 0 });
+});
+
+test('12 seater tempo trip shows ONLY 12-seater tempo options and hides 14S/17S/Urbania/Mini Bus', () => {
+  const trip12S = { id: 'KT-502', vehicle: '12 seater tempo', tripCategory: 'Outstation Round Trip' };
+  const filter = resolveTripVehicleFilter(trip12S);
+  assert.equal(filter.filterId, 'Tempo Traveller');
+  assert.equal(filter.strictSeatCount, 12);
+
+  const fleet = [
+    { kind: 'company', vehicle: 'Tempo Traveller 12-Seater', name: 'Own 12S Tempo', category: resolveFleetVehicleCategory('Tempo Traveller 12-Seater', 'Tempo Traveller') },
+    { kind: 'attached', vehicle: '12S Tempo', name: 'Karthik', category: resolveFleetVehicleCategory('12S Tempo', 'Tempo Traveller') },
+    { kind: 'attached', vehicle: 'Tempo Traveller 14-Seater', name: 'Raja', category: resolveFleetVehicleCategory('Tempo Traveller 14-Seater', 'Tempo Traveller') },
+    { kind: 'company', vehicle: 'Tempo Traveller 17-Seater', name: 'Own 17S Tempo', category: resolveFleetVehicleCategory('Tempo Traveller 17-Seater', 'Tempo Traveller') },
+    { kind: 'attached', vehicle: 'Force Urbania 16-Seater', name: 'Vignesh', category: resolveFleetVehicleCategory('Force Urbania 16-Seater', 'Tempo Traveller') },
+    { kind: 'attached', vehicle: '25-Seater Mini Bus AC', name: 'Selvam', category: resolveFleetVehicleCategory('25-Seater Mini Bus AC', 'Tempo Traveller') },
+    { kind: 'attached', vehicle: 'Innova Crysta', name: 'Suresh', category: resolveFleetVehicleCategory('Innova Crysta', 'Innova Crysta') }
+  ];
+
+  const matched = fleet.filter((item) =>
+    matchesFleetFilter(item, filter.filterId, filter.strictModelKeyword, filter.strictSeatCount)
+  );
+  assert.equal(matched.length, 2);
+  assert.deepEqual(matched.map((m) => m.name), ['Own 12S Tempo', 'Karthik']);
 });

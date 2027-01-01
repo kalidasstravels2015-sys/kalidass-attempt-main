@@ -39,7 +39,11 @@ import {
   DEFAULT_TURNAROUND_BUFFER_MINS,
   formatGapLabel,
   getDriverMatchKey,
-  getVehicleMatchKey
+  getVehicleMatchKey,
+  extractVehicleSeatCount,
+  resolveFleetVehicleCategory,
+  resolveTripVehicleFilter,
+  matchesFleetFilter
 } from '../../../utils/vehicleCalendarHelper.js';
 import { TRIP_CATEGORY } from '../../../utils/tripSchema.js';
 import {
@@ -95,7 +99,11 @@ export default function AssignDriverModal({
   const [driverPhone, setDriverPhone] = useState('');
   const [vehicleNumber, setVehicleNumber] = useState('');
   const [officeFuelAdvance, setOfficeFuelAdvance] = useState('');
-  const [activeFilter, setActiveFilter] = useState('ALL'); // 'ALL' | 'COMPANY' | 'Sedan' | 'SUV / Ertiga' | 'Innova Crysta' | 'Tempo Traveller' | 'ACTING'
+  const [activeFilter, setActiveFilter] = useState(() => resolveTripVehicleFilter(trip).filterId); // 'ALL' | 'COMPANY' | 'Sedan' | 'SUV / Ertiga' | 'Innova Crysta' | 'Tempo Traveller' | 'ACTING'
+  const [strictModelActive, setStrictModelActive] = useState(() => {
+    const r = resolveTripVehicleFilter(trip);
+    return Boolean(r.strictModelKeyword || r.strictSeatCount);
+  });
   const [activeSubView, setActiveSubView] = useState('list'); // 'list' | 'quickAdd' | 'manual'
   const [companyDriverOverrides, setCompanyDriverOverrides] = useState({}); // { [carId]: driverId }
   const [swappingCarId, setSwappingCarId] = useState(null);
@@ -172,10 +180,15 @@ export default function AssignDriverModal({
     [drivers]
   );
 
-  const tripCategoryNormalized = useMemo(
-    () => normalizeVehicleCategory(trip?.vehicle || ''),
-    [trip?.vehicle]
+  const tripVehicleFilter = useMemo(
+    () => resolveTripVehicleFilter(trip),
+    [trip?.vehicle, trip?.tripCategory]
   );
+
+  const tripCategoryNormalized =
+    tripVehicleFilter.filterId !== 'ALL' && tripVehicleFilter.filterId !== 'ACTING'
+      ? tripVehicleFilter.filterId
+      : '';
 
   // Reset modal state on trip open
   useEffect(() => {
@@ -198,12 +211,10 @@ export default function AssignDriverModal({
     setNewPlate('');
     setSmartPasteRaw('');
 
-    if (trip.tripCategory === TRIP_CATEGORY.ACTING_DRIVER) {
-      setActiveFilter('ACTING');
-    } else {
-      setActiveFilter('ALL');
-    }
-  }, [trip?.id]);
+    const resolved = resolveTripVehicleFilter(trip);
+    setActiveFilter(resolved.filterId);
+    setStrictModelActive(Boolean(resolved.strictModelKeyword || resolved.strictSeatCount));
+  }, [trip?.id, trip?.vehicle, trip?.tripCategory]);
 
   // Trip history stats: trip count per driver + last driver who drove each company car
   const driverHistoryStats = useMemo(() => {
@@ -277,8 +288,17 @@ export default function AssignDriverModal({
     const pickupHay = `${trip.pickupLocation || ''} ${trip.route || ''}`.toLowerCase();
 
     const companyItems = companyCars.map((car) => {
-      const cat = car.category || normalizeVehicleCategory(car.vehicle || '');
-      const matchesTripVehicle = Boolean(tripCategoryNormalized && cat === tripCategoryNormalized);
+      const cat = resolveFleetVehicleCategory(car.vehicle, car.category);
+      const modelHay = `${car.vehicle || ''} ${car.name || ''}`.toLowerCase();
+      const itemSeats =
+        extractVehicleSeatCount(car.vehicle || '', { allowBareAfterType: true }) ||
+        extractVehicleSeatCount(car.name || '', { allowBareAfterType: false });
+      const matchesTripVehicle = Boolean(
+        tripCategoryNormalized &&
+          cat === tripCategoryNormalized &&
+          (!tripVehicleFilter.strictModelKeyword || modelHay.includes(tripVehicleFilter.strictModelKeyword)) &&
+          (!tripVehicleFilter.strictSeatCount || itemSeats === tripVehicleFilter.strictSeatCount)
+      );
       const vehicleConflict = checkVehicleConflict(
         { ...trip, vehicleNumber: car.plate, driverName: '', driverPhone: '' },
         trips,
@@ -309,6 +329,8 @@ export default function AssignDriverModal({
         id: `company:${car.id}`,
         kind: 'company',
         car,
+        vehicle: car.vehicle || '',
+        name: car.name || '',
         pairedDriver: pairedDriverEntry?.driver || null,
         pairedDriverConflict: drvConflict,
         vehicleConflict,
@@ -324,7 +346,11 @@ export default function AssignDriverModal({
     });
 
     const attachedItems = attachedOwners.map((d) => {
-      const cat = d.category || normalizeVehicleCategory(d.vehicle || '');
+      const cat = resolveFleetVehicleCategory(d.vehicle, d.category);
+      const modelHay = `${d.vehicle || ''} ${d.name || ''}`.toLowerCase();
+      const itemSeats =
+        extractVehicleSeatCount(d.vehicle || '', { allowBareAfterType: true }) ||
+        extractVehicleSeatCount(d.name || '', { allowBareAfterType: false });
       const dKey = getDriverMatchKey({ driverName: d.name, driverPhone: d.phone });
       const tripCount = dKey ? driverHistoryStats.countByDriverKey.get(dKey) || 0 : 0;
       const areaMatch = Boolean(
@@ -339,9 +365,16 @@ export default function AssignDriverModal({
         id: `attached:${d.id}`,
         kind: 'attached',
         driver: d,
+        vehicle: d.vehicle || '',
+        name: d.name || '',
         conflict,
         category: cat,
-        matchesTripVehicle: Boolean(tripCategoryNormalized && cat === tripCategoryNormalized),
+        matchesTripVehicle: Boolean(
+          tripCategoryNormalized &&
+            cat === tripCategoryNormalized &&
+            (!tripVehicleFilter.strictModelKeyword || modelHay.includes(tripVehicleFilter.strictModelKeyword)) &&
+            (!tripVehicleFilter.strictSeatCount || itemSeats === tripVehicleFilter.strictSeatCount)
+        ),
         areaMatch,
         lastDroveThisCar: false,
         priorityRank: Number(d.priorityRank) || 9999,
@@ -374,31 +407,89 @@ export default function AssignDriverModal({
     trips,
     bufferMinutes,
     tripCategoryNormalized,
+    tripVehicleFilter.strictModelKeyword,
+    tripVehicleFilter.strictSeatCount,
     driverHistoryStats,
     companyDriverOverrides,
     allDriverEntries
   ]);
 
+  const activeStrictKeyword =
+    strictModelActive && activeFilter === tripVehicleFilter.filterId
+      ? tripVehicleFilter.strictModelKeyword
+      : '';
+  const activeStrictSeatCount =
+    strictModelActive && activeFilter === tripVehicleFilter.filterId
+      ? tripVehicleFilter.strictSeatCount
+      : 0;
+
   // Apply filter chip + search + freeOnly
   const filteredFleetEntries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return unifiedFleetEntries.filter((item) => {
-      if (activeFilter === 'COMPANY' && item.kind !== 'company') return false;
-      if (
-        activeFilter !== 'ALL' &&
-        activeFilter !== 'COMPANY' &&
-        activeFilter !== 'ACTING' &&
-        item.category !== activeFilter
-      ) {
-        return false;
-      }
+      if (!matchesFleetFilter(item, activeFilter, activeStrictKeyword, activeStrictSeatCount)) return false;
       if (freeOnly && item.conflict.level === 'overlap') return false;
       if (q && !parsedBrokerPaste.plate) {
         if (!item.searchHay.includes(q)) return false;
       }
       return true;
     });
-  }, [unifiedFleetEntries, activeFilter, freeOnly, searchQuery, parsedBrokerPaste.plate]);
+  }, [
+    unifiedFleetEntries,
+    activeFilter,
+    activeStrictKeyword,
+    activeStrictSeatCount,
+    freeOnly,
+    searchQuery,
+    parsedBrokerPaste.plate
+  ]);
+
+  // Count per filter chip + helper counts for empty states
+  const chipCounts = useMemo(() => {
+    const counts = {
+      ALL: unifiedFleetEntries.length,
+      COMPANY: companyCars.length,
+      ACTING: allDriverEntries.length
+    };
+    for (const chip of VEHICLE_FILTER_CHIPS) {
+      if (chip.id === 'ALL' || chip.id === 'COMPANY' || chip.id === 'ACTING') continue;
+      const isTripChip = chip.id === tripVehicleFilter.filterId;
+      const kw = isTripChip && strictModelActive ? tripVehicleFilter.strictModelKeyword : '';
+      const seats = isTripChip && strictModelActive ? tripVehicleFilter.strictSeatCount : 0;
+      counts[chip.id] = unifiedFleetEntries.filter((item) =>
+        matchesFleetFilter(item, chip.id, kw, seats)
+      ).length;
+    }
+    return counts;
+  }, [unifiedFleetEntries, companyCars.length, allDriverEntries.length, tripVehicleFilter, strictModelActive]);
+
+  const otherInCategoryCount = useMemo(() => {
+    if (!activeStrictKeyword && !activeStrictSeatCount) return 0;
+    return unifiedFleetEntries.filter(
+      (item) =>
+        matchesFleetFilter(item, activeFilter, '', 0) &&
+        !matchesFleetFilter(item, activeFilter, activeStrictKeyword, activeStrictSeatCount)
+    ).length;
+  }, [unifiedFleetEntries, activeFilter, activeStrictKeyword, activeStrictSeatCount]);
+
+  const searchAllMatchesCount = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q || activeFilter === 'ALL' || parsedBrokerPaste.plate) return 0;
+    return unifiedFleetEntries.filter((item) => {
+      if (freeOnly && item.conflict.level === 'overlap') return false;
+      return item.searchHay.includes(q);
+    }).length;
+  }, [unifiedFleetEntries, searchQuery, activeFilter, freeOnly, parsedBrokerPaste.plate]);
+
+  // Pin the trip's matched vehicle chip first so it is immediately visible on mobile & desktop
+  const orderedFilterChips = useMemo(() => {
+    const matchedId = tripVehicleFilter.filterId;
+    if (!matchedId || matchedId === 'ALL') return VEHICLE_FILTER_CHIPS;
+    const matched = VEHICLE_FILTER_CHIPS.find((c) => c.id === matchedId);
+    const allChip = VEHICLE_FILTER_CHIPS.find((c) => c.id === 'ALL');
+    const rest = VEHICLE_FILTER_CHIPS.filter((c) => c.id !== matchedId && c.id !== 'ALL');
+    return [matched, allChip, ...rest].filter(Boolean);
+  }, [tripVehicleFilter.filterId]);
 
   // Acting driver list (when 'ACTING' filter chip is selected)
   const filteredActingEntries = useMemo(() => {
@@ -662,17 +753,17 @@ export default function AssignDriverModal({
       </div>
 
       {/* PINNED TOP HEADER */}
-      <div className="shrink-0 px-4 pt-2.5 pb-3 sm:px-5 sm:pt-4 border-b border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-container-low)]">
+      <div className="shrink-0 px-3.5 pt-2 pb-2 sm:px-4 sm:pt-3 border-b border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-container-low)]">
         {/* M3 Mobile Bottom Sheet Handle Affordance */}
-        <div className="w-9 h-1 rounded-full bg-slate-300 dark:bg-[#5F6368] mx-auto mb-2 sm:hidden" aria-hidden="true" />
+        <div className="w-8 h-1 rounded-full bg-slate-300 dark:bg-[#5F6368] mx-auto mb-1.5 sm:hidden" aria-hidden="true" />
 
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] border border-slate-200 dark:border-[#3C4043]">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[10.5px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] border border-slate-200 dark:border-[#3C4043]">
                 #{trip.id}
               </span>
-              <h1 id="assign-driver-dialog-title" className="font-bold text-base text-slate-900 dark:text-[#E3E3E3] leading-tight">
+              <h1 id="assign-driver-dialog-title" className="font-bold text-[15px] text-slate-900 dark:text-[#E3E3E3] leading-tight">
                 {activeSubView === 'quickAdd'
                   ? 'Add New Vehicle / Driver'
                   : activeSubView === 'manual'
@@ -689,17 +780,17 @@ export default function AssignDriverModal({
               const vehChip = formatCompactVehicleChip(trip.vehicle, trip.paxCount);
               const { datePart, durationTag } = formatCompactScheduleSpan(trip);
               return (
-                <div className="mt-1.5 space-y-1">
+                <div className="mt-1 space-y-0.5">
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-bold text-[13px] text-[var(--md-sys-color-on-surface)] truncate">
+                    <span className="font-bold text-[12.5px] text-[var(--md-sys-color-on-surface)] truncate">
                       {scanRt}
                     </span>
-                    <span className="font-mono font-bold text-xs text-[var(--md-sys-color-on-surface)] shrink-0">
+                    <span className="font-mono font-bold text-[11.5px] text-[var(--md-sys-color-on-surface)] shrink-0">
                       Bal ₹{math.customerBalanceToCollect.toLocaleString('en-IN')}
                     </span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-[11.5px] text-[var(--md-sys-color-on-surface-variant)] flex-wrap">
-                    <span className="font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#282A2C] text-slate-900 dark:text-[#E3E3E3] border border-slate-200 dark:border-[#3C4043]">
+                  <div className="flex items-center gap-1.5 text-[11px] text-[var(--md-sys-color-on-surface-variant)] flex-wrap">
+                    <span className="font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#282A2C] text-slate-900 dark:text-[#E3E3E3] border border-slate-200 dark:border-[#3C4043] leading-tight">
                       {vehChip}
                     </span>
                     <span className="font-semibold text-[var(--md-sys-color-on-surface)]">
@@ -717,7 +808,7 @@ export default function AssignDriverModal({
           <button
             type="button"
             onClick={() => dialogRef.current?.close()}
-            className="w-10 h-10 rounded-full bg-slate-100 dark:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] hover:bg-slate-200 dark:hover:bg-[#383B3F] flex items-center justify-center shrink-0"
+            className="w-8 h-8 rounded-full bg-slate-100 dark:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] hover:bg-slate-200 dark:hover:bg-[#383B3F] flex items-center justify-center shrink-0"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
@@ -726,25 +817,25 @@ export default function AssignDriverModal({
 
         {/* Sub-view Back Bar OR Unified Search + M3 Single-Row Filter Chips */}
         {activeSubView !== 'list' ? (
-          <div className="mt-2.5">
+          <div className="mt-2">
             <button
               type="button"
               onClick={() => {
                 setPendingOverride(null);
                 setActiveSubView('list');
               }}
-              className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#383B3F] text-slate-800 dark:text-[#E3E3E3] text-xs font-bold"
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#383B3F] text-slate-800 dark:text-[#E3E3E3] text-xs font-bold"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Fleet List</span>
             </button>
           </div>
         ) : (
-          <div className="mt-2.5 space-y-2">
-            {/* Unified Search + 1-Tap Broker Paste + Free Toggle */}
+          <div className="mt-2 space-y-1.5">
+            {/* Unified Search + 1-Tap Broker Paste + Free Toggle (M3 Compact 36dp) */}
             <div className="flex items-center gap-1.5">
               <div className="relative flex-1 min-w-0">
-                <Search className="w-4 h-4 text-slate-400 dark:text-[#9AA0A6] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 text-slate-400 dark:text-[#9AA0A6] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   ref={searchInputRef}
                   type="search"
@@ -754,7 +845,7 @@ export default function AssignDriverModal({
                     if (smartPasteRaw) setSmartPasteRaw('');
                   }}
                   placeholder="Search car, driver, plate or paste broker text…"
-                  className="w-full min-h-[42px] text-sm bg-slate-50 dark:bg-[#242628] border border-slate-300 dark:border-[#4A4E52] focus:border-blue-500 dark:focus:border-[#A8C7FA] focus:bg-white dark:focus:bg-[#1E1F20] rounded-xl pl-9 pr-8 py-2 outline-none"
+                  className="w-full h-9 text-xs bg-slate-50 dark:bg-[#242628] border border-slate-300 dark:border-[#4A4E52] focus:border-blue-500 dark:focus:border-[#A8C7FA] focus:bg-white dark:focus:bg-[#1E1F20] rounded-lg pl-8 pr-7 py-1.5 outline-none"
                 />
                 {searchQuery && (
                   <button
@@ -764,10 +855,10 @@ export default function AssignDriverModal({
                       setSmartPasteRaw('');
                       searchInputRef.current?.focus({ preventScroll: true });
                     }}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-slate-200 dark:bg-[#303235] text-slate-700 dark:text-[#C4C7C5] flex items-center justify-center"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-200 dark:bg-[#303235] text-slate-700 dark:text-[#C4C7C5] flex items-center justify-center"
                     aria-label="Clear search"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <X className="w-3 h-3" />
                   </button>
                 )}
               </div>
@@ -776,7 +867,7 @@ export default function AssignDriverModal({
                 type="button"
                 onClick={handleClipboardSmartPaste}
                 title="Paste broker WhatsApp text (plate, name, mobile) from clipboard"
-                className="min-h-[42px] px-2.5 rounded-xl bg-slate-100 dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#383B3F] text-slate-800 dark:text-[#E3E3E3] border border-slate-300 dark:border-[#4A4E52] text-xs font-bold inline-flex items-center gap-1 shrink-0"
+                className="h-9 px-2.5 rounded-lg bg-slate-100 dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#383B3F] text-slate-800 dark:text-[#E3E3E3] border border-slate-300 dark:border-[#4A4E52] text-xs font-semibold inline-flex items-center gap-1 shrink-0"
               >
                 <ClipboardPaste className="w-3.5 h-3.5 text-blue-700 dark:text-[#A8C7FA]" />
                 <span className="hidden sm:inline">Paste</span>
@@ -792,7 +883,7 @@ export default function AssignDriverModal({
                   });
                 }}
                 aria-pressed={freeOnly}
-                className={`min-h-[42px] px-2.5 rounded-xl text-xs font-bold border transition shrink-0 flex items-center gap-1 ${
+                className={`h-9 px-2.5 rounded-lg text-xs font-semibold border transition shrink-0 flex items-center gap-1 ${
                   freeOnly
                     ? 'bg-emerald-50 dark:bg-emerald-950/55 text-emerald-900 dark:text-emerald-200 border-emerald-500'
                     : 'bg-white dark:bg-[#1E1F20] text-slate-700 dark:text-[#C4C7C5] border-slate-300 dark:border-[#4A4E52] hover:bg-slate-50 dark:hover:bg-[#282A2C]'
@@ -803,18 +894,29 @@ export default function AssignDriverModal({
               </button>
             </div>
 
-            {/* Single-Row M3 Filter Chips (Replaces split Company / Attached / Acting tabs!) */}
+            {/* Single-Row Official M3 32dp Filter Chips (Matched trip vehicle pinned first!) */}
             <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-1 px-1" role="group" aria-label="Filter fleet">
-              {VEHICLE_FILTER_CHIPS.map((chip) => {
+              {orderedFilterChips.map((chip) => {
                 if (chip.id === 'COMPANY' && companyCars.length === 0) return null;
                 const isActive = activeFilter === chip.id;
-                const isTripMatch = Boolean(tripCategoryNormalized && chip.id === tripCategoryNormalized);
+                const isTripMatch = Boolean(tripVehicleFilter.filterId !== 'ALL' && chip.id === tripVehicleFilter.filterId);
+                const count = chipCounts[chip.id];
+                let baseLabel = chip.label;
+                if (isTripMatch && strictModelActive) {
+                  if (tripVehicleFilter.strictModelKeyword === 'urbania') {
+                    baseLabel = tripVehicleFilter.strictSeatCount ? `${tripVehicleFilter.strictSeatCount}S Urbania` : 'Urbania';
+                  } else if (tripVehicleFilter.strictModelKeyword === 'hycross') {
+                    baseLabel = 'Hycross';
+                  } else if (tripVehicleFilter.strictSeatCount) {
+                    baseLabel = `${tripVehicleFilter.strictSeatCount}S ${chip.label}`;
+                  }
+                }
                 const chipLabel =
-                  chip.id === 'ALL'
-                    ? `All (${unifiedFleetEntries.length})`
-                    : chip.id === 'COMPANY'
-                    ? `Own Cars (${companyCars.length})`
-                    : chip.label;
+                  chip.id === 'ACTING'
+                    ? baseLabel
+                    : typeof count === 'number'
+                    ? `${baseLabel} (${count})`
+                    : baseLabel;
                 return (
                   <button
                     key={chip.id}
@@ -822,16 +924,20 @@ export default function AssignDriverModal({
                     aria-pressed={isActive}
                     onClick={() => {
                       setActiveFilter(chip.id);
+                      setStrictModelActive(
+                        chip.id === tripVehicleFilter.filterId &&
+                          Boolean(tripVehicleFilter.strictModelKeyword || tripVehicleFilter.strictSeatCount)
+                      );
                       setSwappingCarId(null);
                       setPendingOverride(null);
                     }}
-                    className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold border transition shrink-0 inline-flex items-center gap-1 ${
+                    className={`h-8 px-2.5 rounded-lg text-[11.5px] font-semibold border transition shrink-0 inline-flex items-center gap-1 ${
                       isActive
                         ? 'bg-blue-50 dark:bg-[#0842A0]/40 text-blue-900 dark:text-[#D3E3FD] border-blue-400 dark:border-[#A8C7FA]'
                         : 'bg-white dark:bg-[#1E1F20] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043] hover:bg-slate-50 dark:hover:bg-[#282A2C]'
                     }`}
                   >
-                    {isActive && <Check className="w-3.5 h-3.5 text-blue-700 dark:text-[#A8C7FA]" />}
+                    {isActive && <Check className="w-3 h-3 text-blue-700 dark:text-[#A8C7FA]" />}
                     <span>{chipLabel}</span>
                     {!isActive && isTripMatch && (
                       <span className="w-1.5 h-1.5 rounded-full bg-blue-500 dark:bg-[#A8C7FA]" aria-hidden="true" />
@@ -844,8 +950,8 @@ export default function AssignDriverModal({
         )}
       </div>
 
-      {/* SINGLE FULL-HEIGHT SCROLLABLE BODY (NO NESTED SCROLLBOXES, ZERO DUPLICATION!) */}
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 sm:px-5 space-y-2.5 bg-slate-50/70 dark:bg-[#242628]/70">
+      {/* SINGLE FULL-HEIGHT SCROLLABLE BODY (M3 Compact Density) */}
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 py-2 sm:px-4 space-y-1.5 bg-slate-50/70 dark:bg-[#242628]/70">
         {/* INSTANT SMART PASTE CARD (Appears only when broker text is pasted via button or search box) */}
         {activeSubView === 'list' && parsedBrokerPaste.hasAny && (
           <div className="bg-blue-50/90 dark:bg-[#0842A0]/25 border border-blue-300 dark:border-[#A8C7FA]/50 rounded-2xl p-3 space-y-2.5">
@@ -916,15 +1022,54 @@ export default function AssignDriverModal({
           <>
             {filteredFleetEntries.length === 0 ? (
               <div className="bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-[#3C4043] rounded-2xl p-6 text-center text-xs text-slate-500 dark:text-[#9AA0A6] space-y-2">
-                <p className="font-semibold text-slate-700 dark:text-[#C4C7C5]">No matching vehicles found.</p>
+                <p className="font-semibold text-slate-700 dark:text-[#C4C7C5]">
+                  {(() => {
+                    const baseChipLabel =
+                      VEHICLE_FILTER_CHIPS.find((c) => c.id === activeFilter)?.label || 'matching';
+                    const chipLabel =
+                      activeStrictKeyword === 'urbania'
+                        ? activeStrictSeatCount
+                          ? `${activeStrictSeatCount}S Urbania`
+                          : 'Urbania'
+                        : activeStrictKeyword === 'hycross'
+                        ? 'Hycross'
+                        : activeStrictSeatCount
+                        ? `${activeStrictSeatCount}S ${baseChipLabel}`
+                        : baseChipLabel;
+                    if (searchQuery.trim()) {
+                      return activeFilter === 'ALL'
+                        ? `No vehicles matching "${searchQuery.trim()}".`
+                        : `No ${chipLabel} options matching "${searchQuery.trim()}".`;
+                    }
+                    return activeFilter === 'ALL'
+                      ? 'No matching vehicles found.'
+                      : `No ${chipLabel} options found in fleet.`;
+                  })()}
+                </p>
                 <div className="flex items-center justify-center gap-2 flex-wrap">
+                  {otherInCategoryCount > 0 && !searchQuery.trim() && (
+                    <button
+                      type="button"
+                      onClick={() => setStrictModelActive(false)}
+                      className="px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-[#0842A0]/35 text-blue-800 dark:text-[#D3E3FD] font-bold"
+                    >
+                      {activeFilter === 'Tempo Traveller'
+                        ? `Show Other Tempo / Van (${otherInCategoryCount})`
+                        : `Show Other Innova (${otherInCategoryCount})`}
+                    </button>
+                  )}
                   {activeFilter !== 'ALL' && (
                     <button
                       type="button"
-                      onClick={() => setActiveFilter('ALL')}
+                      onClick={() => {
+                        setActiveFilter('ALL');
+                        setStrictModelActive(false);
+                      }}
                       className="px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-[#0842A0]/35 text-blue-800 dark:text-[#D3E3FD] font-bold"
                     >
-                      Show All Cars
+                      {searchAllMatchesCount > 0
+                        ? `Show ${searchAllMatchesCount} in All Cars`
+                        : `Show All Cars (${unifiedFleetEntries.length})`}
                     </button>
                   )}
                   {freeOnly && (
@@ -939,7 +1084,7 @@ export default function AssignDriverModal({
                 </div>
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 {filteredFleetEntries.map((item, idx) => {
                   const isTopBestMatch =
                     idx === 0 &&
@@ -961,7 +1106,7 @@ export default function AssignDriverModal({
                     return (
                       <div
                         key={item.id}
-                        className={`p-3 rounded-2xl border space-y-2 transition ${
+                        className={`px-2.5 py-2 rounded-xl border space-y-1.5 transition ${
                           conflict.level === 'overlap'
                             ? 'border-red-300 dark:border-red-800/60 bg-red-50/40 dark:bg-red-950/25'
                             : isTopBestMatch
@@ -973,21 +1118,21 @@ export default function AssignDriverModal({
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-bold text-sm text-slate-900 dark:text-[#E3E3E3]">
+                              <span className="font-bold text-[13px] text-slate-900 dark:text-[#E3E3E3] leading-tight">
                                 {formatCompactVehicleChip(car.vehicle)}
                               </span>
-                              <span className="text-[10.5px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] border border-slate-200/80 dark:border-[#3C4043]">
+                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] border border-slate-200/80 dark:border-[#3C4043] leading-none">
                                 Own Car
                               </span>
                               {isTopBestMatch && (
-                                <span className="text-[10.5px] font-semibold text-blue-700 dark:text-[#A8C7FA]">
+                                <span className="text-[10px] font-semibold text-blue-700 dark:text-[#A8C7FA]">
                                   · Recommended
                                 </span>
                               )}
                             </div>
-                            <div className="flex items-center gap-1.5 flex-wrap mt-1 text-xs">
+                            <div className="flex items-center gap-1.5 flex-wrap mt-0.5 text-[11.5px]">
                               {car.plate && (
-                                <span className="text-[11.5px] font-mono font-semibold text-slate-600 dark:text-[#C4C7C5]">
+                                <span className="text-[11px] font-mono font-semibold text-slate-600 dark:text-[#C4C7C5]">
                                   {car.plate}
                                 </span>
                               )}
@@ -996,7 +1141,7 @@ export default function AssignDriverModal({
                                 {pairedDriver ? pairedDriver.name : 'Pick driver'}
                               </span>
                               {lastDroveThisCar && (
-                                <span className="text-[10.5px] text-slate-500 dark:text-[#9AA0A6]">(last drove)</span>
+                                <span className="text-[10px] text-slate-500 dark:text-[#9AA0A6]">(last drove)</span>
                               )}
                               <button
                                 type="button"
@@ -1004,7 +1149,7 @@ export default function AssignDriverModal({
                                   setSwappingCarId(isSwapping ? null : car.id);
                                   setSwapSearch('');
                                 }}
-                                className="inline-flex items-center gap-0.5 text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#383B3F] text-slate-700 dark:text-[#C4C7C5]"
+                                className="inline-flex items-center gap-0.5 text-[10.5px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#383B3F] text-slate-700 dark:text-[#C4C7C5]"
                               >
                                 <RefreshCw className="w-2.5 h-2.5" />
                                 <span>Swap</span>
@@ -1059,13 +1204,13 @@ export default function AssignDriverModal({
                           </div>
                         )}
 
-                        {/* Row 2: Consistent 1-Tap Actions (Calm Call & Offer + Single Primary Assign on #1) */}
-                        <div className="flex items-center gap-1.5 pt-0.5">
+                        {/* Row 2: Compact M3 32dp 1-Tap Actions */}
+                        <div className="flex items-center gap-1.5">
                           {pairedDriver?.phone ? (
                             <>
                               <a
                                 href={`tel:${pairedDriver.phone}`}
-                                className="min-h-[38px] px-3 rounded-xl bg-transparent hover:bg-slate-100 dark:hover:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] border border-slate-200 dark:border-[#3C4043] text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                                className="h-8 px-2.5 rounded-lg bg-transparent hover:bg-slate-100 dark:hover:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] border border-slate-200 dark:border-[#3C4043] text-[11.5px] font-semibold inline-flex items-center justify-center gap-1"
                                 title={`Call ${pairedDriver.name}`}
                               >
                                 <Phone className="w-3.5 h-3.5" />
@@ -1074,7 +1219,7 @@ export default function AssignDriverModal({
                               <button
                                 type="button"
                                 onClick={() => handleSendWaOffer(pairedDriver, car.vehicle, car.plate)}
-                                className="min-h-[38px] px-3 rounded-xl bg-transparent hover:bg-slate-100 dark:hover:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] border border-slate-200 dark:border-[#3C4043] text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                                className="h-8 px-2.5 rounded-lg bg-transparent hover:bg-slate-100 dark:hover:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] border border-slate-200 dark:border-[#3C4043] text-[11.5px] font-semibold inline-flex items-center justify-center gap-1"
                               >
                                 <MessageCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                                 <span>Offer</span>
@@ -1113,7 +1258,7 @@ export default function AssignDriverModal({
                                 warnings
                               });
                             }}
-                            className={`flex-1 min-h-[38px] px-3 rounded-xl text-xs font-bold flex items-center justify-center transition ${
+                            className={`flex-1 h-8 px-3 rounded-lg text-[11.5px] font-bold flex items-center justify-center transition ${
                               conflict.level === 'overlap'
                                 ? 'bg-red-600 hover:bg-red-700 text-white'
                                 : isTopBestMatch
@@ -1128,13 +1273,13 @@ export default function AssignDriverModal({
                     );
                   }
 
-                  // Attached Owner-Driver Card (Calm M3 Neutral Palette)
+                  // Attached Owner-Driver Card (Compact M3 Neutral Palette)
                   const { driver: d, matchesTripVehicle, areaMatch, conflict } = item;
                   const firstC = conflict.conflicts[0];
                   return (
                     <div
                       key={item.id}
-                      className={`p-3 rounded-2xl border space-y-2 transition ${
+                      className={`px-2.5 py-2 rounded-xl border space-y-1.5 transition ${
                         conflict.level === 'overlap'
                           ? 'border-red-300 dark:border-red-800/60 bg-red-50/40 dark:bg-red-950/25'
                           : isTopBestMatch
@@ -1147,31 +1292,31 @@ export default function AssignDriverModal({
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-bold text-sm text-slate-900 dark:text-[#E3E3E3] truncate">
+                            <span className="font-bold text-[13px] text-slate-900 dark:text-[#E3E3E3] truncate leading-tight">
                               {d.name}
                             </span>
                             {d.vehicle && (
                               <span
                                 title={d.vehicle}
-                                className="text-[11px] font-medium text-slate-600 dark:text-[#C4C7C5] bg-slate-100 dark:bg-[#282A2C] px-1.5 py-0.5 rounded"
+                                className="text-[10.5px] font-medium text-slate-600 dark:text-[#C4C7C5] bg-slate-100 dark:bg-[#282A2C] px-1.5 py-0.5 rounded leading-none"
                               >
                                 {formatCompactVehicleChip(d.vehicle)}
                               </span>
                             )}
                             {isTopBestMatch && (
-                              <span className="text-[10.5px] font-semibold text-blue-700 dark:text-[#A8C7FA]">
+                              <span className="text-[10px] font-semibold text-blue-700 dark:text-[#A8C7FA]">
                                 · Recommended
                               </span>
                             )}
                             {areaMatch && (
-                              <span className="text-[10.5px] font-medium text-slate-600 dark:text-[#C4C7C5]">
+                              <span className="text-[10px] font-medium text-slate-600 dark:text-[#C4C7C5]">
                                 · Near {d.area}
                               </span>
                             )}
                           </div>
-                          <div className="flex items-center gap-1.5 flex-wrap mt-1">
+                          <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
                             {d.plate && (
-                              <span className="text-[11.5px] font-mono font-semibold text-slate-700 dark:text-[#C4C7C5]">
+                              <span className="text-[11px] font-mono font-semibold text-slate-700 dark:text-[#C4C7C5]">
                                 {d.plate}
                               </span>
                             )}
@@ -1179,18 +1324,18 @@ export default function AssignDriverModal({
                               <span className="text-slate-400 dark:text-[#5F6368]">·</span>
                             )}
                             {d.phone && (
-                              <span className="text-xs font-mono text-slate-500 dark:text-[#9AA0A6]">{d.phone}</span>
+                              <span className="text-[11px] font-mono text-slate-500 dark:text-[#9AA0A6]">{d.phone}</span>
                             )}
                           </div>
                         </div>
                         {renderStatusBadge(conflict)}
                       </div>
 
-                      <div className="flex items-center gap-1.5 pt-0.5">
+                      <div className="flex items-center gap-1.5">
                         {d.phone ? (
                           <a
                             href={`tel:${d.phone}`}
-                            className="min-h-[38px] px-3 rounded-xl bg-transparent hover:bg-slate-100 dark:hover:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] border border-slate-200 dark:border-[#3C4043] text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                            className="h-8 px-2.5 rounded-lg bg-transparent hover:bg-slate-100 dark:hover:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] border border-slate-200 dark:border-[#3C4043] text-[11.5px] font-semibold inline-flex items-center justify-center gap-1"
                           >
                             <Phone className="w-3.5 h-3.5" />
                             <span>Call</span>
@@ -1199,7 +1344,7 @@ export default function AssignDriverModal({
                         <button
                           type="button"
                           onClick={() => handleSendWaOffer(d)}
-                          className="min-h-[38px] px-3 rounded-xl bg-transparent hover:bg-slate-100 dark:hover:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] border border-slate-200 dark:border-[#3C4043] text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                          className="h-8 px-2.5 rounded-lg bg-transparent hover:bg-slate-100 dark:hover:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] border border-slate-200 dark:border-[#3C4043] text-[11.5px] font-semibold inline-flex items-center justify-center gap-1"
                         >
                           <MessageCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                           <span>Offer</span>
@@ -1228,7 +1373,7 @@ export default function AssignDriverModal({
                               warnings
                             });
                           }}
-                          className={`flex-1 min-h-[38px] px-3 rounded-xl text-xs font-bold flex items-center justify-center transition ${
+                          className={`flex-1 h-8 px-3 rounded-lg text-[11.5px] font-bold flex items-center justify-center transition ${
                             conflict.level === 'overlap'
                               ? 'bg-red-600 hover:bg-red-700 text-white'
                               : isTopBestMatch
@@ -1258,13 +1403,13 @@ export default function AssignDriverModal({
                 No matching drivers found. Tap <strong>+ New</strong> below to add an acting driver.
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 {filteredActingEntries.map(({ driver: d, conflict }) => {
                   const firstC = conflict.conflicts[0];
                   return (
                     <div
                       key={d.id}
-                      className={`p-3 rounded-2xl border space-y-2 ${
+                      className={`px-2.5 py-2 rounded-xl border space-y-1.5 ${
                         conflict.level === 'overlap'
                           ? 'border-red-300 dark:border-red-700/60 bg-red-50/40 dark:bg-red-950/35'
                           : 'border-slate-200 dark:border-[#3C4043] bg-white dark:bg-[#1E1F20]'
@@ -1272,8 +1417,8 @@ export default function AssignDriverModal({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="font-bold text-sm text-slate-900 dark:text-[#E3E3E3] truncate">{d.name}</div>
-                          <div className="text-xs text-slate-500 dark:text-[#9AA0A6] font-mono mt-0.5">{d.phone || 'No phone'}</div>
+                          <div className="font-bold text-[13px] text-slate-900 dark:text-[#E3E3E3] truncate leading-tight">{d.name}</div>
+                          <div className="text-[11px] text-slate-500 dark:text-[#9AA0A6] font-mono mt-0.5">{d.phone || 'No phone'}</div>
                         </div>
                         {renderStatusBadge(conflict)}
                       </div>
@@ -1281,7 +1426,7 @@ export default function AssignDriverModal({
                         {d.phone ? (
                           <a
                             href={`tel:${d.phone}`}
-                            className="min-h-[38px] px-3 rounded-xl bg-transparent hover:bg-slate-100 dark:hover:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] border border-slate-200 dark:border-[#3C4043] text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                            className="h-8 px-2.5 rounded-lg bg-transparent hover:bg-slate-100 dark:hover:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] border border-slate-200 dark:border-[#3C4043] text-[11.5px] font-semibold inline-flex items-center justify-center gap-1"
                           >
                             <Phone className="w-3.5 h-3.5" />
                             <span>Call</span>
@@ -1290,7 +1435,7 @@ export default function AssignDriverModal({
                         <button
                           type="button"
                           onClick={() => handleSendWaOffer(d)}
-                          className="min-h-[38px] px-3 rounded-xl bg-transparent hover:bg-slate-100 dark:hover:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] border border-slate-200 dark:border-[#3C4043] text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                          className="h-8 px-2.5 rounded-lg bg-transparent hover:bg-slate-100 dark:hover:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] border border-slate-200 dark:border-[#3C4043] text-[11.5px] font-semibold inline-flex items-center justify-center gap-1"
                         >
                           <MessageCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                           <span>Offer</span>
@@ -1311,7 +1456,7 @@ export default function AssignDriverModal({
                               warnings
                             });
                           }}
-                          className={`flex-1 min-h-[38px] px-3 rounded-xl text-xs font-bold flex items-center justify-center transition ${
+                          className={`flex-1 h-8 px-3 rounded-lg text-[11.5px] font-bold flex items-center justify-center transition ${
                             conflict.level === 'overlap'
                               ? 'bg-red-600 hover:bg-red-700 text-white'
                               : 'bg-slate-100 hover:bg-slate-200 dark:bg-[#282A2C] dark:hover:bg-[#34373B] text-slate-900 dark:text-[#E3E3E3] border border-slate-300 dark:border-[#4A4E52]'
@@ -1494,7 +1639,7 @@ export default function AssignDriverModal({
       </div>
 
       {/* ULTRA-SLIM PINNED FOOTER */}
-      <div className="shrink-0 bg-white dark:bg-[#1E1F20] border-t border-slate-200 dark:border-[#3C4043] px-4 py-2.5 sm:px-5 pb-safe space-y-2">
+      <div className="shrink-0 bg-white dark:bg-[#1E1F20] border-t border-slate-200 dark:border-[#3C4043] px-3.5 py-2 sm:px-4 pb-safe space-y-1.5">
         {/* Inline Soft-Warning Confirmation Strip (Replaces blocking window.confirm!) */}
         {pendingOverride && (
           <div
@@ -1590,7 +1735,7 @@ export default function AssignDriverModal({
 
         {/* Uniform Low-Emphasis Secondary Utility Row */}
         {activeSubView === 'list' && (
-          <div className={`grid ${onRequestBrokerCar ? 'grid-cols-4' : 'grid-cols-3'} gap-1.5`}>
+          <div className="grid grid-cols-3 gap-1.5">
             <button
               type="button"
               onClick={() => {
@@ -1600,22 +1745,11 @@ export default function AssignDriverModal({
                 );
                 setActiveSubView('quickAdd');
               }}
-              className="min-h-[38px] px-1.5 py-1.5 rounded-xl text-[11px] font-bold border bg-slate-50 dark:bg-[#242628] hover:bg-slate-100 dark:hover:bg-[#303235] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043] flex items-center justify-center gap-1"
+              className="h-8 px-1.5 rounded-lg text-[11px] font-bold border bg-slate-50 dark:bg-[#242628] hover:bg-slate-100 dark:hover:bg-[#303235] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043] flex items-center justify-center gap-1"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">New</span>
             </button>
-            {onRequestBrokerCar && (
-              <button
-                type="button"
-                onClick={() => onRequestBrokerCar(trip)}
-                className="min-h-[38px] px-1.5 py-1.5 rounded-xl text-[11px] font-bold border bg-slate-50 dark:bg-[#242628] hover:bg-slate-100 dark:hover:bg-[#303235] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043] flex items-center justify-center gap-1"
-                title="Send 10-second car allotment link to vendor/broker on WhatsApp"
-              >
-                <Link2 className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Vendor</span>
-              </button>
-            )}
             <button
               type="button"
               onClick={() => {
@@ -1627,7 +1761,7 @@ export default function AssignDriverModal({
                   return next;
                 });
               }}
-              className={`min-h-[38px] px-1.5 py-1.5 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1 ${
+              className={`h-8 px-1.5 rounded-lg text-[11px] font-bold border flex items-center justify-center gap-1 ${
                 showFuelAdv || Number(officeFuelAdvance) > 0
                   ? 'bg-amber-50 dark:bg-amber-950/45 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700/60'
                   : 'bg-slate-50 dark:bg-[#242628] hover:bg-slate-100 dark:hover:bg-[#303235] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043]'
@@ -1644,7 +1778,7 @@ export default function AssignDriverModal({
                 setPendingOverride(null);
                 setActiveSubView('manual');
               }}
-              className="min-h-[38px] px-1.5 py-1.5 rounded-xl text-[11px] font-bold border bg-slate-50 dark:bg-[#242628] hover:bg-slate-100 dark:hover:bg-[#303235] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043] flex items-center justify-center gap-1"
+              className="h-8 px-1.5 rounded-lg text-[11px] font-bold border bg-slate-50 dark:bg-[#242628] hover:bg-slate-100 dark:hover:bg-[#303235] text-slate-700 dark:text-[#C4C7C5] border-slate-200 dark:border-[#3C4043] flex items-center justify-center gap-1"
             >
               <Edit3 className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">Manual</span>

@@ -435,31 +435,31 @@ export default function TripCard({
 
   return (
     <article
-      className={`bg-[var(--md-sys-color-surface-container-low)] rounded-2xl p-4 border space-y-2.5 transition-colors ${
+      className={`bg-[var(--md-sys-color-surface-container-low)] rounded-xl px-3 py-2 border space-y-1.5 transition-colors overflow-hidden min-w-0 ${
         overdue
           ? 'border-[var(--md-sys-color-error)]/70'
           : 'border-[var(--md-sys-color-outline-variant)]'
       }`}
     >
       {/* Row 1: Single-Line Date + Duration + Time (Left) | Vehicle Chip (Right) */}
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-1.5 min-w-0 truncate">
-          <span className="font-bold text-[12.5px] text-[var(--md-sys-color-on-surface)] whitespace-nowrap">
+      <div className="flex items-center justify-between gap-1.5 text-[11.5px] min-w-0">
+        <div className="flex items-center gap-1 min-w-0 truncate">
+          <span className="font-bold text-[11.5px] text-[var(--md-sys-color-on-surface)] whitespace-nowrap">
             {datePart} ({durationTag})
           </span>
-          <span aria-hidden="true" className="text-[var(--md-sys-color-on-surface-variant)]">·</span>
-          <span className="font-mono font-medium text-[12px] text-[var(--md-sys-color-on-surface)] whitespace-nowrap">
+          <span aria-hidden="true" className="text-[var(--md-sys-color-on-surface-variant)] shrink-0">·</span>
+          <span className="font-mono font-medium text-[11px] text-[var(--md-sys-color-on-surface)] truncate">
             {displayTime}
           </span>
         </div>
 
         <span
-          title={trip.vehicle || vehicleChip}
-          className="text-[11.5px] font-semibold px-2.5 py-0.5 rounded-lg bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-outline-variant)]/70 whitespace-nowrap shrink-0"
+          title={[trip.vehicle || vehicleChip, compactPlate].filter(Boolean).join(' · ')}
+          className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-outline-variant)]/70 whitespace-nowrap max-w-[54%] truncate shrink-0 leading-tight"
         >
           {vehicleChip}
           {compactPlate ? (
-            <span className="font-mono font-normal text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+            <span className="font-mono font-normal text-[10.5px] text-[var(--md-sys-color-on-surface-variant)]">
               {' · '}
               {compactPlate}
             </span>
@@ -468,23 +468,23 @@ export default function TripCard({
       </div>
 
       {/* Row 2: Route -> Customer -> Driver/Notes (Left) | Amount Stack (Right) */}
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-2.5">
         <div className="min-w-0 flex-1 space-y-0.5">
           <h3
             title={rawRouteHeadline}
-            className="font-bold text-[15px] leading-snug text-[var(--md-sys-color-on-surface)] line-clamp-2"
+            className="font-bold text-[13.5px] leading-snug text-[var(--md-sys-color-on-surface)] line-clamp-2"
           >
             {scannableRoute}
           </h3>
 
-          <div className="flex items-center gap-1.5 min-w-0 text-[12.5px] text-[var(--md-sys-color-on-surface-variant)]">
+          <div className="flex items-center gap-1 min-w-0 text-[11.5px] text-[var(--md-sys-color-on-surface-variant)]">
             <span className="font-medium text-[var(--md-sys-color-on-surface)]/90 truncate">
               {cleanCustomer}
             </span>
             {displayRef && (
               <>
                 <span aria-hidden="true" className="shrink-0">·</span>
-                <span className="text-[11px] font-mono shrink-0">
+                <span className="text-[10.5px] font-mono shrink-0">
                   #{displayRef}
                 </span>
               </>
@@ -492,7 +492,7 @@ export default function TripCard({
           </div>
 
           {(trip.driverName || flightTag || cleanNote) && (
-            <p className="text-xs text-[var(--md-sys-color-on-surface-variant)] truncate pt-0.5">
+            <p className="text-[11px] text-[var(--md-sys-color-on-surface-variant)] truncate">
               {[
                 trip.driverName ? `Driver: ${trip.driverName}` : '',
                 flightTag ? `Flight: ${flightTag}` : '',
@@ -506,19 +506,19 @@ export default function TripCard({
 
         <div className="text-right shrink-0 pl-1">
           <div className="flex items-baseline justify-end gap-1">
-            <span className="text-[10.5px] font-medium uppercase tracking-wide text-[var(--md-sys-color-on-surface-variant)]">
+            <span className="text-[10px] font-medium uppercase tracking-wide text-[var(--md-sys-color-on-surface-variant)]">
               {stage === 'Completed'
                 ? 'Total'
                 : stage === 'Quotation'
                   ? 'Est'
                   : 'Bal'}
             </span>
-            <span className="font-mono font-bold text-[15px] text-[var(--md-sys-color-on-surface)]">
+            <span className="font-mono font-bold text-[13.5px] text-[var(--md-sys-color-on-surface)]">
               ₹{(stage === 'Completed' ? math.grossCustomerBill : math.customerBalanceToCollect).toLocaleString('en-IN')}
             </span>
           </div>
 
-          <div className="text-[11px] font-mono mt-0.5 text-[var(--md-sys-color-on-surface-variant)]">
+          <div className="text-[10.5px] font-mono text-[var(--md-sys-color-on-surface-variant)]">
             {stage === 'Completed' ? (
               <span>{math.collector === 'Office' ? 'Office QR' : 'Driver cash'}</span>
             ) : math.bookingAdvance > 0 ? (
@@ -534,14 +534,14 @@ export default function TripCard({
         </div>
       </div>
 
-      {/* Row 3: Primary Action + 1 Call Button + More Menu (Zero Duplicate Call Triggers) */}
-      <div className="flex items-center gap-2 pt-1">
+      {/* Row 3: Compact M3 36dp Action Row (Primary Action + Call + More; zero overflow!) */}
+      <div className="flex items-center gap-1.5 pt-0.5 min-w-0">
         <button
           type="button"
           onClick={primaryAction.onClick}
-          className={`flex-1 min-h-[48px] px-4 rounded-full text-sm font-semibold flex items-center justify-center gap-2 transition active:scale-[0.985] ${primaryAction.cls}`}
+          className={`flex-1 min-w-0 h-9 px-2.5 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 transition active:scale-[0.985] ${primaryAction.cls}`}
         >
-          <PrimaryIcon className="w-[18px] h-[18px] shrink-0" />
+          <PrimaryIcon className="w-4 h-4 shrink-0" />
           <span className="truncate">{primaryAction.label}</span>
         </button>
 
@@ -549,23 +549,11 @@ export default function TripCard({
           <button
             type="button"
             onClick={() => (onSendAdvanceRequest ? onSendAdvanceRequest(trip) : onSendQuoteReminder(trip))}
-            className="min-h-[48px] px-3.5 rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] text-xs font-semibold flex items-center justify-center gap-1.5 transition active:scale-95 shrink-0"
+            className="h-9 px-2.5 rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] text-xs font-semibold flex items-center justify-center gap-1 transition active:scale-95 shrink-0"
             title="Send advance UPI request on WhatsApp"
           >
-            <MessageCircle className="w-4 h-4 shrink-0" />
+            <MessageCircle className="w-3.5 h-3.5 shrink-0" />
             <span>Ask adv</span>
-          </button>
-        )}
-
-        {stage === 'Confirmed' && !hasDriver && onRequestBrokerCar && (
-          <button
-            type="button"
-            onClick={() => onRequestBrokerCar(trip)}
-            className="min-h-[48px] px-3.5 rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] text-xs font-semibold flex items-center justify-center gap-1.5 transition active:scale-95 shrink-0"
-            title="Send private allotment link to 3rd-party vendor on WhatsApp"
-          >
-            <Link2 className="w-4 h-4 shrink-0" />
-            <span>Vendor</span>
           </button>
         )}
 
@@ -574,9 +562,9 @@ export default function TripCard({
             href={`tel:${callTargets[0].tel}`}
             title={`Call ${callTargets[0].role.toLowerCase()} ${callTargets[0].name}`}
             aria-label={`Call ${callTargets[0].role.toLowerCase()} ${callTargets[0].name}`}
-            className="min-h-[48px] min-w-[48px] rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] flex items-center justify-center transition active:scale-95 shrink-0"
+            className="h-9 w-9 rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] flex items-center justify-center transition active:scale-95 shrink-0"
           >
-            <Phone className="w-[18px] h-[18px]" />
+            <Phone className="w-4 h-4" />
           </a>
         )}
 
@@ -588,9 +576,9 @@ export default function TripCard({
             aria-controls={callDialogId}
             title="Call"
             aria-label="Call driver or customer"
-            className="min-h-[48px] min-w-[48px] rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] flex items-center justify-center transition active:scale-95 shrink-0"
+            className="h-9 w-9 rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] flex items-center justify-center transition active:scale-95 shrink-0"
           >
-            <Phone className="w-[18px] h-[18px]" />
+            <Phone className="w-4 h-4" />
           </button>
         )}
 
@@ -599,11 +587,11 @@ export default function TripCard({
           onClick={openMenu}
           aria-haspopup="dialog"
           aria-controls={dialogId}
-          className="min-h-[48px] min-w-[48px] rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] flex items-center justify-center transition active:scale-95 shrink-0"
+          className="h-9 w-9 rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] flex items-center justify-center transition active:scale-95 shrink-0"
           title="More actions"
           aria-label="More trip actions"
         >
-          <MoreVertical className="w-5 h-5" />
+          <MoreVertical className="w-4 h-4" />
         </button>
 
         {/* More Trip Actions Dialog (No duplicate Call items; only actions relevant to current stage) */}
