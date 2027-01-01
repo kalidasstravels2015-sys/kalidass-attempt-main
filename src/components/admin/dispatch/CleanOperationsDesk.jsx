@@ -124,6 +124,7 @@ import {
   shouldAutoMoveToOnTrip,
   buildWhatsAppUrl,
   buildCustomerConfirmationWA,
+  buildCustomerTrackingUrl,
   buildEnhancedDriverDutySlipWA,
   buildDriverCloseLinkWA,
   buildCustomerOdoCheckWA,
@@ -2792,6 +2793,22 @@ export default function CleanOperationsDesk() {
                 className="w-full min-h-[48px] px-4 rounded-full bg-[var(--md-sys-color-surface-container-highest)] hover:brightness-105 text-[var(--md-sys-color-on-surface)] font-semibold text-sm transition"
               >
                 2. Send cab details to customer
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const link = buildCustomerTrackingUrl(postAssignTrip.id, postAssignTrip.phone);
+                  if (!link) return;
+                  try {
+                    await navigator.clipboard.writeText(link);
+                    showToast('Live booking tracker link copied!');
+                  } catch (_) {
+                    showToast(link);
+                  }
+                }}
+                className="w-full min-h-[48px] px-4 rounded-full border border-[var(--md-sys-color-outline-variant)] hover:bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] font-semibold text-sm transition"
+              >
+                3. Copy live tracker link
               </button>
               <button
                 type="button"

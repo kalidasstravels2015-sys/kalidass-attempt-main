@@ -1,0 +1,310 @@
+// Cloudflare Pages Function: /api/booking-tracker
+// Customer-safe live booking lookup backed by Supabase dispatch_trips.
+// Strictly sanitizes output (never exposes driver payout, company margin, or internal office notes).
+
+import { supabaseRequest, getSupabaseConfig } from './_supabase.js';
+
+const META_PREFIX = '[[KT_META:';
+const META_SUFFIX = ']]';
+
+const JSON_HEADERS = {
+  'Content-Type': 'application/json; charset=utf-8',
+  'Access-Control-Allow-Origin': '*',
+  'Cache-Control': 'no-store, max-age=0'
+};
+
+function normalizeDigits(val) {
+  return String(val || '').replace(/\D/g, '');
+}
+
+function decodeMobileParam(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  // If already looks like phone digits (e.g. 9876543210 or 3210 or +919876543210)
+  if (/^[+\d\s()-]{4,20}$/.test(s)) {
+    return normalizeDigits(s);
+  }
+  // Try URL-safe or standard Base64 decode (matches bookings link format)
+  try {
+    const b64 = s.replace(/-/g, '+').replace(/_/g, '/');
+    const decoded = atob(b64);
+    const digits = normalizeDigits(decoded);
+    if (digits.length >= 4) return digits;
+  } catch (_) {}
+  return normalizeDigits(s);
+}
+
+function phonesMatch(storedPhone, providedDigits) {
+  const stored = normalizeDigits(storedPhone);
+  const provided = normalizeDigits(providedDigits);
+  if (!stored) return true; // If booking has no phone recorded, allow exact ID lookup
+  if (!provided || provided.length < 4) return false;
+  const storedLast10 = stored.slice(-10);
+  const providedLast10 = provided.slice(-10);
+  if (providedLast10.length >= 10 && storedLast10 === providedLast10) return true;
+  if (stored.slice(-4) === provided.slice(-4) && provided.length === 4) return true;
+  if (stored.endsWith(provided) && provided.length >= 4) return true;
+  return false;
+}
+
+function maskPhone(raw) {
+  const d = normalizeDigits(raw);
+  if (d.length < 6) return '';
+  const last4 = d.slice(-4);
+  const prefix = d.length > 10 ? `+${d.slice(0, d.length - 10)} ` : '+91 ';
+  return `${prefix}••••• ${last4}`;
+}
+
+function extractMetaFromNotes(rawNotes) {
+  const s = String(rawNotes || '');
+  const start = s.indexOf(META_PREFIX);
+  if (start === -1) return {};
+  const end = s.lastIndexOf(META_SUFFIX);
+  if (end <= start) return {};
+  try {
+    const parsed = JSON.parse(s.slice(start + META_PREFIX.length, end));
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function stripMetaNotes(rawNotes) {
+  const s = String(rawNotes || '');
+  const start = s.indexOf(META_PREFIX);
+  return (start === -1 ? s : s.slice(0, start)).trim();
+}
+
+function normalizeStatus(rawStatus) {
+  const s = String(rawStatus || '').trim().toLowerCase();
+  if (!s || ['quotation', 'quote', 'follow-up', 'followup', 'enquiry', 'inquiry', 'lead'].includes(s)) {
+    return 'Quotation';
+  }
+  if (['on trip', 'ontrip', 'active', 'running', 'on road'].includes(s)) {
+    return 'On Trip';
+  }
+  if (['completed', 'settled', 'closed', 'finished'].includes(s)) {
+    return 'Completed';
+  }
+  if (['cancelled', 'canceled'].includes(s)) {
+    return 'Cancelled';
+  }
+  return 'Confirmed';
+}
+
+function inferVehicleCapacity(vehicleName = '') {
+  const low = String(vehicleName).toLowerCase();
+  if (low.includes('urbania')) return { seats: '16+1 Seats', bags: '16 Bags' };
+  if (low.includes('26') || low.includes('mini bus') || low.includes('minibus') || low.includes('coach')) {
+    return { seats: '26+1 Seats', bags: '25 Bags' };
+  }
+  if (low.includes('20') && low.includes('tempo')) return { seats: '20+1 Seats', bags: '18 Bags' };
+  if (low.includes('17') && low.includes('tempo')) return { seats: '17+1 Seats', bags: '15 Bags' };
+  if (low.includes('14') && low.includes('tempo')) return { seats: '14+1 Seats', bags: '12 Bags' };
+  if (low.includes('tempo') || low.includes('traveller')) return { seats: '12+1 Seats', bags: '10 Bags' };
+  if (low.includes('crysta') || low.includes('hycross') || low.includes('innova')) {
+    return { seats: '7+1 Seats', bags: '4 Bags' };
+  }
+  if (low.includes('ertiga') || low.includes('carens') || low.includes('xl6') || low.includes('suv')) {
+    return { seats: '6+1 Seats', bags: '3 Bags' };
+  }
+  if (low.includes('acting')) return { seats: 'Your Vehicle', bags: 'Driver Only' };
+  return { seats: '4+1 Seats', bags: '2 Bags' };
+}
+
+function computeProgressStage(status, hasDriver) {
+  if (status === 'Cancelled') return { stepIndex: -1, label: 'Cancelled', badge: 'Cancelled' };
+  if (status === 'Completed') return { stepIndex: 4, label: 'Completed', badge: 'Trip Completed' };
+  if (status === 'On Trip') return { stepIndex: 3, label: 'On Trip', badge: 'Trip in Progress' };
+  if (status === 'Confirmed' && hasDriver) return { stepIndex: 2, label: 'Driver Assigned', badge: 'Chauffeur Assigned' };
+  if (status === 'Confirmed') return { stepIndex: 1, label: 'Confirmed', badge: 'Booking Confirmed' };
+  return { stepIndex: 0, label: 'Quote', badge: 'Quotation Ready' };
+}
+
+function sanitizeTripForCustomer(row) {
+  const payload = row?.data && typeof row.data === 'object' ? row.data : {};
+  const meta = extractMetaFromNotes(payload.notes);
+
+  const status = normalizeStatus(row.manifest_status || payload.manifestStatus);
+  const driverName = String(row.driver_name || payload.driverName || '').trim();
+  const driverPhone = String(payload.driverPhone || '').trim();
+  const vehicleNumber = String(row.vehicle_number || payload.vehicleNumber || '').trim();
+  const hasDriver = Boolean(driverName || vehicleNumber);
+  const progress = computeProgressStage(status, hasDriver);
+
+  const vehicle = String(payload.vehicle || payload.vehicleCategory || 'Sedan AC').trim();
+  const capacity = inferVehicleCapacity(vehicle);
+
+  const agreedRate = Math.max(0, Number(payload.agreedRate || 0) || 0);
+  const advancePaid = Math.max(0, Number(payload.advance || 0) || 0);
+  const customerFuelAdvance = Math.max(0, Number(payload.customerFuelAdvance || 0) || 0);
+  const tollCharges = Math.max(0, Number(meta.tollCharges ?? payload.tollCharges ?? 0) || 0);
+  const permitCharges = Math.max(0, Number(meta.permitCharges ?? payload.permitCharges ?? 0) || 0);
+  const parkingCharges = Math.max(0, Number(meta.parkingCharges ?? payload.parkingCharges ?? 0) || 0);
+  const otherExtras = Math.max(0, Number(meta.otherExtras ?? payload.otherExtras ?? 0) || 0);
+  const driverBata = Math.max(0, Number(payload.driverBata || 0) || 0);
+  const startKm = Math.max(0, Number(meta.startKm ?? payload.startKm ?? 0) || 0);
+  const closeKm = Math.max(0, Number(meta.closeKm ?? payload.closeKm ?? 0) || 0);
+  const totalKm = closeKm > startKm ? closeKm - startKm : Math.max(0, Number(meta.totalKm ?? payload.totalKm ?? payload.includedKm ?? 0) || 0);
+
+  const grossFare = Math.max(
+    agreedRate,
+    Number(meta.grossCustomerBill ?? payload.grossCustomerBill ?? 0) || agreedRate
+  );
+  const balanceDue = Math.max(0, grossFare - advancePaid - customerFuelAdvance);
+
+  return {
+    id: String(row.id || payload.id || '').trim(),
+    status,
+    stepIndex: progress.stepIndex,
+    statusBadge: progress.badge,
+    customerName: String(row.customer_name || payload.customerName || 'Valued Guest').trim(),
+    maskedPhone: maskPhone(row.phone || payload.phone || ''),
+    tripCategory: String(payload.tripCategory || payload.tripType || 'Outstation').trim(),
+    tripType: String(payload.tripType || '').trim(),
+    pickupDate: String(row.pickup_date || payload.pickupDate || '').trim(),
+    pickupTime: String(payload.pickupTime || '').trim(),
+    returnDate: String(payload.returnDate || '').trim(),
+    days: Number(payload.days || 1) || 1,
+    pickupLocation: String(payload.pickupLocation || '').trim(),
+    dropLocation: String(payload.dropLocation || '').trim(),
+    route: String(payload.route || '').trim(),
+    stops: Array.isArray(payload.stops) ? payload.stops.filter(Boolean) : [],
+    flightNumber: String(payload.flightNumber || '').trim(),
+    terminal: String(payload.terminal || '').trim(),
+    hotelName: String(payload.hotelName || '').trim(),
+    vehicle,
+    seatsLabel: capacity.seats,
+    bagsLabel: capacity.bags,
+    paxCount: String(payload.paxCount || payload.partySize || '').trim(),
+    packageLabel: String(payload.packageLabel || '').trim(),
+    includedKm: Number(payload.includedKm || 0) || 0,
+    includedHrs: Number(payload.includedHrs || 0) || 0,
+    extraKmRate: Number(payload.extraKmRate || 0) || 0,
+    extraHrRate: Number(payload.extraHrRate || 0) || 0,
+    startKm,
+    closeKm,
+    totalKm,
+    tollPolicy: String(payload.tollPolicy || '').trim(),
+    agreedRate,
+    grossFare,
+    driverBata,
+    tollCharges,
+    permitCharges,
+    parkingCharges,
+    otherExtras,
+    advancePaid,
+    customerFuelAdvance,
+    balanceDue,
+    hasDriver,
+    driver: hasDriver
+      ? {
+          name: driverName || 'Designated Chauffeur',
+          phone: driverPhone,
+          vehicleNumber,
+          vehicleModel: String(payload.assignedVehicleModel || vehicle).trim()
+        }
+      : null,
+    dayPlan: Array.isArray(payload.dayPlan) ? payload.dayPlan : [],
+    notes: stripMetaNotes(payload.notes),
+    updatedAt: String(row.updated_at || payload.updatedAt || '').trim()
+  };
+}
+
+function normalizeIdCompare(id) {
+  return String(id || '').trim().replace(/^#/, '').toUpperCase();
+}
+
+export async function onRequestGet({ request, env }) {
+  try {
+    const url = new URL(request.url);
+    const rawId = (url.searchParams.get('id') || url.searchParams.get('bookingId') || url.searchParams.get('ref') || '').trim();
+    const rawMobile = (url.searchParams.get('m') || url.searchParams.get('mobile') || url.searchParams.get('phone') || '').trim();
+
+    if (!rawId) {
+      return new Response(
+        JSON.stringify({ ok: false, error: 'Please enter your Booking ID (for example: KT-1042).' }),
+        { status: 400, headers: JSON_HEADERS }
+      );
+    }
+
+    const cfg = getSupabaseConfig(env);
+    if (!cfg.configured) {
+      return new Response(
+        JSON.stringify({ ok: false, error: 'Live booking tracker service is temporarily unavailable. Please call +91 89395 39211.' }),
+        { status: 503, headers: JSON_HEADERS }
+      );
+    }
+
+    const cleanId = rawId.replace(/^#/, '').trim();
+    // 1. Try direct ID match first (fast indexed lookup)
+    let matchedRow = null;
+    const directRes = await supabaseRequest(
+      env,
+      `dispatch_trips?id=ilike.${encodeURIComponent(cleanId)}&limit=1`
+    );
+    if (directRes.ok && Array.isArray(directRes.data) && directRes.data.length > 0) {
+      matchedRow = directRes.data[0];
+    }
+
+    // 2. Fallback: allow "#KT-..." or partial suffix match (e.g., user typed "1042" for "KT-1042")
+    if (!matchedRow) {
+      const fuzzyRes = await supabaseRequest(
+        env,
+        `dispatch_trips?id=ilike.${encodeURIComponent(`*${cleanId}*`)}&order=updated_at.desc&limit=10`
+      );
+      if (fuzzyRes.ok && Array.isArray(fuzzyRes.data) && fuzzyRes.data.length > 0) {
+        const targetNorm = normalizeIdCompare(cleanId);
+        matchedRow =
+          fuzzyRes.data.find((r) => normalizeIdCompare(r.id) === targetNorm) ||
+          fuzzyRes.data.find((r) => normalizeIdCompare(r.id).endsWith(targetNorm)) ||
+          fuzzyRes.data[0];
+      }
+    }
+
+    if (!matchedRow) {
+      return new Response(
+        JSON.stringify({ ok: false, error: `Booking "${rawId}" was not found. Please check your Booking ID or call +91 89395 39211.` }),
+        { status: 404, headers: JSON_HEADERS }
+      );
+    }
+
+    // Verify mobile number for privacy
+    const storedPhone = matchedRow.phone || matchedRow?.data?.phone || '';
+    const providedDigits = decodeMobileParam(rawMobile);
+    if (normalizeDigits(storedPhone).length >= 6 && !phonesMatch(storedPhone, providedDigits)) {
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          requiresMobile: true,
+          error: rawMobile
+            ? 'Mobile number does not match this booking. Please enter the phone number used during booking (or its last 4 digits).'
+            : 'Please enter the last 4 digits (or full 10 digits) of your registered mobile number to view this booking.'
+        }),
+        { status: 403, headers: JSON_HEADERS }
+      );
+    }
+
+    const booking = sanitizeTripForCustomer(matchedRow);
+    return new Response(JSON.stringify({ ok: true, booking }), {
+      status: 200,
+      headers: JSON_HEADERS
+    });
+  } catch (err) {
+    return new Response(
+      JSON.stringify({ ok: false, error: 'Unable to load booking details right now. Please call +91 89395 39211.' }),
+      { status: 500, headers: JSON_HEADERS }
+    );
+  }
+}
+
+export async function onRequestOptions() {
+  return new Response(null, {
+    status: 204,
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type'
+    }
+  });
+}

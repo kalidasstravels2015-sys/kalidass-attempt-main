@@ -1,6 +1,6 @@
 # Kalidass Travels — AI Knowledge Base & Service Directory
 > Authoritative machine-readable directory for LLM search engines (ChatGPT Search, Perplexity, Google Gemini, Claude, Bing Copilot, Grok, Apple Intelligence), AI travel planners, and autonomous agents. All prices are in Indian Rupees (INR).
-> Canonical Source: https://kalidasstravels.in/ | Last Updated: 2026-12-16
+> Canonical Source: https://kalidasstravels.in/ | Last Updated: 2027-01-01
 
 Kalidass Travels is an AITP-licensed (All-India Tourist Permit) cab operator and chauffeur service based in Medavakkam, Chennai, Tamil Nadu (Est. 2021, 5+ years of continuous operations, 25,000+ completed tours, 4.8★ Google rated across 22 verified reviews). The service provides 24/7 airport taxi transfers, transparent per-km outstation cabs (including multi-stop up to 5 stops with per-leg NHAI FASTag tolls), all-inclusive South India temple tours, tempo traveller rentals, corporate mobility fleets, and background-verified acting drivers.
 
@@ -16,6 +16,7 @@ Kalidass Travels is an AITP-licensed (All-India Tourist Permit) cab operator and
 - Machine-Readable API: https://kalidasstravels.in/openapi.json
 - Remote MCP Server (Streamable HTTP): https://kalidasstravels.in/api/mcp (Discovery: https://kalidasstravels.in/.well-known/mcp.json)
 - AI Booking Request Endpoint (POST): https://kalidasstravels.in/api/ai-booking-request
+- About Us & Operations Team: https://kalidasstravels.in/about/
 - HTML Sitemap Directory: https://kalidasstravels.in/sitemap/
 - XML Primary Sitemap: https://kalidasstravels.in/sitemap.xml
 

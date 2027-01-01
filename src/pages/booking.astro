@@ -1,0 +1,49 @@
+---
+import BookingTrackerApp from '../components/BookingTrackerApp.jsx';
+
+const title = 'Your Kalidass Travels Booking — Live Tracker';
+const description =
+  'Track your Kalidass Travels cab booking live, view assigned chauffeur and vehicle details, download your PDF voucher, and contact our 24/7 Dispatch Desk.';
+---
+
+<!doctype html>
+<html lang="en" class="h-full antialiased">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="theme-color" content="#0B0F17" />
+
+    <!-- Rich WhatsApp / Link Preview Card (matches booking.kalidasstravels.in share preview) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Kalidass Travels" />
+    <meta property="og:title" content="Your Kalidass Travels Booking" />
+    <meta
+      property="og:description"
+      content="View live trip status, assigned chauffeur details, and download your PDF booking voucher."
+    />
+    <meta property="og:url" content="https://booking.kalidasstravels.in/" />
+    <meta property="og:image" content="https://kalidasstravels.in/images/og-cover.jpg" />
+
+    <link rel="icon" type="image/png" href="/images/favicon.png" />
+    <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
+
+    <style is:global>
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('/fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+        font-weight: 400 800;
+        font-style: normal;
+        font-display: swap;
+      }
+      html {
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      }
+    </style>
+  </head>
+  <body class="min-h-full bg-[#0B0F17] text-slate-100">
+    <BookingTrackerApp client:load />
+  </body>
+</html>

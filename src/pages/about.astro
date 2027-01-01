@@ -1,0 +1,325 @@
+---
+import Layout from "../layouts/Layout.astro";
+import GoogleRatingBadge from "../components/GoogleRatingBadge.astro";
+import Reviews from "../components/Reviews.astro";
+import FAQAccordion from "../components/FAQAccordion.astro";
+import WhatsAppButton from "../components/WhatsAppButton.astro";
+import { buildWhatsAppUrl } from "../utils/whatsapp";
+import {
+  ShieldCheck,
+  Building2,
+  Headphones,
+  ClipboardCheck,
+  Car,
+  Receipt,
+  Users,
+  MapPin,
+  Phone,
+  Clock,
+  CheckCircle2,
+  ArrowRight,
+  ExternalLink,
+} from "lucide-react";
+
+const currentYear = new Date().getFullYear();
+const buildDate = new Date().toISOString().split("T")[0];
+const yearsOperating = Math.max(5, currentYear - 2021);
+
+const operationsDesks = [
+  {
+    name: "Dispatch Controller",
+    badge: "24/7 Front-Office",
+    desc: "Handles live booking intake, flight-tracked Chennai Airport (MAA) pickups, and real-time guest coordination around the clock.",
+    sla: "5–10 min response",
+    icon: "headphones",
+  },
+  {
+    name: "Pilgrimage Ticketing Desk",
+    badge: "Temple & Permit Ops",
+    desc: "Coordinates Tirupati, Sabarimala, Navagraha, and interstate Parivahan tourist permits prior to rollout so there are zero checkpost delays.",
+    sla: "120-min turnaround",
+    icon: "clipboard",
+  },
+  {
+    name: "Fleet Supervisor",
+    badge: "Vehicle Readiness",
+    desc: "Inspects every commercial yellow-board Sedan, SUV, Innova Crysta, Tempo Traveller, and Force Urbania for AC cooling, cabin cleanliness, and seating fit.",
+    sla: "Pre-trip 15-pt check",
+    icon: "car",
+  },
+  {
+    name: "Designated Chauffeur Network",
+    badge: "On-Road Execution",
+    desc: "Police-verified commercial badge chauffeurs with 5+ years of South India highway and ghat driving experience, including strictly satvik drivers for temple yatras.",
+    sla: "100% PVC verified",
+    icon: "users",
+  },
+  {
+    name: "Billing & Settlement Desk",
+    badge: "Transparent Audits",
+    desc: "Verifies dashboard odometer photos, NHAI FASTag toll statements, and GST-compliant corporate invoices with zero hidden surge charges.",
+    sla: "100% receipt-backed",
+    icon: "receipt",
+  },
+];
+
+const aboutFaqs = [
+  {
+    q: "Who owns and operates Kalidass Travels in Chennai?",
+    a: "Kalidass Travels is a GST-registered (GSTIN: 33COVPM0531D1Z4) and MSME/Udyam-registered (UDYAM-TN-08-0018345) commercial travel agency headquartered in Medavakkam, Chennai (600100), operating 24/7 since April 2021.",
+  },
+  {
+    q: "How are Kalidass Travels chauffeurs vetted for family and temple trips?",
+    a: "Every chauffeur undergoes police background verification (PVC), holds a commercial HPV/transport driving badge with 5+ years of South India highway experience, and follows strict non-smoking and teetotaler protocols on all family and temple tours.",
+  },
+  {
+    q: "What is Kalidass Travels' booking advance and cancellation policy?",
+    a: "A nominal advance of ₹500 for cars (Sedan, Ertiga, Carens, Innova, Crysta) or ₹1,000 for Tempo Traveller, Force Urbania, and Mini Bus locks your vehicle. It is 100% deducted from your final bill and 100% refundable if cancelled 6+ hours prior to pickup.",
+  },
+  {
+    q: "Does Kalidass Travels provide GST invoices for corporate bookings?",
+    a: "Yes. Our Billing & Settlement Desk issues compliant GST tax invoices (GSTIN: 33COVPM0531D1Z4) for airport transfers, outstation executive trips, and monthly corporate retainers in Chennai.",
+  },
+];
+
+const aboutSchema = [
+  {
+    "@type": "AboutPage",
+    "@id": "https://kalidasstravels.in/about/#webpage",
+    url: "https://kalidasstravels.in/about/",
+    name: "About Kalidass Travels & Operations Team — Chennai",
+    description:
+      "Meet Kalidass Travels, a GST-registered Chennai taxi, outstation cab, and South India temple tour operator founded in April 2021 with 24/7 functional operations desks and police-verified chauffeurs.",
+    datePublished: "2021-04-09",
+    dateModified: buildDate,
+    mainEntity: { "@id": "https://kalidasstravels.in/#organization" },
+    breadcrumb: { "@id": "https://kalidasstravels.in/about/#breadcrumb" },
+  },
+  {
+    "@type": "BreadcrumbList",
+    "@id": "https://kalidasstravels.in/about/#breadcrumb",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: "https://kalidasstravels.in/" },
+      { "@type": "ListItem", position: 2, name: "About Us", item: "https://kalidasstravels.in/about/" },
+    ],
+  },
+  {
+    "@type": "FAQPage",
+    "@id": "https://kalidasstravels.in/about/#faq",
+    mainEntity: aboutFaqs.map((item) => ({
+      "@type": "Question",
+      name: item.q,
+      acceptedAnswer: { "@type": "Answer", text: item.a },
+    })),
+  },
+];
+
+const waBookingUrl = buildWhatsAppUrl(
+  "Hi Kalidass Travels, I would like to connect with your Dispatch Controller for a cab or tour enquiry."
+);
+---
+
+<Layout
+  title={`About Kalidass Travels & Operations Team | Chennai Taxi Agency (${currentYear})`}
+  description="Learn about Kalidass Travels (Est. 2021, Medavakkam, Chennai) — GST & MSME registered commercial yellow-board fleet, 5 functional operations desks, and police-verified chauffeurs rated 4.8★ on Google."
+  keywords="about kalidass travels, kalidass travels chennai team, verified taxi operator medavakkam, gst registered cab agency chennai, police verified drivers chennai"
+  schema={aboutSchema}
+>
+  <!-- Hero -->
+  <section class="relative bg-gradient-to-br from-[#041E49] via-[#08306B] to-[#0B57D0] text-white py-12 sm:py-16">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+      <div class="flex justify-center mb-4">
+        <GoogleRatingBadge variant="dark" />
+      </div>
+      <h1 data-speakable="true" class="text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight leading-tight font-heading mb-3">
+        About Kalidass Travels &amp; Our Operations Team
+      </h1>
+      <p class="text-sm sm:text-base text-white/90 max-w-2xl mx-auto leading-relaxed mb-5">
+        GST &amp; MSME registered Chennai cab operator serving families, pilgrims, and corporate travelers across South India since April 2021.
+      </p>
+      <div class="inline-flex flex-wrap items-center justify-center gap-2 text-xs text-white/85">
+        <span class="px-3 py-1 rounded-full bg-white/10 border border-white/20">Est. April 2021 ({yearsOperating}+ Years)</span>
+        <span class="px-3 py-1 rounded-full bg-white/10 border border-white/20">GSTIN: 33COVPM0531D1Z4</span>
+        <span class="px-3 py-1 rounded-full bg-white/10 border border-white/20">MSME: UDYAM-TN-08-0018345</span>
+        <span class="px-3 py-1 rounded-full bg-white/10 border border-white/20">Updated {buildDate}</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Verified Credentials Strip -->
+  <section class="py-10 sm:py-12 bg-m3-surface border-b border-m3-outline-variant/60">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-3xl mx-auto mb-8">
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-m3-on-surface font-heading mb-2">
+          Why Do Families &amp; Corporates Trust Kalidass Travels?
+        </h2>
+        <p class="text-sm text-m3-on-surface-variant">
+          Every booking is backed by verifiable government registrations, commercial yellow-board insurance, and upfront receipt-level billing.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="p-5 rounded-m3-xl bg-m3-surface-container-low border border-m3-outline-variant">
+          <Building2 className="w-6 h-6 text-m3-primary mb-3" />
+          <h3 class="font-bold text-base text-m3-on-surface font-heading mb-1">Registered Business</h3>
+          <p class="text-xs text-m3-on-surface-variant leading-relaxed">
+            Active GST (<span class="font-mono text-m3-on-surface">33COVPM0531D1Z4</span>) and Udyam MSME (<span class="font-mono text-m3-on-surface">UDYAM-TN-08-0018345</span>) credentials verifiable on official portals.
+          </p>
+        </div>
+
+        <div class="p-5 rounded-m3-xl bg-m3-surface-container-low border border-m3-outline-variant">
+          <ShieldCheck className="w-6 h-6 text-m3-primary mb-3" />
+          <h3 class="font-bold text-base text-m3-on-surface font-heading mb-1">100% Commercial Fleet</h3>
+          <p class="text-xs text-m3-on-surface-variant leading-relaxed">
+            Yellow-board commercial Sedans, SUVs, Innova Crysta, Hycross, Tempo Travellers (12–20S), Force Urbania, and 26S Mini Buses.
+          </p>
+        </div>
+
+        <div class="p-5 rounded-m3-xl bg-m3-surface-container-low border border-m3-outline-variant">
+          <CheckCircle2 className="w-6 h-6 text-m3-primary mb-3" />
+          <h3 class="font-bold text-base text-m3-on-surface font-heading mb-1">Transparent Advance</h3>
+          <p class="text-xs text-m3-on-surface-variant leading-relaxed">
+            ₹500 locks a car (₹1,000 for Tempo/Urbania) — 100% deducted from your final bill and fully refundable up to 6 hours before pickup.
+          </p>
+        </div>
+
+        <div class="p-5 rounded-m3-xl bg-m3-surface-container-low border border-m3-outline-variant">
+          <MapPin className="w-6 h-6 text-m3-primary mb-3" />
+          <h3 class="font-bold text-base text-m3-on-surface font-heading mb-1">Chennai Headquarters</h3>
+          <p class="text-xs text-m3-on-surface-variant leading-relaxed">
+            United Colony, BHEL Nagar, Medavakkam, Chennai 600100 — zero garage fee across Medavakkam, Velachery, Tambaram, and Chennai Airport (MAA).
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Functional Operations Team (Rule 9 Compliant) -->
+  <section class="py-10 sm:py-14 bg-m3-surface-container-low border-b border-m3-outline-variant/60">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-3xl mx-auto mb-8">
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-m3-on-surface font-heading mb-2">
+          How Is Our 24/7 Operations Team Structured?
+        </h2>
+        <p class="text-sm text-m3-on-surface-variant">
+          Five dedicated institutional desks coordinate every trip from initial fare quote to final FASTag settlement.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        {operationsDesks.map((desk) => (
+          <div class="p-5 rounded-m3-xl bg-m3-surface border border-m3-outline-variant shadow-m3-1 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="inline-flex items-center justify-center w-10 h-10 rounded-m3-md bg-m3-primary/10 text-m3-primary">
+                  {desk.icon === "headphones" && <Headphones className="w-5 h-5" />}
+                  {desk.icon === "clipboard" && <ClipboardCheck className="w-5 h-5" />}
+                  {desk.icon === "car" && <Car className="w-5 h-5" />}
+                  {desk.icon === "users" && <Users className="w-5 h-5" />}
+                  {desk.icon === "receipt" && <Receipt className="w-5 h-5" />}
+                </span>
+                <span class="px-2.5 py-1 rounded-full bg-m3-surface-container-high text-[11px] font-bold text-m3-on-surface-variant">
+                  {desk.badge}
+                </span>
+              </div>
+              <h3 class="text-base font-bold text-m3-on-surface font-heading mb-1.5">{desk.name}</h3>
+              <p class="text-xs sm:text-sm text-m3-on-surface-variant leading-relaxed mb-3">{desk.desc}</p>
+            </div>
+            <div class="pt-3 border-t border-m3-outline-variant/50 flex items-center gap-1.5 text-xs font-semibold text-m3-primary">
+              <Clock className="w-3.5 h-3.5 shrink-0" />
+              <span>Service Standard: {desk.sla}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <a
+          href="/drivers/"
+          class="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-m3-full bg-m3-surface border border-m3-outline text-m3-on-surface font-bold text-xs sm:text-sm hover:bg-m3-surface-container-high transition-colors"
+        >
+          <span>Meet Our Verified Chauffeurs</span>
+          <ArrowRight className="w-4 h-4" />
+        </a>
+        <a
+          href="/fleet/"
+          class="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-m3-full bg-m3-surface border border-m3-outline text-m3-on-surface font-bold text-xs sm:text-sm hover:bg-m3-surface-container-high transition-colors"
+        >
+          <span>Inspect Our Commercial Fleet</span>
+          <ArrowRight className="w-4 h-4" />
+        </a>
+        <a
+          href="/tariff/"
+          class="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-m3-full bg-m3-surface border border-m3-outline text-m3-on-surface font-bold text-xs sm:text-sm hover:bg-m3-surface-container-high transition-colors"
+        >
+          <span>View {currentYear} Official Tariff</span>
+          <ArrowRight className="w-4 h-4" />
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Official Verification Links & Direct Contact -->
+  <section class="py-10 sm:py-12 bg-m3-surface border-b border-m3-outline-variant/60">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="rounded-m3-2xl bg-m3-surface-container-low border border-m3-outline-variant p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-m3-on-surface font-heading mb-2">
+            How Can You Verify Our Registration &amp; Contact Dispatch?
+          </h2>
+          <p class="text-xs sm:text-sm text-m3-on-surface-variant leading-relaxed mb-3">
+            Verify our GSTIN or Udyam MSME record directly on Government of India portals, or speak with our 24/7 Dispatch Controller for instant cab quotes.
+          </p>
+          <div class="flex flex-wrap gap-3 text-xs font-semibold">
+            <a
+              href="https://services.gst.gov.in/services/searchtp?gstin=33COVPM0531D1Z4"
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              class="inline-flex items-center gap-1 text-m3-primary hover:underline"
+            >
+              <span>Verify GSTIN 33COVPM0531D1Z4</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+            <a
+              href="https://udyamregistration.gov.in/Udyam_Verify.aspx"
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              class="inline-flex items-center gap-1 text-m3-primary hover:underline"
+            >
+              <span>Verify MSME UDYAM-TN-08-0018345</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <WhatsAppButton href={waBookingUrl} label="WhatsApp Dispatch" variant="filled" />
+          <a
+            href="tel:+918939539211"
+            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-m3-full bg-m3-surface border border-m3-outline text-m3-on-surface font-bold text-xs sm:text-sm hover:bg-m3-surface-container-high transition-colors"
+          >
+            <Phone className="w-4 h-4 text-m3-primary" />
+            <span>+91 89395 39211</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Reviews -->
+  <Reviews />
+
+  <!-- About FAQs -->
+  <section class="py-10 sm:py-14 bg-m3-surface border-t border-m3-outline-variant/60">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-2xl mx-auto mb-8">
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-m3-on-surface font-heading mb-2">
+          Common Questions About Kalidass Travels
+        </h2>
+        <p class="text-xs sm:text-sm text-m3-on-surface-variant">
+          Direct answers about our company credentials, chauffeur vetting, advance policy, and GST billing.
+        </p>
+      </div>
+      <FAQAccordion items={aboutFaqs} columns={2} />
+    </div>
+  </section>
+</Layout>

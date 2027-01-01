@@ -54,6 +54,7 @@ export default defineConfig({
         !page.includes('/og/') &&
         !page.includes('/admin') &&
         !page.includes('/ops') &&
+        !page.includes('/booking') &&
         !page.includes('/trip') &&
         !page.includes('/trip-close') &&
         !page.includes('/trip-assign') &&
@@ -109,7 +110,8 @@ export default defineConfig({
           url.includes('/services/pondicherry-one-day-trip/') ||
           url.includes('/services/acting-drivers/') ||
           url.includes('/services/corporate/') ||
-          url.includes('/services/vintage-luxury-wedding-cars/')
+          url.includes('/services/vintage-luxury-wedding-cars/') ||
+          url.includes('/about/')
         ) {
           item.changefreq = 'weekly';
           item.priority = 0.85;
