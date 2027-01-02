@@ -20,7 +20,7 @@ import externalProfiles from "../data/externalProfiles.json";
 import FloatingActions from "../components/FloatingActions.astro";
 import { getPageWhatsAppMessage } from "../utils/whatsapp";
 import BookingEnquiryModal from "../components/BookingEnquiryModal.astro";
-import AiFareAssistantModal from "../components/AiFareAssistantModal.astro";
+import AntigravityCustomerModal from "../components/react/AntigravityCustomerModal.jsx";
 import SiteSearchModal from "../components/SiteSearchModal.jsx";
 import ExitIntentModal from "../components/ExitIntentModal.astro";
 import GoogleRatingBadge from "../components/GoogleRatingBadge.astro";
@@ -2302,20 +2302,6 @@ const unifiedSchemaGraph = {
             </svg>
             <span class="leading-tight">About Us &amp; Team</span>
           </a>
-          <button
-            type="button"
-            onclick="if (typeof window.openAiFareModal === 'function') window.openAiFareModal()"
-            class="flex items-center gap-2.5 px-3 py-3 min-h-[44px] w-full rounded-m3-lg border border-blue-200/60 dark:border-blue-900/40 text-xs font-semibold bg-blue-50/50 hover:bg-blue-50 dark:bg-blue-950/20 dark:hover:bg-blue-950/40 text-blue-900 dark:text-blue-200 transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-          >
-            <svg class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"/>
-              <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="currentColor" fill-opacity="0.2"/>
-            </svg>
-            <div class="flex items-center justify-between w-full">
-              <span class="leading-tight">Plan Custom Trip</span>
-              <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-200">AI Assist</span>
-            </div>
-          </button>
         </div>
       </div>
     </div>
@@ -2496,8 +2482,8 @@ const unifiedSchemaGraph = {
   <!-- Universal Booking & Enquiry Modal -->
   <BookingEnquiryModal />
 
-  <!-- AI Fare Assistant Modal (Gemini) — Global -->
-  <AiFareAssistantModal />
+  <!-- Customer Fare Assistant (Google Antigravity SDK) -->
+  <AntigravityCustomerModal client:idle />
 
   <!-- Global Site Search & Browse Modal -->
   <SiteSearchModal client:only="react" />
@@ -2505,7 +2491,7 @@ const unifiedSchemaGraph = {
   <!-- Exit Intent & Back-Button Intercept Modal -->
   <ExitIntentModal />
 
-  <!-- Floating Quick Actions (Call & WhatsApp / AI Plan) -->
+  <!-- Floating Quick Actions (Call & WhatsApp) -->
   {showFloatingActions && <FloatingActions whatsappMsg={resolvedWhatsAppMsg} hideWhatsApp={hideFloatingWhatsApp} />}
   </body>
 

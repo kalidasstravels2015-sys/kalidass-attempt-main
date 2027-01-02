@@ -888,34 +888,3 @@ if (fs.existsSync(openApiPath)) {
   fs.writeFileSync(openApiPath, oTxt, 'utf8');
   console.log('Synced public/openapi.json');
 }
-
-// 4. Sync src/pages/api/ai-chat.ts prompt block cleanly
-const aiChatTsPath = path.join(root, 'src/pages/api/ai-chat.ts');
-if (fs.existsSync(aiChatTsPath)) {
-  let tsTxt = fs.readFileSync(aiChatTsPath, 'utf8');
-  const startMarker = '   - 1-Day: Sedan ₹6,000';
-  const endMarker = '   - Action links (ALWAYS share';
-  const sIdx = tsTxt.indexOf(startMarker);
-  const eIdx = tsTxt.indexOf(endMarker);
-  if (sIdx !== -1 && eIdx !== -1 && eIdx > sIdx) {
-    const dynamicBlock = [
-      "    - Tirupati: ${aiPkgLine('tirupati', 1)} | 2-Day: ${aiPkgLine('tirupati', 2)}",
-      "    - Chidambaram & Pichavaram: ${aiPkgLine('chidambaram', 1)}",
-      "    - Thiruvannamalai Girivalam: ${aiPkgLine('thiruvannamalai', 1)}",
-      "    - Kanchipuram: ${aiPkgLine('kanchipuram', 1)}",
-      "    - Mahabalipuram & ECR: ${aiPkgLine('mahabalipuram', 1)}",
-      "    - Navagraha (Kumbakonam 9 Temples): ${aiPkgLine('navagraha', 2)}",
-      "    - Rameswaram & Dhanushkodi: ${aiPkgLine('rameswaram', 2)}",
-      "    - Tiruchendur Murugan & Nava Tirupathi: ${aiPkgLine('tiruchendur', 2)}",
-      "    - Pondicherry: ${aiPkgLine('pondicherry', 1)}",
-      "    - Velankanni Basilica: ${aiPkgLine('velankanni', 2)}",
-      "    - Munnar Tea Hills (Kerala): ${aiPkgLine('munnar', 3)}",
-      "    - Coorg / Madikeri (Karnataka): ${aiPkgLine('coorg', 3)}",
-      "    - Hyderabad (Telangana): ${aiPkgLine('hyderabad', 3)}",
-      '',
-    ].join('\n');
-    tsTxt = tsTxt.slice(0, sIdx) + dynamicBlock + tsTxt.slice(eIdx);
-    fs.writeFileSync(aiChatTsPath, tsTxt, 'utf8');
-    console.log('Synced src/pages/api/ai-chat.ts with dynamic aiPkgLine()');
-  }
-}

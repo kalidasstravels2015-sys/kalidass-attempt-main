@@ -145,7 +145,7 @@ export default function DirectBookingIntakeForm({
     return 1;
   }, [tripCategory, dayPlan.length, tourDays, pickupDate, returnDate]);
 
-  // Hydrate when pushed from Rate & Quote Generator or Mobile Co-Pilot
+  // Hydrate when pushed from Rate & Quote Generator
   useEffect(() => {
     if (!prefill) return;
     const hasDetails = Boolean(

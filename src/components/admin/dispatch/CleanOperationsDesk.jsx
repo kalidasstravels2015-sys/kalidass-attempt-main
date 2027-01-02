@@ -11,7 +11,6 @@ import {
   Phone,
   CheckCircle2,
   ClipboardPaste,
-  Bot,
   Calculator,
   FilePlus2,
   MessageSquareText,
@@ -33,7 +32,8 @@ import {
   Monitor,
   Check,
   MapPin,
-  Mic
+  Mic,
+  Sparkles
 } from 'lucide-react';
 import TripCard, {
   formatCompactVehicleChip,
@@ -52,7 +52,7 @@ import {
 
 // Lazy-loaded heavy tabs & modals (cuts initial mobile JS payload dramatically)
 const ContactPickerControl = lazy(() => import('../ContactPickerControl.jsx'));
-const MobileDispatchCopilot = lazy(() => import('../MobileDispatchCopilot.jsx'));
+const AdminAntigravityPanel = lazy(() => import('../AdminAntigravityPanel.jsx'));
 const BookingEngine = lazy(() => import('../../BookingEngine.jsx'));
 const DirectBookingIntakeForm = lazy(() => import('../DirectBookingIntakeForm.jsx'));
 const FleetDirectoryDesk = lazy(() => import('../FleetDirectoryDesk.jsx'));
@@ -161,13 +161,13 @@ export default function CleanOperationsDesk() {
     if (hash === 'calendar') return 'calendar';
     if (hash === 'fleet' || hash === 'drivers') return 'drivers';
     if (hash === 'quotes' || hash === 'quote') return 'quotes';
-    if (hash === 'copilot') return 'copilot';
+    if (hash === 'antigravity') return 'antigravity';
     if (hash === 'new-booking') return 'new-booking';
     if (hash === 'more' || hash === 'settings') return 'settings';
     return 'dispatch';
   };
 
-  const [activeTab, setActiveTab] = useState(resolveInitialTab); // Primary: 'dispatch' | 'calendar' | 'drivers' | 'settings'; Sub: 'quotes' | 'copilot' | 'new-booking'
+  const [activeTab, setActiveTab] = useState(resolveInitialTab); // Primary: 'dispatch' | 'calendar' | 'drivers' | 'settings'; Sub: 'quotes' | 'antigravity' | 'new-booking'
   const [fleetSubTab, setFleetSubTab] = useState(() =>
     typeof window !== 'undefined' && window.location.hash === '#fleet-attachments' ? 'directory' : 'roster'
   );
@@ -1304,8 +1304,8 @@ export default function CleanOperationsDesk() {
         return 'Tools & Settings';
       case 'quotes':
         return 'Rate & Quote';
-      case 'copilot':
-        return 'AI Co-Pilot';
+      case 'antigravity':
+        return 'Antigravity';
       case 'new-booking':
         return 'New Booking';
       default:
@@ -1313,7 +1313,7 @@ export default function CleanOperationsDesk() {
     }
   })();
 
-  const isSubScreen = activeTab === 'copilot' || activeTab === 'new-booking';
+  const isSubScreen = activeTab === 'antigravity' || activeTab === 'new-booking';
   const pendingOutboxCount = loadJsonArray(SYNC_OUTBOX_KEY).length;
 
   const resolveDriverPhoneForTrip = (trip) => {
@@ -1377,16 +1377,8 @@ export default function CleanOperationsDesk() {
     />
   );
 
-  const isCopilotFullscreen = activeTab === 'copilot';
-
   return (
-    <div
-      className={
-        isCopilotFullscreen
-          ? 'h-[100dvh] overflow-hidden flex flex-col bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)] transition-colors duration-150'
-          : 'min-h-[100dvh] bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)] pb-44 md:pb-8 transition-colors duration-150'
-      }
-    >
+    <div className="min-h-[100dvh] bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)] pb-44 md:pb-8 transition-colors duration-150">
       {/* M3 Snackbar Toast */}
       {toast && (
         <div
@@ -1554,13 +1546,7 @@ export default function CleanOperationsDesk() {
       </header>
 
       {/* Main Content */}
-      <main
-        className={
-          isCopilotFullscreen
-            ? 'flex-1 min-h-0 w-full max-w-[1440px] mx-auto p-0 md:p-4 flex flex-col'
-            : 'max-w-[1440px] mx-auto p-2.5 sm:p-4 space-y-2'
-        }
-      >
+      <main className="max-w-[1440px] mx-auto p-2.5 sm:p-4 space-y-2">
         {activeTab === 'calendar' && (
           <Suspense fallback={<LazyFallback label="Loading Vehicle Calendar…" />}>
             <VehicleCalendarView
@@ -2162,23 +2148,9 @@ export default function CleanOperationsDesk() {
           </div>
         )}
 
-        {activeTab === 'copilot' && (
-          <Suspense fallback={<LazyFallback label="Loading AI Co-Pilot…" />}>
-            <MobileDispatchCopilot
-              onPushToDispatch={(tripData) => {
-                const newTrip = {
-                  ...tripData,
-                  id: tripData.id || `KT-${Date.now().toString().slice(-6)}`,
-                  manifestStatus: normalizeManifestStatus(tripData.manifestStatus || 'Confirmed'),
-                  commissionPct: '',
-                  createdAt: new Date().toISOString(),
-                  updatedAt: new Date().toISOString()
-                };
-                saveTrip(newTrip);
-                setActiveTab('dispatch');
-                showToast(`Added #${newTrip.id} to Trips!`);
-              }}
-            />
+        {activeTab === 'antigravity' && (
+          <Suspense fallback={<LazyFallback label="Loading Antigravity Ops Agent…" />}>
+            <AdminAntigravityPanel />
           </Suspense>
         )}
 
@@ -2271,11 +2243,11 @@ export default function CleanOperationsDesk() {
                   onClick: () => setActiveTab('quotes')
                 },
                 {
-                  title: 'AI Dispatch Co-Pilot',
-                  desc: 'Parse complex itineraries or multi-day trips with AI',
-                  icon: Bot,
+                  title: 'Antigravity Ops Agent',
+                  desc: 'Live Google Routes quotes, COGS/margin & FASTag PDF audit',
+                  icon: Sparkles,
                   color: 'text-indigo-600 bg-indigo-50 dark:text-indigo-300 dark:bg-indigo-950/60',
-                  onClick: () => setActiveTab('copilot')
+                  onClick: () => setActiveTab('antigravity')
                 },
                 {
                   title: 'WhatsApp Quick Replies',
@@ -2447,10 +2419,10 @@ export default function CleanOperationsDesk() {
                     }
                   },
                   {
-                    label: 'AI co-pilot',
-                    icon: Bot,
+                    label: 'Antigravity agent',
+                    icon: Sparkles,
                     onClick: () => {
-                      setActiveTab('copilot');
+                      setActiveTab('antigravity');
                       setShowMobileDrawer(false);
                     }
                   },
@@ -2590,7 +2562,6 @@ export default function CleanOperationsDesk() {
       )}
 
       {/* Material Design 3 Compact 60dp Navigation Bar (4 primary tabs: Trips | Quote | Calendar | Fleet) */}
-      {!isCopilotFullscreen && (
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--md-sys-color-surface-container)] border-t border-[var(--md-sys-color-outline-variant)] grid grid-cols-4 pb-safe">
         {[
           { id: 'dispatch', label: 'Trips', icon: LayoutGrid, badge: tripsBySegment.action.length },
@@ -2633,7 +2604,6 @@ export default function CleanOperationsDesk() {
           );
         })}
       </nav>
-      )}
 
       {/* Lazy Modals (Only mounted & downloaded when opened) */}
       <Suspense fallback={null}>

@@ -24,26 +24,7 @@ export function initLayoutRuntime() {
     document.fonts?.ready?.then(syncNavFit);
   }
 
-  // 2. Modal fallback helpers (AI Fare & Site Search)
-  if (!w.openAiFareModal) {
-    w.openAiFareModal = function () {
-      const modal = document.getElementById('ai-fare-modal');
-      const modalBox = document.getElementById('ai-modal-box');
-      if (!modal || !modalBox) return;
-      modal.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
-      modal.classList.add('flex');
-      requestAnimationFrame(() => {
-        modal.classList.add('opacity-100');
-        modal.classList.remove('opacity-0');
-        modalBox.classList.remove('translate-y-full', 'sm:translate-x-full');
-        modalBox.classList.add('translate-y-0', 'sm:translate-x-0');
-        modal.setAttribute('aria-hidden', 'false');
-      });
-      document.body.style.overflow = 'hidden';
-    };
-  }
-  w.openTripPlanModal = w.openAiFareModal;
-
+  // 2. Modal fallback helpers (Site Search)
   if (!w.openSiteSearch) {
     w.openSiteSearch = function (query?: string) {
       const closeBtn = document.getElementById('close-menu-btn');
@@ -181,37 +162,6 @@ export function initLayoutRuntime() {
     if (mc && typeof mc.registerTool === 'function') {
       w.__kalidassWebMcpRegistered = true;
       try {
-        mc.registerTool({
-          name: 'ask_kalidass_ai_assistant',
-          description:
-            'Ask Kalidass Travels verified AI Fare & Tour Assistant about Chennai outstation cab fares, multi-day temple tours, Tempo Traveller/Urbania rates, or local hourly packages.',
-          inputSchema: {
-            type: 'object',
-            properties: {
-              query: { type: 'string', description: 'Customer travel question, route, vehicle, or itinerary request.' },
-            },
-            required: ['query'],
-          },
-          execute: async (input: any) => {
-            const query = (input && input.query ? String(input.query) : '').trim();
-            if (!query) return { content: [{ type: 'text', text: 'Please provide a travel question or route.' }] };
-            if (typeof w.openAiFareModal === 'function') w.openAiFareModal(query);
-            try {
-              const res = await fetch('/api/ai-chat', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ messages: [{ role: 'user', content: query }] }),
-              });
-              if (res.ok) {
-                const data = await res.json();
-                if (data && data.reply) return { content: [{ type: 'text', text: data.reply }] };
-              }
-            } catch (_) {}
-            return {
-              content: [{ type: 'text', text: 'Opened Kalidass Travels AI Fare Assistant. Helpline: +91 89395 39211.' }],
-            };
-          },
-        });
         mc.registerTool({
           name: 'get_outstation_or_local_quote',
           description: 'Open the Kalidass Travels booking calculator pre-filled with trip details for an instant verified fare estimate.',

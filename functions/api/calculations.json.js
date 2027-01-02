@@ -60,55 +60,15 @@ function mapCalculationRow(row) {
   };
 }
 
-function mapAiQueryRow(row) {
-  const createdAt = row.created_at || '';
-  const isoDate = formatIstIsoDate(createdAt);
-  const meta = {
-    isoDate,
-    intent: row.intent || 'General Inquiry',
-    engine: row.engine || '',
-    sessionId: row.session_id || ''
-  };
-
-  return {
-    id: `ai-${row.id}`,
-    quoteId: `#AI-${row.id}`,
-    timestamp: formatIstTimestamp(createdAt),
-    isoDate,
-    createdAt,
-    sourcePage: row.source_page || '/',
-    calculatorEngine: 'AI Concierge',
-    tripType: row.intent || 'AI Query',
-    pickup: 'Website',
-    drop: row.user_query || '',
-    vehicle: '-',
-    distanceKm: '-',
-    estimatedFare: 0,
-    status: 'AI Query',
-    guestName: '',
-    phone: row.contact && row.contact !== 'None' ? row.contact : '',
-    meta,
-    metadata: JSON.stringify(meta)
-  };
-}
-
 export async function handleCalculationsGet({ request, env }) {
   const url = request ? new URL(request.url) : null;
   const filterDate = url?.searchParams?.get('date') || '';
 
-  const [calcRes, aiRes] = await Promise.all([
-    supabaseRequest(env, 'rd_calculations?select=*&order=created_at.desc&limit=500'),
-    supabaseRequest(env, 'rd_ai_chat_queries?select=*&order=created_at.desc&limit=200')
-  ]);
+  const calcRes = await supabaseRequest(env, 'rd_calculations?select=*&order=created_at.desc&limit=500');
 
   let calculations = [];
   if (calcRes.ok && Array.isArray(calcRes.data)) {
     calculations = calcRes.data.map(mapCalculationRow);
-  }
-
-  if (aiRes.ok && Array.isArray(aiRes.data)) {
-    const aiRows = aiRes.data.map(mapAiQueryRow);
-    calculations = [...calculations, ...aiRows];
   }
 
   // Merge any ultra-recent in-memory buffer items not yet in Supabase

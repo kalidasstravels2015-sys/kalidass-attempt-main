@@ -58,7 +58,6 @@ export default defineConfig({
         !page.includes('/trip') &&
         !page.includes('/trip-close') &&
         !page.includes('/trip-assign') &&
-        !page.includes('/copilot') &&
         !page.includes('/attach-cab') &&
         !page.includes('/driver-join') &&
         !page.endsWith('/services/popular-destinations/') &&
@@ -355,302 +354,38 @@ export default defineConfig({
               }
             }
 
-            if (req.method === 'POST' && (url === '/api/ai-chat' || url === '/api/ai-chat/')) {
-              let body = '';
-              req.on('data', (chunk) => { body += chunk; });
+            if (
+              req.method === 'POST' &&
+              (url === '/api/antigravity/customer' ||
+                url === '/api/antigravity/customer/' ||
+                url === '/api/antigravity/admin' ||
+                url === '/api/antigravity/admin/')
+            ) {
+              let rawBody = '';
+              req.on('data', (chunk) => { rawBody += chunk; });
               req.on('end', async () => {
+                const targetBase = (process.env.ANTIGRAVITY_AGENT_URL || 'http://127.0.0.1:8080').replace(/\/+$/, '');
+                const cleanPath = url.replace(/\/+$/, '');
                 try {
-                  const data = JSON.parse(body || '{}');
-                  const { processAiConciergeQuery } = await server.ssrLoadModule('/src/lib/aiConciergeEngine.ts');
-                  const messages = data.messages || [];
-                  const pageContext = data.pageContext || null;
-                  let result = null;
-
-                  let apiKey = process.env.GEMINI_API_KEY;
-                  if (!apiKey) {
-                    try {
-                      const envPath = path.resolve(process.cwd(), '.env');
-                      if (fs.existsSync(envPath)) {
-                        const m = fs.readFileSync(envPath, 'utf8').match(/GEMINI_API_KEY\s*=\s*(.+)/);
-                        if (m) apiKey = m[1].trim();
-                      }
-                    } catch (_) {}
-                  }
-
-                  // 0. Unified Google Routes + Deterministic Pricing Core (single source of truth)
-                  try {
-                    const lastUserMsg = [...messages].reverse().find((m) => m.role === 'user')?.content || '';
-                    if (lastUserMsg) {
-                      const { extractTripIntent, computeLiveGoogleQuote, formatCleanWhatsAppQuote } = await import('./src/lib/pricingCore.js?t=' + Date.now());
-                      const intent = await extractTripIntent(lastUserMsg, messages.slice(0, -1), apiKey || '');
-                      if (intent?.isQuoteRequest && (intent.stops?.length > 0 || Number(intent.localHours) > 0)) {
-                        const quote = await computeLiveGoogleQuote({
-                          origin: intent.origin || 'Chennai',
-                          stops: intent.stops || [],
-                          days: intent.days || 1,
-                          vehicle: intent.vehicle || 'Swift Dzire',
-                          paxCount: intent.paxCount,
-                          tripType: intent.tripType || 'round',
-                          localHours: intent.localHours || 0,
-                          gst: Boolean(intent.gst),
-                          discount: Number(intent.discount) || 0,
-                          apiKey: process.env.GOOGLE_ROUTES_API_KEY || '',
-                        });
-                        result = {
-                          reply: formatCleanWhatsAppQuote(quote, {
-                            travelDates: intent.travelDates || '',
-                            pickupTime: intent.pickupTime || '',
-                          }),
-                          source: 'google_routes_pricing_core',
-                          meta: { quotes: [quote] },
-                        };
-                      }
-                    }
-                  } catch (_) {}
-
-                  if (!result && apiKey) {
-                    try {
-                      let promptCtx = '';
-                      if (pageContext && pageContext.totalFare) {
-                        promptCtx = `\nACTIVE ON-SCREEN BOOKING SELECTION: Destination: ${pageContext.destination || ''}, Vehicle: ${pageContext.vehicleName || ''}, Schedule: ${pageContext.pickupFormatted || ''} to ${pageContext.returnFormatted || ''}, Duration: ${pageContext.durationLabel || ''} (${pageContext.durationHours || 0} hrs, ${pageContext.durationSubText || ''}), Quoted Fare: ${pageContext.formattedFare || ''}, Pro-Rata: ${pageContext.isProRata ? 'YES' : 'NO'}. If customer asks 'for 2 days' or about price, explicitly clarify that their on-screen quote is pro-rata for ${pageContext.durationHours} hrs (saving them ₹${pageContext.savings || 1750} vs full 2-day package).`;
-                      }
-
-                      let liveTariffBlock = '';
-                      try {
-                        const tariffPath = path.resolve(process.cwd(), 'src/data/tariff_config.json');
-                        if (fs.existsSync(tariffPath)) {
-                          const tc = JSON.parse(fs.readFileSync(tariffPath, 'utf8'));
-                          const vLines = Object.entries(tc.vehicles || {}).map(([name, v]) =>
-                            `- ${name} (${v.seats}): RT ₹${v.round_trip_rate}/km (min ${v.min_km_per_day} km/day, bata ₹${v.driver_bata}/day) | 1-Way ₹${v.one_way_rate}/km (min ${v.min_drop_km} km) | Local 4h/40km ₹${v.local_4hr_pkg}, 8h/80km ₹${v.local_8hr_pkg}, 12h/120km ₹${v.local_12hr_pkg}`
-                          ).join('\n');
-                          const pLines = Object.entries(tc.state_permits || {}).map(([code, p]) => {
-                            const r = p.rates || {};
-                            return `- ${p.stateName} (${code}): Sedan ₹${r.sedan}, Ertiga ₹${r.suv}, Innova/Crysta ₹${r.muv}, Tempo 12/14S ₹${r.tempo}, Coach/Urbania ₹${r.coach}`;
-                          }).join('\n');
-                          const tLines = Object.entries(tc.tour_packages || {}).map(([slug, pkg]) => {
-                            const vr = Object.entries(pkg.vehicles || {}).map(([vk, vd]) => {
-                              const rates = vd.rates || {};
-                              return `${vk}: 1D ₹${rates['1'] || '-'}, 2D ₹${rates['2'] || '-'}, 3D ₹${rates['3'] || '-'}`;
-                            }).join(' | ');
-                            return `- ${pkg.name} (/services/${slug}/, ${pkg.roundTripKm} km RT, State: ${pkg.stateCode}): ${vr}`;
-                          }).join('\n');
-                          liveTariffBlock = `\nLIVE MASTER TARIFF (SOURCE OF TRUTH - ALWAYS USE THESE EXACT UPDATED PRICES):\nVEHICLES:\n${vLines}\n\nSTATE PERMITS (PARIVAHAN):\n${pLines}\n\nTOUR PACKAGES:\n${tLines}\n\nACTING DRIVERS (/services/acting-drivers/):\n- City Duty: 4hr ₹750 | 8hr ₹1,200 (Extra ₹120/hr)\n- Outstation Round Trip: Sedan ₹1,800/day | SUV ₹1,800/day | Innova/Crysta ₹1,900/day | Luxury ₹2,200/day\n- One-Way Car Relocation: Pondicherry ₹2,000 | Trichy ₹2,920 | Bangalore ₹2,970 | Madurai ₹3,950 | Coimbatore ₹4,000\n\nCARGO / MINI TRUCK (/mini-truck-rental-chennai/):\n- Ashok Leyland Bada Dost i4 (9.8 ft, 1,860 kg payload): Chennai Local Shifting from ₹1,500 | Half-Day (4-5h/40km) from ₹2,200 | Full-Day (8-10h/100km) ₹3,000-₹4,000 | Outstation ₹22/km (min 250 km/day) + ₹800/day bata.\n`;
-                        }
-                      } catch (_) {}
-
-                      const systemPrompt = `You are the 24/7 AI Travel & Fare Assistant for Kalidass Travels, Chennai (Helpline: +91 89395 39211).
-Your job is to have a helpful, easy-to-understand conversation with customers AND generate ready-to-send WhatsApp quotations using the LIVE MASTER TARIFF below.
-
-======================================================================
-CORE CONVERSATION & FORMAT RULES:
-======================================================================
-0. ZERO EMOJIS & CLEAN FORMAT:
-   - NEVER output any emojis or icon characters anywhere.
-   - NEVER use markdown headers (#, ##, ###) or markdown tables.
-1. MULTIMODAL SCREENSHOT / IMAGE / PDF READER:
-   - The user may upload or paste a WhatsApp chat screenshot, flight ticket, or booking message.
-   - ALWAYS read every visible detail from the attached image/PDF (pickup point, destination, travel dates, number of days, passenger count, requested vehicle/seater).
-   - If the user attaches a WhatsApp lead screenshot and asks to create/draft a quotation (even with typos like "ctreate quotation") or sends just the screenshot, IMMEDIATELY generate the exact copy-ready WhatsApp quotation using the LIVE MASTER TARIFF without asking redundant questions.
-2. ANSWER THE EXACT QUESTION FIRST:
-   - Read what the user actually asked and answer it directly in 1-2 simple, friendly sentences first.
-   - Do NOT dump a full rate card when the user only asked a specific question (like "show page", "what is the toll?", or "what about 2 days?").
-3. CONVERSATION MEMORY & CONTINUOUS REPLIES:
-   - Always remember the destination, vehicle, days, and topic from earlier messages in this chat.
-   - When the user asks a follow-up (e.g. "what about 2 days?", "how much in Ertiga?", "include permit", "open the page"), update ONLY that part of the active trip and answer clearly in 2-4 lines.
-4. CLICKABLE LINKS:
-   - When a dedicated page exists (or the user asks to show/open a page), put a clean clickable link on its own line, e.g. [Open Srikalahasti Package](/services/chennai-to-srikalahasti/?days=1). Never leave literal {N} in a URL.
-5. SIMPLE 4TH-GRADE ENGLISH & RATE ACCURACY:
-   - Use short, clear sentences and simple bullet points (•) so any customer can understand in 5 seconds.
-   - Always use the LIVE MASTER TARIFF prices below (never invent old rates like ₹400 bata).
-   - Outstation minimum billing: 250 km/day for cars (Sedan, Ertiga, Carens, Innova, Crysta); 300 km/day for Tempo Traveller (12S/14S/17S/20S) & Force Urbania; 350 km/day for 26S Mini Bus.
-   - Tempo / Urbania / Mini Bus are strictly Round Trip Only (never quote One-Way Drop).
-   - If customer asks for "18 seater", note that Tempo 17+1 seats 17 passengers (₹26/km + ₹800 bata/day) and 20-Seater Grand Tempo seats 20 passengers (₹30/km + ₹900 bata/day); quote 20-Seater for 18 passengers (or clearly show 17-Seater option if 17 pax + 1 driver).
-6. WHATSAPP QUOTATION MODE (CANONICAL *KALIDASS TRAVELS* FORMAT):
-   - AUTOMATIC TRIGGER — Trigger this mode whenever ANY of these happens:
-     (a) User asks to create/draft a quotation ("create quotation", "ctreate quotation", "whatsapp quote", "draft quote"), OR
-     (b) User uploads/pastes a WhatsApp chat screenshot or booking image, OR
-     (c) User pastes raw trip details containing pickup/destination + dates/days or passengers/vehicle (e.g. "Pickup point - Pozhichalur Date of travel 12 and 13 Destination- Kumbakonam No of passengers 18 seater") — even if they did NOT type the word "quote" or "quotation"!
-   - NEVER reply with generic bullet essays or say "custom rate depends on temple list" when you have destination + days + vehicle/passengers. Calculate immediately from LIVE MASTER TARIFF and output the copy-ready quote!
-   - Output ONLY a single fenced code block (\`\`\`text ... \`\`\`) containing the copy-ready WhatsApp quote. Zero intro/outro fluff outside the code block, zero emojis.
-   - NEVER put asterisks around field labels (write \`Pickup:\`, \`Vehicle:\`, \`Call:\`, NEVER \`*Vehicle:*\`).
-   - Bold ONLY \`*KALIDASS TRAVELS*\`, section headers (\`*BILLING (<X> KM PACKAGE)*\`, \`*Extra (Pay as per slip):*\`, \`*Over-limit (Only if > <X> km):*\`, \`*To Confirm:*\`), and the total fare line (\`*Estimated Fare: ₹<Total> + Extra*\`).
-   - ADVANCE & UPI POLICY (TIERED):
-     • Booking advance is ₹500 for Cars (≤7 seats: Dzire, Etios, Ertiga, Carens, Innova, Innova Crysta) and ₹1,000 for Tempo Traveller, Force Urbania & Mini Bus. NEVER quote ₹2,000.
-     • Official UPI ID: \`saravn.appu@okhdfcbank\`
-     • 100% deducted from final bill; fully refundable if cancelled 6+ hours before trip.
-     • If asked "how to pay advance?", reply clearly: Pay ₹500 advance via UPI to **saravn.appu@okhdfcbank**, then share the payment screenshot on WhatsApp **+91 89395 39211** for instant booking confirmation.
-   - Exact template:
-\`\`\`text
-*KALIDASS TRAVELS*
-<Pickup> ➔ <Destination> (Round Trip - <N> Days)
-Date: <Dates>
-Vehicle: <Vehicle Name> AC (<Seats> Seater)
-
-*BILLING (<X> KM PACKAGE)*
-• <X> km × ₹<Rate>/km = ₹<Base>
-• Driver Bata (<N> Days × ₹<Bata>) = ₹<TotalBata>
-*Estimated Fare: ₹<Total> + Extra*
-(Pickup to drop)
-
-*Extra (Pay as per slip):*
-• Toll & Parking
-
-*Over-limit (Only if > <X> km):*
-• Extra km: ₹<Rate> / km
-
-*To Confirm:*
-• Advance now: ₹500 (UPI: saravn.appu@okhdfcbank)
-• Balance to driver: ₹<Total - 500> + Extra
-Call: +91 89395 39211
-\`\`\`
-${liveTariffBlock}
-${promptCtx}`;
-
-                      // Build strictly alternating user/model contents for Gemini multi-turn memory (including multimodal attachments!)
-                      const geminiContents = [];
-                      for (const m of messages.slice(-12)) {
-                        const txt = String(m?.content || '').trim();
-                        const parts = [];
-                        if (txt) parts.push({ text: txt });
-                        if (Array.isArray(m?.attachments) && m.attachments.length > 0) {
-                          for (const att of m.attachments) {
-                            const rawB64 = att?.data ? String(att.data).replace(/^data:[^;]+;base64,/, '') : '';
-                            if (rawB64 && att?.mimeType) {
-                              parts.push({
-                                inlineData: {
-                                  mimeType: String(att.mimeType),
-                                  data: rawB64
-                                }
-                              });
-                            }
-                          }
-                        }
-                        if (parts.length === 0) continue;
-                        const role = m.role === 'user' ? 'user' : 'model';
-                        if (geminiContents.length === 0 && role !== 'user') continue;
-                        const prev = geminiContents[geminiContents.length - 1];
-                        if (prev && prev.role === role) {
-                          prev.parts.push(...parts);
-                        } else {
-                          geminiContents.push({ role, parts });
-                        }
-                      }
-
-                      for (const model of ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3-flash', 'gemini-flash-latest']) {
-                        const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({
-                            systemInstruction: { parts: [{ text: systemPrompt }] },
-                            contents: geminiContents,
-                            generationConfig: { temperature: 0.3, maxOutputTokens: 3000 }
-                          })
-                        });
-                        if (gRes.ok) {
-                          const gData = await gRes.json();
-                          const cand = gData.candidates?.[0]?.content?.parts?.[0]?.text;
-                          if (cand) {
-                            result = { reply: cand, source: 'gemini_' + model, meta: { model } };
-                            break;
-                          }
-                        }
-                      }
-                    } catch (_) {}
-                  }
-
-                  if (!result) {
-                    result = processAiConciergeQuery(messages, pageContext);
-                  }
-
-                  if (result && result.reply) {
-                    const codeBlocks = [];
-                    let cleaned = String(result.reply)
-                      .replace(/```[a-zA-Z0-9_-]*\n?([\s\S]*?)```/g, (_, code) => {
-                        const idx = codeBlocks.length;
-                        codeBlocks.push(code.trim());
-                        return `__CODE_BLOCK_${idx}__`;
-                      })
-                      .replace(/^#{1,6}\s*(?:\*\*)?([^*\n]+)(?:\*\*)?/gm, '$1')
-                      .replace(/^#{1,6}\s+/gm, '')
-                      .replace(/`([^`\n]+)`/g, '$1')
-                      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0E}\u{FE0F}\u{200D}]/gu, '')
-                      .replace(/[ \t]{2,}/g, ' ')
-                      .replace(/\n{3,}/g, '\n\n');
-                    codeBlocks.forEach((code, idx) => {
-                      cleaned = cleaned.replace(`__CODE_BLOCK_${idx}__`, `\n\`\`\`text\n${code}\n\`\`\`\n`);
-                    });
-                    result.reply = cleaned.split('\n').map(l => l.trimEnd()).join('\n').trim();
-                  }
-
-                  // Telemetry: Persistent Logging of User Questions
-                  try {
-                    const rawUserMsg = [...messages].reverse().find(m => m.role === 'user')?.content || '';
-                    if (rawUserMsg) {
-                      const chatCsvPath = path.resolve(process.cwd(), 'Kalidass_Ai_Chat_Queries_2026.csv');
-                      const timestamp = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
-                      let rowCount = 0;
-                      if (fs.existsSync(chatCsvPath)) {
-                        try {
-                          rowCount = fs.readFileSync(chatCsvPath, 'utf8').trim().split(/\r?\n/).filter(Boolean).length;
-                        } catch (_) {}
-                      }
-                      const sessionId = (data.sessionId || `KT-SES-${100 + rowCount + 1}`).replace(/,/g, ' ');
-                      const sourcePage = (data.sourcePage || '/').replace(/,/g, ' ');
-                      const cleanUserQuery = rawUserMsg.replace(/"/g, '""').replace(/\r?\n/g, ' ');
-                      const cleanAiReply = (result.reply || '').replace(/"/g, '""').replace(/\r?\n/g, ' ');
-
-                      // Detect Query Intent
-                      const qLow = rawUserMsg.toLowerCase();
-                      let intent = 'General Inquiry';
-                      if (qLow.includes('tirupati') || qLow.includes('tirumala') || qLow.includes('balaji')) intent = 'Tirupati Package';
-                      else if (qLow.includes('airport') || qLow.includes('flight') || qLow.includes('terminal')) intent = 'Airport Transfer';
-                      else if (qLow.includes('pondy') || qLow.includes('pondicherry')) intent = 'Pondicherry Tour';
-                      else if (qLow.includes('local') || qLow.includes('hourly') || qLow.includes('4hr') || qLow.includes('8hr') || qLow.includes('city')) intent = 'Local Rental';
-                      else if (qLow.includes('outstation') || qLow.includes('per km') || qLow.includes('km rate')) intent = 'Outstation Tariff';
-                      else if (qLow.includes('temple') || qLow.includes('navagraha') || qLow.includes('kumbakonam') || qLow.includes('girivalam')) intent = 'Temple Tour';
-                      else if (qLow.includes('acting') || qLow.includes('call driver') || qLow.includes('personal car')) intent = 'Acting Driver';
-
-                      // Extract Phone if provided
-                      const phoneMatch = rawUserMsg.match(/(?:\+91[\-\s]?)?[6-9]\d{9}/);
-                      const contact = phoneMatch ? phoneMatch[0].replace(/[^0-9]/g, '').slice(-10) : 'None';
-                      const sourceEngine = (result.source || 'AI Engine').replace(/,/g, ' ');
-
-                      if (fs.existsSync(chatCsvPath)) {
-                        const content = fs.readFileSync(chatCsvPath, 'utf8');
-                        const lines = content.trim().split(/\r?\n/).filter(Boolean);
-                        const rowNum = lines.length;
-                        const queryId = `#CHAT-${100 + rowNum}`;
-                        const newRow = `${queryId},"${timestamp}","${sessionId}","${sourcePage}","${cleanUserQuery}","${cleanAiReply}","${intent}","${contact}","${sourceEngine}"\n`;
-                        fs.appendFileSync(chatCsvPath, newRow, 'utf8');
-                      }
-
-                      // Forward to Google Apps Script Webhook
-                      fetch('https://script.google.com/macros/s/AKfycbwoEpKqa3Qg-DIvMe06pGUgGLlC_0vJQev61nzIh9ssh1-uHZ5VtYkGzpMVwhEyi7tvEQ/exec', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'text/plain' },
-                        body: JSON.stringify({
-                          type: 'ai_chat_query',
-                          date: timestamp,
-                          sessionId,
-                          sourcePage,
-                          userQuery: rawUserMsg,
-                          aiReply: result.reply,
-                          intent,
-                          contact,
-                          engine: result.source || 'AI Engine'
-                        })
-                      }).catch(() => {});
-                    }
-                  } catch (logErr) {
-                    console.error('Chat logging notice:', logErr.message);
-                  }
-
+                  const upstream = await fetch(`${targetBase}${cleanPath}`, {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      ...(req.headers['x-admin-pin'] ? { 'X-Admin-Pin': String(req.headers['x-admin-pin']) } : {}),
+                    },
+                    body: rawBody,
+                  });
+                  const text = await upstream.text();
+                  res.statusCode = upstream.status;
                   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-                  res.end(JSON.stringify({ success: true, reply: result.reply, source: result.source, meta: result.meta }));
+                  res.end(text);
                 } catch (err) {
+                  res.statusCode = 503;
                   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-                  res.statusCode = 500;
-                  res.end(JSON.stringify({ success: false, error: err.message }));
+                  res.end(JSON.stringify({
+                    ok: false,
+                    error: `Antigravity Python server is not reachable at ${targetBase}. Start it with: python antigravity-agent/server.py (or set ANTIGRAVITY_AGENT_URL in .env).`
+                  }));
                 }
               });
               return;
@@ -664,25 +399,6 @@ ${promptCtx}`;
                   const data = JSON.parse(body || '{}');
                   const { processQuoteAssistant } = await server.ssrLoadModule('/src/lib/quoteAssistantEngine.ts');
                   const result = await processQuoteAssistant(data);
-                  res.setHeader('Content-Type', 'application/json; charset=utf-8');
-                  res.end(JSON.stringify(result));
-                } catch (err) {
-                  res.setHeader('Content-Type', 'application/json; charset=utf-8');
-                  res.statusCode = 500;
-                  res.end(JSON.stringify({ success: false, error: err.message }));
-                }
-              });
-              return;
-            }
-
-            if (req.method === 'POST' && (url === '/api/admin/copilot' || url === '/api/admin/copilot/')) {
-              let body = '';
-              req.on('data', (chunk) => { body += chunk; });
-              req.on('end', async () => {
-                try {
-                  const data = JSON.parse(body || '{}');
-                  const { processCopilotQuery } = await server.ssrLoadModule('/src/pages/api/admin/copilot.ts');
-                  const result = await processCopilotQuery(data);
                   res.setHeader('Content-Type', 'application/json; charset=utf-8');
                   res.end(JSON.stringify(result));
                 } catch (err) {
@@ -1213,52 +929,6 @@ ${promptCtx}`;
               return;
             }
 
-            if (req.method === 'GET' && (url === '/api/admin/chat-logs' || url === '/api/chat-queries.json')) {
-              try {
-                const csvPath = path.resolve(process.cwd(), 'Kalidass_Ai_Chat_Queries_2026.csv');
-                if (!fs.existsSync(csvPath)) {
-                  res.setHeader('Content-Type', 'application/json; charset=utf-8');
-                  res.end(JSON.stringify({ success: true, count: 0, queries: [] }));
-                  return;
-                }
-                const content = fs.readFileSync(csvPath, 'utf8');
-                const lines = content.trim().split(/\r?\n/).filter(Boolean);
-                const queries = [];
-                for (let i = 1; i < lines.length; i++) {
-                  const line = lines[i];
-                  const matches = line.match(/(?:^|,)(?:"([^"]*(?:""[^"]*)*)"|([^,]*))/g);
-                  if (matches) {
-                    const row = matches.map(m => {
-                      let s = m.replace(/^,/, '').trim();
-                      if (s.startsWith('"') && s.endsWith('"')) {
-                        s = s.slice(1, -1).replace(/""/g, '"');
-                      }
-                      return s;
-                    });
-                    queries.push({
-                      queryId: row[0] || '',
-                      timestamp: row[1] || '',
-                      sessionId: row[2] || '',
-                      sourcePage: row[3] || '',
-                      userQuery: row[4] || '',
-                      aiResponse: row[5] || '',
-                      detectedIntent: row[6] || 'General Inquiry',
-                      customerContact: row[7] || 'None',
-                      sourceEngine: row[8] || 'AI Engine'
-                    });
-                  }
-                }
-                queries.reverse();
-                res.setHeader('Content-Type', 'application/json; charset=utf-8');
-                res.end(JSON.stringify({ success: true, count: queries.length, queries }));
-              } catch (err) {
-                res.setHeader('Content-Type', 'application/json; charset=utf-8');
-                res.statusCode = 500;
-                res.end(JSON.stringify({ error: err.message }));
-              }
-              return;
-            }
-
             if (url.startsWith('/api/admin/reset-data')) {
               let body = '';
               req.on('data', (chunk) => { body += chunk; });
@@ -1279,11 +949,9 @@ ${promptCtx}`;
                   const cwd = process.cwd();
                   const CALC_HEADER = 'Quote ID,Timestamp,Source Page,Calculator Engine,Trip Type,Pickup Location,Drop Location,Vehicle,Distance (km),Calculated Fare (INR),Status,Metadata\n';
                   const OPS_HEADER = 'Booking ID,Guest Name & Phone,Travel Date & Pickup Time,Pickup Address,Vehicle Category,Pilgrim Party Size,KYC Status,Darshan Ticket Status,Assigned Chauffeur & Plate,Chauffeur Manifest,Terminal Fare (Guest),Chauffeur Payout,Company Margin,Financial Closure,Review Status\n';
-                  const AI_HEADER = 'QueryId,Timestamp,SessionId,SourcePage,UserQuery,AiResponse,DetectedIntent,CustomerContact,SourceEngine\n';
 
                   fs.writeFileSync(path.resolve(cwd, 'Kalidass_Calculations_Log_2026.csv'), CALC_HEADER, 'utf8');
                   fs.writeFileSync(path.resolve(cwd, 'Kalidass_Operations_Control_2026.csv'), OPS_HEADER, 'utf8');
-                  fs.writeFileSync(path.resolve(cwd, 'Kalidass_Ai_Chat_Queries_2026.csv'), AI_HEADER, 'utf8');
 
                   const slipsPath = path.resolve(cwd, 'Kalidass_Duty_Slips_2026.json');
                   if (fs.existsSync(slipsPath)) {

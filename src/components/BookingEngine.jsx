@@ -31,7 +31,6 @@ import {
   Copy
 } from 'lucide-react';
 import WhatsAppIcon from './react/WhatsAppIcon.jsx';
-import GeminiIcon from './react/GeminiIcon.jsx';
 import { buildWhatsAppUrl, buildWhatsAppShareUrl, stripWhatsAppIcons, WHATSAPP_CONFIG } from '../utils/whatsapp';
 import tariffConfig from '../data/tariff_config.json';
 import { peekNextQuotationId, getNextQuotationId, getFormattedDateCode, formatWhatsAppRefId } from '../utils/sequenceGenerator';
@@ -5292,15 +5291,15 @@ Balance: *${balanceAmount}${balSuffix}*`;
                   <button
                     type="button"
                     onClick={() => {
-                      if (typeof window !== 'undefined' && typeof window.openAiFareModal === 'function') {
-                        window.openAiFareModal();
+                      if (typeof window !== 'undefined' && typeof window.openAntigravityChat === 'function') {
+                        window.openAntigravityChat();
                       }
                     }}
-                    className="inline-flex items-center gap-2 min-h-[38px] px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800/90 hover:bg-blue-50/40 dark:hover:bg-slate-800 border border-blue-200/70 dark:border-slate-700 hover:border-blue-300 dark:hover:border-blue-600 ring-1 ring-blue-500/10 shadow-sm hover:shadow active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
-                    aria-label="Ask Gemini AI for custom routes, multi-stop trips, or fare estimates"
+                    className="inline-flex items-center gap-1.5 min-h-[38px] px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-blue-900 dark:text-blue-200 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200/80 dark:border-blue-800/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+                    aria-label="Ask Antigravity Fare Assistant for custom routes or fare estimates"
                   >
-                    <GeminiIcon className="w-4 h-4 shrink-0" ariaHidden={true} />
-                    <span>Ask AI</span>
+                    <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Ask Antigravity</span>
                   </button>
                 </div>
               </>

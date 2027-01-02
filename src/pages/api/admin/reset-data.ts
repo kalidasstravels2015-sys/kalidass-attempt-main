@@ -6,7 +6,6 @@ export const prerender = false;
 
 const CALC_HEADER = 'Quote ID,Timestamp,Source Page,Calculator Engine,Trip Type,Pickup Location,Drop Location,Vehicle,Distance (km),Calculated Fare (INR),Status,Metadata\n';
 const OPS_HEADER = 'Booking ID,Guest Name & Phone,Travel Date & Pickup Time,Pickup Address,Vehicle Category,Pilgrim Party Size,KYC Status,Darshan Ticket Status,Assigned Chauffeur & Plate,Chauffeur Manifest,Terminal Fare (Guest),Chauffeur Payout,Company Margin,Financial Closure,Review Status\n';
-const AI_HEADER = 'QueryId,Timestamp,SessionId,SourcePage,UserQuery,AiResponse,DetectedIntent,CustomerContact,SourceEngine\n';
 
 export const GET: APIRoute = async ({ request, url }) => {
   return handleReset({ request, url });
@@ -52,11 +51,7 @@ async function handleReset({ request, url }: { request: Request; url?: URL }) {
     const opsPath = path.resolve(cwd, 'Kalidass_Operations_Control_2026.csv');
     fs.writeFileSync(opsPath, OPS_HEADER, 'utf8');
 
-    // 3. Reset Kalidass_Ai_Chat_Queries_2026.csv
-    const aiPath = path.resolve(cwd, 'Kalidass_Ai_Chat_Queries_2026.csv');
-    fs.writeFileSync(aiPath, AI_HEADER, 'utf8');
-
-    // 4. Remove / reset JSON documents if any
+    // 3. Remove / reset JSON documents if any
     const slipsPath = path.resolve(cwd, 'Kalidass_Duty_Slips_2026.json');
     if (fs.existsSync(slipsPath)) {
       try { fs.unlinkSync(slipsPath); } catch (_) {}

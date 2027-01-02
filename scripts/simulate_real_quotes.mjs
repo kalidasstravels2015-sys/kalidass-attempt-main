@@ -404,13 +404,8 @@ auditQuoteText('S29 Owner Route Quote', formatCleanWhatsAppQuote(qOwner), { isMu
 // SCENARIO 28: Static Sync Check — Ensure ALL 5 Surfaces Import pricingCore or unifiedQuoteEngine
 // ---------------------------------------------------------------------------
 const surfaceFiles = [
-  'src/pages/api/ai-chat.ts',
-  'functions/api/ai-chat.js',
-  'src/pages/api/admin/copilot.ts',
-  'functions/api/admin/copilot.js',
   'src/lib/quoteAssistantEngine.ts',
   'src/components/admin/FastQuoteDesk.jsx',
-  'astro.config.mjs',
 ];
 for (const rel of surfaceFiles) {
   const src = fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');

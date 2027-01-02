@@ -258,7 +258,7 @@ export default function SiteActivityView({ googleSheetUrl = '' }) {
         <div>
           <h3 className="text-base font-bold text-[#1F1F1F] dark:text-[#E3E3E3]">Day-Wise Customer Activity &amp; Abandoned Quotes</h3>
           <p className="text-xs text-[#444746] dark:text-[#C4C7C5]">
-            Tracks fare calculations (even without WhatsApp), site searches, AI queries &amp; Google Ads sources.
+            Tracks fare calculations (even without WhatsApp), site searches &amp; Google Ads sources.
           </p>
         </div>
 
@@ -301,7 +301,7 @@ export default function SiteActivityView({ googleSheetUrl = '' }) {
       </div>
 
       {/* KPI Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
         <div className="bg-indigo-50 dark:bg-indigo-950/45 border border-indigo-200 dark:border-indigo-800/60 rounded-2xl p-3">
           <div className="text-[11px] font-bold text-indigo-800 dark:text-indigo-200 flex items-center gap-1">
             <PhoneCall className="w-3.5 h-3.5" /> Callback Leads
@@ -319,12 +319,6 @@ export default function SiteActivityView({ googleSheetUrl = '' }) {
             <Search className="w-3.5 h-3.5" /> Site Searches
           </div>
           <div className="text-2xl font-extrabold text-blue-950 dark:text-[#D3E3FD] font-mono mt-1">{counts.search}</div>
-        </div>
-        <div className="bg-purple-50 dark:bg-purple-950/45 border border-purple-200 dark:border-purple-800/60 rounded-2xl p-3">
-          <div className="text-[11px] font-bold text-purple-800 dark:text-purple-200 flex items-center gap-1">
-            <Bot className="w-3.5 h-3.5" /> AI Chat Queries
-          </div>
-          <div className="text-2xl font-extrabold text-purple-950 dark:text-purple-100 font-mono mt-1">{counts.ai}</div>
         </div>
         <div className="bg-emerald-50 dark:bg-emerald-950/45 border border-emerald-200 dark:border-emerald-800/60 rounded-2xl p-3">
           <div className="text-[11px] font-bold text-emerald-800 dark:text-emerald-200 flex items-center gap-1">
@@ -348,7 +342,6 @@ export default function SiteActivityView({ googleSheetUrl = '' }) {
             { id: 'callback', label: `Callback Requested (${counts.callback})` },
             { id: 'abandoned', label: `Calculated (No WhatsApp) (${counts.abandoned})` },
             { id: 'search', label: `Site Searches (${counts.search})` },
-            { id: 'ai', label: `AI Queries (${counts.ai})` },
             { id: 'converted', label: `WhatsApp / Calls (${counts.converted})` }
           ].map(f => (
             <button
