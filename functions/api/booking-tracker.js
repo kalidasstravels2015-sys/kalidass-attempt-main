@@ -215,15 +215,26 @@ function normalizeIdCompare(id) {
   return String(id || '').trim().replace(/^#/, '').toUpperCase();
 }
 
+function looksLikePhoneQuery(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return false;
+  // Must not contain letters (like KT-1042)
+  if (/[a-zA-Z]/.test(s)) return false;
+  const digits = normalizeDigits(s);
+  return digits.length >= 10 && digits.length <= 13;
+}
+
 export async function onRequestGet({ request, env }) {
   try {
     const url = new URL(request.url);
+    const rawQuery = (url.searchParams.get('q') || '').trim();
     const rawId = (url.searchParams.get('id') || url.searchParams.get('bookingId') || url.searchParams.get('ref') || '').trim();
     const rawMobile = (url.searchParams.get('m') || url.searchParams.get('mobile') || url.searchParams.get('phone') || '').trim();
 
-    if (!rawId) {
+    const effectiveInput = rawQuery || rawId || rawMobile;
+    if (!effectiveInput) {
       return new Response(
-        JSON.stringify({ ok: false, error: 'Please enter your Booking ID (for example: KT-1042).' }),
+        JSON.stringify({ ok: false, error: 'Please enter your Booking ID (e.g. KT-1042) or 10-digit Mobile Number.' }),
         { status: 400, headers: JSON_HEADERS }
       );
     }
@@ -236,8 +247,58 @@ export async function onRequestGet({ request, env }) {
       );
     }
 
-    const cleanId = rawId.replace(/^#/, '').trim();
-    // 1. Try direct ID match first (fast indexed lookup)
+    const isPhoneLookup = (!rawId && looksLikePhoneQuery(rawQuery || rawMobile));
+
+    // Mode A: Lookup by 10-digit Mobile Number
+    if (isPhoneLookup) {
+      const last10 = normalizeDigits(rawQuery || rawMobile).slice(-10);
+      const phoneRes = await supabaseRequest(
+        env,
+        `dispatch_trips?phone=ilike.${encodeURIComponent(`*${last10}*`)}&order=updated_at.desc&limit=10`
+      );
+      const rows = (phoneRes.ok && Array.isArray(phoneRes.data) ? phoneRes.data : []).filter(
+        (r) => r && normalizeDigits(r.phone || r?.data?.phone).slice(-10) === last10
+      );
+
+      if (rows.length === 0) {
+        return new Response(
+          JSON.stringify({
+            ok: false,
+            error: `No booking found for mobile number ending in ${last10.slice(-4)}. Please check the number or call +91 89395 39211.`
+          }),
+          { status: 404, headers: JSON_HEADERS }
+        );
+      }
+
+      // Prioritize active trips (On Trip / Confirmed) first, then latest updated
+      const rankStatus = (r) => {
+        const st = normalizeStatus(r.manifest_status || r?.data?.manifestStatus);
+        if (st === 'On Trip') return 0;
+        if (st === 'Confirmed') return 1;
+        if (st === 'Quotation') return 2;
+        if (st === 'Completed') return 3;
+        return 4;
+      };
+      const sorted = [...rows].sort((a, b) => rankStatus(a) - rankStatus(b));
+      const primary = sanitizeTripForCustomer(sorted[0]);
+      const otherBookings = sorted.map((r) => {
+        const s = sanitizeTripForCustomer(r);
+        return {
+          id: s.id,
+          pickupDate: s.pickupDate,
+          route: s.dropLocation || s.route || s.tripCategory,
+          statusBadge: s.statusBadge
+        };
+      });
+
+      return new Response(JSON.stringify({ ok: true, booking: primary, otherBookings }), {
+        status: 200,
+        headers: JSON_HEADERS
+      });
+    }
+
+    // Mode B: Lookup by Booking Reference ID (direct, no second field required)
+    const cleanId = (rawId || rawQuery).replace(/^#/, '').trim();
     let matchedRow = null;
     const directRes = await supabaseRequest(
       env,
@@ -247,7 +308,6 @@ export async function onRequestGet({ request, env }) {
       matchedRow = directRes.data[0];
     }
 
-    // 2. Fallback: allow "#KT-..." or partial suffix match (e.g., user typed "1042" for "KT-1042")
     if (!matchedRow) {
       const fuzzyRes = await supabaseRequest(
         env,
@@ -264,29 +324,13 @@ export async function onRequestGet({ request, env }) {
 
     if (!matchedRow) {
       return new Response(
-        JSON.stringify({ ok: false, error: `Booking "${rawId}" was not found. Please check your Booking ID or call +91 89395 39211.` }),
+        JSON.stringify({ ok: false, error: `Booking "${cleanId}" was not found. Please check your Booking ID or try your 10-digit mobile number.` }),
         { status: 404, headers: JSON_HEADERS }
       );
     }
 
-    // Verify mobile number for privacy
-    const storedPhone = matchedRow.phone || matchedRow?.data?.phone || '';
-    const providedDigits = decodeMobileParam(rawMobile);
-    if (normalizeDigits(storedPhone).length >= 6 && !phonesMatch(storedPhone, providedDigits)) {
-      return new Response(
-        JSON.stringify({
-          ok: false,
-          requiresMobile: true,
-          error: rawMobile
-            ? 'Mobile number does not match this booking. Please enter the phone number used during booking (or its last 4 digits).'
-            : 'Please enter the last 4 digits (or full 10 digits) of your registered mobile number to view this booking.'
-        }),
-        { status: 403, headers: JSON_HEADERS }
-      );
-    }
-
     const booking = sanitizeTripForCustomer(matchedRow);
-    return new Response(JSON.stringify({ ok: true, booking }), {
+    return new Response(JSON.stringify({ ok: true, booking, otherBookings: [] }), {
       status: 200,
       headers: JSON_HEADERS
     });

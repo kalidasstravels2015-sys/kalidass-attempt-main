@@ -116,6 +116,22 @@ function formatInr(amount) {
   return `₹${n.toLocaleString('en-IN')}`;
 }
 
+function formatPdfInr(amount) {
+  const n = Math.round(Number(amount) || 0);
+  return `Rs. ${n.toLocaleString('en-IN')}`;
+}
+
+function sanitizePdfText(val) {
+  return String(val || '')
+    .replace(/₹/g, 'Rs. ')
+    .replace(/[→➔]/g, 'to')
+    .replace(/•/g, '|')
+    .replace(/[–—]/g, '-')
+    .replace(/[^\x20-\x7E]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function buildWhatsAppSupportUrl(bookingId) {
   const msg = bookingId
     ? `Hi Kalidass Travels Dispatch, I need assistance with my booking ${bookingId}.`
@@ -148,13 +164,12 @@ function statusSubtitle(stepIndex) {
 }
 
 export default function BookingTrackerApp() {
-  const [theme, setTheme] = useState('dark');
-  const [bookingIdInput, setBookingIdInput] = useState('');
-  const [mobileInput, setMobileInput] = useState('');
-  const [touchedId, setTouchedId] = useState(false);
-  const [touchedMobile, setTouchedMobile] = useState(false);
+  const [theme, setTheme] = useState('light');
+  const [lookupInput, setLookupInput] = useState('');
+  const [touchedInput, setTouchedInput] = useState(false);
 
   const [booking, setBooking] = useState(null);
+  const [otherBookings, setOtherBookings] = useState([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -178,10 +193,9 @@ export default function BookingTrackerApp() {
     } catch (_) {}
   }, [theme]);
 
-  const fetchBooking = useCallback(async (id, mobile, { silent = false } = {}) => {
-    const cleanId = String(id || '').trim();
-    const cleanMobile = String(mobile || '').trim();
-    if (!cleanId) return;
+  const fetchBooking = useCallback(async (queryValue, { silent = false, byIdOnly = false } = {}) => {
+    const cleanVal = String(queryValue || '').trim();
+    if (!cleanVal) return;
 
     if (silent) setRefreshing(true);
     else {
@@ -190,8 +204,7 @@ export default function BookingTrackerApp() {
     }
 
     try {
-      const params = new URLSearchParams({ id: cleanId });
-      if (cleanMobile) params.set('m', cleanMobile);
+      const params = new URLSearchParams(byIdOnly ? { id: cleanVal } : { q: cleanVal });
       const res = await fetch(`/api/booking-tracker?${params.toString()}`, {
         headers: { Accept: 'application/json' },
         cache: 'no-store'
@@ -200,11 +213,17 @@ export default function BookingTrackerApp() {
       if (!res.ok || !data.ok || !data.booking) {
         if (!silent) {
           setBooking(null);
-          setErrorMsg(data.error || 'Could not find this booking. Please check your Booking ID and mobile number.');
+          setOtherBookings([]);
+          setErrorMsg(data.error || 'Could not find this booking. Please check your Booking ID or 10-digit mobile number.');
         }
         return;
       }
       setBooking(data.booking);
+      if (Array.isArray(data.otherBookings) && data.otherBookings.length > 0) {
+        setOtherBookings(data.otherBookings);
+      } else if (!byIdOnly) {
+        setOtherBookings([]);
+      }
       setIsDemo(false);
       setErrorMsg('');
     } catch (_) {
@@ -217,7 +236,7 @@ export default function BookingTrackerApp() {
     }
   }, []);
 
-  // Read URL params on mount (?id=...&m=... or ?bookingId=...&mobile=... or ?demo=1)
+  // Read URL params on mount (?id=... or ?q=... or ?m=... or ?demo=1)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const demo = params.get('demo');
@@ -228,12 +247,18 @@ export default function BookingTrackerApp() {
     }
 
     const urlId = (params.get('id') || params.get('bookingId') || params.get('ref') || '').trim();
+    const urlQ = (params.get('q') || '').trim();
     const urlMobile = (params.get('m') || params.get('mobile') || params.get('phone') || '').trim();
 
     if (urlId) {
-      setBookingIdInput(urlId);
-      if (urlMobile) setMobileInput(urlMobile);
-      fetchBooking(urlId, urlMobile);
+      setLookupInput(urlId);
+      fetchBooking(urlId, { byIdOnly: true });
+    } else if (urlQ) {
+      setLookupInput(urlQ);
+      fetchBooking(urlQ);
+    } else if (urlMobile) {
+      setLookupInput(urlMobile);
+      fetchBooking(urlMobile);
     }
   }, [fetchBooking]);
 
@@ -242,34 +267,24 @@ export default function BookingTrackerApp() {
     if (!booking || isDemo) return;
     const onVis = () => {
       if (document.visibilityState === 'visible') {
-        const params = new URLSearchParams(window.location.search);
-        const urlMobile = (params.get('m') || params.get('mobile') || mobileInput || '').trim();
-        fetchBooking(booking.id, urlMobile, { silent: true });
+        fetchBooking(booking.id, { silent: true, byIdOnly: true });
       }
     };
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
-  }, [booking, isDemo, mobileInput, fetchBooking]);
+  }, [booking, isDemo, fetchBooking]);
 
   const handleLookupSubmit = (e) => {
     e.preventDefault();
-    setTouchedId(true);
-    setTouchedMobile(true);
-    const id = bookingIdInput.trim();
-    const mobile = mobileInput.trim();
-    if (!id) {
-      setErrorMsg('Please enter your Booking ID (for example: KT-1042).');
+    setTouchedInput(true);
+    const val = lookupInput.trim();
+    if (!val) {
+      setErrorMsg('Please enter your Booking ID (e.g. KT-1042) or 10-digit Mobile Number.');
       return;
     }
-    if (mobile && mobile.replace(/\D/g, '').length < 4) {
-      setErrorMsg('Please enter at least the last 4 digits of your booking mobile number.');
-      return;
-    }
-    // Update URL cleanly without reloading
-    const nextParams = new URLSearchParams({ id });
-    if (mobile) nextParams.set('m', mobile);
+    const nextParams = new URLSearchParams({ q: val });
     window.history.replaceState({}, '', `${window.location.pathname}?${nextParams.toString()}`);
-    fetchBooking(id, mobile);
+    fetchBooking(val);
   };
 
   const handleCopyText = async (text, key, label) => {
@@ -298,39 +313,56 @@ export default function BookingTrackerApp() {
       const margin = 44;
       let y = 48;
 
-      // Brand Header Bar (Deep Midnight Navy)
+      // Load official Kalidass Travels logo (fallback to text if unavailable)
+      let logoDataUrl = '';
+      try {
+        const logoRes = await fetch('/images/logo.png');
+        if (logoRes.ok) {
+          const blob = await logoRes.blob();
+          logoDataUrl = await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+            reader.onerror = () => resolve('');
+            reader.readAsDataURL(blob);
+          });
+        }
+      } catch (_) {}
+
+      // Clean Official Header Bar matching kalidasstravels.in
+      doc.setFillColor(255, 255, 255);
+      doc.rect(0, 0, pageWidth, 94, 'F');
       doc.setFillColor(15, 23, 42);
-      doc.rect(0, 0, pageWidth, 88, 'F');
+      doc.rect(0, 92, pageWidth, 3, 'F');
 
-      // Brand Red "K" accent badge (Logo mark only)
-      doc.setFillColor(236, 34, 31);
-      doc.roundedRect(margin, 24, 38, 38, 6, 6, 'F');
-      doc.setTextColor(255, 255, 255);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(22);
-      doc.text('K', margin + 12, 50);
+      if (logoDataUrl) {
+        doc.addImage(logoDataUrl, 'PNG', margin, 18, 154, 27);
+      } else {
+        doc.setTextColor(15, 23, 42);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(17);
+        doc.text('KALIDASS TRAVELS', margin, 38);
+      }
 
-      doc.setFontSize(17);
-      doc.text('KALIDASS TRAVELS', margin + 48, 41);
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9.5);
-      doc.setTextColor(203, 213, 225);
-      doc.text('24/7 Outstation, Airport & Pilgrimage Chauffeur Services • Chennai', margin + 48, 56);
-      doc.text('GSTIN: 33COVPM0531D1Z4  |  MSME: UDYAM-TN-08-0018345  |  +91 89395 39211', margin + 48, 70);
+      doc.setFontSize(8.5);
+      doc.setTextColor(71, 85, 105);
+      doc.text('24/7 Outstation, Airport & Temple Cabs | Chennai', margin, 57);
+      doc.text('GSTIN: 33COVPM0531D1Z4 | MSME: UDYAM-TN-08-0018345', margin, 70);
+      doc.text('24/7 Dispatch: +91 89395 39211', margin, 83);
 
       // Right Document Tag
-      doc.setTextColor(255, 255, 255);
+      doc.setTextColor(15, 23, 42);
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(11);
+      doc.setFontSize(11.5);
       const docTitle = booking.status === 'Completed' ? 'FINAL TRIP RECEIPT' : 'BOOKING VOUCHER';
-      doc.text(docTitle, pageWidth - margin, 40, { align: 'right' });
+      doc.text(docTitle, pageWidth - margin, 36, { align: 'right' });
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(10);
-      doc.setTextColor(226, 232, 240);
-      doc.text(`Ref: ${booking.id}`, pageWidth - margin, 56, { align: 'right' });
-      doc.text(`Status: ${booking.statusBadge}`, pageWidth - margin, 70, { align: 'right' });
+      doc.setFontSize(9.5);
+      doc.setTextColor(51, 65, 85);
+      doc.text(sanitizePdfText(`Ref: ${booking.id}`), pageWidth - margin, 53, { align: 'right' });
+      doc.text(sanitizePdfText(`Status: ${booking.statusBadge}`), pageWidth - margin, 68, { align: 'right' });
 
-      y = 114;
+      y = 116;
 
       const drawSectionHeader = (title) => {
         doc.setFillColor(241, 245, 249);
@@ -338,7 +370,7 @@ export default function BookingTrackerApp() {
         doc.setTextColor(15, 23, 42);
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(10.5);
-        doc.text(title, margin + 10, y + 16);
+        doc.text(sanitizePdfText(title), margin + 10, y + 16);
         y += 36;
       };
 
@@ -347,10 +379,10 @@ export default function BookingTrackerApp() {
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(10);
         doc.setTextColor(71, 85, 105);
-        doc.text(label, margin + 8, y);
+        doc.text(sanitizePdfText(label), margin + 8, y);
         doc.setFont('helvetica', 'normal');
         doc.setTextColor(15, 23, 42);
-        const wrapped = doc.splitTextToSize(String(value), pageWidth - margin * 2 - 150);
+        const wrapped = doc.splitTextToSize(sanitizePdfText(value), pageWidth - margin * 2 - 150);
         doc.text(wrapped, margin + 145, y);
         y += Math.max(18, wrapped.length * 14 + 4);
       };
@@ -358,7 +390,7 @@ export default function BookingTrackerApp() {
       // Trip Details
       drawSectionHeader('TRIP & PASSENGER DETAILS');
       drawRow('Passenger Name', booking.customerName);
-      if (booking.maskedPhone) drawRow('Registered Mobile', booking.maskedPhone);
+      if (booking.maskedPhone) drawRow('Registered Mobile', booking.maskedPhone.replace(/•/g, 'X'));
       drawRow('Trip Type', booking.tripCategory || booking.tripType || 'Outstation');
       drawRow('Pickup Schedule', `${formatDisplayDate(booking.pickupDate)}${booking.pickupTime ? ` at ${booking.pickupTime}` : ''}`);
       if (booking.returnDate) drawRow('Return Date', formatDisplayDate(booking.returnDate));
@@ -366,14 +398,14 @@ export default function BookingTrackerApp() {
       if (booking.dropLocation) drawRow('Drop Location', booking.dropLocation);
       if (booking.route && !booking.dropLocation) drawRow('Route', booking.route);
       if (booking.flightNumber || booking.terminal) {
-        drawRow('Flight / Terminal', [booking.terminal, booking.flightNumber].filter(Boolean).join(' • '));
+        drawRow('Flight / Terminal', [booking.terminal, booking.flightNumber].filter(Boolean).join(' | '));
       }
-      drawRow('Vehicle & Capacity', `${booking.vehicle} (${booking.seatsLabel} • ${booking.bagsLabel})`);
+      drawRow('Vehicle & Capacity', `${booking.vehicle} (${booking.seatsLabel} | ${booking.bagsLabel})`);
       if (booking.paxCount) drawRow('Passengers', booking.paxCount);
       if (booking.totalKm > 0) {
         const kmText =
           booking.startKm > 0 && booking.closeKm > booking.startKm
-            ? `${booking.totalKm.toLocaleString('en-IN')} km (Odometer: ${booking.startKm.toLocaleString('en-IN')} → ${booking.closeKm.toLocaleString('en-IN')})`
+            ? `${booking.totalKm.toLocaleString('en-IN')} km (Odometer: ${booking.startKm.toLocaleString('en-IN')} to ${booking.closeKm.toLocaleString('en-IN')})`
             : `${booking.totalKm.toLocaleString('en-IN')} km`;
         drawRow('Distance', kmText);
       }
@@ -391,18 +423,18 @@ export default function BookingTrackerApp() {
       if (booking.grossFare > 0) {
         y += 8;
         drawSectionHeader('TRANSPARENT FARE SUMMARY');
-        drawRow('Quoted / Base Fare', formatInr(booking.agreedRate || booking.grossFare));
-        if (booking.tollCharges > 0) drawRow('FASTag Highway Tolls', formatInr(booking.tollCharges));
-        if (booking.permitCharges > 0) drawRow('State Entry Permit', formatInr(booking.permitCharges));
-        if (booking.parkingCharges > 0) drawRow('Parking Charges', formatInr(booking.parkingCharges));
-        if (booking.otherExtras > 0) drawRow('Other Extras', formatInr(booking.otherExtras));
+        drawRow('Quoted / Base Fare', formatPdfInr(booking.agreedRate || booking.grossFare));
+        if (booking.tollCharges > 0) drawRow('FASTag Highway Tolls', formatPdfInr(booking.tollCharges));
+        if (booking.permitCharges > 0) drawRow('State Entry Permit', formatPdfInr(booking.permitCharges));
+        if (booking.parkingCharges > 0) drawRow('Parking Charges', formatPdfInr(booking.parkingCharges));
+        if (booking.otherExtras > 0) drawRow('Other Extras', formatPdfInr(booking.otherExtras));
         if (booking.tollPolicy) drawRow('Toll & Permit Policy', booking.tollPolicy);
-        drawRow('Total Fare', formatInr(booking.grossFare));
+        drawRow('Total Fare', formatPdfInr(booking.grossFare));
         if (booking.advancePaid > 0) {
-          drawRow('Advance Paid (Deducted)', `- ${formatInr(booking.advancePaid)}`);
+          drawRow('Advance Paid (Deducted)', `- ${formatPdfInr(booking.advancePaid)}`);
         }
         if (booking.customerFuelAdvance > 0) {
-          drawRow('Mid-Trip Cash/Fuel Paid', `- ${formatInr(booking.customerFuelAdvance)}`);
+          drawRow('Mid-Trip Cash/Fuel Paid', `- ${formatPdfInr(booking.customerFuelAdvance)}`);
         }
 
         // Net Balance Highlight Box
@@ -415,7 +447,7 @@ export default function BookingTrackerApp() {
         doc.setTextColor(15, 23, 42);
         doc.text('NET BALANCE PAYABLE TO CHAUFFEUR', margin + 12, y + 21);
         doc.setFontSize(13);
-        doc.text(formatInr(booking.balanceDue), pageWidth - margin - 12, y + 21, { align: 'right' });
+        doc.text(formatPdfInr(booking.balanceDue), pageWidth - margin - 12, y + 21, { align: 'right' });
         y += 48;
       }
 
@@ -427,12 +459,12 @@ export default function BookingTrackerApp() {
       doc.setFontSize(8.5);
       doc.setTextColor(100, 116, 139);
       doc.text(
-        'Doorstep-to-doorstep odometer billing • Advance 100% deducted from final bill • Free cancellation up to 6 hours prior.',
+        'Doorstep-to-doorstep odometer billing | Advance 100% deducted from final bill | Free cancellation up to 6 hours prior.',
         margin,
         footerY
       );
       doc.text(
-        `Registered Office: Medavakkam, Chennai - 600100  |  Web: https://kalidasstravels.in  |  24/7 Dispatch: ${DISPATCH_PHONE_DISPLAY}`,
+        `Registered Office: Medavakkam, Chennai - 600100 | Web: https://kalidasstravels.in | 24/7 Dispatch: ${DISPATCH_PHONE_DISPLAY}`,
         margin,
         footerY + 14
       );
@@ -487,28 +519,30 @@ export default function BookingTrackerApp() {
         {copyStatusText}
       </div>
 
-      {/* Top Navigation Bar */}
+      {/* Top Navigation Bar (Matches https://kalidasstravels.in/ official logo header) */}
       <header
         className={`sticky top-0 z-30 backdrop-blur-md border-b ${
-          isDark ? 'bg-[#0B0F17]/90 border-white/10' : 'bg-white/90 border-slate-200'
+          isDark ? 'bg-[#0B0F17]/95 border-white/10' : 'bg-white/95 border-slate-200/90 shadow-xs'
         }`}
       >
         <div className="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <a
             href="https://kalidasstravels.in/"
+            aria-label="Kalidass Travels home"
             className="flex items-center gap-2.5 min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-lg"
           >
-            {/* Brand Red (#EC221F) strictly reserved for the "K" logo mark */}
-            <span
-              className="w-9 h-9 rounded-xl bg-[#EC221F] text-white font-extrabold text-lg flex items-center justify-center shrink-0 shadow-sm"
-              aria-hidden="true"
-            >
-              K
+            <span className={isDark ? 'bg-white/95 px-2 py-1 rounded-lg flex items-center shrink-0' : 'flex items-center shrink-0'}>
+              <img
+                src="/images/logo.webp?v=2"
+                srcSet="/images/logo-180.webp?v=2 1x, /images/logo.webp?v=2 2x"
+                alt="Kalidass Travels logo"
+                className="h-7 sm:h-8 w-auto object-contain"
+                width="273"
+                height="48"
+                loading="eager"
+                decoding="async"
+              />
             </span>
-            <div className="min-w-0">
-              <div className={`text-sm font-bold leading-tight truncate ${strongText}`}>Kalidass Travels</div>
-              <div className={`text-[11px] font-medium leading-tight ${mutedText}`}>Live Booking Tracker</div>
-            </div>
           </a>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -593,7 +627,7 @@ export default function BookingTrackerApp() {
             <div className="space-y-1.5">
               <h1 className={`text-xl font-bold tracking-tight ${strongText}`}>Track Your Cab Booking</h1>
               <p className={`text-sm leading-relaxed ${mutedText}`}>
-                Enter your Booking ID and registered mobile number (or last 4 digits) to view live trip status, chauffeur details, and download your voucher.
+                Enter either your Booking ID or 10-digit Mobile Number to view live trip status, chauffeur details, and download your voucher.
               </p>
             </div>
 
@@ -613,48 +647,23 @@ export default function BookingTrackerApp() {
 
             <form onSubmit={handleLookupSubmit} noValidate className="space-y-4">
               <div className="space-y-1.5">
-                <label htmlFor="kt-id-input" className={`block text-xs font-semibold uppercase tracking-wider ${labelText}`}>
-                  Booking Reference ID
+                <label htmlFor="kt-lookup-input" className={`block text-xs font-semibold uppercase tracking-wider ${labelText}`}>
+                  Booking ID or Mobile Number
                 </label>
                 <input
-                  id="kt-id-input"
+                  id="kt-lookup-input"
                   type="text"
                   required
-                  value={bookingIdInput}
-                  onChange={(e) => setBookingIdInput(e.target.value)}
-                  onBlur={() => setTouchedId(true)}
-                  placeholder="e.g. KT-1042"
-                  autoComplete="off"
-                  className={`w-full rounded-xl px-3.5 py-3 text-sm font-medium border outline-none transition ${
-                    isDark
-                      ? 'bg-[#0F1522] border-white/15 text-white placeholder:text-slate-500 focus:border-blue-400'
-                      : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400 focus:border-blue-600'
-                  } ${touchedId && !bookingIdInput.trim() ? 'ring-2 ring-amber-500/60' : ''}`}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label htmlFor="kt-mobile-input" className={`block text-xs font-semibold uppercase tracking-wider ${labelText}`}>
-                  Mobile Number (or Last 4 Digits)
-                </label>
-                <input
-                  id="kt-mobile-input"
-                  type="tel"
-                  inputMode="tel"
-                  value={mobileInput}
-                  onChange={(e) => setMobileInput(e.target.value)}
-                  onBlur={() => setTouchedMobile(true)}
-                  placeholder="e.g. 9876543210 or 3210"
+                  value={lookupInput}
+                  onChange={(e) => setLookupInput(e.target.value)}
+                  onBlur={() => setTouchedInput(true)}
+                  placeholder="e.g. KT-1042 or 98765 43210"
                   autoComplete="tel"
                   className={`w-full rounded-xl px-3.5 py-3 text-sm font-medium border outline-none transition ${
                     isDark
                       ? 'bg-[#0F1522] border-white/15 text-white placeholder:text-slate-500 focus:border-blue-400'
                       : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400 focus:border-blue-600'
-                  } ${
-                    touchedMobile && mobileInput.trim() && mobileInput.replace(/\D/g, '').length < 4
-                      ? 'ring-2 ring-amber-500/60'
-                      : ''
-                  }`}
+                  } ${touchedInput && !lookupInput.trim() ? 'ring-2 ring-amber-500/60' : ''}`}
                 />
               </div>
 
@@ -687,6 +696,36 @@ export default function BookingTrackerApp() {
         {/* Active Booking Tracker Cards */}
         {!loading && booking && (
           <>
+            {/* Multi-trip switcher when looked up by mobile number */}
+            {otherBookings.length > 1 && (
+              <div className={`rounded-2xl p-3.5 space-y-2 ${cardBg}`}>
+                <div className={`text-[11px] font-bold uppercase tracking-wider ${labelText}`}>
+                  Your Bookings ({otherBookings.length})
+                </div>
+                <div className="flex gap-2 overflow-x-auto pb-0.5">
+                  {otherBookings.map((item) => {
+                    const active = item.id === booking.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => fetchBooking(item.id, { byIdOnly: true })}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap border transition shrink-0 ${
+                          active
+                            ? 'bg-blue-50 text-blue-900 border-blue-300'
+                            : isDark
+                              ? 'bg-[#1A2233] border-white/10 text-slate-300 hover:bg-white/10'
+                              : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        {item.id} {item.pickupDate ? `• ${formatDisplayDate(item.pickupDate)}` : ''}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* 1. Status Hero Card */}
             <section
               className={`rounded-2xl p-5 relative overflow-hidden ${cardBg}`}
@@ -722,11 +761,7 @@ export default function BookingTrackerApp() {
                 {!isDemo && (
                   <button
                     type="button"
-                    onClick={() => {
-                      const params = new URLSearchParams(window.location.search);
-                      const m = params.get('m') || params.get('mobile') || mobileInput || '';
-                      fetchBooking(booking.id, m, { silent: true });
-                    }}
+                    onClick={() => fetchBooking(booking.id, { silent: true, byIdOnly: true })}
                     aria-label="Refresh booking status"
                     className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg border transition ${
                       isDark
