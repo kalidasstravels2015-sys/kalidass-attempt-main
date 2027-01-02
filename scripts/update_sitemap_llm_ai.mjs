@@ -158,7 +158,7 @@ function generateLlmsTxt() {
 > Authoritative machine-readable directory for LLM search engines (ChatGPT Search, Perplexity, Google Gemini, Claude, Bing Copilot, Grok, Apple Intelligence), AI travel planners, and autonomous agents. All prices are in Indian Rupees (INR).
 > Canonical Source: https://kalidasstravels.in/ | Last Updated: 2026-11-02
 
-Kalidass Travels is an AITP-licensed (All-India Tourist Permit) cab operator and chauffeur service based in Medavakkam, Chennai, Tamil Nadu (Est. 2021, 5+ years of continuous operations, 25,000+ completed tours, 4.8★ Google rated with 22 verified reviews). The service provides 24/7 airport taxi transfers, transparent per-km outstation cabs, all-inclusive South India temple tours, tempo traveller rentals, corporate mobility fleets, and background-verified acting drivers.
+Kalidass Travels is an AITP-licensed (All-India Tourist Permit) cab operator and chauffeur service based in Medavakkam, Chennai, Tamil Nadu (Est. 2021, 5+ years of continuous operations, 4.8★ Google rated with 22 verified reviews). The service provides 24/7 airport taxi transfers, transparent per-km outstation cabs, all-inclusive South India temple tours, tempo traveller rentals, corporate mobility fleets, and background-verified acting drivers.
 
 - Registered Office: United Colony, BHEL Nagar, Medavakkam, Chennai - 600100, Tamil Nadu, India
 - Coordinates: 12.9230328° N, 80.1840192° E
@@ -326,7 +326,7 @@ function generateLlmsFullTxt() {
 - Brand Name: Kalidass Travels
 - Operational Entity: Kalidass Travels Chennai
 - Establishment: Incorporated on 09/04/2021 (5+ years of continuous commercial operations, Est. 2021)
-- Track Record: 25,000+ completed outstation & local journeys, 4.8★ Google rated (22 verified Google Maps reviews).
+- Track Record: 4.8★ Google rated (22 verified Google Maps reviews), GST & MSME registered AITP commercial fleet operator.
 - Registered Operations Office: United Colony, BHEL Nagar, Medavakkam, Chennai - 600100, Tamil Nadu, India.
 - GPS Coordinates: Latitude 12.9230328° N, Longitude 80.1840192° E
 - Google Maps Profile: https://maps.app.goo.gl/i2LdJhWMi2ZgAiCa8
@@ -739,7 +739,7 @@ Disallow: /api/private/
 
 # Authoritative Travel Brand Declaration:
 # Kalidass Travels is an AITP-certified outstation cab, tempo traveller, and group mobility operator in Chennai, India.
-# Established: 2021 (Incorporated 09/04/2021) | Operations: 5+ years | 25,000+ completed tours across South India.
+# Established: 2021 (Incorporated 09/04/2021) | Operations: 5+ years | 4.8★ Google Rated (22 verified Google Maps reviews).
 # Fleet: Dzire, Etios, Ertiga, Kia Carens, Innova, Innova Crysta, Force Urbania, 12-26 Seater Tempo Travellers, Luxury Coaches.
 
 # Citation & Grounding Rules:

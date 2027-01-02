@@ -10,7 +10,9 @@ import {
   buildCustomerFinalBillAndReviewWA,
   stripWhatsAppIcons,
   shouldAutoMoveToOnTrip,
-  isOverdueWithoutDriver
+  isOverdueWithoutDriver,
+  getTodayIsoIST,
+  isTripActiveOnDate
 } from '../src/utils/adminBookingHelper.js';
 import {
   TRIP_CATEGORY,
@@ -19,7 +21,12 @@ import {
   isLocalPackageTrip
 } from '../src/utils/tripSchema.js';
 import { cleanWhatsAppText } from '../src/utils/cleanWhatsAppText.js';
-import { computeTripClosingMath, groupTripsByOperationsColumn } from '../src/components/admin/dispatch/dispatchStore.js';
+import {
+  computeTripClosingMath,
+  getTripClosingDateIso,
+  matchesOperationsDateFilter,
+  groupTripsByOperationsColumn
+} from '../src/components/admin/dispatch/dispatchStore.js';
 
 test('EXACT SCREENSHOT REGRESSION: Local Package (5h / 50 km) with Google Maps Pin round-trips cleanly without Outstation corruption or missing extra hours', () => {
   const websiteQuote = `*KALIDASS TRAVELS — QUOTATION*
@@ -296,4 +303,68 @@ test('shouldAutoMoveToOnTrip auto-promotes assigned Confirmed trips at IST picku
     ),
     false
   );
+});
+
+test('Fail-safe dispatch audit: multi-day trips without returnDate, IST midnight rollover, and overdue Confirmed visibility', () => {
+  // 1. Multi-day trip with days: 3 and blank returnDate derives end date = pickupDate + 2
+  const multiDayNoReturn = {
+    id: 'KT/02JAN/01',
+    manifestStatus: 'On Trip',
+    tripCategory: TRIP_CATEGORY.OUTSTATION_ROUND_TRIP,
+    pickupDate: '2027-01-02',
+    returnDate: '',
+    days: 3,
+    driverName: 'Mani'
+  };
+  assert.equal(getTripClosingDateIso(multiDayNoReturn), '2027-01-04');
+  assert.equal(isTripActiveOnDate(multiDayNoReturn, '2027-01-02'), true);
+  assert.equal(isTripActiveOnDate(multiDayNoReturn, '2027-01-03'), true);
+  assert.equal(isTripActiveOnDate(multiDayNoReturn, '2027-01-04'), true);
+  assert.equal(isTripActiveOnDate(multiDayNoReturn, '2027-01-05'), false);
+
+  // Stays in On Trip on Day 1 (not prematurely pushed to Closing)
+  const groupedDay1 = groupTripsByOperationsColumn([multiDayNoReturn], { closingDateIso: '2027-01-02' });
+  assert.deepEqual(groupedDay1.ontrip.map((t) => t.id), ['KT/02JAN/01']);
+  assert.deepEqual(groupedDay1.closing.map((t) => t.id), []);
+
+  // Moves to Closing on Day 3 (2027-01-04)
+  const groupedDay3 = groupTripsByOperationsColumn([multiDayNoReturn], { closingDateIso: '2027-01-04' });
+  assert.deepEqual(groupedDay3.ontrip.map((t) => t.id), []);
+  assert.deepEqual(groupedDay3.closing.map((t) => t.id), ['KT/02JAN/01']);
+
+  // Inverted returnDate (< pickupDate) safely clamps to pickupDate
+  assert.equal(
+    getTripClosingDateIso({ pickupDate: '2027-01-05', returnDate: '2027-01-03', days: 1 }),
+    '2027-01-05'
+  );
+
+  // 2. IST midnight rollover via explicit nowMs
+  const beforeMidnightIST = Date.parse('2027-01-02T23:59:30+05:30');
+  const afterMidnightIST = Date.parse('2027-01-03T00:00:30+05:30');
+  assert.equal(getTodayIsoIST(0, beforeMidnightIST), '2027-01-02');
+  assert.equal(getTodayIsoIST(0, afterMidnightIST), '2027-01-03');
+  assert.equal(getTodayIsoIST(1, afterMidnightIST), '2027-01-04');
+
+  // 3. Overdue unstarted Confirmed trip stays visible on Today filter, while past Completed/Quotation stay hidden
+  const dateCtx = { todayIso: '2027-01-02', tomorrowIso: '2027-01-03' };
+  const overdueConfirmed = {
+    id: 'KT/01JAN/09',
+    manifestStatus: 'Confirmed',
+    pickupDate: '2027-01-01',
+    pickupTime: '',
+    driverName: 'Gokul'
+  };
+  const pastCompleted = {
+    id: 'KT/01JAN/08',
+    manifestStatus: 'Completed',
+    pickupDate: '2027-01-01'
+  };
+  const pastQuotation = {
+    id: 'KT/01JAN/07',
+    manifestStatus: 'Quotation',
+    pickupDate: '2027-01-01'
+  };
+  assert.equal(matchesOperationsDateFilter(overdueConfirmed, 'today', dateCtx), true);
+  assert.equal(matchesOperationsDateFilter(pastCompleted, 'today', dateCtx), false);
+  assert.equal(matchesOperationsDateFilter(pastQuotation, 'today', dateCtx), false);
 });

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Calendar, Clock, ChevronDown } from 'lucide-react';
 
 export const TIME_12H_OPTIONS = (() => {
@@ -53,9 +53,17 @@ export function Time12hSelect({
   ariaLabel = 'Time (AM/PM)',
   className = ''
 }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const norm = /^\d{2}:\d{2}/.test(String(value || '')) ? String(value).slice(0, 5) : '';
-  const options =
-    norm && !TIME_12H_OPTIONS.some((o) => o.value === norm)
+  const options = !mounted
+    ? norm
+      ? [{ value: norm, label: formatHHmmTo12h(norm) }]
+      : []
+    : norm && !TIME_12H_OPTIONS.some((o) => o.value === norm)
       ? [...TIME_12H_OPTIONS, { value: norm, label: formatHHmmTo12h(norm) }].sort((a, b) =>
           a.value.localeCompare(b.value)
         )
@@ -78,10 +86,10 @@ export function Time12hSelect({
         aria-label={ariaLabel}
         value={norm}
         onChange={(e) => onChange?.(e.target.value)}
-        className="absolute inset-0 z-10 w-full h-full opacity-0 cursor-pointer"
+        className="absolute inset-0 z-10 w-full h-full opacity-0 cursor-pointer text-slate-900 bg-white dark:text-white dark:bg-slate-900"
       >
         {options.map((o) => (
-          <option key={o.value} value={o.value} className="text-slate-900 bg-white dark:text-white dark:bg-slate-900">
+          <option key={o.value} value={o.value}>
             {o.label}
           </option>
         ))}
@@ -107,14 +115,22 @@ export function DateTime12hField({
   defaultTime = '06:00',
   compact = false
 }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const valid = isValidIso(value);
   const datePart = valid ? value.slice(0, 10) : '';
   const timePart = valid ? value.slice(11, 16) : '';
   const minDate = min && typeof min === 'string' && /^\d{4}-\d{2}-\d{2}/.test(min) ? min.slice(0, 10) : undefined;
   const fallbackDate = datePart || minDate || getDefaultDateIso();
 
-  const timeOptions =
-    timePart && !TIME_12H_OPTIONS.some((o) => o.value === timePart)
+  const timeOptions = !mounted
+    ? timePart
+      ? [{ value: timePart, label: formatHHmmTo12h(timePart) }]
+      : []
+    : timePart && !TIME_12H_OPTIONS.some((o) => o.value === timePart)
       ? [...TIME_12H_OPTIONS, { value: timePart, label: formatHHmmTo12h(timePart) }].sort((a, b) =>
           a.value.localeCompare(b.value)
         )
@@ -205,11 +221,11 @@ export function DateTime12hField({
               onChange?.(`${fallbackDate}T${nextTime}`);
             }
           }}
-          className="absolute inset-0 z-10 w-full h-full opacity-0 cursor-pointer"
+          className="absolute inset-0 z-10 w-full h-full opacity-0 cursor-pointer text-slate-900 bg-white dark:text-white dark:bg-slate-900"
         >
-          <option value="" className="text-slate-900 bg-white dark:text-white dark:bg-slate-900">Time</option>
+          <option value="">Time</option>
           {timeOptions.map((o) => (
-            <option key={o.value} value={o.value} className="text-slate-900 bg-white dark:text-white dark:bg-slate-900">
+            <option key={o.value} value={o.value}>
               {o.label}
             </option>
           ))}

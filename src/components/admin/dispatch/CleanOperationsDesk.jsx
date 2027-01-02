@@ -115,6 +115,7 @@ import {
   flushOutbox,
   buildSheetTripPayload,
   getTripClosingDateIso,
+  matchesOperationsDateFilter,
   groupTripsByOperationsColumn
 } from './dispatchStore.js';
 import {
@@ -603,36 +604,20 @@ export default function CleanOperationsDesk() {
     [trips]
   );
 
-  // Filtered trips
+  const todayIso = useMemo(() => getTodayIsoIST(0, nowTick), [nowTick]);
+  const tomorrowIso = useMemo(() => getTodayIsoIST(1, nowTick), [nowTick]);
+
+  // Filtered trips (recomputes automatically across IST midnight via todayIso/tomorrowIso)
   const filteredTrips = useMemo(() => {
-    const todayIso = getTodayIsoIST(0);
-    const tomorrowIso = getTodayIsoIST(1);
     const q = searchQuery.trim().toLowerCase();
 
     return trips.filter((t) => {
-      if (dateFilter === 'today') {
-        const endIso = getTripClosingDateIso(t);
-        const isOverdueClose =
-          normalizeManifestStatus(t.manifestStatus) === 'On Trip' &&
-          Boolean(endIso && endIso <= todayIso);
-        if (!isTripActiveOnDate(t, todayIso) && !isOverdueClose) return false;
-      }
-      if (dateFilter === 'tomorrow' && !isTripActiveOnDate(t, tomorrowIso)) return false;
-      if (
-        dateFilter === 'needs_cab' &&
-        !(
-          normalizeManifestStatus(t.manifestStatus) === 'Confirmed' &&
-          !String(t.driverName || '').trim() &&
-          !String(t.vehicleNumber || '').trim()
-        )
-      ) {
-        return false;
-      }
+      if (!matchesOperationsDateFilter(t, dateFilter, { todayIso, tomorrowIso })) return false;
       if (!q) return true;
       const hay = `${t.id || ''} ${t.customerName || ''} ${t.phone || ''} ${t.driverName || ''} ${t.driverPhone || ''} ${t.vehicleNumber || ''} ${t.pickupLocation || ''} ${t.dropLocation || ''} ${t.vehicle || ''}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [trips, dateFilter, searchQuery]);
+  }, [trips, dateFilter, searchQuery, todayIso, tomorrowIso]);
 
   // Actions
   const saveTrip = (trip) => {
@@ -1266,8 +1251,6 @@ export default function CleanOperationsDesk() {
     );
   }
 
-  const todayIso = getTodayIsoIST(0);
-  const tomorrowIso = getTodayIsoIST(1);
   const closingTargetIso = dateFilter === 'tomorrow' ? tomorrowIso : todayIso;
 
   // Clean 5-segment grouping for fast industrial Trips execution:

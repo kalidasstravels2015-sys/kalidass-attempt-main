@@ -184,14 +184,22 @@ function DateTime12hField({
   defaultTime = '06:00',
   compact = false
 }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const valid = isValidIsoDateTime(value);
   const datePart = valid ? value.slice(0, 10) : '';
   const timePart = valid ? value.slice(11, 16) : '';
   const minDate = min && typeof min === 'string' && /^\d{4}-\d{2}-\d{2}/.test(min) ? min.slice(0, 10) : undefined;
   const fallbackDate = datePart || minDate || getDefaultPickupDateTime().slice(0, 10);
 
-  const timeOptions =
-    timePart && !BOOKING_TIME_12H_OPTIONS.some((o) => o.value === timePart)
+  const timeOptions = !mounted
+    ? timePart
+      ? [{ value: timePart, label: formatHHmmTo12h(timePart) }]
+      : []
+    : timePart && !BOOKING_TIME_12H_OPTIONS.some((o) => o.value === timePart)
       ? [...BOOKING_TIME_12H_OPTIONS, { value: timePart, label: formatHHmmTo12h(timePart) }].sort((a, b) =>
           a.value.localeCompare(b.value)
         )
@@ -283,11 +291,11 @@ function DateTime12hField({
               onChange(`${fallbackDate}T${nextTime}`);
             }
           }}
-          className="absolute inset-0 z-10 w-full h-full opacity-0 cursor-pointer"
+          className="absolute inset-0 z-10 w-full h-full opacity-0 cursor-pointer text-slate-900 bg-white dark:text-white dark:bg-slate-900"
         >
-          <option value="" className="text-slate-900 bg-white dark:text-white dark:bg-slate-900">Time</option>
+          <option value="">Time</option>
           {timeOptions.map((o) => (
-            <option key={o.value} value={o.value} className="text-slate-900 bg-white dark:text-white dark:bg-slate-900">
+            <option key={o.value} value={o.value}>
               {o.label}
             </option>
           ))}

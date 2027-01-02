@@ -569,7 +569,7 @@ export default function TempleTours() {
               The Kalidass <span className="text-m3-primary">Pilgrimage Difference</span>
             </h2>
             <p className="text-xs sm:text-sm md:text-base text-m3-on-surface-variant max-w-2xl mx-auto leading-relaxed mb-6 font-normal font-sans">
-              Why thousands of families and devotees across Chennai trust us for their sacred tours.
+              Why families and devotees across Chennai trust us for their sacred tours.
             </p>
           </div>
 

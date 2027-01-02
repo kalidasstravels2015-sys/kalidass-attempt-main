@@ -97,6 +97,7 @@ export default defineConfig({
           item.changefreq = 'daily';
           item.priority = 0.9;
         } else if (
+          url.includes('/routes/') ||
           url.includes('/toll-charges/') ||
           url.includes('/services/tours/') ||
           url.includes('/services/navagraha-tour/') ||

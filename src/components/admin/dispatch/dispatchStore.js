@@ -3,6 +3,8 @@ import {
   decodeTripFromSheet,
   normalizeManifestStatus,
   toIsoDate,
+  resolveTripEndDateIso,
+  isTripActiveOnDate,
   compareTripsByUpcomingNext,
   getTripSortTimestampIST
 } from '../../../utils/adminBookingHelper.js';
@@ -568,11 +570,40 @@ export function buildSheetTripPayload(trip) {
 
 /**
  * Resolve a trip's expected closing ISO date (YYYY-MM-DD):
- * uses `returnDate` if present (multi-day), otherwise falls back to `pickupDate` (1-day / drop).
+ * uses `returnDate` if present (clamped >= `pickupDate`), otherwise derives
+ * `pickupDate + (days - 1)` for multi-day non-local trips, falling back to `pickupDate`.
  */
 export function getTripClosingDateIso(trip) {
-  if (!trip) return '';
-  return toIsoDate(trip.returnDate) || toIsoDate(trip.pickupDate) || '';
+  return resolveTripEndDateIso(trip);
+}
+
+/**
+ * Date-chip filter for Operations Desk ('all' | 'today' | 'tomorrow' | 'needs_cab').
+ * Fail-safe: on 'today', keeps overdue unclosed On Trip journeys AND past-date
+ * unstarted Confirmed trips visible so none silently vanish if auto-start was skipped.
+ */
+export function matchesOperationsDateFilter(trip, dateFilter, { todayIso = '', tomorrowIso = '' } = {}) {
+  if (!trip) return false;
+  const status = normalizeManifestStatus(trip.manifestStatus);
+  if (dateFilter === 'today') {
+    const startIso = toIsoDate(trip.pickupDate);
+    const endIso = getTripClosingDateIso(trip);
+    const isOverdueClose = status === 'On Trip' && Boolean(endIso && todayIso && endIso <= todayIso);
+    const isOverdueConfirmed = status === 'Confirmed' && Boolean(startIso && todayIso && startIso <= todayIso);
+    if (!isTripActiveOnDate(trip, todayIso) && !isOverdueClose && !isOverdueConfirmed) return false;
+  }
+  if (dateFilter === 'tomorrow' && !isTripActiveOnDate(trip, tomorrowIso)) return false;
+  if (
+    dateFilter === 'needs_cab' &&
+    !(
+      status === 'Confirmed' &&
+      !String(trip.driverName || '').trim() &&
+      !String(trip.vehicleNumber || '').trim()
+    )
+  ) {
+    return false;
+  }
+  return true;
 }
 
 /**

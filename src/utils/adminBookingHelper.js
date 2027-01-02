@@ -272,8 +272,8 @@ export function formatShortDate(isoDate, includeYear = false) {
   return includeYear ? `${d} ${mon} ${y}` : `${d} ${mon}`;
 }
 
-export function getTodayIsoIST(offsetDays = 0) {
-  const now = new Date();
+export function getTodayIsoIST(offsetDays = 0, nowMs = Date.now()) {
+  const now = new Date(nowMs);
   const todayIst = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Kolkata',
     year: 'numeric',
@@ -283,6 +283,26 @@ export function getTodayIsoIST(offsetDays = 0) {
   return offsetDays ? addDaysToIsoDate(todayIst, offsetDays) : todayIst;
 }
 
+/**
+ * Resolve a trip's expected closing ISO date (YYYY-MM-DD):
+ * uses `returnDate` if present (clamped to >= `pickupDate`), otherwise derives
+ * `pickupDate + (days - 1)` for multi-day non-local trips, falling back to `pickupDate`.
+ */
+export function resolveTripEndDateIso(trip) {
+  if (!trip) return '';
+  const start = toIsoDate(trip.pickupDate);
+  const explicitReturn = toIsoDate(trip.returnDate);
+  if (explicitReturn) {
+    return start && explicitReturn < start ? start : explicitReturn;
+  }
+  if (!start) return '';
+  const days = Math.floor(Number(trip.days) || 0);
+  if (days > 1 && !isLocalPackageTrip(trip)) {
+    return addDaysToIsoDate(start, days - 1);
+  }
+  return start;
+}
+
 export function isTripActiveOnDate(trip, targetIsoDate) {
   const target = toIsoDate(targetIsoDate);
   if (!target) return false;
@@ -290,7 +310,7 @@ export function isTripActiveOnDate(trip, targetIsoDate) {
   if (!start) {
     return String(trip?.pickupDate || '').includes(target);
   }
-  const end = toIsoDate(trip?.returnDate) || start;
+  const end = resolveTripEndDateIso(trip) || start;
   return target >= start && target <= end;
 }
 
