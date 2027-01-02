@@ -1701,30 +1701,27 @@ export function buildCustomerConfirmationWA(trip, math = null) {
     lines.push(`Balance: *${formatAmountWithPolicy(bal, trip.tollPolicy, trip.paymentCollector)}*`);
   }
 
-  const trackUrl = buildCustomerTrackingUrl(trip.id || trip.quoteRef, trip.phone);
+  const trackUrl = buildCustomerTrackingUrl(unifiedId || trip.id || trip.quoteRef, trip.phone);
   if (trackUrl) {
     lines.push(``);
-    lines.push(`Track booking & voucher: ${trackUrl}`);
+    lines.push(`Track booking: ${trackUrl}`);
   }
 
   return lines.join('\n');
 }
 
-export function buildCustomerTrackingUrl(tripId, phone = '', baseOrigin = 'https://booking.kalidasstravels.in') {
-  const cleanId = String(tripId || '').trim().replace(/^#/, '');
-  if (!cleanId) return '';
-  const digits = String(phone || '').replace(/\D/g, '').slice(-10);
-  let encodedMobile = '';
-  if (digits.length >= 4) {
-    try {
-      encodedMobile = typeof btoa === 'function' ? btoa(`+91${digits}`) : digits;
-    } catch (_) {
-      encodedMobile = digits;
-    }
-  }
-  const params = new URLSearchParams({ id: cleanId });
-  if (encodedMobile) params.set('m', encodedMobile);
-  return `${String(baseOrigin || 'https://booking.kalidasstravels.in').replace(/\/+$/, '')}/?${params.toString()}`;
+export function buildCustomerTrackingUrl(tripId, _phone = '', baseOrigin = 'https://booking.kalidasstravels.in') {
+  const unified = normalizeUnifiedTripId(tripId || '');
+  if (!unified) return '';
+  // Convert slashes to clean hyphens so Ref "KT/02JAN/01" becomes https://booking.kalidasstravels.in/KT-02JAN-01
+  const cleanSlug = unified
+    .replace(/^#+/, '')
+    .replace(/[\/\s]+/g, '-')
+    .replace(/[^A-Za-z0-9_-]/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+  if (!cleanSlug) return '';
+  return `${String(baseOrigin || 'https://booking.kalidasstravels.in').replace(/\/+$/, '')}/${cleanSlug}`;
 }
 
 export function buildCustomerBookingSummaryWA(trip, math = null) {
@@ -2163,7 +2160,7 @@ export function buildCustomerFinalBillWA(trip, math, closing = {}) {
     lines.push(`Name: Saravanan K`);
   }
   lines.push(`Balance: *₹${Number(math.customerBalanceToCollect || 0).toLocaleString('en-IN')}*`);
-  const trackUrl = buildCustomerTrackingUrl(trip.id || trip.quoteRef, trip.phone);
+  const trackUrl = buildCustomerTrackingUrl(unifiedId || trip.id || trip.quoteRef, trip.phone);
   if (trackUrl) {
     lines.push(``);
     lines.push(`PDF receipt & review: ${trackUrl}`);

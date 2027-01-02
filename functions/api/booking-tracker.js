@@ -153,8 +153,12 @@ function sanitizeTripForCustomer(row) {
   );
   const balanceDue = Math.max(0, grossFare - advancePaid - customerFuelAdvance);
 
+  const rawId = String(row.id || payload.id || '').trim();
+  const displayRef = normalizeUnifiedRef(rawId || payload.quoteRef || '') || rawId;
+
   return {
-    id: String(row.id || payload.id || '').trim(),
+    id: displayRef,
+    rawId,
     status,
     stepIndex: progress.stepIndex,
     statusBadge: progress.badge,
@@ -211,8 +215,31 @@ function sanitizeTripForCustomer(row) {
   };
 }
 
+const MONTH_SHORT_UPPER = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+function normalizeUnifiedRef(rawId = '') {
+  const s = String(rawId || '').trim().replace(/^#+/, '').trim();
+  if (!s) return '';
+  const qMatch = s.match(/^Q-(\d{2})(\d{2})\d{2}-(\d+)$/i);
+  if (qMatch) {
+    const dd = qMatch[1];
+    const mmIdx = Math.max(0, Math.min(11, parseInt(qMatch[2], 10) - 1));
+    const seq = String(parseInt(qMatch[3], 10)).padStart(2, '0');
+    return `KT/${dd}${MONTH_SHORT_UPPER[mmIdx] || 'NOV'}/${seq}`;
+  }
+  const ktMatch = s.match(/^KT[\/-](\d{1,2})([A-Za-z]{3})[\/-]0*(\d+)(.*)$/i);
+  if (ktMatch) {
+    const dd = ktMatch[1].padStart(2, '0');
+    const mon = ktMatch[2].toUpperCase();
+    const seq = String(parseInt(ktMatch[3], 10)).padStart(2, '0');
+    const suffix = (ktMatch[4] || '').trim();
+    return `KT/${dd}${mon}/${seq}${suffix}`;
+  }
+  return s.toUpperCase();
+}
+
 function normalizeIdCompare(id) {
-  return String(id || '').trim().replace(/^#/, '').toUpperCase();
+  return normalizeUnifiedRef(id).replace(/[^A-Z0-9]/g, '');
 }
 
 function looksLikePhoneQuery(raw) {
@@ -297,28 +324,37 @@ export async function onRequestGet({ request, env }) {
       });
     }
 
-    // Mode B: Lookup by Booking Reference ID (direct, no second field required)
-    const cleanId = (rawId || rawQuery).replace(/^#/, '').trim();
+    // Mode B: Lookup by Booking Ref Number (e.g. KT/02JAN/01, Q-020127-1, etc.)
+    const cleanId = (rawId || rawQuery).replace(/^#+/, '').trim();
+    const normalizedRef = normalizeUnifiedRef(cleanId);
+    const targetNorm = normalizeIdCompare(cleanId);
     let matchedRow = null;
-    const directRes = await supabaseRequest(
-      env,
-      `dispatch_trips?id=ilike.${encodeURIComponent(cleanId)}&limit=1`
-    );
-    if (directRes.ok && Array.isArray(directRes.data) && directRes.data.length > 0) {
-      matchedRow = directRes.data[0];
+
+    // 1. Direct match on exact ID or normalized Ref
+    const directCandidates = Array.from(new Set([cleanId, normalizedRef].filter(Boolean)));
+    for (const candidate of directCandidates) {
+      const directRes = await supabaseRequest(
+        env,
+        `dispatch_trips?id=ilike.${encodeURIComponent(candidate)}&limit=1`
+      );
+      if (directRes.ok && Array.isArray(directRes.data) && directRes.data.length > 0) {
+        matchedRow = directRes.data[0];
+        break;
+      }
     }
 
+    // 2. Fallback: scan recent trips to match normalized Ref (handles Q-DDMMYY-N <-> KT/DDMON/NN seamlessly)
     if (!matchedRow) {
-      const fuzzyRes = await supabaseRequest(
+      const recentRes = await supabaseRequest(
         env,
-        `dispatch_trips?id=ilike.${encodeURIComponent(`*${cleanId}*`)}&order=updated_at.desc&limit=10`
+        `dispatch_trips?select=*&order=updated_at.desc&limit=250`
       );
-      if (fuzzyRes.ok && Array.isArray(fuzzyRes.data) && fuzzyRes.data.length > 0) {
-        const targetNorm = normalizeIdCompare(cleanId);
+      if (recentRes.ok && Array.isArray(recentRes.data) && recentRes.data.length > 0) {
         matchedRow =
-          fuzzyRes.data.find((r) => normalizeIdCompare(r.id) === targetNorm) ||
-          fuzzyRes.data.find((r) => normalizeIdCompare(r.id).endsWith(targetNorm)) ||
-          fuzzyRes.data[0];
+          recentRes.data.find((r) => normalizeIdCompare(r.id) === targetNorm) ||
+          recentRes.data.find((r) => normalizeIdCompare(r?.data?.quoteRef) === targetNorm) ||
+          recentRes.data.find((r) => normalizeIdCompare(r.id).endsWith(targetNorm)) ||
+          null;
       }
     }
 

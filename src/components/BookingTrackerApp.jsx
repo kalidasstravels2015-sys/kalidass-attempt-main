@@ -236,7 +236,7 @@ export default function BookingTrackerApp() {
     }
   }, []);
 
-  // Read URL params on mount (?id=... or ?q=... or ?m=... or ?demo=1)
+  // Read clean path (/KT-1042) or URL params (?id=..., ?q=..., ?m=..., ?demo=1) on mount
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const demo = params.get('demo');
@@ -246,7 +246,24 @@ export default function BookingTrackerApp() {
       return;
     }
 
-    const urlId = (params.get('id') || params.get('bookingId') || params.get('ref') || '').trim();
+    const rawPath = window.location.pathname.replace(/^\/+|\/+$/g, '');
+    const reservedPaths = new Set(['', 'booking', 'bookings', 'track']);
+    const pathId =
+      rawPath && !reservedPaths.has(rawPath.toLowerCase())
+        ? rawPath
+            .split('/')
+            .map((seg) => {
+              try {
+                return decodeURIComponent(seg);
+              } catch (_) {
+                return seg;
+              }
+            })
+            .join('/')
+            .trim()
+        : '';
+
+    const urlId = (params.get('id') || params.get('bookingId') || params.get('ref') || pathId || '').trim();
     const urlQ = (params.get('q') || '').trim();
     const urlMobile = (params.get('m') || params.get('mobile') || params.get('phone') || '').trim();
 
@@ -282,8 +299,20 @@ export default function BookingTrackerApp() {
       setErrorMsg('Please enter your Booking ID (e.g. KT-1042) or 10-digit Mobile Number.');
       return;
     }
-    const nextParams = new URLSearchParams({ q: val });
-    window.history.replaceState({}, '', `${window.location.pathname}?${nextParams.toString()}`);
+    const isBookingSubdomain = /^(?:booking|bookings)\.kalidasstravels\.in$/i.test(window.location.hostname);
+    const looksLikeId = /[a-zA-Z]/.test(val);
+    if (isBookingSubdomain && looksLikeId) {
+      const cleanSlug = val
+        .replace(/^#+/, '')
+        .replace(/[\/\s]+/g, '-')
+        .replace(/[^A-Za-z0-9_-]/g, '')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '');
+      window.history.replaceState({}, '', `/${cleanSlug}`);
+    } else {
+      const nextParams = new URLSearchParams({ q: val });
+      window.history.replaceState({}, '', `${window.location.pathname}?${nextParams.toString()}`);
+    }
     fetchBooking(val);
   };
 
@@ -657,7 +686,7 @@ export default function BookingTrackerApp() {
                   value={lookupInput}
                   onChange={(e) => setLookupInput(e.target.value)}
                   onBlur={() => setTouchedInput(true)}
-                  placeholder="e.g. KT-1042 or 98765 43210"
+                  placeholder="e.g. KT-02JAN-01 or 98765 43210"
                   autoComplete="tel"
                   className={`w-full rounded-xl px-3.5 py-3 text-sm font-medium border outline-none transition ${
                     isDark
